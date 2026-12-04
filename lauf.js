@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=59"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=17"), import("./lauf-effekte.js?v=4"), import("./lauf-buero.js?v=1"), import("./detektiv-figuren.js?v=4"), import("./lauf-pfeile.js?v=1")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=59"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=17"), import("./lauf-effekte.js?v=4"), import("./lauf-buero.js?v=1"), import("./detektiv-figuren.js?v=4"), import("./lauf-pfeile.js?v=2")])
         .then(([m, w, t, f, e, bm, fm, pm]) => { THREE = m; T = t.ton(); aufbauen(w, f, e, bm, fm, pm); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
     }
     return bereit;
@@ -2555,7 +2555,7 @@ if (rahmen) {
   // Man spielt Anja: Sie steht mit einem Spielzeug-Blaster im Kita-Garten. Aylin versteckt sich hinter Kartons, guckt hervor
   // und rennt hin und her. Zielen mit Maus/Finger (oder ← →), schießen per Klick/Tippen (oder ↑, Leertaste, Enter).
   // Kopftreffer geben viele Punkte, der Pfeil bleibt mit der Saugspitze auf dem Kopf kleben. Nach 30 Sekunden geht die Runde weiter.
-  const PFEIL_STIMMUNG = { farbe: "#fff4e4", saett: 1.14, kontrast: 1.05, glanz: .5, licht: 2.9, himmel: .9 };
+  const PFEIL_STIMMUNG = { farbe: "#ffeacc", saett: 1.2, kontrast: 1.07, glanz: .6, licht: 3.1, himmel: .95 };
   const PF = { an: false, zeit: 0, dauer: 30, intro: 0, ende: 0, ausblenden: 0, kopf: 0, koerper: 0, schuesse: 0, magazin: 6, laden: 0, pause: 0, sieg: false,
     zielX: 0, zielY: 1.7, tasten: false, ax: 0, tief: .9, zielTief: .9, plan: "versteckt", planZeit: 1.2, nach: 0, deckung: 1, lauf: 0, au: 0, spruch: 0 };
   const PF_SPRUECHE = ["Daneben!", "Hihi, verfehlt!", "Zu langsam, Anja!", "Hier bin ich!", "Nicht getroffen!"];
@@ -2596,7 +2596,7 @@ if (rahmen) {
       zielX: 0, zielY: 1.7, ax: 0, tief: .9, zielTief: .9, plan: "versteckt", planZeit: 1.4, nach: 0, deckung: 1, lauf: 0, au: 0, spruch: 0 });
     pAylin.gruppe.position.set(pGarten.deckungen[1].x, 0, pGarten.AZ); pAylin.gruppe.rotation.set(0, Math.PI, 0);
     pfeileUI.hidden = false; pfeileUI.classList.remove("fertig", "eilig"); pKreuz.hidden = false; pfeileAnzeige();
-    szene.fog.near = 30; szene.fog.far = 90; szene.fog.color.set("#e8f2f6"); himmelKugel.material.color.set("#ffffff"); sonne.color.set("#fff1dc");
+    szene.fog.near = 30; szene.fog.far = 90; szene.fog.color.set("#f3ead8"); himmelKugel.material.color.set("#fff8ec"); sonne.color.set("#ffe2b8");
     stimmungSetzen(); kamPos = null; wackeln = 0;
     T.welt(); T.musik(6);
     meldung("Pfeil-Duell!", "Aylin versteckt sich hinter den Kartons. Triff sie am Kopf!");
@@ -2657,7 +2657,9 @@ if (rahmen) {
     pfeilZ.set(PF.zielX, PF.zielY, pGarten.AZ);
     const weg = pfeilZ.clone().sub(pfeilV), dauer = weg.length() / 21;
     const v = weg.divideScalar(dauer); v.y += .5 * 5 * dauer;
-    pPfeile.push({ mesh: m, v, fliegt: true, alt: 0, liegt: 0 });
+    const sp = PW.spur(); sp.scale.setScalar(.6); m.add(sp);
+    pPfeile.push({ mesh: m, v, fliegt: true, alt: 0, liegt: 0, spur: sp });
+    funkeln(pfeilV, "#ffd23f", handy ? 3 : 5);
     if (PF.magazin <= 0) { PF.laden = 1.3; meldung("Nachladen …", "Gleich geht's weiter"); }
     T.ducken(); wackeln = Math.max(wackeln, .06); pfeileAnzeige();
   }
@@ -2704,7 +2706,7 @@ if (rahmen) {
   function pfeileFliegen(dt) {
     const d = pGarten.deckungen;
     for (const p of pPfeile) {
-      if (!p.fliegt) { if (p.liegt) { p.liegt -= dt; if (p.liegt <= 0 && p.mesh.parent) p.mesh.parent.remove(p.mesh); } continue; }
+      if (!p.fliegt) { if (p.spur) { p.mesh.remove(p.spur); p.spur = null; } if (p.liegt) { p.liegt -= dt; if (p.liegt <= 0 && p.mesh.parent) p.mesh.parent.remove(p.mesh); } continue; }
       const alt = p.mesh.position.clone();
       p.v.y -= 5 * dt; p.mesh.position.addScaledVector(p.v, dt);
       const pos = p.mesh.position;
@@ -2731,10 +2733,24 @@ if (rahmen) {
     PF.kopf++; R.kopf = Math.max(R.kopf || 0, PF.kopf); punkte += p; sternZahl += 1;
     PF.plan = "au"; PF.au = .9; PF.zielTief = 0; T.stern(PF.kopf); GE.freude = .4;
     meldung(PF_TREFFER[Math.floor(Math.random() * PF_TREFFER.length)], `+${p} Punkte · +1 ★`);
+    pfeilZahl(`+${p}`, "#ffd23f");
+    pKreuz.animate([{ transform: pKreuz.style.transform + " scale(1.7)", borderColor: "#ffd23f" }, { transform: pKreuz.style.transform + " scale(1)" }], { duration: 350, easing: "ease-out" });
     pfKopf.set(PF.ax, 1.8 - PF.tief, pGarten.AZ); for (const f of ["#ff7a1a", "#ffd23f"]) funkeln(pfKopf, f, 6);
     pfeileAnzeige(); hudZeigen();
   }
-  function pfeilKoerper() { punkte += 30; PF.koerper++; T.spur(); meldung("Nur der Pulli getroffen", "+30 Punkte · Ziel auf den Kopf!"); hudZeigen(); }
+  // schwebende Punktzahl über Aylins Kopf
+  function pfeilZahl(text, farbe) {
+    pAylin.kopf.getWorldPosition(pfKopf); pfKopf.y += .45; pfKopf.project(kamera);
+    const rect = renderer.domElement.getBoundingClientRect(), hr = pKreuz.parentElement.getBoundingClientRect();
+    const z = document.createElement("div"); z.textContent = text; z.setAttribute("aria-hidden", "true");
+    Object.assign(z.style, { position: "absolute", left: (rect.left - hr.left + (pfKopf.x + 1) / 2 * rect.width) + "px", top: (rect.top - hr.top + (1 - pfKopf.y) / 2 * rect.height) + "px",
+      transform: "translate(-50%,-50%)", font: "900 " + (handy ? 26 : 34) + "px system-ui, sans-serif", color: farbe, pointerEvents: "none", zIndex: "7",
+      textShadow: "0 2px 0 #b3471a, 0 0 8px rgba(0,0,0,.45)", whiteSpace: "nowrap" });
+    pKreuz.after(z);
+    z.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 0 }, { transform: "translate(-50%,-90%) scale(1.25)", opacity: 1, offset: .2 }, { transform: "translate(-50%,-260%) scale(1)", opacity: 0 }],
+      { duration: 1100, easing: "ease-out" }).onfinish = () => z.remove();
+  }
+  function pfeilKoerper() { pfeilZahl("+30", "#ffffff"); punkte += 30; PF.koerper++; T.spur(); meldung("Nur der Pulli getroffen", "+30 Punkte · Ziel auf den Kopf!"); hudZeigen(); }
   function pfeilDaneben() {
     if (PF.ende || PF.spruch > PF.zeit) return;
     PF.spruch = PF.zeit + 2.5;
@@ -2798,6 +2814,7 @@ if (rahmen) {
     const rect = renderer.domElement.getBoundingClientRect(), hr = pKreuz.parentElement.getBoundingClientRect();
     pKreuz.style.transform = `translate(${rect.left - hr.left + (pfKopf.x + 1) / 2 * rect.width}px, ${rect.top - hr.top + (1 - pfKopf.y) / 2 * rect.height}px)`;
     pKreuz.style.opacity = PF.laden || PF.ende || PF.intro > 0 ? .35 : 1;
+    PW.schritt(t);
     himmelKugel.position.copy(kamera.position); sonnenBild.position.set(kamera.position.x - 85, 95, kamera.position.z + 50);
     schattenNachfuehren(0, -4);
     W.animieren(t); lichtSchritt(dt);
