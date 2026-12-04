@@ -5,6 +5,7 @@ export function figurenWerkstatt(T, handy) {
     anja: { kopfBreite: 1.07, haut: "#f0bf9e", hautDunkel: "#c88a6a", shirt: "#2a3247", shirtHell: "#4b5774", shirtDunkel: "#141926", hose: "#232a3c", hoseHell: "#46506a", hoseDunkel: "#10141f", haar: "#d2a55c", haarHell: "#f2d79a", haarDunkel: "#8f6a35", schuh: "#23252c", iris: "#6f8fa6", lippe: "#c9625f", lang: true, vorhang: true, blazer: true, laecheln: true, naegel: "#6d1524" },
     anke: { kopfBreite: 1.07, nase: .72, scheitel: .045, ansatz: .45, brauen: 8, haut: "#f4c8ab", hautDunkel: "#c98d6c", shirt: "#1d2438", shirtHell: "#3a4566", shirtDunkel: "#0f1320", hose: "#1f2536", hoseHell: "#3f475f", hoseDunkel: "#0e111b", haar: "#c39a5e", haarHell: "#efd6a0", haarDunkel: "#4e3420", schuh: "#23252c", iris: "#6b5a3e", lippe: "#c9706a", lang: true, vorhang: true, kurz: true, rund: .38, blazer: true, laecheln: true },   // Anke: Haare nur bis zu den Schultern
     aylin: { haut: "#d9a27a", hautDunkel: "#a66b48", shirt: "#2d9b86", shirtHell: "#62c9b0", shirtDunkel: "#14594d", hose: "#39394a", hoseHell: "#66667c", hoseDunkel: "#1b1b26", haar: "#27191a", haarHell: "#6b4a3d", haarDunkel: "#0d0809", schuh: "#3a2a22", iris: "#5a3a1e", lippe: "#a84a4a", lang: true },
+    aylinPulli: { haut: "#d9a27a", hautDunkel: "#a66b48", shirt: "#f1eee8", shirtHell: "#ffffff", shirtDunkel: "#c9c3b8", hose: "#39394a", hoseHell: "#66667c", hoseDunkel: "#1b1b26", haar: "#27191a", haarHell: "#6b4a3d", haarDunkel: "#0d0809", schuh: "#3a2a22", iris: "#5a3a1e", lippe: "#a84a4a", lang: true, pulli: true },
   };
 
   // Felder auf der gemalten Fläche (x, y, Breite, Höhe als Anteil)
@@ -141,6 +142,17 @@ export function figurenWerkstatt(T, handy) {
     } else {
       g.fillStyle = P.haut; g.beginPath(); g.ellipse(brustMitte, y, 72 * s, 38 * s, 0, 0, Math.PI); g.fill();
       g.strokeStyle = P.shirtDunkel; g.lineWidth = 7 * s; g.beginPath(); g.ellipse(brustMitte, y, 72 * s, 38 * s, 0, 0, Math.PI); g.stroke();
+    }
+
+    if (P.pulli) {
+      for (const n of ["shirt", "aermel"]) {
+        const [px, py, pb, ph] = feld(n);
+        g.save(); g.beginPath(); g.rect(px, py, pb, ph); g.clip(); g.strokeStyle = P.shirtDunkel; g.lineWidth = 1.6 * s; g.globalAlpha = .35;
+        for (let mx = px; mx < px + pb; mx += 9 * s) for (let my = py; my < py + ph; my += 8 * s) { g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + 4.5 * s, my + 6 * s); g.lineTo(mx + 9 * s, my); g.stroke(); }
+        g.globalAlpha = 1; g.fillStyle = "#e4dfd6"; g.fillRect(px, py + ph * .9, pb, ph * .1);
+        g.strokeStyle = "#bdb6aa"; g.lineWidth = 2 * s; for (let mx = px; mx < px + pb; mx += 6 * s) { g.beginPath(); g.moveTo(mx, py + ph * .9); g.lineTo(mx, py + ph); g.stroke(); }
+        g.restore();
+      }
     }
 
     // Hose mit Naht und Knie
@@ -401,14 +413,14 @@ export function figurenWerkstatt(T, handy) {
       const x0 = si * .205, x1 = si * .218, x2 = si * .226;
       roehre(n, [
         senk(si * .165, 1.445, 0, .01, .01, 0, [[br, 1]]), senk(si * .185, 1.436, 0, .04, .046, .08, [[o, .5], [br, .5]]), senk(si * .205, 1.4, 0, .054, .058, .28, [[o, 1]]),
-        senk(si * .212, 1.34, 0, .056, .059, .62, [[o, 1]]), ...(P.blazer ? [] : [senk(si * .216, 1.27, 0, .057, .059, .96, [[o, 1]]), senk(si * .216, 1.262, 0, .052, .054, 1, [[o, 1]])]),
+        senk(si * .212, 1.34, 0, .056, .059, .62, [[o, 1]]), ...(P.blazer || P.pulli ? [] : [senk(si * .216, 1.27, 0, .057, .059, .96, [[o, 1]]), senk(si * .216, 1.262, 0, .052, .054, 1, [[o, 1]])]),
       ], "aermel", 12);
-      const dick = P.blazer ? .012 : 0;
+      const dick = P.blazer || P.pulli ? .012 : 0;
       roehre(n, [
-        ...(P.blazer ? [senk(si * .212, 1.34, 0, .056, .059, .02, [[o, 1]])] : []),
+        ...(P.blazer || P.pulli ? [senk(si * .212, 1.34, 0, .056, .059, .02, [[o, 1]])] : []),
         senk(x0 + si * .011, 1.3, 0, .047 + dick, .049 + dick, .05, [[o, 1]]), senk(x0 + si * .012, 1.2, 0, .045 + dick, .046 + dick, .28, [[o, .78], [u, .22]]), senk(x1, 1.14, -.003, .043 + dick, .044 + dick, .4, [[o, .4], [u, .6]]),
         senk(x1 + si * .002, 1.07, -.007, .049 + dick, .049 + dick, .55, [[u, 1]]), senk(x2, .96, -.009, .04 + dick, .039 + dick, .78, [[u, 1]]), senk(x2 + si * .002, .885, -.01, .032 + dick, .03 + dick, .88, [[u, 1]]),
-      ], P.blazer ? "aermel" : "haut", 10);
+      ], P.blazer || P.pulli ? "aermel" : "haut", 10);
       // Hand mit Fingern und Daumen
       roehre(n, [
         senk(x2 + si * .002, .89, -.011, .03, .027, .1, [[u, 1]]), senk(x2 + si * .004, .85, -.013, .041, .023, .3, [[u, 1]]), senk(x2 + si * .004, .805, -.015, .045, .021, .55, [[u, 1]]), senk(x2 + si * .004, .785, -.016, .04, .016, .7, [[u, 1]]),
