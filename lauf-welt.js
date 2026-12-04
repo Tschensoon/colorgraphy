@@ -1252,7 +1252,11 @@ export function welt(T, handy) {
     ente: std({ color: "#ffd84a", roughness: .6 }), schnee: std({ color: "#f6f9fc", roughness: .7 }), schwarz: std({ color: "#1d1d1d", roughness: .4 }),
     laub: ["#d2691e", "#e8a33d", "#b33a1f", "#f2c14e", "#9c4a1a"].map(c => std({ color: c, roughness: .9 })),
     eis: std({ color: "#bfe4ff", roughness: .05, metalness: .3, transparent: true, opacity: .75, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    qualle: std({ color: "#ff9ed8", roughness: .2, transparent: true, opacity: .75, emissive: "#ff6fc0", emissiveIntensity: .45, side: T.DoubleSide, depthWrite: false }),
+    faden: std({ color: "#ffc4ea", roughness: .5, emissive: "#ff9ed8", emissiveIntensity: .3 }),
+    krabbe: std({ color: "#e8452c", roughness: .55 }), weiss: std({ color: "#ffffff", roughness: .4 }),
   };
+  const qualleGeo = geteilt(new T.SphereGeometry(.42, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2));
   function weltHindernis(typ, breite, extra) {
     const g = new T.Group();
     if (typ === "heuballen" || typ === "schneeball") {     // rollt auf Fröbelinchen zu (Drehung um die Querachse)
@@ -1314,6 +1318,27 @@ export function welt(T, handy) {
       Object.assign(g.userData, { affe: a.gruppe, arm: a.arm, affeY: 1.45, banane: b, wurf: -1, start: new T.Vector3(seite * (breite / 2 + .3) - spurX, 2.5, 0) });
     } else if (typ === "eis") {                                // glatte Eisfläche: man lenkt kurz langsamer
       const k = new T.Mesh(new T.PlaneGeometry(breite, 3).rotateX(-Math.PI / 2), H_MAT.eis); k.position.y = .06; k.receiveShadow = true; g.add(k);
+    } else if (typ === "qualle") {                             // drei Quallen schweben quer über dem Weg: ducken
+      const qs = [];
+      for (let i = 0; i < 3; i++) {
+        const q = gelenk(g, (i - 1) * breite / 3, 1.76, zufall(-.15, .15)); qs.push(q);
+        const schirm = teil(qualleGeo, H_MAT.qualle, q); schirm.scale.y = .8; schirm.castShadow = false;
+        for (let k = 0; k < 6; k++) { const w = k / 6 * Math.PI * 2; teil(zyl(.02, .012, .32, 4), H_MAT.faden, q, Math.cos(w) * .24, -.16, Math.sin(w) * .24).castShadow = false; }
+        for (const sz of [-1, 1]) for (const sx of [-1, 1]) teil(kugel, H_MAT.schwarz, q, sx * .11, .17, sz * .33).scale.setScalar(.035);
+      }
+      bewege(g, (o, t) => qs.forEach((q, i) => { q.position.y = 1.76 + Math.sin(t * 2.2 + i * 2) * .06; q.scale.set(1 - Math.sin(t * 4.4 + i * 2) * .05, 1 + Math.sin(t * 4.4 + i * 2) * .08, 1 - Math.sin(t * 4.4 + i * 2) * .05); }));
+    } else if (typ === "krabbe") {                             // Krabbe läuft seitwärts über den Weg: drüberspringen
+      const k = gelenk(g, 0, 0, 0); g.userData.huepf = k;
+      teil(kugel, H_MAT.krabbe, k, 0, .24, 0).scale.set(.3, .15, .22);
+      for (const sx of [-1, 1]) {
+        for (let i = 0; i < 3; i++) { const b = teil(zyl(.025, .018, .34, 5), H_MAT.krabbe, k, sx * .32, .13, -.1 + i * .1); b.rotation.z = sx * 1.0; }
+        const arm = teil(zyl(.03, .03, .22, 5), H_MAT.krabbe, k, sx * .2, .26, -.25); arm.rotation.x = -Math.PI / 2.6;
+        teil(kugel, H_MAT.krabbe, k, sx * .22, .3, -.4).scale.set(.1, .08, .13);   // Schere
+        teil(zyl(.015, .015, .16, 4), H_MAT.krabbe, k, sx * .08, .42, -.12);         // Augenstiel
+        teil(kugel, H_MAT.weiss, k, sx * .08, .51, -.12).scale.setScalar(.055);
+        teil(kugel, H_MAT.schwarz, k, sx * .08, .52, -.17).scale.setScalar(.028);
+      }
+      k.scale.setScalar(1.25);
     }
     return g;
   }
@@ -2011,6 +2036,12 @@ export function welt(T, handy) {
       g.save(); g.translate(Math.random() * w, Math.random() * h); g.rotate(Math.random() * 6); g.beginPath(); g.ellipse(0, 0, zufall(3, 7), zufall(1.2, 2.5), 0, 0, 7); g.fill(); g.restore();
     }
   });
+  const sandBoden = bodenTex("#d9c48e", ["#cdb67e", "#e4d2a2", "#c2a872", "#e9dcb4", "#9fbfa8"], (g, w, h) => {
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = wahl(["rgba(255,250,230,.5)", "rgba(150,120,80,.3)", "rgba(90,160,140,.35)"]);
+      g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, zufall(3, 9), zufall(1, 3), Math.random() * 3, 0, 7); g.fill();
+    }
+  });
   const nachtWiese = bodenTex("#3d6248", ["#355a40", "#46704f", "#4f7a55", "#2f5039"], (g, w, h) => {
     for (let i = 0; i < 260; i++) {
       g.fillStyle = wahl(["#a0522d", "#c8731f", "#7a5a2a"]);
@@ -2322,6 +2353,71 @@ export function welt(T, handy) {
     return bewege(g, (o, t) => { a.arm.rotation.x = -2.6 + Math.sin(t * 5) * .4; a.kopf.rotation.y = Math.sin(t * .8) * .5; });
   }
 
+  // ---- Unterwasser-Riff ----
+  const R_MAT = {
+    stein: mStd("#6f8a8c", .95), muschel: mStd("#fbe3d6", .5), holz: mStd("#8a5a32", .85),
+    koralle: ["#ff6f61", "#ff9ec4", "#ffb347", "#b57edc", "#ff4f81", "#ffd84a"].map(c => mStd(c, .7)),
+    tang: mStd("#3f9a5a", .8, { side: T.DoubleSide }), tangHell: mStd("#6fbf5a", .8, { side: T.DoubleSide }),
+    stern: ["#ff7a3a", "#e84a6a", "#ffb02e"].map(c => mStd(c, .7)),
+    fisch: ["#ffb02e", "#3ab0ff", "#ff6fa8", "#ffe14a"].map(c => mStd(c, .5)),
+    gold: std({ color: "#ffd23f", roughness: .3, metalness: .6, emissive: "#a07000", emissiveIntensity: .3 }),
+  };
+  function koralle() {                          // Korallenstock: Stein mit verzweigten Ästen, manchmal ein Fächer
+    const g = new T.Group(), m = wahl(R_MAT.koralle);
+    teil(kugel, R_MAT.stein, g, 0, .15, 0).scale.set(zufall(.6, .9), .4, zufall(.6, .9));
+    for (let i = 0; i < 5; i++) {
+      const a = gelenk(g, zufall(-.35, .35), .3, zufall(-.35, .35)); a.rotation.set(zufall(-.5, .5), 0, zufall(-.5, .5));
+      const h = zufall(.6, 1.3); teil(zyl(.06, .09, h, 7), m, a, 0, h / 2, 0); teil(kugel, m, a, 0, h, 0).scale.setScalar(.09);
+      const b = gelenk(a, 0, h * .6, 0); b.rotation.z = wahl([-1, 1]) * zufall(.5, .9);
+      teil(zyl(.045, .06, h * .5, 6), m, b, 0, h * .25, 0); teil(kugel, m, b, 0, h * .5, 0).scale.setScalar(.07);
+    }
+    if (Math.random() < .5) { const f = teil(kugel, wahl(R_MAT.koralle), g, zufall(-.3, .3), .9, 0); f.scale.set(.75, .7, .05); f.rotation.y = Math.random() * 3; }
+    g.scale.setScalar(zufall(1, 1.6)); return g;
+  }
+  function seetang() {                          // hohe Tangbänder, die in der Strömung schwingen
+    const g = new T.Group(), glieder = [];
+    for (let i = 0; i < 4; i++) {
+      const h = zufall(2.2, 3.6), n = 4, st = h / n, m = Math.random() < .5 ? R_MAT.tang : R_MAT.tangHell;
+      let k = gelenk(g, zufall(-.4, .4), 0, zufall(-.4, .4)); k.rotation.y = Math.random() * 3;
+      for (let j = 0; j < n; j++) {
+        glieder.push([k, i, j]);
+        teil(kugel, m, k, 0, st / 2, 0).scale.set(.17, st / 2 + .06, .03);
+        k = gelenk(k, 0, st, 0);
+      }
+    }
+    return bewege(g, (o, t) => glieder.forEach(([k, i, j]) => { k.rotation.z = Math.sin(t * 1.2 + i * 1.7 - j * .6) * .14; }));
+  }
+  function seesterne() {                        // Seesterne und Muscheln im Sand
+    const g = new T.Group();
+    for (let i = 0; i < 2; i++) {
+      const s = gelenk(g, zufall(-1, 1), .05, zufall(-1, 1)), m = wahl(R_MAT.stern); s.rotation.y = Math.random() * 6;
+      for (let k = 0; k < 5; k++) { const a = gelenk(s, 0, 0, 0); a.rotation.y = k / 5 * Math.PI * 2; teil(kugel, m, a, .17, 0, 0).scale.set(.19, .05, .07); }
+      teil(kugel, m, s, 0, .02, 0).scale.set(.09, .06, .09);
+    }
+    for (let i = 0; i < 2; i++) teil(kugel, R_MAT.muschel, g, zufall(-1, 1), .04, zufall(-1, 1)).scale.set(.14, .06, .12);
+    teil(kugel, R_MAT.stein, g, zufall(-.6, .6), .1, zufall(-.6, .6)).scale.set(.35, .22, .3);
+    g.scale.setScalar(1.6); return g;
+  }
+  function fischSchwarm() {                     // kleiner Fischschwarm zieht Kreise über dem Riff
+    const g = new T.Group(), y0 = zufall(2, 3.2), kreis = gelenk(g, 0, y0, 0), m = wahl(R_MAT.fisch), r = zufall(1.2, 2), tempo = zufall(.5, .9);
+    for (let i = 0; i < 6; i++) {
+      const w = i * 1.05 + zufall(-.2, .2), f = gelenk(kreis, Math.cos(w) * r, zufall(-.4, .4), Math.sin(w) * r);
+      f.rotation.y = Math.PI / 2 - w;            // Nase zeigt in Schwimmrichtung
+      teil(kugel, m, f).scale.set(.22, .12, .06);
+      teil(kegel(.09, .16, 4), m, f, -.27, 0, 0).rotation.z = -Math.PI / 2;
+    }
+    return bewege(g, (o, t) => { kreis.rotation.y = t * tempo; kreis.position.y = y0 + Math.sin(t * .8) * .25; });
+  }
+  function schatzkiste() {                      // halb offene Schatzkiste mit Goldglanz
+    const g = new T.Group();
+    teil(kiste(.8, .45, .5), R_MAT.holz, g, 0, .23, 0);
+    const d = gelenk(g, 0, .45, .25); d.rotation.x = .9;
+    teil(kiste(.8, .1, .5), R_MAT.holz, d, 0, .05, -.25);
+    for (let i = 0; i < 5; i++) teil(zyl(.07, .07, .03, 10), R_MAT.gold, g, zufall(-.3, .3), .47, zufall(-.15, .15));
+    const s = funke("#ffd23f"); s.scale.setScalar(1.6); s.position.y = .6; g.add(s);
+    g.rotation.y = Math.random() * 6; g.scale.setScalar(1.4); return g;
+  }
+
   // runde Papierlaterne mit Leuchtschein, hängt an einem Gelenk und kann schaukeln
   function laterne(eltern, x, y, z, s = 1) {
     const l = gelenk(eltern, x, y, z), m = wahl(L_MAT.papier);
@@ -2381,6 +2477,8 @@ export function welt(T, handy) {
       deko: [tanne, tanne, tanne, schneemann], wetter: "schnee", hecke: "schnee" },
     { name: "Dschungel", unter: "Duck dich unter den Lianen durch", huegel: "#3f7a3a", kronen: "#2e6b2a", boden: dschungelBoden, nebel: "#d4ead0", himmel: "#eef8e8", sonne: "#fff1c2",
       deko: [palme, palme, urwaldbaum, urwaldbaum, farn, farn, blueten, affeImBaum], wetter: "falter", musik: 8, weg: "erde", rand: "dschungel", dicht: true },
+    { name: "Unterwasser-Riff", unter: "Blubb! Duck dich unter den Quallen durch", huegel: "#2f7f8f", kronen: "#26707c", boden: sandBoden, nebel: "#4aa6c6", himmel: "#5cb4d6", sonne: "#d8f6ff",
+      deko: [koralle, koralle, koralle, seetang, seetang, seesterne, fischSchwarm, fischSchwarm, schatzkiste], wetter: "blasen", musik: 10, weg: "sand", rand: "riff", hecke: "riff" },
   ];
   // ---------- Weihnachtslook: gilt bis einschließlich 31.12.2026 und schaltet sich danach von selbst ab ----------
   // Zum Testen: ?weihnachten=1 (an) oder ?weihnachten=0 (aus) an die Adresse hängen.
@@ -2388,7 +2486,7 @@ export function welt(T, handy) {
     try { const q = new URLSearchParams(location.search).get("weihnachten"); if (q === "1" || q === "0") return q === "1"; } catch (e) {}
     return Date.now() < new Date(2027, 0, 1).getTime();
   })();
-  if (weihnachten) for (const Z of ZONEN) { Z.wetter = "schnee"; Z.deko = [...Z.deko, weihnachtsbaum, geschenke]; }
+  if (weihnachten) for (const Z of ZONEN) if (Z.rand !== "riff") { Z.wetter = "schnee"; Z.deko = [...Z.deko, weihnachtsbaum, geschenke]; }
   if (weihnachten) folieFestlich();
   let XM = null;
   const xm = () => XM || (XM = {
@@ -2543,6 +2641,7 @@ export function welt(T, handy) {
     { farbe: "#d2d8ff", saett: 1.05, kontrast: 1.08, glanz: 1.1, licht: 1.15, himmel: .55, laterne: 4.5, scheibe: "#9fb0e0" },   // Laternennacht
     { farbe: "#e4eeff", saett: .9, kontrast: 1.06, glanz: .55, licht: 2.4, himmel: 1.0 },     // kühles Blau
     { farbe: "#f2ffe6", saett: 1.22, kontrast: 1.06, glanz: .6, licht: 2.7, himmel: .9 },     // feuchtwarmes Grün
+    { farbe: "#d6f4ff", saett: 1.12, kontrast: 1.05, glanz: .9, licht: 2.6, himmel: .85 },    // Licht unter Wasser
   ];
   ZONEN.forEach((z, i) => { z.stimmung = STIMMUNG[i]; });
   const zoneFuer = (nr) => Math.floor(nr / 3) % ZONEN.length;
@@ -2574,9 +2673,18 @@ export function welt(T, handy) {
     }
   });
   const feldwegMat = std({ map: feldweg, roughness: 1, normalMap: handy ? null : normalAus(feldwegHoehe, 3), normalScale: new T.Vector2(1, 1) });
+  // Riff: Sandweg mit Rippeln
+  const sandweg = leinwand(128, 512, (g, w, h) => {
+    g.fillStyle = "#ead9a8"; g.fillRect(0, 0, w, h);
+    rauschen(g, w, h, 5000, ["#e0cc96", "#f2e4b8", "#d8c08a", "#f6ebc8"], 2);
+    g.strokeStyle = "rgba(170,140,90,.28)"; g.lineWidth = 2;
+    for (let y = 0; y < h; y += 16) { g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * .08 + y) * 3); g.stroke(); }
+    for (let i = 0; i < 60; i++) { g.fillStyle = wahl(["#fff6e6", "#f4c9b8", "#cfc0a8"]); g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, zufall(1.5, 3), zufall(1, 2), Math.random() * 3, 0, 7); g.fill(); }
+  });
+  const sandwegMat = std({ map: sandweg, roughness: 1 });
   function wegFuer(laenge, breite, z) {
-    if (ZONEN[z].weg !== "erde") return boden(laenge, breite);
-    const k = new T.Mesh(uvSkala(new T.PlaneGeometry(breite + .7, laenge), 1, laenge / 6).rotateX(-Math.PI / 2).translate(0, .006, 0), feldwegMat);
+    const art = ZONEN[z].weg; if (!art) return boden(laenge, breite);
+    const k = new T.Mesh(uvSkala(new T.PlaneGeometry(breite + .7, laenge), 1, laenge / 6).rotateX(-Math.PI / 2).translate(0, .006, 0), art === "sand" ? sandwegMat : feldwegMat);
     // etwas breiter als das Pflaster: um 6 mm angehoben, damit er in der Ecke zur nächsten Welt darüber liegt, statt mit ihm zu flimmern
     k.receiveShadow = true; return k;
   }
@@ -2618,8 +2726,37 @@ export function welt(T, handy) {
     ba.castShadow = !handy; g.add(ba);
     return g;
   }
+  // Riff: Felswand mit bunten Korallenpolypen und Röhrenkorallen statt der Hecke; zum Weg hin nur kleine Polypen
+  const riffKern = mStd("#5d7c80", .95), riffMat = std({ roughness: .7 });
+  const polypGeo = geteilt(new T.SphereGeometry(1, 8, 6)), roehreGeo = geteilt(new T.CylinderGeometry(.07, .1, 1, 7).translate(0, .5, 0));
+  const riffFarben = ["#ff6f61", "#ff9ec4", "#ffb347", "#b57edc", "#ff4f81", "#ffd84a", "#4fd1c5"].map(c => new T.Color(c));
+  function riffWand(laenge, hoehe = 1.45, dicke = .8, innen = 0) {
+    const g = new T.Group();
+    teil(new T.BoxGeometry(dicke * .85, hoehe, laenge), riffKern, g, 0, hoehe / 2, 0).castShadow = !handy;
+    const n = Math.round(laenge * (handy ? 7 : 11)), p = new T.InstancedMesh(polypGeo, riffMat, n);
+    const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sk = new T.Vector3();
+    for (let i = 0; i < n; i++) {
+      const z = zufall(-laenge / 2, laenge / 2), seite = Math.random() < .5 ? -1 : 1;
+      let x, y, r;
+      if (Math.random() < .55 || (innen === 0 && Math.abs(z) < 1.3)) { x = zufall(-dicke * .42, dicke * .42); y = hoehe + zufall(-.05, .05); r = zufall(.16, .32); }   // Querwand: Mitte frei für die Tafel
+      else { x = seite * dicke * .43; y = zufall(.1, hoehe); r = innen === 0 || seite === innen ? zufall(.08, .16) : zufall(.18, .32); }
+      m.compose(v.set(x, y, z), q, sk.set(r, r * zufall(.6, 1), r)); p.setMatrixAt(i, m); p.setColorAt(i, wahl(riffFarben));
+    }
+    p.castShadow = !handy; p.receiveShadow = true; g.add(p);
+    const nr = Math.max(1, Math.round(laenge / (handy ? 2.5 : 1.6))), ro = new T.InstancedMesh(roehreGeo, riffMat, nr * 3);
+    for (let i = 0; i < nr; i++) {
+      const z = zufall(-laenge / 2, laenge / 2), x = zufall(-dicke * .3, dicke * .3) + (innen ? -innen * .15 : 0), c = wahl(riffFarben);
+      for (let k = 0; k < 3; k++) {
+        q.setFromEuler(e.set(zufall(-.3, .3), 0, zufall(-.3, .3)));
+        m.compose(v.set(x + zufall(-.15, .15), hoehe, z + zufall(-.2, .2)), q, sk.set(1, zufall(.4, 1.1), 1)); ro.setMatrixAt(i * 3 + k, m); ro.setColorAt(i * 3 + k, c);
+      }
+    }
+    ro.castShadow = !handy; g.add(ro);
+    return g;
+  }
   function randFuer(laenge, z, hoehe, dicke, innen = 0) {
-    const dschungel = ZONEN[z].rand === "dschungel", g = dschungel ? dschungelWand(laenge, hoehe, dicke, innen) : heckeFuer(laenge, z, hoehe, dicke);
+    const art = ZONEN[z].rand, dschungel = art === "dschungel";
+    const g = dschungel ? dschungelWand(laenge, hoehe, dicke, innen) : art === "riff" ? riffWand(laenge, hoehe, dicke, innen) : heckeFuer(laenge, z, hoehe, dicke);
     if (weihnachten) g.add(lichterkette(laenge, dschungel ? (hoehe ?? 1.45) + .5 : (hoehe ?? 1.45) + (dicke ?? .8) * .56, dicke ?? .8));
     if (weihnachten && innen) g.add(zuckerstangen(laenge, innen * ((dicke ?? .8) / 2 + .14), dschungel));
     return g;
@@ -2674,7 +2811,7 @@ export function welt(T, handy) {
     };
     return m;
   };
-  const grasMat = ["#82c24f", "#97c757", "#74b86a", "#c9a24a", "#5f8f5a", "#e3ecf2", "#5aa83f"].map(c =>
+  const grasMat = ["#82c24f", "#97c757", "#74b86a", "#c9a24a", "#5f8f5a", "#e3ecf2", "#5aa83f", "#3fae8a"].map(c =>
     windEinbauen(std({ map: grasBild, color: c, alphaTest: .45, roughness: 1 })));
   // Automatische Qualität: ruckelt es, bekommen neue Streckenabschnitte weniger Gras, Wiesenblumen und Lämpchen
   const sparen = (stufe) => { spar = stufe >= 2 ? .35 : stufe >= 1 ? .6 : 1; };
@@ -2692,7 +2829,7 @@ export function welt(T, handy) {
   }
   // Wildblumen in kleinen Gruppen auf der Wiese hinter den Hecken
   function wiesenBlumen(laenge, z, breite) {
-    if (ZONEN[z].hecke === "schnee") return new T.Group();
+    if (ZONEN[z].hecke === "schnee" || ZONEN[z].hecke === "riff") return new T.Group();
     const gruppen = Math.max(1, Math.round(laenge * breite * (handy ? .018 : .04) * spar)), je = handy ? 7 : 11, n = gruppen * je;
     const k = new T.InstancedMesh(bluetenGeo, bluetenMat, n), m = new T.Matrix4(), q = new T.Quaternion(), farben = [wahl(bluetenFarben), wahl(bluetenFarben)];
     for (let i = 0; i < gruppen; i++) {
@@ -2705,7 +2842,7 @@ export function welt(T, handy) {
     }
     k.castShadow = false; return k;
   }
-  const blumenFuer = (laenge, z) => ZONEN[z].hecke === "schnee" ? new T.Group() : blumen(laenge);
+  const blumenFuer = (laenge, z) => ZONEN[z].hecke === "schnee" || ZONEN[z].hecke === "riff" ? new T.Group() : blumen(laenge);
 
   // --- Bodenfläche mit Überblenden zwischen den Welten ---
   const bodenFlecken = leinwand(512, 512, (g, w, h) => {
@@ -2722,7 +2859,7 @@ export function welt(T, handy) {
     }
   }, true);
   schneeFlecken.repeat.set(14, 14);
-  let bodenA, bodenB, blende = 1, verbunden = null, zielZone = 0;
+  let bodenA, bodenB, blende = 1, verbunden = null, zielZone = 0, schneeSchicht = null, unter = 0, zielUnter = 0;   // unter: 1 = im Riff (keine Wolken, kein Schnee am Boden)
   const zielFarben = { nebel: new T.Color(), himmel: new T.Color(), sonne: new T.Color(), huegel: new T.Color(), kronen: new T.Color() };
   function bodenFlaeche() {
     const geom = new T.PlaneGeometry(400, 400);
@@ -2732,7 +2869,7 @@ export function welt(T, handy) {
     bodenA.position.y = -.12; bodenB.position.y = -.1;
     // große hellere und dunklere Flächen, damit der Boden in der Ferne nicht einfarbig wirkt
     const flecken = new T.Mesh(geom, new T.MeshBasicMaterial({ map: bodenFlecken, transparent: true, depthWrite: false })); flecken.position.z = .05; flecken.renderOrder = 1; bodenA.add(flecken);
-    if (weihnachten) { const schnee = new T.Mesh(geom, new T.MeshBasicMaterial({ map: schneeFlecken, transparent: true, depthWrite: false })); schnee.position.z = .07; schnee.renderOrder = 2; bodenA.add(schnee); }
+    if (weihnachten) { const schnee = schneeSchicht = new T.Mesh(geom, new T.MeshBasicMaterial({ map: schneeFlecken, transparent: true, depthWrite: false })); schnee.position.z = .07; schnee.renderOrder = 2; bodenA.add(schnee); }
     const g = new T.Group(); g.add(bodenA, bodenB); return g;
   }
   function bodenFolgen(px, pz) {
@@ -2750,7 +2887,8 @@ export function welt(T, handy) {
   }
   const getoent = (farbe, ton) => tagTmp.copy(farbe).multiply(ton);
   function zoneWechsel(z, sofort) {
-    zielZone = z; const Z = ZONEN[z];
+    zielZone = z; const Z = ZONEN[z]; zielUnter = Z.rand === "riff" ? 1 : 0;
+    if (sofort) { unter = zielUnter; unterSetzen(); }
     zielFarben.nebel.set(Z.nebel); zielFarben.himmel.set(Z.himmel); zielFarben.sonne.set(Z.sonne); zielFarben.huegel.set(Z.huegel); zielFarben.kronen.set(Z.kronen);
     if (sofort) {
       bodenA.material.map = Z.boden; bodenA.material.needsUpdate = true; bodenB.material.opacity = 0; blende = 1;
@@ -2759,7 +2897,9 @@ export function welt(T, handy) {
     } else { bodenB.material.map = Z.boden; bodenB.material.needsUpdate = true; bodenB.material.opacity = 0; blende = 0; }
     wetterArt(Z.wetter);
   }
+  function unterSetzen() { mat.wolke.opacity = 1 - unter; if (schneeSchicht) schneeSchicht.material.opacity = 1 - unter; }
   function zoneSchritt(dt) {
+    if (unter !== zielUnter) { unter = Math.abs(zielUnter - unter) < .01 ? zielUnter : unter + (zielUnter - unter) * Math.min(1, dt * 1.2); unterSetzen(); }
     if (blende < 1) {
       blende = Math.min(1, blende + dt / 1.8); bodenB.material.opacity = blende;
       if (blende >= 1) { bodenA.material.map = bodenB.material.map; bodenA.material.needsUpdate = true; bodenB.material.opacity = 0; }
@@ -2773,6 +2913,7 @@ export function welt(T, handy) {
 
   // --- Wetter und Tiere in der Luft ---
   const punktBild = (farbe, form) => leinwand(32, 32, (g) => {
+    if (form === "blase") { g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.stroke(); g.fillStyle = "rgba(255,255,255,.25)"; g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(11, 11, 3, 0, 7); g.fill(); return; }
     if (form === "blatt") { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(16, 16, 13, 7, .6, 0, 7); g.fill(); return; }
     const v = g.createRadialGradient(16, 16, 0, 16, 16, 16); v.addColorStop(0, farbe); v.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = v; g.fillRect(0, 0, 32, 32);
   }, false);
@@ -2782,7 +2923,8 @@ export function welt(T, handy) {
   const wetterMat = { schnee: new T.PointsMaterial({ map: punktBild("rgba(255,255,255,1)"), size: weihnachten ? .3 : .22, transparent: true, depthWrite: false, vertexColors: true }),
     blaetter: new T.PointsMaterial({ map: punktBild(0, "blatt"), size: .32, transparent: true, depthWrite: false, vertexColors: true, alphaTest: .3 }),
     falter: new T.PointsMaterial({ map: punktBild(0, "blatt"), size: .28, transparent: true, depthWrite: false, vertexColors: true, alphaTest: .3 }),
-    funken: new T.PointsMaterial({ map: punktBild("rgba(255,255,255,1)"), size: .18, transparent: true, depthWrite: false, vertexColors: true, blending: T.AdditiveBlending }) };
+    funken: new T.PointsMaterial({ map: punktBild("rgba(255,255,255,1)"), size: .18, transparent: true, depthWrite: false, vertexColors: true, blending: T.AdditiveBlending }),
+    blasen: new T.PointsMaterial({ map: punktBild(0, "blase"), size: .2, transparent: true, depthWrite: false, vertexColors: true }) };
   const wetter = new T.Points(wetterGeo, wetterMat.schnee); wetter.frustumCulled = false; wetter.visible = false;
   let wetterTyp = null;
   function wetterArt(typ) {
@@ -2790,11 +2932,12 @@ export function welt(T, handy) {
     if (!wetterTyp) return;
     wetter.material = wetterMat[wetterTyp];
     const farben = { schnee: ["#ffffff"], blaetter: ["#e07b1f", "#f2a531", "#b8401b", "#d9531e", "#f6c24a"], falter: ["#ffd23f", "#ff7aa2", "#6ec6ff", "#ffffff", "#c8a2ff"],
-      funken: ["#ffd27a", "#ffb347", "#fff0b0", "#ff9a5a"] }[wetterTyp];
-    const n = wetterTyp === "falter" ? 40 : wetterTyp === "funken" ? 160 : ANZ;
+      funken: ["#ffd27a", "#ffb347", "#fff0b0", "#ff9a5a"], blasen: ["#ffffff", "#d8f6ff", "#bfeaff"] }[wetterTyp];
+    const steigt = wetterTyp === "funken" || wetterTyp === "blasen";
+    const n = wetterTyp === "falter" ? 40 : steigt ? 160 : ANZ;
     for (let i = 0; i < ANZ; i++) {
       const c = new T.Color(wahl(farben));
-      wetterPos[i * 3] = zufall(-25, 25); wetterPos[i * 3 + 1] = i < n ? (wetterTyp === "falter" ? zufall(.4, 2.5) : wetterTyp === "funken" ? zufall(.2, 7) : zufall(0, 18)) : -100; wetterPos[i * 3 + 2] = zufall(-30, 15);
+      wetterPos[i * 3] = zufall(-25, 25); wetterPos[i * 3 + 1] = i < n ? (wetterTyp === "falter" ? zufall(.4, 2.5) : steigt ? zufall(.2, 7) : zufall(0, 18)) : -100; wetterPos[i * 3 + 2] = zufall(-30, 15);
       wetterFarbe.set([c.r, c.g, c.b], i * 3); tempo[i] = zufall(.6, 1.4);
     }
     wetterGeo.attributes.color.needsUpdate = true;
@@ -2813,8 +2956,8 @@ export function welt(T, handy) {
       const k = i * 3; if (wetterPos[k + 1] < -50) continue;
       if (wetterTyp === "schnee") { wetterPos[k + 1] -= dt * 1.6 * tempo[i]; wetterPos[k] += Math.sin(t + i) * dt * .4; }
       else if (wetterTyp === "blaetter") { wetterPos[k + 1] -= dt * 1.1 * tempo[i]; wetterPos[k] += Math.sin(t * 1.5 + i) * dt * 1.2; }
-      else if (wetterTyp === "funken") {
-        wetterPos[k + 1] += dt * .5 * tempo[i]; wetterPos[k] += Math.sin(t * 1.3 + i) * dt * .5;
+      else if (wetterTyp === "funken" || wetterTyp === "blasen") {         // Funken und Luftblasen steigen auf
+        wetterPos[k + 1] += dt * (wetterTyp === "blasen" ? 1.1 : .5) * tempo[i]; wetterPos[k] += Math.sin(t * 1.3 + i) * dt * .5;
         if (wetterPos[k + 1] > 7) { wetterPos[k + 1] = .2; wetterPos[k] = zufall(-25, 25); wetterPos[k + 2] = zufall(-30, 15); }
       }
       else { wetterPos[k] += Math.sin(t * 2 + i) * dt * 1.5; wetterPos[k + 1] = 1.2 + Math.sin(t * 3 * tempo[i] + i) * .7; wetterPos[k + 2] += Math.cos(t * 1.3 + i) * dt; }

@@ -86,6 +86,7 @@ export function ton() {
     schlitten: { k: "X.......X.......", s: "....X.......X...", b: "x.x.X.x.x.x.X.x." },
     winter: { k: "X...........x...", b: "..x...x...x...x." },
     dschungel: { k: "X.....x...X.....", c: "..x.X..x..x.x..X", t: "...........x..x.", sh: "x.x.x.x.x.x.x.x." },
+    riff: { k: "X.......x.......", r: "....x.......x...", sh: "..x...x...x...x." },
   };
   const STUECKE = [
     { name: "Kita-Garten", bpm: 112, ton: 60, swing: .1, melodie: "keys", begleit: "arp", arpKlang: "zupf", bass: "R.......F...R.F.", trommel: "pop",
@@ -128,6 +129,10 @@ export function ton() {
       akk: { A: "i iv i v", B: "VI VII i v" },
       mel: { A: "1 . 3 . 5 . 3 . | 4 . 6 . 4 . . . | 5 . 3 . 1 . 3 5 | 5 . 7, . 2 . . .",
         B: "6, . 1 . 3 . 1 . | 7, . 2 . 4 . 2 . | 1 . 3 . 5 . 1' . | 7 . 5 . 2 . . ." } },
+    { name: "Unterwasser-Riff", bpm: 96, ton: 62, melodie: "glocke", begleit: "arp", arpKlang: "zupf", arpOkt: 0, pad: true, bass: "R.....R...F.....", bassKlang: "bassWeich", trommel: "riff",
+      akk: { A: "I iii vi IV", B: "ii V I vi" },
+      mel: { A: "5 - 3 - 5 - 1' - | 7 - 5 - 3 - - - | 6 - 4 - 6 - 2' - | 1' - - - 5 - . .",
+        B: "4 - 6 - 2' - 1' 7 | 5 - 7 - 3' - 2' - | 1' - 6 - 4 - 6 - | 5 - - - 3 - - -" } },
   ];
   function melodieLesen(text) {
     const z = text.replace(/\|/g, " ").trim().split(/\s+/), ev = {};

@@ -47,8 +47,8 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=58"), import("./lauf-ton.js?v=12"), import("./lauf-flug.js?v=17"), import("./lauf-effekte.js?v=4"), import("./lauf-buero.js?v=1"), import("./detektiv-figuren.js?v=4")])
-        .then(([m, w, t, f, e, bm, fm]) => { THREE = m; T = t.ton(); aufbauen(w, f, e, bm, fm); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=59"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=17"), import("./lauf-effekte.js?v=4"), import("./lauf-buero.js?v=1"), import("./detektiv-figuren.js?v=4"), import("./lauf-pfeile.js?v=1")])
+        .then(([m, w, t, f, e, bm, fm, pm]) => { THREE = m; T = t.ton(); aufbauen(w, f, e, bm, fm, pm); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
     }
     return bereit;
   }
@@ -139,7 +139,7 @@ if (rahmen) {
   let W, sonne, himmelKugel, wolkenGruppe, ferneGruppe, sonnenBild, laterneLicht, aktZone = 0;
   let teilchen = [], staubTakt = 0;               // kleine Partikel (Funken, Staub)
   let NB = null, himmelLicht, schattenF, schattenA;
-  function aufbauen(weltModul, flugModul, fxModul, bueroModul, figurModul) {
+  function aufbauen(weltModul, flugModul, fxModul, bueroModul, figurModul, pfeilModul) {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -191,6 +191,7 @@ if (rahmen) {
     duellAufbauen();
     folieAufbauen();
     bueroAufbauen(bueroModul, figurModul);
+    pfeileAufbauen(pfeilModul);
     qualitaetSetzen(qualitaet);
     neu();
     groesse(); new ResizeObserver(groesse).observe(huelle);
@@ -253,7 +254,7 @@ if (rahmen) {
     const von = erster ? -6 : H;   // das Eckfeld gehört schon zum vorigen Abschnitt, sonst liegen zwei Böden übereinander und flimmern
     const Z = W.zonen[ab.zone];        // im Dschungel: Feldweg ohne Randsteine, Pflanzenwand statt Hecke
     setze(W.wegFuer(L + H - von, 2 * H, ab.zone), (von + L + H) / 2, 0);
-    if (Z.weg !== "erde") for (const seite of [-1, 1]) {       // Randsteine wie die Hecken: an der Abbiege-Seite offen
+    if (!Z.weg) for (const seite of [-1, 1]) {       // Randsteine wie die Hecken: an der Abbiege-Seite offen
       const bis = seite === ab.dreh ? L - H : L + H, anf = erster ? -6 : H;
       setze(W.kante(bis - anf), (anf + bis) / 2, seite * (H - .09), .05);
     }
@@ -294,7 +295,7 @@ if (rahmen) {
       if (!hindernisse.some(o => o.nr === nr && Math.abs(o.s - bs) < 4)) {
         const r = RZ();
         let typ = r < .31 ? "schild" : r < .54 ? "schubs" : r < .77 ? "magnet" : "doppelt";
-        if ((typ === "schild" || typ === "schubs") && ((!RN.an && R.anjaPhase) || RZ() < genStufe(nr) * .18)) typ = wahlS(["magnet", "doppelt"]);   // später seltener Schutz
+        if ((typ === "schild" || typ === "schubs") && ((typ === "schubs" && !RN.an && R.anjaPhase) || RZ() < genStufe(nr) * .18)) typ = wahlS(["magnet", "doppelt"]);   // später seltener Schutz; der Schild bleibt auch in der Anja-Phase, Schubsen nicht
         if (RN.an && RZ() < .4) typ = "frost";           // Wettrennen: Glatteis-Booster, den man dem Gegner schickt
         const sp = wahlS([-1, 0, 1]);
         booster.push({ nr, s: bs, spur: sp, typ, mesh: setze(W.booster(typ), bs, sp * SPUR, 1.05), weg: false });
@@ -329,9 +330,9 @@ if (rahmen) {
   }
   // Art des Hindernisses: block = ausweichen (sonst Rundenende), niedrig = drüberspringen, hoch = ducken, eis = rutschig
   const ART = { kloetze: "block", heuballen: "block", ball: "niedrig", balken: "niedrig", pfuetze: "niedrig", laub: "niedrig",
-    huhn: "niedrig", enten: "niedrig", schneeball: "niedrig", stange: "hoch", eis: "eis", laternen: "hoch", gans: "niedrig", liane: "hoch", affe: "niedrig" };
-  const HOEHE = { ball: .75, balken: .45, pfuetze: .15, laub: .5, huhn: .55, enten: .45, schneeball: .8, gans: .75, affe: .35 };
-  const WELT_HINDERNISSE = [[], ["heuballen", "huhn"], ["enten"], ["laub"], ["laternen", "gans"], ["schneeball", "eis"], ["liane"]];   // eigene je Welt
+    huhn: "niedrig", enten: "niedrig", schneeball: "niedrig", stange: "hoch", eis: "eis", laternen: "hoch", gans: "niedrig", liane: "hoch", affe: "niedrig", qualle: "hoch", krabbe: "niedrig" };
+  const HOEHE = { ball: .75, balken: .45, pfuetze: .15, laub: .5, huhn: .55, enten: .45, schneeball: .8, gans: .75, affe: .35, krabbe: .55 };
+  const WELT_HINDERNISSE = [[], ["heuballen", "huhn"], ["enten"], ["laub"], ["laternen", "gans"], ["schneeball", "eis"], ["liane"], ["qualle", "krabbe"]];   // eigene je Welt
   function hindernisNeu(ab, s, setze, schwer, vorher) {
     const extra = WELT_HINDERNISSE[ab.zone] || [];
     let typ;
@@ -351,10 +352,10 @@ if (rahmen) {
       spuren = [wahlS([-1, 0, 1])];
       mesh = setze(typ === "ball" ? W.hindernis("ball") : W.weltHindernis(typ), s, spuren[0] * SPUR);
       if (typ !== "ball") bew = { vs: typ === "heuballen" ? 3 : 4.5, weg: 0, max: 7 };   // rollt auf Fröbelinchen zu
-    } else if (typ === "huhn" || typ === "enten" || typ === "gans") {
+    } else if (typ === "huhn" || typ === "enten" || typ === "gans" || typ === "krabbe") {
       const von = wahlS([-1, 1]), x = von * (H - .4);
       mesh = setze(W.weltHindernis(typ), s, x);
-      bew = { vx: -von * (typ === "huhn" ? 1.7 : typ === "gans" ? 1.3 : 1.1), x };                              // läuft quer über den Weg
+      bew = { vx: -von * (typ === "huhn" ? 1.7 : typ === "gans" ? 1.3 : typ === "krabbe" ? 1.5 : 1.1), x };                              // läuft quer über den Weg
       spuren = [Math.round(x / SPUR)];
     } else if (typ === "laub" || typ === "eis") {
       setze(W.weltHindernis(typ, 2 * H), s, 0);
@@ -362,6 +363,7 @@ if (rahmen) {
     else if (typ === "pfuetze") setze(W.hindernis("pfuetze", 2 * H), s, 0);
     else if (typ === "laternen") setze(W.weltHindernis("laternen", 2 * H - .2), s, 0);   // Laternenkette quer: ducken
     else if (typ === "liane") setze(W.weltHindernis("liane", 2 * H - .2), s, 0);         // Liane quer: ducken
+    else if (typ === "qualle") setze(W.weltHindernis("qualle", 2 * H - .2), s, 0);       // Quallen quer: ducken
     else if (typ === "affe") { spuren = [wahlS([-1, 0, 1])]; mesh = setze(W.weltHindernis("affe", 2 * H, spuren[0] * SPUR), s, spuren[0] * SPUR); }   // Banane auf einer Spur
     else setze(W.hindernis("stange", 2 * H - .2), s, 0);   // Turnstange quer: ducken
     const h = { nr: ab.nr, ab, s, typ, art: ART[typ], hoehe: HOEHE[typ] || 0, tiefe: typ === "eis" ? 1.5 : .55, spuren, mesh, bew, getroffen: false };
@@ -397,7 +399,7 @@ if (rahmen) {
   }
 
   function neu() {
-    duellAus(); folieAus(); bueroAus(); flugAus();
+    duellAus(); folieAus(); bueroAus(); pfeileAus(); flugAus();
     for (const ab of abschnitte) { szene.remove(ab.gruppe); W.entsorgen(ab.gruppe); }
     for (const p of teilchen) { szene.remove(p.k); teilchenLager[p.k.userData.art].push(p.k); }
     teilchen = [];
@@ -407,7 +409,8 @@ if (rahmen) {
     aktZone = 0; W.zoneWechsel(0, true); stimmungSetzen(true);
     Object.assign(B, { schild: 0, ruhe: 0, magnet: 0, doppelt: 0, schubs: null, langsam: 0, halb: 0 });
     FL.naechsteArt = "folie"; FL.schlittenBei = 0; FL.sonder = null;
-    Object.assign(R, { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false });
+    SL.an = false; SL.letzte = null; if (slotUI) slotUI.hidden = true;
+    Object.assign(R, { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false, kopf: 0 });
     RE.genutzt = false; RE.schutz = 0; RE.szene = null; weiterFeld.hidden = true;
     tempo = START_TEMPO; punkte = 0; sternZahl = 0; strecke = 0; wackeln = 0; schlussSzene = null;
     Object.assign(S, { idx: 0, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
@@ -424,6 +427,7 @@ if (rahmen) {
   // ---------- Steuerung ----------
   function eingabe(art) {
     if (BU.an) { bueroTaste(art); return; }
+    if (PF.an) { pfeileTaste(art); return; }
     if (FO.an) {                      // Einpacken: Pfeiltasten im Wechsel zählen wie ein Wisch
       if (zustand === "laeuft" && (art === "links" || art === "rechts")) folieWisch((art === "links" ? -1 : 1) * Math.max(40, huelle.clientWidth * .08));
       return;
@@ -448,6 +452,7 @@ if (rahmen) {
     if ((e.code === "KeyP" || e.code === "Escape") && (zustand === "laeuft" || zustand === "pause")) { e.preventDefault(); pauseUm(); return; }
     if (DU.an && (e.code === "KeyA" || e.code === "KeyB")) { e.preventDefault(); if (!e.repeat) duellTaste(e.code === "KeyA" ? "A" : "B"); return; }
     if (BU.an && zustand === "laeuft" && (e.code === "Enter" || e.code === "NumpadEnter")) { e.preventDefault(); bueroTaste("hoch"); return; }
+    if (PF.an && zustand === "laeuft" && (e.code === "Enter" || e.code === "NumpadEnter")) { e.preventDefault(); pfeileTaste("hoch"); return; }
     if (e.code === "KeyQ" && RN.an && zustand === "laeuft") { e.preventDefault(); if (!e.repeat) konterEinsetzen(); return; }   // Wettrennen: Konter
     if (e.code === "KeyE" && RN.an && zustand === "laeuft") { e.preventDefault(); if (!e.repeat) angriffEinsetzen(0); return; }   // Wettrennen: ersten Angriffs-Booster einsetzen
     const art = TASTEN[e.code];
@@ -484,7 +489,8 @@ if (rahmen) {
   huelle.addEventListener("touchend", () => { wisch = null; });
   // Einpacken geht auch mit gedrückter Maustaste
   let mausX = null;
-  huelle.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") mausX = e.clientX; if (BU.an && renderer && e.target === renderer.domElement) bueroTippen(e); });
+  huelle.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") mausX = e.clientX; if (BU.an && renderer && e.target === renderer.domElement) bueroTippen(e); if (PF.an && renderer && e.target === renderer.domElement) pfeileTippen(e); });
+  huelle.addEventListener("pointermove", (e) => { if (PF.an && renderer) pfeileZeiger(e); });
   addEventListener("pointermove", (e) => { if (mausX !== null && e.pointerType === "mouse" && FO.an) { folieWisch(e.clientX - mausX); mausX = e.clientX; } });
   addEventListener("pointerup", () => { mausX = null; });
 
@@ -564,7 +570,7 @@ if (rahmen) {
     ergebnis.querySelector(".le-punkte b").textContent = p;
     ergebnis.querySelector(".le-sterne").textContent = sternZahl;
     ergebnis.querySelector(".le-meter").textContent = Math.round(strecke);
-    ergebnis.querySelector(".le-welt").textContent = BU.an ? "Ankes Büro" : FO.an ? "Einpacken" : DU.an ? "Kissenschlacht" : FL.an ? ({ wasser: "Wasserwelt", schlitten: "Schlittenfahrt" }[FL.art] || "Luftwelt") : W.zonen[Math.min(R.welt, W.zonen.length - 1)].name;
+    ergebnis.querySelector(".le-welt").textContent = BU.an ? "Ankes Büro" : PF.an ? "Pfeil-Duell" : FO.an ? "Einpacken" : DU.an ? "Kissenschlacht" : FL.an ? ({ wasser: "Wasserwelt", schlitten: "Schlittenfahrt" }[FL.art] || "Luftwelt") : W.zonen[Math.min(R.welt, W.zonen.length - 1)].name;
     ergebnis.querySelector(".le-rekord").hidden = !neuerRekord;
     if (neuerRekord) T.rekord(); else T.ende();
     if (!tutorialFertig) { tutorialFertig = true; schreib("froebelinchen-rennt-tutorial", true); }
@@ -596,6 +602,8 @@ if (rahmen) {
     { id: "laterne", text: "Lauf bis zum Laternenfest", lohn: 50, ok: () => R.welt >= 4 },
     { id: "winter", text: "Lauf bis ins Winterland", lohn: 60, ok: () => R.welt >= 5 },
     { id: "dschungel", text: "Lauf bis in den Dschungel", lohn: 70, ok: () => R.welt >= 6 },
+    { id: "pfeile", text: "Triff Aylin im Pfeil-Duell 5× am Kopf", lohn: 60, ok: () => (R.kopf || 0) >= 5 },
+    { id: "riff", text: "Tauch bis zum Unterwasser-Riff", lohn: 80, ok: () => R.welt >= 7 },
     { id: "meter2500", text: "Lauf 2500 Meter", lohn: 80, ok: () => strecke >= 2500 },
     { id: "luftwelt", text: "Flieg in die Luftwelt", lohn: 100, ok: () => R.flug >= 1 },
     { id: "ringe10", text: "Flieg durch 10 Ringe in einer Runde", lohn: 60, ok: () => R.ringe >= 10 },
@@ -1325,6 +1333,8 @@ if (rahmen) {
     if (DU.an) { duellSchritt(dt); return; }
     if (FO.an) { folieSchritt(dt); return; }
     if (BU.an) { bueroSchritt(dt); return; }
+    if (PF.an) { pfeileSchritt(dt); return; }
+    if (SL.an) { slotSchritt(dt); return; }
     if (FL.an) { flugSchritt(dt); return; }
     // die Tempokurve zählt nur die Zeit zu Fuß: nach Flug, Boot oder Kissenschlacht geht es im alten Tempo weiter
     const tempoZiel = START_TEMPO + (MAX_TEMPO - START_TEMPO) * (1 - Math.exp(-R.laufZeit / 130));
@@ -1340,15 +1350,15 @@ if (rahmen) {
     if (RN.an) angriffPruefen();
     S.stolper = Math.max(0, S.stolper - dt);
     // im Winterland geht es nach ein paar Sekunden auf den Schlitten (einmal pro Besuch, nicht kurz vor einer anderen Sonderphase)
-    if (!FL.abflug && FL.schlittenBei && punkte >= FL.schlittenBei) {
+    if (!FL.abflug && !SL.an && FL.schlittenBei && punkte >= FL.schlittenBei) {
       FL.schlittenBei = 0;
       if (FL.ab - punkte > 500) { FL.abflug = .001; FL.sonder = "schlitten"; T.abflug(); meldung("Schlittenfahrt!", `${NAME()} springt auf den Schlitten …`); }
     }
     // 3000 Punkte: weiß überblenden, dann geht es im Flugzeug weiter (Level 2)
-    if (!FL.abflug && punkte >= FL.ab) { FL.abflug = .001; T.abflug(); meldung(`${FL.ab} Punkte!`, FL.naechsteArt === "folie" ? "Rolle bereit: Fröbelinchen wird eingepackt!" : FL.naechsteArt === "buero" ? "Wo ist Fröbelinchen? Anke weiß es …" : FL.naechsteArt === "duell" ? `${JAGD()} fordert ${NAME()} zur Kissenschlacht heraus!` : FL.naechsteArt === "wasser" ? `${NAME()} springt ins Boot …` : `${NAME()} steigt ins Flugzeug …`); }
+    if (!FL.abflug && !SL.an && punkte >= FL.ab) { slotStart(); return; }   // Slot wählt das nächste Sonderlevel
     if (FL.abflug) {
       FL.abflug += dt; blende.style.opacity = Math.min(1, FL.abflug / .9);
-      if (FL.abflug >= .9) { if (FL.sonder) { FL.sonder = null; flugStart("schlitten"); } else if (FL.naechsteArt === "folie") folieStart(); else if (FL.naechsteArt === "buero") bueroStart(); else if (FL.naechsteArt === "duell") duellStart(); else flugStart(); return; }
+      if (FL.abflug >= .9) { if (FL.sonder) { FL.sonder = null; flugStart("schlitten"); } else if (FL.naechsteArt === "folie") folieStart(); else if (FL.naechsteArt === "buero") bueroStart(); else if (FL.naechsteArt === "pfeile") pfeileStart(); else if (FL.naechsteArt === "duell") duellStart(); else flugStart(); return; }
     }
     if (FL.rueck) { FL.rueck += dt; blende.style.opacity = Math.max(0, 1 - FL.rueck / .8); if (FL.rueck > .8) FL.rueck = 0; }
 
@@ -1540,6 +1550,7 @@ if (rahmen) {
     if (DU.an) { duellBild(dt); return; }
     if (FO.an) { folieBild(dt); return; }
     if (BU.an) { bueroBild(dt); return; }
+    if (PF.an) { pfeileBild(dt); return; }
     if (FL.an) { flugBild(dt); return; }
     if (RN.zuschauen) zuschauSchritt();
     const ab = abschnitte.find(a => a.nr === S.idx);
@@ -1749,7 +1760,7 @@ if (rahmen) {
       renderer.initTexture(z.boden);
     });
     ["kloetze", "ball", "balken", "pfuetze", "stange"].forEach(t => dazu(W.hindernis(t, 4)));
-    ["heuballen", "huhn", "enten", "laub", "schneeball", "eis", "laternen", "gans", "liane"].forEach(t => dazu(W.weltHindernis(t, 4)));
+    ["heuballen", "huhn", "enten", "laub", "schneeball", "eis", "laternen", "gans", "liane", "qualle", "krabbe"].forEach(t => dazu(W.weltHindernis(t, 4)));
     ["schild", "schubs", "magnet", "doppelt"].forEach(t => dazu(W.booster(t)));
     ["logo", "ohren", "kitas"].forEach(t => { dazu(W.froebelHeckenTafel(t)); dazu(W.froebelTafel(t)); });
     ["ohren", "kitas"].forEach(t => dazu(W.froebelSchild(t)));
@@ -1784,7 +1795,7 @@ if (rahmen) {
   const LUFT_STIMMUNG = { farbe: "#fff1e4", saett: 1.2, kontrast: 1.05, glanz: .8, licht: 2.7, himmel: .9 };
   const lichtZiel = { sonne: 2.8, himmel: .85, laterne: 0, scheibe: null };
   function stimmungSetzen(sofort) {
-    const st = BU.an ? BUERO_STIMMUNG : FL.an ? (FL.art === "wasser" ? W.zonen[2].stimmung : FL.art === "schlitten" ? W.zonen[WINTER()].stimmung : LUFT_STIMMUNG) : W.zonen[aktZone].stimmung;
+    const st = BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : FL.an ? (FL.art === "wasser" ? W.zonen[2].stimmung : FL.art === "schlitten" ? W.zonen[WINTER()].stimmung : LUFT_STIMMUNG) : W.zonen[aktZone].stimmung;
     lichtZiel.st = st; lichtZiel.sonne = st.licht; lichtZiel.himmel = st.himmel; lichtZiel.laterne = st.laterne || 0; (lichtZiel.scheibe = lichtZiel.scheibe || new THREE.Color()).set(st.scheibe || "#ffffff");
     if (NB) { NB.stimmung(st); if (sofort) NB.schritt(0, true); }
     if (sofort) { sonne.intensity = st.licht; himmelLicht.intensity = st.himmel; laterneLicht.intensity = lichtZiel.laterne; sonnenBild.material.color.copy(lichtZiel.scheibe); }
@@ -1795,7 +1806,7 @@ if (rahmen) {
   const weich = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const tagFarbe = { farbe: null, saett: 1, kontrast: 1, glanz: 1 }, MOND = { c: null };
   function tagWerte() {
-    if (FL.an || DU.an || FO.an || BU.an) return [0, 0];
+    if (FL.an || DU.an || FO.an || BU.an || PF.an) return [0, 0];
     const u = tagUhr % 240;
     return [weich(68, 90, u) * (1 - weich(150, 174, u)), weich(52, 70, u) * (1 - weich(80, 96, u)) + weich(146, 160, u) * (1 - weich(166, 182, u))];
   }
@@ -1846,7 +1857,7 @@ if (rahmen) {
   }
   function gesicht(dt, wippen) {
     // nur beim Laufen: Sternchen nach dem Stolpern, und ein kurzer Blick über die Schulter, wenn die Verfolgerin nah ist
-    const zuFuss = zustand === "laeuft" && !(FL.an || DU.an || FO.an || BU.an);
+    const zuFuss = zustand === "laeuft" && !(FL.an || DU.an || FO.an || BU.an || PF.an);
     GE.jubel = Math.max(0, GE.jubel - dt);
     sternchenSchritt(dt, zuFuss);
     if (GE.blick > 0) GE.blick = Math.max(0, GE.blick - dt);
@@ -2494,6 +2505,306 @@ if (rahmen) {
     zeichnen();
   }
 
+  // ---------- Sonderlevel-Slot ----------
+  // Ist die Punktzahl für das nächste Sonderlevel erreicht, hält das Spiel kurz an und eine Slot-Walze dreht sich.
+  // Sie bleibt zufällig auf einem Sonderlevel stehen (nie zweimal dasselbe hintereinander).
+  const SLOT_LEVEL = [["folie", "🎁", "Einpacken"], ["luft", "✈️", "Luftwelt"], ["pfeile", "🎯", "Pfeil-Duell"], ["wasser", "🚤", "Bootsfahrt"], ["duell", "🛏️", "Kissenschlacht"], ["buero", "🗄️", "Ankes Büro"]];
+  const SL = { an: false, schritte: [], k: 0, warte: 0, halten: 0, idx: 0, letzte: null };
+  let slotUI = null;
+  function slotStart() {
+    if (!slotUI) {
+      slotUI = document.createElement("div"); slotUI.className = "slot"; slotUI.hidden = true;
+      slotUI.innerHTML = `<div class="sl-karte"><p class="sl-titel">🎰 Sonderlevel!</p><div class="sl-fenster"><div class="sl-zeile sl-vor"></div><div class="sl-zeile sl-jetzt"></div><div class="sl-zeile sl-nach"></div></div></div>`;
+      blende.after(slotUI);
+    }
+    const n = SLOT_LEVEL.length, wahlen = SLOT_LEVEL.map((l, i) => i).filter(i => SLOT_LEVEL[i][0] !== SL.letzte);
+    const ziel = wahlen[Math.floor(Math.random() * wahlen.length)], N = 20 + Math.floor(Math.random() * n);
+    // Schrittzeiten: erst schnell, dann immer langsamer; die Walze startet so, dass sie genau auf dem Ziel stehen bleibt
+    SL.schritte = Array.from({ length: N }, (_, k) => .05 + .32 * Math.pow((k + 1) / N, 3));
+    Object.assign(SL, { an: true, k: 0, warte: SL.schritte[0], halten: 0, idx: ((ziel - N) % n + n) % n, ziel });
+    slotUI.hidden = false; slotUI.classList.remove("fertig"); slotZeigen();
+    meldung(`${FL.ab.toLocaleString("de-DE")} Punkte!`, "Welches Sonderlevel kommt jetzt?");
+  }
+  function slotZeigen() {
+    const n = SLOT_LEVEL.length, txt = (i) => { const l = SLOT_LEVEL[((i % n) + n) % n]; return `<span>${l[1]}</span> ${l[2]}`; };
+    slotUI.querySelector(".sl-vor").innerHTML = txt(SL.idx - 1);
+    slotUI.querySelector(".sl-jetzt").innerHTML = txt(SL.idx);
+    slotUI.querySelector(".sl-nach").innerHTML = txt(SL.idx + 1);
+    const f = slotUI.querySelector(".sl-fenster"); f.classList.remove("dreh"); void f.offsetWidth; f.classList.add("dreh");
+  }
+  function slotSchritt(dt) {
+    if (SL.halten) {
+      SL.halten -= dt;
+      if (SL.halten <= 0) {
+        SL.an = false; slotUI.hidden = true;
+        const art = SLOT_LEVEL[SL.ziel][0]; FL.naechsteArt = art; SL.letzte = art;
+        FL.abflug = .001; T.abflug();
+        meldung(SLOT_LEVEL[SL.ziel][1] + " " + SLOT_LEVEL[SL.ziel][2] + "!", art === "folie" ? "Rolle bereit: Fröbelinchen wird eingepackt!" : art === "buero" ? "Wo ist Fröbelinchen? Anke weiß es …" : art === "pfeile" ? "Anja schnappt sich den Pfeil-Blaster …" : art === "duell" ? `${JAGD()} fordert ${NAME()} zur Kissenschlacht heraus!` : art === "wasser" ? `${NAME()} springt ins Boot …` : `${NAME()} steigt ins Flugzeug …`);
+      }
+      return;
+    }
+    SL.warte -= dt;
+    while (SL.warte <= 0 && SL.k < SL.schritte.length) {
+      SL.idx++; SL.k++; T.spur(); slotZeigen();
+      if (SL.k >= SL.schritte.length) { SL.halten = 1.1; slotUI.classList.add("fertig"); T.booster(); break; }
+      SL.warte += SL.schritte[SL.k];
+    }
+  }
+
+  // ---------- Sonderphase: Pfeil-Duell ----------
+  // Man spielt Anja: Sie steht mit einem Spielzeug-Blaster im Kita-Garten. Aylin versteckt sich hinter Kartons, guckt hervor
+  // und rennt hin und her. Zielen mit Maus/Finger (oder ← →), schießen per Klick/Tippen (oder ↑, Leertaste, Enter).
+  // Kopftreffer geben viele Punkte, der Pfeil bleibt mit der Saugspitze auf dem Kopf kleben. Nach 30 Sekunden geht die Runde weiter.
+  const PFEIL_STIMMUNG = { farbe: "#fff4e4", saett: 1.14, kontrast: 1.05, glanz: .5, licht: 2.9, himmel: .9 };
+  const PF = { an: false, zeit: 0, dauer: 30, intro: 0, ende: 0, ausblenden: 0, kopf: 0, koerper: 0, schuesse: 0, magazin: 6, laden: 0, pause: 0, sieg: false,
+    zielX: 0, zielY: 1.7, tasten: false, ax: 0, tief: .9, zielTief: .9, plan: "versteckt", planZeit: 1.2, nach: 0, deckung: 1, lauf: 0, au: 0, spruch: 0 };
+  const PF_SPRUECHE = ["Daneben!", "Hihi, verfehlt!", "Zu langsam, Anja!", "Hier bin ich!", "Nicht getroffen!"];
+  const PF_TREFFER = ["Au! Mitten auf die Stirn!", "Kopftreffer!", "Plopp! Der klebt!", "Volltreffer!", "Genau auf die Mütze!"];
+  let pfeilV, pfeilZ, pfKopf;   // Hilfsvektoren, angelegt in pfeileAufbauen (THREE ist vorher noch nicht geladen)
+  let PW = null, pBuehne = null, pGarten = null, pAnja = null, pAylin = null, pBlaster = null, pfeileUI = null, pKreuz = null, pStrahl = null, pPfeile = [];
+  function pfeileAufbauen(pm) {
+    PW = pm.pfeilWelt(THREE, W, handy); pfeilV = new THREE.Vector3(); pfeilZ = new THREE.Vector3(); pfKopf = new THREE.Vector3();
+    pBuehne = new THREE.Group(); pBuehne.visible = false; szene.add(pBuehne);
+    pGarten = PW.buehne(); pBuehne.add(pGarten.gruppe);
+    pBlaster = PW.blaster();
+    pfeileUI = document.createElement("div"); pfeileUI.className = "folie pfeile"; pfeileUI.hidden = true;
+    pfeileUI.innerHTML = `<div class="fo-kopf"><div class="fo-balken"><i></i><span></span></div><div class="fo-zeit">30</div></div><p class="fo-tipp" aria-hidden="true"><span>${handy ? "Tipp auf Aylin, um zu schießen" : "Zielen mit der Maus, Klick schießt (oder ← → und ↑)"}</span></p>`;
+    blende.after(pfeileUI);
+    pKreuz = document.createElement("div"); pKreuz.hidden = true; pKreuz.setAttribute("aria-hidden", "true");
+    Object.assign(pKreuz.style, { position: "absolute", left: "0", top: "0", width: "38px", height: "38px", marginLeft: "-19px", marginTop: "-19px", borderRadius: "50%",
+      border: "3px solid #ff7a1a", boxShadow: "0 0 0 2px rgba(255,255,255,.85), inset 0 0 0 2px rgba(255,255,255,.6)", pointerEvents: "none", zIndex: "6",
+      background: "radial-gradient(circle, #ff7a1a 0 3px, transparent 4px)" });
+    blende.after(pKreuz);
+  }
+  function pfeileStart() {
+    PF.an = true; FL.art = "pfeile";
+    for (const ab of abschnitte) ab.gruppe.visible = false;
+    for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
+    schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
+    spieler.gruppe.visible = false; blase.visible = false;
+    pBuehne.visible = true;
+    if (!pAnja) {
+      try { pAnja = werkstatt.bauen("anja"); pAylin = werkstatt.bauen("aylin"); }
+      catch (e) { pAnja = W.anjaBauen(); pAylin = W.frauBauen(); }
+      for (const f of [pAnja, pAylin]) { f.gruppe.traverse(o => { if (o.isMesh) o.castShadow = true; }); pBuehne.add(f.gruppe); }
+      pBuehne.add(pBlaster.gruppe);              // liegt in Anjas Hand und wird in pfeileBild aufs Ziel ausgerichtet
+    }
+    pAnja.gruppe.position.set(-1.25, 0, .3); pAnja.gruppe.rotation.set(0, 0, 0);
+    for (const p of pPfeile) { if (p.mesh.parent) p.mesh.parent.remove(p.mesh); }
+    pPfeile = [];
+    Object.assign(PF, { zeit: 0, intro: 2.2, ende: 0, ausblenden: 0, kopf: 0, koerper: 0, schuesse: 0, magazin: 6, laden: 0, pause: 0, sieg: false,
+      zielX: 0, zielY: 1.7, ax: 0, tief: .9, zielTief: .9, plan: "versteckt", planZeit: 1.4, nach: 0, deckung: 1, lauf: 0, au: 0, spruch: 0 });
+    pAylin.gruppe.position.set(pGarten.deckungen[1].x, 0, pGarten.AZ); pAylin.gruppe.rotation.set(0, Math.PI, 0);
+    pfeileUI.hidden = false; pfeileUI.classList.remove("fertig", "eilig"); pKreuz.hidden = false; pfeileAnzeige();
+    szene.fog.near = 30; szene.fog.far = 90; szene.fog.color.set("#e8f2f6"); himmelKugel.material.color.set("#ffffff"); sonne.color.set("#fff1dc");
+    stimmungSetzen(); kamPos = null; wackeln = 0;
+    T.welt(); T.musik(6);
+    meldung("Pfeil-Duell!", "Aylin versteckt sich hinter den Kartons. Triff sie am Kopf!");
+  }
+  function pfeileAus() {
+    if (!pBuehne) return;
+    if (PF.an || pBuehne.visible) {
+      spieler.gruppe.visible = true;
+      for (const o of [boden, ferneGruppe]) o.visible = true;
+      W.luft.visible = qualitaet < 3; for (const ab of abschnitte) ab.gruppe.visible = true;
+      szene.fog.near = 45; szene.fog.far = 120;
+      for (const p of pPfeile) { if (p.mesh.parent) p.mesh.parent.remove(p.mesh); }
+      pPfeile = [];
+    }
+    PF.an = false; pBuehne.visible = false; pfeileUI.hidden = true; pKreuz.hidden = true;
+  }
+  function pfeileAnzeige() {
+    const rest = Math.max(0, PF.dauer - PF.zeit);
+    pfeileUI.querySelector(".fo-zeit").textContent = Math.ceil(rest);
+    pfeileUI.querySelector(".fo-balken i").style.transform = `scaleX(${rest / PF.dauer})`;
+    const pf = PF.laden ? "lädt nach …" : "●".repeat(PF.magazin) + "○".repeat(6 - PF.magazin);
+    pfeileUI.querySelector(".fo-balken span").textContent = `🎯 ${PF.kopf} Kopftreffer · ${pf}`;
+    pfeileUI.classList.toggle("eilig", rest < 6 && !PF.ende);
+  }
+  // Zielpunkt aus einer Bildschirmstelle: Strahl durch die Ebene, auf der Aylin läuft
+  function pfeilZielAus(clientX, clientY) {
+    if (!pStrahl) pStrahl = { r: new THREE.Raycaster(), v: new THREE.Vector2(), ebene: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), p: new THREE.Vector3() };
+    const rect = renderer.domElement.getBoundingClientRect();
+    pStrahl.v.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    pStrahl.r.setFromCamera(pStrahl.v, kamera);
+    pStrahl.ebene.constant = -pGarten.AZ;
+    if (!pStrahl.r.ray.intersectPlane(pStrahl.ebene, pStrahl.p)) return false;
+    PF.zielX = Math.max(-6, Math.min(6, pStrahl.p.x)); PF.zielY = Math.max(.2, Math.min(3.2, pStrahl.p.y));
+    return true;
+  }
+  function pfeileZeiger(e) {
+    if (!PF.an || zustand !== "laeuft" || e.pointerType !== "mouse") return;
+    PF.tasten = false; pfeilZielAus(e.clientX, e.clientY);
+  }
+  function pfeileTippen(e) {
+    if (zustand !== "laeuft") return;
+    PF.tasten = false;
+    if (pfeilZielAus(e.clientX, e.clientY)) pfeilSchiessen();
+  }
+  function pfeileTaste(art) {
+    if (zustand !== "laeuft" || PF.intro > 0 || PF.ende) return;
+    if (art === "links" || art === "rechts") {
+      if (!PF.tasten) { PF.tasten = true; PF.zielX = PF.ax; }
+      PF.zielX = Math.max(-6, Math.min(6, PF.zielX + (art === "links" ? -.7 : .7))); T.spur();
+    } else if (art === "hoch") pfeilSchiessen();
+  }
+  function pfeilSchiessen() {
+    if (PF.intro > 0 || PF.ende || PF.ausblenden || PF.laden || PF.pause > 0 || PF.magazin <= 0) return;
+    PF.magazin--; PF.schuesse++; PF.pause = .22;
+    const m = PW.pfeil(); pBuehne.add(m);
+    pBlaster.muendung.getWorldPosition(pfeilV); m.position.copy(pfeilV);
+    // Flugbahn: trifft den Zielpunkt genau, die leichte Schwerkraft wird beim Abschuss ausgeglichen
+    pfeilZ.set(PF.zielX, PF.zielY, pGarten.AZ);
+    const weg = pfeilZ.clone().sub(pfeilV), dauer = weg.length() / 21;
+    const v = weg.divideScalar(dauer); v.y += .5 * 5 * dauer;
+    pPfeile.push({ mesh: m, v, fliegt: true, alt: 0, liegt: 0 });
+    if (PF.magazin <= 0) { PF.laden = 1.3; meldung("Nachladen …", "Gleich geht's weiter"); }
+    T.ducken(); wackeln = Math.max(wackeln, .06); pfeileAnzeige();
+  }
+  // Aylin: versteckt, guckt hervor, rennt zur nächsten Deckung; getroffen hält sie sich kurz den Kopf
+  function aylinPlan() {
+    const d = pGarten.deckungen, schwer = Math.min(1, PF.zeit / PF.dauer);
+    if (PF.plan === "versteckt") {
+      if (Math.random() < .45 + schwer * .25) {              // rennt offen zur nächsten Deckung
+        let n = PF.deckung; while (n === PF.deckung) n = Math.floor(Math.random() * d.length);
+        PF.deckung = n; PF.nach = d[n].x; PF.plan = "rennen"; PF.zielTief = 0;
+      } else { PF.plan = "zeigen"; PF.zielTief = 0; PF.planZeit = zufall(1.6, 2.6) - schwer * .9; }
+    } else if (PF.plan === "zeigen" || PF.plan === "rennen" || PF.plan === "au") {
+      PF.plan = "versteckt"; PF.zielTief = .9; PF.planZeit = zufall(.5, 1.3) - schwer * .3;
+      PF.nach = d[PF.deckung].x + zufall(-.15, .15);
+    }
+  }
+  function pfeileSchritt(dt) {
+    R.zeit += dt;
+    if (FL.abflug) { FL.abflug += dt; blende.style.opacity = Math.max(0, 1 - (FL.abflug - .9) / .8); if (FL.abflug > 1.7) FL.abflug = 0; }
+    if (PF.ausblenden) {
+      PF.ausblenden += dt; blende.style.opacity = Math.min(1, PF.ausblenden / .9);
+      if (PF.ausblenden >= .9) { PF.ausblenden = 0; flugLanden(); }
+      return;
+    }
+    pfeileFliegen(dt);
+    if (PF.ende) { PF.ende -= dt; if (PF.ende <= 0) { PF.ende = 0; PF.ausblenden = .001; T.abflug(); } return; }
+    if (PF.intro > 0) { PF.intro -= dt; return; }
+    PF.zeit += dt; PF.pause = Math.max(0, PF.pause - dt);
+    if (PF.laden) { PF.laden = Math.max(0, PF.laden - dt); if (!PF.laden) { PF.magazin = 6; T.tuer(); } }
+    PF.au = Math.max(0, PF.au - dt);
+    // Aylin bewegen
+    PF.planZeit -= dt;
+    if (PF.plan === "rennen") {
+      const tempo = 2.4 + Math.min(1, PF.zeit / PF.dauer) * 1.6, d = PF.nach - PF.ax;
+      PF.ax += Math.sign(d) * Math.min(Math.abs(d), tempo * dt); PF.lauf += dt * tempo * 2.6;
+      if (Math.abs(d) < .02) aylinPlan();
+    } else if (PF.planZeit <= 0 && PF.plan !== "au") aylinPlan();
+    else if (PF.plan === "au" && PF.au <= 0) { PF.plan = "rennen"; let n = PF.deckung; while (n === PF.deckung) n = Math.floor(Math.random() * 3); PF.deckung = n; PF.nach = pGarten.deckungen[n].x; PF.zielTief = 0; }
+    else if (PF.plan === "versteckt") PF.ax += (PF.nach - PF.ax) * Math.min(1, dt * 3);
+    PF.tief += (PF.zielTief - PF.tief) * Math.min(1, dt * (PF.zielTief > PF.tief ? 9 : 6));
+    if (PF.zeit >= PF.dauer) { pfeileFertig(); return; }
+    pfeileAnzeige(); hudZeigen();
+  }
+  function pfeileFliegen(dt) {
+    const d = pGarten.deckungen;
+    for (const p of pPfeile) {
+      if (!p.fliegt) { if (p.liegt) { p.liegt -= dt; if (p.liegt <= 0 && p.mesh.parent) p.mesh.parent.remove(p.mesh); } continue; }
+      const alt = p.mesh.position.clone();
+      p.v.y -= 5 * dt; p.mesh.position.addScaledVector(p.v, dt);
+      const pos = p.mesh.position;
+      pfKopf.copy(pos).add(p.v); p.mesh.lookAt(pfKopf);
+      // durch die Ebene der Kartons?
+      if (alt.z > pGarten.DZ + .4 && pos.z <= pGarten.DZ + .4) {
+        const k = (alt.z - (pGarten.DZ + .4)) / (alt.z - pos.z), x = alt.x + (pos.x - alt.x) * k, y = alt.y + (pos.y - alt.y) * k;
+        if (d.some(c => Math.abs(x - c.x) < c.b / 2 && y < c.h)) { pos.set(x, y, pGarten.DZ + .42); p.fliegt = false; p.liegt = 2.5; T.spur(); pfeilDaneben(); continue; }
+      }
+      // durch die Ebene, auf der Aylin läuft?
+      if (alt.z > pGarten.AZ + .1 && pos.z <= pGarten.AZ + .1) {
+        const k = (alt.z - (pGarten.AZ + .1)) / (alt.z - pos.z), x = alt.x + (pos.x - alt.x) * k, y = alt.y + (pos.y - alt.y) * k;
+        pAylin.kopf.getWorldPosition(pfKopf); pfKopf.y += .15;
+        const unten = PF.tief * -1;   // Aylin steckt um „tief“ im Boden (hinter der Deckung)
+        if (Math.hypot(x - pfKopf.x, y - pfKopf.y) < .2) { pos.set(x, y, pGarten.AZ + .12); pAylin.kopf.attach(p.mesh); p.fliegt = false; pfeilKopf(); continue; }
+        if (Math.abs(x - PF.ax) < .25 && y > .85 + unten && y < 1.5 + unten) { pos.set(x, y, pGarten.AZ + .1); p.fliegt = false; p.liegt = .6; pfeilKoerper(); continue; }
+      }
+      if (pos.y < .03 || pos.z < -14) { pos.y = Math.max(.03, pos.y); p.fliegt = false; p.liegt = 2; if (pos.z > pGarten.AZ) pfeilDaneben(); }
+    }
+    if (pPfeile.length > 40) pPfeile = pPfeile.filter(p => p.mesh.parent);
+  }
+  function pfeilKopf() {
+    const p = 150 + Math.round(PF.zeit / PF.dauer * 100);
+    PF.kopf++; R.kopf = Math.max(R.kopf || 0, PF.kopf); punkte += p; sternZahl += 1;
+    PF.plan = "au"; PF.au = .9; PF.zielTief = 0; T.stern(PF.kopf); GE.freude = .4;
+    meldung(PF_TREFFER[Math.floor(Math.random() * PF_TREFFER.length)], `+${p} Punkte · +1 ★`);
+    pfKopf.set(PF.ax, 1.8 - PF.tief, pGarten.AZ); for (const f of ["#ff7a1a", "#ffd23f"]) funkeln(pfKopf, f, 6);
+    pfeileAnzeige(); hudZeigen();
+  }
+  function pfeilKoerper() { punkte += 30; PF.koerper++; T.spur(); meldung("Nur der Pulli getroffen", "+30 Punkte · Ziel auf den Kopf!"); hudZeigen(); }
+  function pfeilDaneben() {
+    if (PF.ende || PF.spruch > PF.zeit) return;
+    PF.spruch = PF.zeit + 2.5;
+    if (Math.random() < .5) { meldung(`Aylin: „${PF_SPRUECHE[Math.floor(Math.random() * PF_SPRUECHE.length)]}“`, ""); T.kichern(PF.ax / 4); }
+  }
+  function pfeileFertig() {
+    PF.ende = 3.2; pfeileUI.classList.add("fertig");
+    const quote = PF.schuesse ? Math.round(PF.kopf / PF.schuesse * 100) : 0;
+    if (PF.kopf >= 6) {
+      PF.sieg = true; punkte += 600; sternZahl += 15; T.rekord();
+      meldung(`${PF.kopf} Kopftreffer: Meisterschützin!`, `+600 Punkte · +15 ★ · ${quote} % der Pfeile am Kopf`);
+    } else meldung(`${PF.kopf} Kopftreffer`, PF.kopf ? `${quote} % der Pfeile am Kopf · weiter geht's` : "Aylin war zu flink · weiter geht's");
+    PF.plan = "zeigen"; PF.zielTief = 0; PF.planZeit = 99;
+    pfeileAnzeige(); hudZeigen();
+  }
+  function pfeileBild(dt) {
+    const t = performance.now() / 1000;
+    // Aylin: Lage, Blickrichtung, Laufen, Winken, Kopf halten
+    const ay = pAylin, renn = PF.plan === "rennen";
+    ay.gruppe.position.set(PF.ax, -PF.tief, pGarten.AZ);
+    const blick = renn ? (PF.nach > PF.ax ? -Math.PI / 2 : Math.PI / 2) : Math.PI;
+    ay.gruppe.rotation.y += (blick - ay.gruppe.rotation.y) * Math.min(1, dt * 10);
+    if (ay.beine) ay.beine.forEach((b, i) => {
+      const s = renn ? Math.sin(PF.lauf + i * Math.PI) : 0;
+      b.oben.rotation.x = s * .7; b.unten.rotation.x = renn ? -Math.max(0, -s) * 1.2 - .15 : 0;
+    });
+    if (ay.arme) {
+      const [l, r] = ay.arme;
+      if (PF.plan === "au") { l.oben.rotation.set(0, 0, 2.4); l.unten.rotation.set(0, 0, 1.4); r.oben.rotation.set(0, 0, -2.4); r.unten.rotation.set(0, 0, -1.4); }
+      else if (renn) { const s = Math.sin(PF.lauf); l.oben.rotation.set(-s * .6, 0, .12); r.oben.rotation.set(s * .6, 0, -.12); l.unten.rotation.set(-.6, 0, 0); r.unten.rotation.set(-.6, 0, 0); }
+      else if (PF.plan === "zeigen") { l.oben.rotation.set(0, 0, 2.5 + Math.sin(t * 9) * .3); l.unten.rotation.set(0, 0, .3); r.oben.rotation.set(0, 0, -.1); r.unten.rotation.set(0, 0, 0); }
+      else { l.oben.rotation.set(0, 0, .07); l.unten.rotation.set(0, 0, 0); r.oben.rotation.set(0, 0, -.07); r.unten.rotation.set(0, 0, 0); }
+      if (ay.kopf) ay.kopf.rotation.set(PF.plan === "au" ? .25 : 0, PF.plan === "zeigen" ? Math.sin(t * 4) * .35 : 0, 0);
+    }
+    // Anja zielt: ganzer Körper dreht zum Ziel, der Arm hebt sich
+    const az = pGarten.AZ, wo = pAnja.gruppe.position, zx = PF.zielX, zy = PF.tasten ? 1.72 - PF.tief : PF.zielY;   // mit Tasten zielt man auf Kopfhöhe
+    if (PF.tasten) PF.zielY = zy;
+    const dx = zx - wo.x, dz = az - wo.z, dy = zy - 1.4;
+    pAnja.gruppe.rotation.y += (Math.atan2(-dx, -dz) - pAnja.gruppe.rotation.y) * Math.min(1, dt * 12);
+    const nick = Math.atan2(dy, Math.hypot(dx, dz));
+    if (pAnja.arme) {
+      const [l, r] = pAnja.arme;
+      l.oben.rotation.set(Math.PI / 2 + nick, 0, -.15); l.unten.rotation.set(0, 0, 0);
+      r.oben.rotation.set(Math.PI / 2 + nick - .15, 0, .55); r.unten.rotation.set(.2, 0, -.6);
+    }
+    // Blaster in Anjas Hand, Mündung zeigt aufs Ziel
+    pAnja.gruppe.updateMatrixWorld(true);
+    pAnja.arme[0].unten.localToWorld(pfeilV.set(0, -.3, 0)); pBlaster.gruppe.position.copy(pfeilV);
+    pfeilZ.set(zx, zy, az); pBlaster.gruppe.lookAt(pfeilV.multiplyScalar(2).sub(pfeilZ));   // die Mündung zeigt nach -z
+    // Kamera über Anjas rechter Schulter
+    // Bildausschnitt: die Kartonreihe füllt die Bildbreite (am Handy hochkant wird so nichts verschenkt)
+    const hoch = kamera.aspect < .8, kz = hoch ? 1.9 : 2.7, rand = pGarten.deckungen[2].x + .9;
+    const fov = Math.max(38, Math.min(80, 2 * Math.atan(rand / (kz - pGarten.DZ) / kamera.aspect) * 180 / Math.PI));
+    kamera.position.set((hoch ? .1 : .25) + Math.sin(t * .4) * .04, hoch ? 2.3 : 2.4, kz);
+    if (hoch) pAnja.gruppe.position.set(-.85, 0, .75); else pAnja.gruppe.position.set(-1.25, 0, .3);   // hochkant steht Anja näher an der Bildmitte
+    if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .4; }
+    kamera.lookAt(0, 1.25, az);
+    kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix();
+    // Fadenkreuz auf den Zielpunkt legen
+    pfKopf.set(zx, zy, az).project(kamera);
+    const rect = renderer.domElement.getBoundingClientRect(), hr = pKreuz.parentElement.getBoundingClientRect();
+    pKreuz.style.transform = `translate(${rect.left - hr.left + (pfKopf.x + 1) / 2 * rect.width}px, ${rect.top - hr.top + (1 - pfKopf.y) / 2 * rect.height}px)`;
+    pKreuz.style.opacity = PF.laden || PF.ende || PF.intro > 0 ? .35 : 1;
+    himmelKugel.position.copy(kamera.position); sonnenBild.position.set(kamera.position.x - 85, 95, kamera.position.z + 50);
+    schattenNachfuehren(0, -4);
+    W.animieren(t); lichtSchritt(dt);
+    teilchenSchritt(dt);
+    zeichnen();
+  }
+
   // ---------- Level 2: Luftwelt ----------
   // Ab 3000 Punkten fliegt Fröbelinchen eine Minute lang in ihrem Spielzeug-Flugzeug nach Norden (-z). Finger ziehen bzw. Pfeiltasten lenken
   // frei nach links, rechts, oben und unten. Durch Ringe fliegen gibt Punkte; Ballons, Gewitterwolken und Vögel bringen sie
@@ -2583,7 +2894,7 @@ if (rahmen) {
   }
   // Nach einer Minute: weiß überblenden und in der Laufwelt auf einem neuen Wegstück weiterrennen
   function flugLanden() {
-    duellAus(); folieAus(); bueroAus(); flugAus();
+    duellAus(); folieAus(); bueroAus(); pfeileAus(); flugAus();
     for (const ab of abschnitte) { szene.remove(ab.gruppe); W.entsorgen(ab.gruppe); }
     abschnitte = []; hindernisse = []; sterne = []; booster = [];
     startNr = S.idx + 1;
@@ -2596,13 +2907,13 @@ if (rahmen) {
     if (!warSki) FL.phaseNr++;
     const bisNaechste = warSki ? Math.max(500, Math.round(FL.rest)) : PHASEN_ABSTAND[FL.phaseNr] ?? FLUG_AB;
     FL.ab = Math.floor(punkte) + bisNaechste;      // gezählt werden die zu Fuß gesammelten Punkte
-    const FOLGE = ["folie", "luft", "wasser", "duell", "buero"], warNass = FL.art === "wasser", warDuell = FL.art === "duell" || FL.art === "folie" || FL.art === "buero";
+    const FOLGE = ["folie", "luft", "pfeile", "wasser", "duell", "buero"], warNass = FL.art === "wasser", warDuell = FL.art === "duell" || FL.art === "folie" || FL.art === "buero" || FL.art === "pfeile";
     if (!warSki) FL.naechsteArt = FOLGE[(FOLGE.indexOf(FL.art) + 1) % FOLGE.length];
     FL.schlittenBei = 0;
     FL.rueck = .001; blende.style.opacity = 1;
     T.welt(); T.musik(zoneMusik());
     meldung(warSki ? "Unten angekommen!" : warDuell ? "Weiter geht's!" : warNass ? "Wieder an Land!" : "Gelandet!",
-      `${W.zonen[aktZone].name} · ${{ luft: "nächster Flug", wasser: "Bootsfahrt", duell: "Kissenschlacht", folie: "Einpacken", buero: "Ankes Büro" }[FL.naechsteArt]} in ${bisNaechste.toLocaleString("de-DE")} Punkten`);
+      `${W.zonen[aktZone].name} · 🎰 nächstes Sonderlevel in ${bisNaechste.toLocaleString("de-DE")} Punkten`);
   }
 
   // Eine „Reihe“ im Himmel: Ring mit Sternenspur, Sternenbogen oder Hindernisse; dazu Inseln und Wolken am Rand
