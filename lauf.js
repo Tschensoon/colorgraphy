@@ -2839,7 +2839,7 @@ if (rahmen) {
   const PU_DEKO = ["Ooh, schick!", "Halt, das kitzelt!", "Mehr, mehr!", "Passt das zu meinen Schuhen?", "Wie im Modemagazin!"];
   const PU_UNSINN = { fisch: "Ist das ein Fischstäbchen?!", socke: "Eine Socke? Wessen Socke?!", ente: "Quietsch! Die Ente bleibt!" };
   const PU_DANEBEN = ["Daneben!", "Hihi, zu langsam!", "Ich bin ein Model, ich bewege mich!", "Knapp vorbei!"];
-  let UW = null, uBuehne = null, uSaal = null, uAylin = null, uNetz = null, uBand = null, pulliUI = null, uKreuz = null, uStrahl = null, uGlanz = null, uJury = null;
+  let uHinweis = null, UW = null, uBuehne = null, uSaal = null, uAylin = null, uNetz = null, uBand = null, pulliUI = null, uKreuz = null, uStrahl = null, uGlanz = null, uJury = null;
   let uTeile = [], uReihe = [], uV, uZ, uN;
   function pulliAufbauen(um) {
     UW = um.pulliWelt(THREE, W, handy); uV = new THREE.Vector3(); uZ = new THREE.Vector3(); uN = new THREE.Vector3();
@@ -2857,6 +2857,14 @@ if (rahmen) {
     Object.assign(uGlanz.style, { position: "absolute", inset: "0", pointerEvents: "none", zIndex: "6", mixBlendMode: "screen",
       background: "radial-gradient(circle at 20% 30%, #ffd23f 0 2px, transparent 3px) 0 0/37px 41px, radial-gradient(circle at 60% 70%, #ff7aa2 0 2px, transparent 3px) 0 0/29px 33px, radial-gradient(circle at 40% 50%, #c06bff 0 2.5px, transparent 3.5px) 0 0/43px 31px, radial-gradient(circle at 80% 20%, #7fd3ff 0 2px, transparent 3px) 0 0/23px 27px" });
     blende.after(uGlanz);
+    uHinweis = document.createElement("div"); uHinweis.hidden = true; uHinweis.setAttribute("aria-hidden", "true");
+    Object.assign(uHinweis.style, { position: "absolute", left: "0", top: "0", width: "0", height: "0", pointerEvents: "none", zIndex: "6" });
+    uHinweis.innerHTML = `<div style="position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #e53935,0 0 18px rgba(255,255,255,.8)"></div>`
+      + `<div style="position:absolute;left:4px;top:6px;font-size:40px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))">👆</div>`
+      + `<div style="position:absolute;left:50%;top:-74px;transform:translateX(-50%);white-space:nowrap;background:#e53935;color:#fff;font:800 ${handy ? 15 : 17}px system-ui,sans-serif;padding:5px 12px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.35)">${handy ? "Tipp auf Aylin!" : "Klick auf Aylin!"}</div>`;
+    uHinweis.firstChild.animate([{ transform: "scale(.7)", opacity: 1 }, { transform: "scale(1.35)", opacity: 0 }], { duration: 1100, iterations: Infinity, easing: "ease-out" });
+    uHinweis.children[1].animate([{ transform: "translate(0,0)" }, { transform: "translate(-6px,-10px)" }, { transform: "translate(0,0)" }], { duration: 900, iterations: Infinity, easing: "ease-in-out" });
+    blende.after(uHinweis);
     uJury = document.createElement("div"); uJury.hidden = true; uJury.setAttribute("aria-live", "polite");
     Object.assign(uJury.style, { position: "absolute", left: "0", right: "0", bottom: handy ? "12%" : "9%", display: "flex", justifyContent: "center", gap: handy ? "6px" : "14px", padding: "0 8px", pointerEvents: "none", zIndex: "7" });
     blende.after(uJury);
@@ -2890,14 +2898,14 @@ if (rahmen) {
     uTeile = []; uReihe = [];
     PU.hoch = kamera.aspect < .8; PU.abst = PU.hoch ? .27 : .42;
     Object.assign(PU, { zeit: 0, intro: 2.2, ende: 0, ausblenden: 0, teile: 0, zaehl: {}, pause: 0, ax: 0, nach: 0, plan: "pose", planZeit: 1.2, blick: Math.PI,
-      lauf: 0, au: 0, nies: 0, spruch: 0, reif: 0, tasten: false, zielX: 0, jury: 0 });
+      lauf: 0, au: 0, nies: 0, spruch: 0, reif: 0, tasten: false, zielX: 0, jury: 0, getroffen: -9 });
     pulliReihe();
     uAylin.gruppe.position.set(0, uSaal.LH, uSaal.AZ); uAylin.gruppe.rotation.set(0, Math.PI, 0);
     pulliUI.hidden = false; pulliUI.classList.remove("fertig", "eilig"); uJury.hidden = true; uJury.innerHTML = ""; uGlanz.hidden = true; pulliAnzeige();
     szene.fog.near = 9; szene.fog.far = 40; szene.fog.color.set("#f3e2c8"); himmelKugel.material.color.set("#fff3e0"); sonne.color.set("#ffe2b8");
     stimmungSetzen(); kamPos = null; wackeln = 0;
     T.welt(); T.musik(6);
-    meldung("Pulli-Werkstatt!", "Aylin trägt ihren weißen Pulli. Verzier ihn!");
+    meldung("Pulli-Werkstatt!", handy ? "Tipp auf Aylin, dann fliegt die Deko auf ihren Pulli!" : "Klick auf Aylin, dann fliegt die Deko auf ihren Pulli!");
   }
   function pulliAus() {
     if (!uBuehne) return;
@@ -2907,7 +2915,7 @@ if (rahmen) {
       W.luft.visible = qualitaet < 3; for (const ab of abschnitte) ab.gruppe.visible = true;
       szene.fog.near = 45; szene.fog.far = 120;
     }
-    PU.an = false; uBuehne.visible = false; pulliUI.hidden = true; uKreuz.hidden = true; uGlanz.hidden = true; uJury.hidden = true;
+    PU.an = false; uBuehne.visible = false; pulliUI.hidden = true; uHinweis.hidden = true; uKreuz.hidden = true; uGlanz.hidden = true; uJury.hidden = true;
   }
   function pulliAnzeige() {
     const rest = Math.max(0, PU.dauer - PU.zeit), n = uReihe[0] ? UW.ARTEN[uReihe[0].art] : null;
@@ -2963,7 +2971,12 @@ if (rahmen) {
     let ziel;
     if (h) ziel = h.punkt;
     else { uStrahl.v.set(nx, ny); uStrahl.r.setFromCamera(uStrahl.v, kamera); const ray = uStrahl.r.ray; ziel = ray.at(Math.max(1, (uSaal.AZ - ray.origin.z) / ray.direction.z), new THREE.Vector3()); }
-    uTeile.push({ mesh: m, art: r.art, nx, ny, von: m.position.clone(), ziel, t: 0, dauer: .3, fliegt: true });
+    const f = { mesh: m, art: r.art, nx, ny, von: m.position.clone(), ziel, t: 0, dauer: .3, fliegt: true };
+    if (h) {
+      const q = h.knochen.getWorldQuaternion(new THREE.Quaternion()).invert();
+      Object.assign(f, { knochen: h.knochen, zone: h.zone, lokal: h.knochen.worldToLocal(h.punkt.clone()), nLokal: h.n.clone().applyQuaternion(q) });
+    }
+    uTeile.push(f);
     PU.pause = .2; T.ducken(); pulliAnzeige();
   }
   function pulliSpruch(text, immer) {
@@ -2980,7 +2993,7 @@ if (rahmen) {
       PU.zaehl.glitzer = (PU.zaehl.glitzer || 0) + 1; PU.nies = 1.3; punkte += 80;
       uGlanz.hidden = false; uGlanz.getAnimations().forEach(a => a.cancel());
       uGlanz.animate([{ opacity: 0, transform: "scale(1.15)" }, { opacity: .9, transform: "scale(1)", offset: .15 }, { opacity: 0, transform: "scale(.98) translateY(30px)" }], { duration: 1800, easing: "ease-out" }).onfinish = () => { uGlanz.hidden = true; };
-      meldung("Glitzerbombe! +80", "Aylin: „Ha… ha… HATSCHI!“"); PU.spruch = PU.zeit + 2.2; T.knall(); pulliZahl("+80", "#e6b3ff", h.punkt); hudZeigen(); return;
+      PU.getroffen = PU.zeit; meldung("Glitzerbombe! +80", "Aylin: „Ha… ha… HATSCHI!“"); PU.spruch = PU.zeit + 2.2; T.knall(); pulliZahl("+80", "#e6b3ff", h.punkt); hudZeigen(); return;
     }
     const aufKopf = art === "reif" && (h.zone === "gesicht" || h.zone === "haar");
     if (!aufKopf && (h.zone === "haut" || (h.zone === "gesicht" && art !== "auge"))) {           // prallt ab
@@ -3005,7 +3018,7 @@ if (rahmen) {
       else if (sorte === "unsinn") { p = 60; oben = UW.ARTEN[art][0] + "!"; pulliSpruch(PU_UNSINN[art], true); }
       else if (Math.random() < .35) pulliSpruch(PU_DEKO[Math.floor(Math.random() * PU_DEKO.length)]);
     }
-    PU.teile++; PU.zaehl[art] = (PU.zaehl[art] || 0) + 1; R.pulli = Math.max(R.pulli || 0, PU.teile);
+    PU.getroffen = PU.zeit; PU.teile++; PU.zaehl[art] = (PU.zaehl[art] || 0) + 1; R.pulli = Math.max(R.pulli || 0, PU.teile);
     if (PU.teile === 10 || PU.teile === 20) pulliSpruch(PU.teile === 10 ? "Ich seh aus wie ein Weihnachtsbaum!" : "Der Pulli wird schwer!", true);
     punkte += p; if (PU.teile % 3 === 0) sternZahl += 1;
     if (oben && PU.spruch <= PU.zeit) meldung(`${oben} +${p}`, "");
@@ -3028,10 +3041,11 @@ if (rahmen) {
     for (const f of uTeile) {
       if (f.fliegt) {
         f.t += dt / f.dauer; const k = Math.min(1, f.t);
+        if (f.knochen) f.ziel = f.knochen.localToWorld(f.lokal.clone());
         f.mesh.position.lerpVectors(f.von, f.ziel, k); f.mesh.position.y += Math.sin(k * Math.PI) * .3;
         f.mesh.rotation.y += dt * 9; f.mesh.rotation.x += dt * 4;
         if (k >= 1) {
-          const h = pulliTreffer(f.nx, f.ny);
+          const h = f.knochen ? { punkt: f.ziel.clone(), n: f.nLokal.clone().applyQuaternion(f.knochen.getWorldQuaternion(new THREE.Quaternion())), zone: f.zone, knochen: f.knochen } : pulliTreffer(f.nx, f.ny);
           if (h && h.punkt.distanceTo(f.ziel) < .35) pulliLanden(f, h);
           else { f.fliegt = false; f.faellt = true; f.v = uV.copy(f.ziel).sub(f.von).normalize().multiplyScalar(2.5).clone(); if (!PU.ende && Math.random() < .5) pulliSpruch(PU_DANEBEN[Math.floor(Math.random() * PU_DANEBEN.length)]); }
         }
@@ -3164,6 +3178,14 @@ if (rahmen) {
     // Fließband unten im Bild, quer vor der Kamera
     const halb = kamera.fov / 2 * Math.PI / 180, runter = Math.atan(.3 / abst) + halb * .66, bd = hoch ? 1.15 : 1.2;
     uBand.gruppe.position.set(0, ky - Math.tan(runter) * bd - .1, kz - bd);
+    // Hinweis „Tipp auf Aylin!“: bis zum ersten Treffer und nach 5 Sekunden ohne Treffer
+    const zeigen = !PU.ende && !PU.ausblenden && (PU.teile === 0 || PU.zeit - PU.getroffen > 5);
+    if (zeigen) {
+      uZ.set(PU.ax, LH + 1.22, AZ).project(kamera);
+      const rect = renderer.domElement.getBoundingClientRect(), hr = uHinweis.parentElement.getBoundingClientRect();
+      uHinweis.style.transform = `translate(${rect.left - hr.left + (uZ.x + 1) / 2 * rect.width}px, ${rect.top - hr.top + (1 - uZ.y) / 2 * rect.height}px)`;
+    }
+    if (uHinweis.hidden === zeigen) uHinweis.hidden = !zeigen;
     // Zielring für die Tastatur
     if (PU.tasten && !PU.ende) {
       uKreuz.hidden = false; uZ.set(PU.zielX, LH + 1.2, AZ).project(kamera);
