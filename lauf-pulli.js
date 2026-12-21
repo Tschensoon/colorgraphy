@@ -2,65 +2,16 @@
 // Laufsteg, vor der Festtafel. Ein Fließband bringt Bastelkram (und allerlei Unsinn), den man auf den Pulli wirft.
 // Hier stehen nur die Bausteine (Saal, Laufsteg, Fließband, Bastelteile, Glitzer); den Ablauf steuert lauf.js.
 export function pulliWelt(T, W, handy) {
+  const SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel, leinwand } = SO;
   const std = (o) => new T.MeshStandardMaterial(o);
-  const kiste = (b, h, t) => new T.BoxGeometry(b, h, t);
   const zufall = (a, b) => a + Math.random() * (b - a), wahl = (l) => l[Math.floor(Math.random() * l.length)];
-  const teil = (geom, m, eltern, x = 0, y = 0, z = 0) => { const k = new T.Mesh(geom, m); k.position.set(x, y, z); k.castShadow = !handy; k.receiveShadow = true; eltern.add(k); return k; };
-  const leinwand = (w, h, malen, wdh = false) => {
-    const c = document.createElement("canvas"); c.width = w; c.height = h; malen(c.getContext("2d"), w, h);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = handy ? 2 : 8; if (wdh) t.wrapS = t.wrapT = T.RepeatWrapping; return t;
-  };
-  const rauschen = (g, w, h, n, farben, r) => { for (let i = 0; i < n; i++) { g.fillStyle = wahl(farben); g.fillRect(Math.random() * w, Math.random() * h, r, r); } };
-
-  // --- Bilder ---
-  const dielen = leinwand(256, 256, (g, w, h) => {
-    g.fillStyle = "#b07a48"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 8; i++) { g.fillStyle = wahl(["#a8703f", "#b98450", "#9f6a3c", "#c08a56"]); g.fillRect(0, i * 32, w, 31); }
-    rauschen(g, w, h, 2500, ["rgba(90,50,20,.18)", "rgba(255,220,170,.12)"], 2);
-    g.fillStyle = "rgba(60,30,10,.45)"; for (let i = 0; i < 8; i++) { g.fillRect(0, i * 32 + 31, w, 1.5); g.fillRect(((i * 97) % w), i * 32, 1.5, 31); }
-  }, true);
-  dielen.repeat.set(5, 5);
-  const tapete = leinwand(256, 256, (g, w, h) => {
-    g.fillStyle = "#f3e6cf"; g.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 32) { g.fillStyle = "rgba(200,160,110,.18)"; g.fillRect(x, 0, 12, h); }
-    g.fillStyle = "rgba(210,80,70,.22)";
-    for (let y = 16; y < h; y += 64) for (let x = 22; x < w; x += 64) { g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 9, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * r, y + 32 * (x % 128 > 60 ? 1 : 0) + Math.sin(a) * r); } g.fill(); }
-  }, true);
-  tapete.repeat.set(6, 2);
-  const fensterBild = leinwand(128, 160, (g, w, h) => {
-    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "#1b2a55"); v.addColorStop(1, "#3c5a98"); g.fillStyle = v; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#ffffff"; for (let i = 0; i < 60; i++) { g.globalAlpha = zufall(.4, 1); g.beginPath(); g.arc(Math.random() * w, Math.random() * h, zufall(.8, 2.2), 0, 7); g.fill(); }
-    g.globalAlpha = 1; g.fillStyle = "#f4f8ff"; g.beginPath(); g.ellipse(w / 2, h, w * .7, 26, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#fff6c8"; g.beginPath(); g.arc(w * .75, h * .2, 9, 0, 7); g.fill();
-  });
-  const decke = leinwand(128, 64, (g, w, h) => {
-    g.fillStyle = "#c62828"; g.fillRect(0, 0, w, h);
-    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; for (let x = 0; x < w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    g.fillStyle = "#ffd23f"; g.fillRect(0, h - 6, w, 3);
-  }, true);
-  decke.repeat.set(4, 1);
+  const BUNT = [["#e8485a", "#ff9484"], ["#ffb53a", "#ffe69a"], ["#3fa88c", "#a0e4bc"], ["#4f8fdc", "#a4d4fa"], ["#8468d4", "#c4b0fa"], ["#f07ab0", "#ffc4dc"]];
+  // Fließband: weiche Querstreifen, keine Körnung
   const bandBild = leinwand(64, 64, (g, w, h) => {
-    g.fillStyle = "#2d3036"; g.fillRect(0, 0, w, h); rauschen(g, w, h, 300, ["#383c43", "#23262b"], 2);
-    g.fillStyle = "#4a4f58"; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 3, h);
+    g.fillStyle = "#5a4a8e"; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) { const v = g.createLinearGradient(x, 0, x + 32, 0); v.addColorStop(0, "#8a78cc"); v.addColorStop(.16, "#7464b4"); v.addColorStop(.2, "#5a4a8e"); v.addColorStop(1, "#66569e"); g.fillStyle = v; g.fillRect(x, 0, 32, h); }
   }, true);
-  const ringelBild = leinwand(32, 64, (g, w, h) => { for (let y = 0; y < h; y += 16) { g.fillStyle = "#e53935"; g.fillRect(0, y, w, 10); g.fillStyle = "#ffffff"; g.fillRect(0, y + 10, w, 6); } });
-  const panade = leinwand(64, 32, (g, w, h) => { g.fillStyle = "#d9933e"; g.fillRect(0, 0, w, h); rauschen(g, w, h, 500, ["#c27a2c", "#e8a957", "#b86f25", "#f0bb6a"], 2); });
-  const kartonBild = leinwand(256, 128, (g, w, h) => {
-    g.fillStyle = "#c79b62"; g.fillRect(0, 0, w, h); rauschen(g, w, h, 1500, ["#bf935a", "#cfa56c", "#b98c55"], 2);
-    g.fillStyle = "#7a4a22"; g.font = "900 30px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("BASTELKRAM", w / 2, h / 2);
-  });
-
-  const M = {
-    boden: std({ map: dielen, roughness: .7 }), wand: std({ map: tapete, roughness: .95 }), leiste: std({ color: "#7b5634", roughness: .6 }),
-    fenster: std({ map: fensterBild, emissive: "#ffffff", emissiveMap: fensterBild, emissiveIntensity: .5, roughness: .3 }), rahmen: std({ color: "#f8f4ea", roughness: .5 }),
-    decke: std({ map: decke, roughness: .85 }), tisch: std({ color: "#8a5a32", roughness: .6 }), teller: std({ color: "#ffffff", roughness: .25 }),
-    kerze: std({ color: "#fff3dc", roughness: .6 }), flamme: new T.MeshBasicMaterial({ color: "#ffcf5a" }), glas: std({ color: "#cfe9ff", roughness: .05, transparent: true, opacity: .45 }),
-    teppich: std({ color: "#b3122a", roughness: .9 }), gold: std({ color: "#e8b830", roughness: .3, metalness: .7 }), steg: std({ color: "#f4efe6", roughness: .5 }),
-    band: std({ map: bandBild, roughness: .85 }), metall: std({ color: "#9aa3ad", roughness: .35, metalness: .6 }), gelbBand: std({ color: "#ffc107", roughness: .5 }),
-    seil: std({ color: "#f4efe4", roughness: .8 }), klammer: std({ color: "#c9965e", roughness: .7 }), karton: std({ map: kartonBild, roughness: .9 }), pappe: std({ color: "#c79b62", roughness: .9 }),
-    lampe: ["#ffcf5a", "#ff6b6b", "#7fd3ff", "#9cff8a", "#ffffff"].map(c => new T.MeshBasicMaterial({ color: c })),
-  };
+  const bandMat = std({ map: bandBild, roughness: .7 });
 
   // --- Mini-Pullis an der Wäscheleine: die Pullis der anderen Kolleginnen ---
   const pulliForm = (() => {
@@ -73,9 +24,9 @@ export function pulliWelt(T, W, handy) {
   })();
   const miniPulli = (n) => {
     const bild = leinwand(128, 80, (g, w, h) => {
-      g.fillStyle = "#fbfaf6"; g.fillRect(0, 0, w, h);
-      g.fillStyle = "#e7e2d8"; g.fillRect(0, h - 8, w, 8);
-      const f = ["#e53935", "#2e7d32", "#ffd23f", "#2f8be0", "#ff7aa2", "#9c27b0"];
+      { const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "#fffaf0"); v.addColorStop(1, "#e4d4ee"); g.fillStyle = v; } g.fillRect(0, 0, w, h);
+      g.fillStyle = "#cdbbe4"; g.fillRect(0, h - 8, w, 8);
+      const f = BUNT.map(q => q[0]);
       if (n === 0) { g.fillStyle = "#2e7d32"; g.beginPath(); g.moveTo(w / 2, 14); g.lineTo(w / 2 + 22, 60); g.lineTo(w / 2 - 22, 60); g.fill(); for (let i = 0; i < 7; i++) { g.fillStyle = wahl(f); g.beginPath(); g.arc(w / 2 + zufall(-14, 14), zufall(28, 56), 3, 0, 7); g.fill(); } }
       else if (n === 1) { for (let i = 0; i < 9; i++) { g.fillStyle = "#ffd23f"; const x = zufall(36, 92), y = zufall(16, 66); g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 3 : 7, a = k / 10 * Math.PI * 2; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } }
       else if (n === 2) { g.fillStyle = "#ffffff"; g.beginPath(); g.arc(w / 2, 48, 18, 0, 7); g.fill(); g.beginPath(); g.arc(w / 2, 24, 12, 0, 7); g.fill(); g.strokeStyle = "#999"; g.lineWidth = 1.5; g.stroke(); g.fillStyle = "#ff7a1a"; g.fillRect(w / 2, 23, 10, 3); g.fillStyle = "#222"; g.fillRect(w / 2 - 5, 20, 2.5, 2.5); g.fillRect(w / 2 + 3, 20, 2.5, 2.5); }
@@ -84,112 +35,137 @@ export function pulliWelt(T, W, handy) {
     return new T.Mesh(pulliForm, std({ map: bild, roughness: .9, side: T.DoubleSide }));
   };
 
-  // --- Saal: Dielen, Tapete mit Fenstern, Lichterkette, Festtafel, Weihnachtsbaum, Wäscheleine, Laufsteg ---
+  // --- Saal am Winterabend: großes Bogenfenster mit Schneebergen, Kamin, Weihnachtsbaum, Festtafel, Wäscheleine, Laufsteg ---
   const AZ = -2.2, LH = .3;
-  const flammen = [], lichter = [], leine = [];
+  const leine = [];
+  let glut = null;
   function buehne() {
-    const g = new T.Group();
-    const boden = new T.Mesh(new T.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), M.boden); boden.receiveShadow = true; g.add(boden);
-    const wz = -6.4;
-    teil(new T.PlaneGeometry(16, 5), M.wand, g, 0, 2.5, wz).castShadow = false;
-    for (const s of [-1, 1]) { const sw = teil(new T.PlaneGeometry(9, 5), M.wand, g, s * 6.2, 2.5, -2); sw.rotation.y = -s * Math.PI / 2.6; sw.castShadow = false; }
-    teil(kiste(16, .14, .05), M.leiste, g, 0, .07, wz + .03);
-    for (const x of [-2.4, 2.4]) {                                      // Fenster mit Schneenacht
-      teil(new T.PlaneGeometry(1.3, 1.6), M.fenster, g, x, 2.3, wz + .02).castShadow = false;
-      for (const [b, h, dx, dy] of [[1.44, .08, 0, .8], [1.44, .08, 0, -.8], [.08, 1.66, .68, 0], [.08, 1.66, -.68, 0], [.05, 1.6, 0, 0], [1.3, .05, 0, .1]]) teil(kiste(b, h, .06), M.rahmen, g, x + dx, 2.3 + dy, wz + .04);
-      teil(kiste(1.6, .06, .2), M.rahmen, g, x, 1.46, wz + .1);
+    const g = new T.Group(), b = new Bau(), gl = new Bau(), li = new Bau(), WZ = -6.4, eng = handy;
+    const boden = SO.dielenBoden(30, 26, ["#b8705c", "#ac6658", "#c67c64", "#a46056"], "rgba(70,30,70,.5)", 2); boden.position.z = 4; g.add(boden);
+    SO.wand(b, 26, 10, "#5c3a80", "#a4588e", { z: WZ });
+    for (const s of [-1, 1]) SO.wand(b, 14, 10, "#54357a", "#8e4c86", { x: s * 7.6, z: -1, ry: -s * Math.PI / 2.3 });
+    // Sockel mit Kassetten
+    for (let i = 0; i < 16; i++) b.add(rbox(1.14, 1.15, .1, .04), "#7a4478", { x: -8.7 + i * 1.16, y: .6, z: WZ + .05, oben: "#b86a86", ao: .3 }).add(rbox(.8, .74, .03, .013, 1), "#8c4e80", { x: -8.7 + i * 1.16, y: .62, z: WZ + .1, oben: "#cc7e90", ao: .2 });
+    b.add(rbox(19, .1, .2, .045), "#f0b490", { y: 1.22, z: WZ + .09, ao: .1 });
+    // Fenster: [x, unten, Breite, Höhe]
+    const fenster = [[0, 1.75, 2.9, 4.4], [-5.2, 1.75, 1.9, 3.6], [5.2, 1.75, 1.9, 3.6]], sicht = new Bau();
+    for (const [x, y, br, h] of fenster) {
+      b.add(SO.bogenRahmen(br, h, .15, .14), "#f2c4a0", { x, y, z: WZ, oben: "#ffe8cc", ao: .15 });
+      for (const u of br > 2 ? [-1 / 6, 1 / 6] : [0]) b.add(rbox(.06, h - .15, .08, .025, 1), "#f8d4b0", { x: x + u * br, y: y + h / 2 - .06, z: WZ + .06, ao: 0 });
+      for (const v of [.32, .62]) b.add(rbox(br, .06, .08, .025, 1), "#f8d4b0", { x, y: y + v * h, z: WZ + .06, ao: 0 });
+      b.add(rbox(br + .5, .1, .4, .045), "#ffe0c0", { x, y: y - .1, z: WZ + .2 }).add(kapsel(.07, br + .2, 8), "#e4e8ff", { x, y: y - .03, z: WZ + .1, rz: Math.PI / 2, sz: 1.1, ao: 0, oben: "#ffffff" });
+      sicht.add(SO.bogen(br, h), "#ffffff", { x, y, z: WZ + .015, ao: 0 });
+      for (const s of [-1, 1]) b.add(SO.vorhang(.85, h + .5, 4, .06, .4), "#b02a52", { x: x + s * (br / 2 + .36), y: y + h + .25, z: WZ + .26, sx: -s, oben: "#f2647a", ao: .2 });
+      b.add(kapsel(.035, br + 1.6, 7), "#ffd48a", { x, y: y + h + .27, z: WZ + .26, rz: Math.PI / 2, ao: 0 });
     }
-    // Lichterkette in Bögen über die Wand
-    const n = handy ? 22 : 36, kette = [];
-    for (let i = 0; i <= n; i++) { const u = i / n, x = -7 + u * 14; kette.push(new T.Vector3(x, 3.55 - Math.abs(Math.sin(u * Math.PI * 4)) * .35, wz + .1)); }
-    teil(new T.TubeGeometry(new T.CatmullRomCurve3(kette), 80, .012, 4), M.leiste, g).castShadow = false;
-    const birne = new T.SphereGeometry(.05, 8, 6);
-    kette.forEach((p, i) => { if (i % 1 === 0) { const b = new T.Mesh(birne, M.lampe[i % M.lampe.length]); b.position.copy(p); b.position.y -= .05; g.add(b); lichter.push({ o: b, ph: i }); } });
-    // Wäscheleine mit den Mini-Pullis der anderen
-    const lz = wz + .35, ly = 2.95;
-    const lk = new T.CatmullRomCurve3([[-4.2, ly], [-2, ly - .3], [0, ly - .38], [2, ly - .3], [4.2, ly]].map(([x, y]) => new T.Vector3(x, y, lz)));
-    teil(new T.TubeGeometry(lk, 40, .01, 4), M.seil, g).castShadow = false;
+    g.add(SO.aussicht(sicht.geo(), { ...SO.AUSSICHT.winter, heben: .09 }));
+    // Tannengirlande mit Kugeln über dem Fenster und auf dem Sockel
+    const tanne = (pk, r, n) => b.add(SO.rohr(pk, r, n, 8), "#1f5f5c", { oben: "#4f9f78", ao: .3, fn: (f, o) => f.multiplyScalar(.8 + .34 * Math.abs(Math.sin(o.x * 23 + o.y * 19) * Math.sin(o.y * 31 - o.x * 9))) });
+    const bogenPkt = []; for (let i = 0; i <= 26; i++) { const w = Math.PI * (1.06 - i / 26 * 1.12); bogenPkt.push([Math.cos(w) * 1.68, 4.7 + Math.sin(w) * 1.68, WZ + .34]); } tanne(bogenPkt, .13, 90);
+    for (let i = 1; i < 26; i += 3) { const [x, y, z] = bogenPkt[i], f = BUNT[i % 6]; gl.add(kugel(.085, 14, 10), f[0], { x, y: y - .05, z: z + .12, oben: f[1] }); }
+    // Weihnachtsbaum und Geschenke links, Kamin rechts
+    const baumX = eng ? -2.15 : -3.7, kaminX = eng ? 2.3 : 3.7;
+    const tb = W.weihnachtsbaum(); tb.position.set(baumX, 0, -5.35); tb.scale.setScalar(.92); g.add(tb); const gs = W.geschenke(); gs.position.set(baumX + .35, 0, -4.35 + (eng ? .1 : 0)); gs.scale.setScalar(.7); if (!eng) g.add(gs);
+    const km = SO.matrix(kaminX, 0, WZ + .42);
+    b.add(rbox(1.75, .16, .95, .06), "#a4607c", { in: km, y: .08, z: .1, oben: "#e09a92" });
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.add(rbox(.4, .33, .7, .07), i % 2 ? "#d08a80" : "#c47a7a", { in: km, x: s * (.62 + (i % 2) * .02), y: .32 + i * .335, oben: "#f4b8a0", ao: .15 });
+    b.add(rbox(1.75, .34, .74, .08), "#cc8078", { in: km, y: 1.62, oben: "#f4b8a0" }).add(rbox(1.95, .13, .88, .055), "#f0b48a", { in: km, y: 1.84, oben: "#ffe0b8" }).add(rbox(1.2, 7, .6, .1), "#b06a80", { in: km, y: 5.4, z: -.05, oben: "#d08a94", ao: .1 });
+    li.add(new T.PlaneGeometry(.95, 1.2, 6, 8), "#ff8a3a", { in: km, y: .82, z: -.2, ao: 0, fn: (f, o) => { const d = Math.hypot((o.x - kaminX) * 1.5, o.y - .3); f.set("#ffb45a").lerp(c1.set("#4a1c3c"), Math.min(1, d * 1.05)); } });
+    for (const s of [-1, 1]) b.add(kapsel(.07, .6, 8), "#8a4a4a", { in: km, x: 0, y: .25 + (s > 0 ? .1 : 0), z: .05 * s, rz: Math.PI / 2, ry: s * .3, oben: "#d0826a" });
+    glut = new Bau(); for (const [x, h, r] of [[-.2, .42, .12], [.02, .62, .16], [.24, .38, .11]]) { const f = new T.SphereGeometry(r, 10, 10), p = f.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) / r + 1) / 2; p.setXYZ(i, p.getX(i) * (1.15 - t), t * h, p.getZ(i) * (1.1 - t) * .5); } glut.add(f, "#fff0a0", { x, ao: 0, oben: "#ff6a2a" }); }
+    glut = glut.netz(M.licht, false); glut.position.set(kaminX, .36, WZ + .48); g.add(glut);
+    for (let i = 0; i < 3; i++) { const f = BUNT[[0, 2, 3][i]], x = -.55 + i * .55; b.add(rbox(.17, .36, .1, .045), f[0], { in: km, x, y: 1.56, z: .46, oben: f[1] }).add(rbox(.26, .15, .1, .05), f[0], { in: km, x: x + .05, y: 1.36, z: .47, oben: f[1], ao: .1 }).add(rbox(.2, .09, .13, .04), "#fff2e2", { in: km, x, y: 1.74, z: .46, ao: 0 }); }   // Strümpfe
+    for (const [x, h] of [[-.7, .24], [-.52, .16], [.62, .2]]) { gl.add(rzyl(.05, .055, h, .02, 12), "#fff0d8", { in: km, x, y: 1.91 + h / 2, z: .1, oben: "#ffffff" }); }
+    // Festtafel: Decke mit Bogensaum, Teller, Gläser, Kerzen, Lebkuchenhaus und Kuchen
+    const tz = -4.6, th = .78, lampen = [];
+    b.add(rbox(6.4, .07, 1.36, .03), "#fff0e2", { y: th, z: tz, ao: 0 });
+    { const g2 = new T.PlaneGeometry(6.4, .62, 128, 6), p = g2.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = .5 - p.getY(i) / .62; p.setXYZ(i, x, -t * (.5 + .1 * Math.abs(Math.sin(x * Math.PI / .64))), Math.sin(x * Math.PI * 2 / .64) * .045 * t); } g2.computeVertexNormals();
+      b.add(g2, "#b82a48", { y: th + .01, z: tz + .69, oben: "#f0667a", ao: .2, fn: (f, o) => { const t = (th - o.y) / .6, x = Math.abs(((o.x / .32) % 1 + 1) % 1 - .5); if (t > .62 + x * .28) f.lerp(c1.set("#ffe2b0"), .9); } }); }
+    for (let i = 0; i < 9; i++) {
+      const x = -2.72 + i * .68, f = BUNT[i % 6];
+      gl.add(rzyl(.15, .17, .03, .012, 20), "#ffe6d0", { x, y: th + .05, z: tz + .36, oben: "#ffffff", ao: 0 }).add(rzyl(.1, .1, .012, .004, 18), f[1], { x, y: th + .068, z: tz + .36, ao: 0 });
+      if (i % 2) { gl.add(rzyl(.04, .044, .3, .015, 12), "#fff0d8", { x: x - .3, y: th + .18, z: tz + .05, oben: "#ffffff" }).add(rzyl(.09, .07, .03, .012, 14), "#ffc85a", { x: x - .3, y: th + .05, z: tz + .05, ao: 0 }); lampen.push([x - .3, th + .39, tz + .05]); }
+      else gl.add(kugel(.05, 12, 8), "#ffc85a", { x: x + .24, y: th + .1, z: tz + .3, sy: 1.3, oben: "#fff0c0" }).add(rzyl(.035, .04, .02, .008, 10), "#ffc85a", { x: x + .24, y: th + .045, z: tz + .3, ao: 0 });
+    }
+    const kuchen = (x, r, f) => { b.add(rzyl(r, r, .13, .04, 22), f[0], { x, y: th + .1, z: tz - .15, oben: f[1] }).add(rzyl(r * .7, r * .7, .12, .04, 20), "#ffe6c8", { x, y: th + .22, z: tz - .15, oben: "#fff8ec" }).add(kugel(.05, 12, 8), "#e8485a", { x, y: th + .32, z: tz - .15, oben: "#ffb0a0" }); for (let i = 0; i < 9; i++) { const w = i / 9 * Math.PI * 2; b.add(kugel(.032, 8, 6), "#fff4e6", { x: x + Math.cos(w) * r * .84, y: th + .175, z: tz - .15 + Math.sin(w) * r * .84, ao: 0 }); } };
+    kuchen(-1.35, .24, BUNT[5]); kuchen(1.95, .22, BUNT[2]);
+    const lh = SO.matrix(1.05, th + .035, tz - .15, -.25);   // Lebkuchenhaus
+    b.add(rbox(.42, .28, .34, .03), "#b8683e", { in: lh, y: .14, oben: "#e09a5e" }); for (const s of [-1, 1]) b.add(rbox(.36, .04, .44, .018), "#fff2e4", { in: lh, x: s * .125, y: .37, rz: -s * .72, ao: 0, oben: "#ffffff" });
+    b.add(rbox(.1, .16, .02, .01, 1), "#ffd48a", { in: lh, y: .1, z: .172, ao: 0 }); for (const s of [-1, 1]) b.add(kugel(.025, 8, 6), s > 0 ? "#e8485a" : "#3fa88c", { in: lh, x: s * .13, y: .2, z: .17, ao: 0 });
+    const kranz = W.adventskranz(); kranz.position.set(-.05, th + .035, tz + .05); kranz.scale.setScalar(1.3); g.add(kranz);
+    // Bastelkram-Kisten rechts am Laufsteg (nur auf breiten Bildschirmen sichtbar)
+    const kx = SO.matrix(3.9, 0, -3.4, -.3); b.add(rbox(.95, .62, .75, .06), "#d08a52", { in: kx, y: .31, oben: "#f8c68a" }).add(rbox(.72, .46, .56, .05), "#4f9fb0", { in: kx, x: -.04, y: .85, ry: .2, oben: "#a4e0d8" });
+    for (let i = 0; i < 7; i++) gl.add(kugel(.08, 12, 9), BUNT[i % 6][0], { in: kx, x: -.25 + (i % 4) * .14, y: 1.1 + (i > 3 ? .06 : 0), z: -.08 + (i % 3) * .08, oben: BUNT[i % 6][1] });
+    // Laufsteg: runde Kante, roter Teppich, Goldrand
+    const sb = handy ? 2.4 : 3.8;
+    b.add(rbox(sb + .12, LH, 1.1, .07, 3), "#e8c0d0", { y: LH / 2 - .006, z: AZ, oben: "#fff2e4", ao: .4 }).add(rbox(sb - .06, .02, .94, .009, 1), "#ffcf7a", { y: LH - .006, z: AZ, ao: 0 }).add(rbox(sb - .16, .02, .84, .009, 1), "#d02c4c", { y: LH - .002, z: AZ, ao: 0, oben: "#e8485e" });
+    const n1 = b.netz(M.zwei), n2 = gl.netz(M.glanz); n1.castShadow = false; n2.castShadow = false; li.netz && g.add(li.netz(M.licht, false)); g.add(n1, n2);
+    // Schatten nur für Laufsteg und Tafel (grobe Kästen, unsichtbar gezeichnet) wären doppelt: Figuren werfen ihn auf den Teppich
+    // Lichter: Kette über die Wand, Baumgirlande, Laufstegkante, Kerzen
+    const kette = [], n = handy ? 30 : 46, tr = []; for (let i = 0; i <= n; i++) { const u = i / n, x = -7 + u * 14, y = 6.7 - Math.abs(Math.sin(u * Math.PI * 4)) * .7; tr.push([x, y + .05, WZ + .5]); kette.push([x, y, WZ + .52]); }
+    g.add(new Bau().add(SO.rohr(tr, .012, 120, 4), "#6a3a5a", { ao: 0 }).netz(M.matt, false));
+    for (let i = 0; i <= 26; i++) { const [x, y, z] = bogenPkt[i]; kette.push([x + Math.sin(i * 5) * .08, y + Math.cos(i * 3) * .08, z + .13]); }
+    const m = handy ? 11 : 17; for (let i = 0; i < m; i++) kette.push([-sb / 2 + .12 + i * (sb - .24) / (m - 1), LH * .5, AZ + .57]);
+    g.add(SO.lichter(kette, ["#ffd080", "#ff9a8a", "#ffe6b8", "#9adcff", "#ffd080", "#ffb0d0"], .05));
+    for (const [x, h] of [[-.7, .24], [-.52, .16], [.62, .2]]) lampen.push([kaminX + x, 1.95 + h, WZ + .52]);
+    g.add(SO.lichter(lampen, ["#ffc060", "#ffb050"], .085));
+    // Wäscheleine mit den Pullis der anderen
+    const lz = WZ + .75, ly = 3.3, lk = new T.CatmullRomCurve3([[-4.2, ly], [-2, ly - .3], [0, ly - .38], [2, ly - .3], [4.2, ly]].map(([x, y]) => new T.Vector3(x, y, lz)));
+    g.add(new Bau().add(new T.TubeGeometry(lk, 40, .012, 5), "#ffe8cc", { ao: 0 }).netz(M.matt, false));
     for (let i = 0; i < (handy ? 4 : 6); i++) {
-      const u = .12 + i / (handy ? 3 : 5) * .76, p = lk.getPoint(u), a = new T.Group(); a.position.copy(p); g.add(a);
-      const m = miniPulli(i % 4); m.position.y = -.22; m.scale.setScalar(1.25); a.add(m);
-      teil(kiste(.03, .08, .02), M.klammer, a, -.15, 0, .02).castShadow = false; teil(kiste(.03, .08, .02), M.klammer, a, .15, 0, .02).castShadow = false;
+      const u = handy ? .27 + i * .153 : .12 + i / 5 * .76, p = lk.getPoint(u), a = new T.Group(); a.position.copy(p); g.add(a);
+      const m = miniPulli(i % 4); m.position.y = -.24; m.scale.setScalar(1.3); a.add(m);
+      const kl = new Bau(); for (const s of [-1, 1]) kl.add(rbox(.035, .1, .03, .012, 1), "#ffb53a", { x: s * .15, z: .02, ao: 0 }); a.add(kl.netz(M.matt, false));
       leine.push({ o: a, ph: i * 1.7 });
     }
-    // Festtafel mit roter Decke, Tellern, Gläsern, Kerzen und Adventskranz
-    const tz = -4.6, th = .76;
-    teil(kiste(6.2, .06, 1.3), M.decke, g, 0, th, tz);
-    teil(kiste(6.24, .5, .02), M.decke, g, 0, th - .25, tz + .66);
-    for (const x of [-2.9, 2.9]) for (const z of [-.55, .55]) teil(new T.CylinderGeometry(.04, .04, th, 8), M.tisch, g, x, th / 2, tz + z);
-    for (let i = 0; i < 8; i++) {
-      const x = -2.6 + i * .74;
-      for (const z of [-.35, .35]) {
-        teil(new T.CylinderGeometry(.15, .12, .025, 18), M.teller, g, x, th + .045, tz + z);
-        teil(new T.CylinderGeometry(.035, .03, .14, 10), M.glas, g, x + .2, th + .1, tz + z * .7).castShadow = false;
-      }
-      if (i % 2 === 0) {
-        const kx = x + .37; teil(new T.CylinderGeometry(.035, .035, .26, 10), M.kerze, g, kx, th + .16, tz);
-        const f = new T.Mesh(new T.ConeGeometry(.022, .07, 8), M.flamme); f.position.set(kx, th + .33, tz); g.add(f); flammen.push({ o: f, ph: i });
-      }
-    }
-    const kranz = W.adventskranz(); kranz.position.set(-.05, th + .03, tz); kranz.scale.setScalar(1.3); g.add(kranz);
-    // Weihnachtsbaum mit Geschenken links, Bastelkram-Kartons rechts
-    if (W.weihnachtsbaum) { const b = W.weihnachtsbaum(); b.position.set(-4.4, 0, -4.4); b.scale.setScalar(.85); g.add(b); const p = W.geschenke(); p.position.set(-3.4, 0, -3.6); g.add(p); }
-    const k1 = teil(kiste(.9, .6, .7), [M.pappe, M.pappe, M.pappe, M.pappe, M.karton, M.pappe], g, 3.9, .3, -3.6); k1.rotation.y = -.3;
-    const k2 = teil(kiste(.7, .45, .55), [M.pappe, M.pappe, M.pappe, M.pappe, M.karton, M.pappe], g, 3.8, .825, -3.7); k2.rotation.y = -.1;
-    for (let i = 0; i < 6; i++) { const b = teil(new T.SphereGeometry(.07, 10, 8), std({ color: wahl(["#e53935", "#43a047", "#ffffff", "#ffd23f"]), roughness: 1 }), g, 3.75 + zufall(-.25, .25), 1.08, -3.7 + zufall(-.15, .15)); b.castShadow = false; }
-    // Laufsteg: weiß mit rotem Teppich, goldener Kante und Lämpchen vorne
-    const sb = handy ? 2.4 : 3.8;
-    teil(kiste(sb, LH, 1), M.steg, g, 0, LH / 2, AZ);
-    teil(kiste(sb - .1, .012, .9), M.teppich, g, 0, LH + .006, AZ);
-    teil(kiste(sb + .02, .04, .02), M.gold, g, 0, LH - .02, AZ + .5);
-    for (let i = 0; i < (handy ? 7 : 11); i++) { const b = new T.Mesh(birne, M.lampe[0]); b.scale.setScalar(.7); b.position.set(-sb / 2 + .2 + i * (sb - .4) / (handy ? 6 : 10), LH * .5, AZ + .51); g.add(b); lichter.push({ o: b, ph: i * 2 }); }
+    g.add(SO.schweben(26, 5, 4, 3, "#ffc890", .03, .6)); g.children[g.children.length - 1].position.z = -4;
+    const fl = SO.lichtfleck(3, 2.4, "#ff9a6a", .22, .1); fl.position.set(0, .012, -.3); g.add(fl);
     return { gruppe: g, AZ, LH, steg: sb / 2 - .45 };
   }
+  const c1 = new T.Color();
   function schritt(t) {
-    for (const f of flammen) { f.o.scale.set(1, 1 + Math.sin(t * 13 + f.ph * 2.1) * .18, 1); f.o.rotation.z = Math.sin(t * 7 + f.ph) * .08; }
-    for (const l of lichter) l.o.visible = Math.sin(t * 1.6 + l.ph * .9) > -.6;
+    if (glut) glut.scale.set(1 + Math.sin(t * 9) * .04, 1 + Math.sin(t * 13) * .09 + Math.sin(t * 7.3) * .06, 1);
     for (const l of leine) l.o.rotation.x = Math.sin(t * 1.3 + l.ph) * .06;
     for (const w of wackler) { w.p.position.x = Math.sin(t * 8.5 + w.ph) * .012; w.p.position.y = -.008 + Math.cos(t * 11 + w.ph) * .007; }
     for (const l of lametten) l.o.rotation.z = Math.sin(t * 5 + l.ph) * .18;
   }
 
-  // --- Fließband: Rahmen, Rollen, laufendes Band (Band-Bild wird in lauf.js verschoben) ---
+  // --- Fließband: runder Rahmen, Rollen, laufendes Band (Band-Bild wird in lauf.js verschoben) ---
   function band(laenge) {
-    const g = new T.Group();
-    const b = teil(kiste(laenge, .03, .34), [M.metall, M.metall, M.band, M.metall, M.metall, M.metall], g, 0, 0, 0); b.receiveShadow = true;
+    const g = new T.Group(), b = new Bau();
+    const flaeche = new T.Mesh(new T.PlaneGeometry(laenge, .34).rotateX(-Math.PI / 2), bandMat); flaeche.position.y = .016; flaeche.receiveShadow = true; g.add(flaeche);
     bandBild.repeat.set(laenge * 2, 1);
-    for (const s of [-1, 1]) teil(kiste(laenge + .06, .06, .03), M.gelbBand, g, 0, .005, s * .185);
-    for (const x of [-laenge / 2, laenge / 2]) teil(new T.CylinderGeometry(.04, .04, .4, 12).rotateX(Math.PI / 2), M.metall, g, x, -.01, 0);
-    for (const x of [-laenge / 2 + .1, laenge / 2 - .1]) for (const s of [-1, 1]) teil(kiste(.04, 1, .04), M.metall, g, x, -.52, s * .15);
+    b.add(rbox(laenge, .03, .34, .012, 1), "#5a4a8e", { ao: 0 });
+    for (const s of [-1, 1]) b.add(rbox(laenge + .1, .075, .045, .022, 3), "#f59a3a", { y: .006, z: s * .188, oben: "#ffe08c", ao: .2 });
+    for (let i = 0; i < 9; i++) b.add(kugel(.013, 8, 6), "#fff4d8", { x: -laenge / 2 + (i + .5) * laenge / 9, y: .006, z: .21, sz: .5, ao: 0 });
+    for (const x of [-laenge / 2, laenge / 2]) b.add(rzyl(.045, .045, .4, .015, 14), "#8a78cc", { x, y: -.01, rx: Math.PI / 2, oben: "#c4b4f4" });
+    for (const x of [-laenge / 2 + .1, laenge / 2 - .1]) for (const s of [-1, 1]) b.add(rzyl(.025, .025, 1, .01, 8), "#8a78cc", { x, y: -.52, z: s * .15 });
+    g.add(b.netz(M.glanz, false));
     // Markierung, wo das nächste Teil gegriffen wird
-    const pfeil = new T.Mesh(new T.ConeGeometry(.028, .055, 3), M.gelbBand); pfeil.rotation.x = Math.PI; pfeil.position.set(0, .2, 0); g.add(pfeil);
+    const pfeil = new Bau().add(rzyl(.032, .004, .055, .004, 14), "#ffb01e", { rx: Math.PI, oben: "#fff0a0", ao: 0 }).netz(M.licht, false); pfeil.position.set(0, .2, 0); g.add(pfeil);
     return { gruppe: g, bild: bandBild, pfeil };
   }
 
   // --- Bastelteile: alle schauen nach +z (zur Kamera), etwa 10 cm groß ---
   const wackler = [], lametten = [];
-  const sternGeo = (() => {
-    const s = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .026 : .06, a = i / 10 * Math.PI * 2 + Math.PI / 2; (i ? s.lineTo : s.moveTo).call(s, Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
-    const g = new T.ExtrudeGeometry(s, { depth: .012, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1 }); g.translate(0, 0, -.006); return g;
-  })();
-  const G = {
-    kugel: new T.SphereGeometry(.045, 16, 12), bommel: new T.IcosahedronGeometry(.045, 2), kappe: new T.CylinderGeometry(.012, .012, .016, 8),
-    glocke: new T.LatheGeometry([[0, .055], [.012, .053], [.02, .045], [.026, .028], [.032, .01], [.042, 0], [.044, -.006], [0, -.006]].map(([x, y]) => new T.Vector2(x, y)), 16),
-    auge: new T.CylinderGeometry(.05, .05, .012, 24).rotateX(Math.PI / 2), pupille: new T.CylinderGeometry(.024, .024, .006, 16).rotateX(Math.PI / 2),
-    schlaufe: new T.SphereGeometry(.04, 12, 8), knoten: new T.SphereGeometry(.016, 8, 6), strippe: kiste(.004, .17, .002),
-    reif: new T.TorusGeometry(.105, .009, 6, 24, Math.PI), stange: new T.CylinderGeometry(.007, .009, .1, 6), zacke: new T.CylinderGeometry(.005, .007, .05, 6),
-    fisch: kiste(.13, .036, .03), sockeBein: kiste(.05, .1, .022), sockeFuss: kiste(.085, .042, .022), ente: new T.SphereGeometry(.045, 14, 10), kopf: new T.SphereGeometry(.027, 12, 8),
-    schnabel: new T.ConeGeometry(.012, .03, 8).rotateZ(-Math.PI / 2), punkt: new T.SphereGeometry(.005, 6, 4), bombe: new T.IcosahedronGeometry(.052, 1), lunte: new T.CylinderGeometry(.004, .004, .04, 4),
-  };
-  const Mt = {
-    stern: std({ color: "#ffc93c", roughness: .25, metalness: .6, emissive: "#ffb300", emissiveIntensity: .25 }),
-    kugeln: ["#d32f2f", "#1e88e5", "#43a047", "#c0a060", "#8e24aa"].map(c => std({ color: c, roughness: .12, metalness: .65 })),
-    bommel: ["#e53935", "#ffffff", "#2e7d32", "#ffd23f"].map(c => std({ color: c, roughness: 1, flatShading: true })),
-    gold: std({ color: "#e8b830", roughness: .25, metalness: .8 }), weiss: std({ color: "#ffffff", roughness: .3 }), schwarz: std({ color: "#111111", roughness: .2 }),
-    rot: std({ color: "#d81b2c", roughness: .45 }), silber: std({ color: "#e4ecf4", roughness: .15, metalness: .9, emissive: "#8fa3b8", emissiveIntensity: .25, side: T.DoubleSide }),
-    braun: std({ color: "#7a4e2a", roughness: .7 }), reif: std({ color: "#5a2a1a", roughness: .5 }), panade: std({ map: panade, roughness: 1 }), socke: std({ map: ringelBild, roughness: .95 }),
-    gelb: std({ color: "#ffd600", roughness: .35 }), orange: std({ color: "#ff8f00", roughness: .4 }),
-    bombe: std({ color: "#9b30ff", roughness: .2, metalness: .5, emissive: "#c06bff", emissiveIntensity: .35, flatShading: true }),
+  // je Art ein verschmolzenes Netz (Farbvarianten einmal gebaut), Größe und Lage wie bisher
+  const KNALL = [["#e8364e", "#ff9484"], ["#2f86e0", "#a0dcff"], ["#2fa070", "#a4ecb0"], ["#ffb020", "#fff0a0"], ["#8a54dc", "#d0b0ff"]];
+  const varianten = {};
+  const form = (name, n, bauen, mat = M.glanz) => { const l = varianten[name] ||= []; const i = Math.floor(Math.random() * n); l[i] ||= bauen(new Bau(), KNALL[i]).geo(); const k = new T.Mesh(l[i], mat); k.castShadow = false; return k; };
+  const pupilleGeo = new Bau().add(rzyl(.026, .026, .008, .003, 16), "#2a1c3a", { rx: Math.PI / 2, ao: 0 }).add(kugel(.007, 8, 6), "#ffffff", { x: .008, y: .009, z: .003, ao: 0 }).geo();
+  const lamettaGeo = (() => { const b = new Bau(); for (let i = 0; i < 9; i++) b.add(rbox(.006, .17, .003, .001, 1), ["#a8b8f0", "#ffe08c", "#f0b0d8"][i % 3], { x: (i - 4) * .011, y: -.08, rz: (i - 4) * .05, oben: "#ffffff", ao: 0 }); return b.geo(); })();
+  const FORM = {
+    stern: () => form("stern", 1, (b) => b.add(SO.sternForm(.058, .55, .03), "#ffae1e", { oben: "#fff09a", ao: .1 })),
+    kugel: () => form("kugel", 5, (b, f) => b.add(kugel(.045, 20, 14), f[0], { oben: f[1], ao: .2, fn: (c, o) => { if (Math.abs(o.y) < .007) c.lerp(c1.set("#fff4dc"), .85); } }).add(rzyl(.013, .013, .016, .004, 10), "#ffc85a", { y: .05, ao: 0 }).add(kugel(.008, 8, 6), "#fff8ec", { x: -.018, y: .022, z: .034, ao: 0 })),
+    bommel: () => form("bommel", 4, (b, f) => b.add(SO.busch(.045, 3, 3, .24), f[0], { oben: f[1], ao: .3 }), M.matt),
+    glocke: () => form("glocke", 1, (b) => b.add(new T.LatheGeometry([[0, .055], [.012, .053], [.02, .045], [.026, .028], [.032, .01], [.042, 0], [.044, -.006], [0, -.006]].map(([x, y]) => new T.Vector2(x, y)).reverse(), 20), "#f0a01e", { y: -.02, oben: "#ffee9c", ao: .1 }).add(kugel(.012, 10, 8), "#d8802a", { y: -.032, ao: 0 }).add(kugel(.018, 12, 8), "#e8364e", { y: .038, z: .012, oben: "#ff9484" })),
+    schleife: () => form("schleife", 5, (b, f) => { for (const s of [-1, 1]) b.add(kugel(.04, 14, 10), f[0], { x: s * .038, y: .005, sx: 1.1, sy: .72, sz: .38, rz: s * .35, oben: f[1], ao: .15 }).add(rbox(.018, .085, .008, .003, 1), f[0], { x: s * .02, y: -.048, rz: s * .4, oben: f[1], ao: 0 }); return b.add(kugel(.017, 12, 8), f[1], { z: .006, ao: 0 }); }),
+    reif: () => form("reif", 1, (b) => { b.add(new T.TorusGeometry(.105, .009, 8, 28, Math.PI), "#d02c4c", { ao: 0, oben: "#ff8a84" });
+      for (const s of [-1, 1]) b.add(kapsel(.0095, .09, 8), "#a4643e", { x: s * .07, y: .1, rz: -s * .35, oben: "#e8ac74", ao: 0 }).add(kapsel(.0075, .045, 8), "#b87448", { x: s * .095, y: .12, rz: -s * 1.1, oben: "#e8ac74", ao: 0 }).add(kapsel(.0075, .045, 8), "#b87448", { x: s * .07, y: .15, rz: s * .3, oben: "#e8ac74", ao: 0 }); return b; }, M.matt),
+    fisch: () => form("fisch", 1, (b) => b.add(rbox(.13, .036, .03, .013, 3), "#d07a2a", { oben: "#ffc868", ao: .1, fn: (c, o) => c.multiplyScalar(.9 + .2 * Math.abs(Math.sin(o.x * 160 + o.y * 210))) }), M.matt),
+    socke: () => form("socke", 1, (b) => { const ringel = (c, o) => { if (Math.sin(o.y * 210) > .1) c.lerp(c1.set("#fff4e6"), .9); }; const k = new T.CapsuleGeometry(.026, .06, 6, 12), h = kapsel(.0255, .036, 12); b.add(new T.CylinderGeometry(.026, .026, .1, 14, 10), "#e8364e", { y: .02, sz: .55, ao: 0, fn: ringel }).add(h, "#e8364e", { x: .018, y: -.036, rz: Math.PI / 2, sz: .55, oben: "#ff8a84", ao: 0 }).add(rbox(.062, .022, .036, .01), "#3fa88c", { y: .066, ao: 0, oben: "#a0e4bc" }); k.dispose(); return b; }, M.matt),
+    ente: () => form("ente", 1, (b) => b.add(kugel(.045, 18, 12), "#ffb81e", { sx: 1.2, sy: .85, oben: "#fff07a", ao: .15 }).add(kugel(.028, 14, 10), "#ffc82a", { x: .03, y: .045, oben: "#fff28a", ao: 0 }).add(kugel(.013, 10, 8), "#ffc82a", { x: -.055, y: .022, sx: 1.2, rz: -.7, ao: 0 }).add(kugel(.013, 10, 8), "#ff7a2a", { x: .062, y: .042, sx: 1.2, sy: .55, oben: "#ffb060", ao: 0 }).add(kugel(.0055, 8, 6), "#2a1c3a", { x: .042, y: .053, z: .022, ao: 0 })),
+    glitzer: () => form("glitzer", 1, (b) => b.add(kugel(.05, 20, 14), "#7a3ae0", { oben: "#e4a8ff", ao: .1, fn: (c, o) => { if (Math.sin(o.x * 190) * Math.sin(o.y * 170 + 1) * Math.sin(o.z * 180) > .3) c.set("#fff2b0"); } }).add(rzyl(.012, .012, .016, .004, 10), "#ffc85a", { y: .052, ao: 0 }).add(kapsel(.004, .03, 6), "#fff0d4", { y: .073, rz: .3, ao: 0 }).add(kugel(.009, 10, 8), "#ffd040", { x: -.007, y: .094, ao: 0, oben: "#fff8d0" })),
   };
   // art → Name, Zeichen für die Anzeige, Sorte (deko / unsinn / glitzer)
   const ARTEN = {
@@ -198,26 +174,12 @@ export function pulliWelt(T, W, handy) {
     fisch: ["Fischstäbchen", "🐟", "unsinn"], socke: ["Socke", "🧦", "unsinn"], ente: ["Quietscheente", "🐤", "unsinn"], glitzer: ["Glitzerbombe", "💥", "glitzer"],
   };
   function bastelteil(art) {
-    const g = new T.Group(), t = (geo, m, x = 0, y = 0, z = 0) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = false; g.add(k); return k; };
-    if (art === "stern") t(sternGeo, Mt.stern);
-    else if (art === "kugel") { t(G.kugel, wahl(Mt.kugeln)); t(G.kappe, Mt.gold, 0, .05, 0); }
-    else if (art === "bommel") t(G.bommel, wahl(Mt.bommel));
-    else if (art === "glocke") { t(G.glocke, Mt.gold, 0, -.02, 0); t(G.knoten, Mt.rot, 0, .04, .01); }
-    else if (art === "auge") { t(G.auge, Mt.weiss); const p = t(G.pupille, Mt.schwarz, 0, 0, .009); wackler.push({ p, ph: Math.random() * 9 }); }
-    else if (art === "schleife") { for (const s of [-1, 1]) { const l = t(G.schlaufe, Mt.rot, s * .038, .005, 0); l.scale.set(1.1, .7, .35); l.rotation.z = s * .35; const e = t(G.strippe, Mt.rot, s * .018, -.05, 0); e.scale.set(4, .5, 4); e.rotation.z = s * .4; } t(G.knoten, Mt.rot); }
-    else if (art === "lametta") { const h = new T.Group(); g.add(h); for (let i = 0; i < 9; i++) { const s = new T.Mesh(G.strippe, Mt.silber); s.position.set((i - 4) * .011, -.08, 0); s.rotation.z = (i - 4) * .05; h.add(s); } lametten.push({ o: h, ph: Math.random() * 9 }); }
-    else if (art === "reif") {
-      t(G.reif, Mt.reif);
-      for (const s of [-1, 1]) {
-        const st = t(G.stange, Mt.braun, s * .07, .1, 0); st.rotation.z = -s * .35;
-        const z1 = t(G.zacke, Mt.braun, s * .095, .12, 0); z1.rotation.z = -s * 1.1;
-        const z2 = t(G.zacke, Mt.braun, s * .07, .15, 0); z2.rotation.z = s * .3;
-      }
-    }
-    else if (art === "fisch") t(G.fisch, Mt.panade);
-    else if (art === "socke") { t(G.sockeBein, Mt.socke, 0, .02, 0); t(G.sockeFuss, Mt.socke, .018, -.04, 0); }
-    else if (art === "ente") { t(G.ente, Mt.gelb).scale.set(1.2, .85, 1); t(G.kopf, Mt.gelb, .03, .045, 0); t(G.schnabel, Mt.orange, .062, .042, 0); t(G.punkt, Mt.schwarz, .04, .055, .022); }
-    else if (art === "glitzer") { t(G.bombe, Mt.bombe); t(G.lunte, Mt.gold, 0, .06, 0); }
+    const g = new T.Group();
+    if (art === "auge") {
+      g.add(form("auge", 1, (b) => b.add(rzyl(.05, .05, .014, .006, 24), "#f4f0ff", { rx: Math.PI / 2, ao: 0, oben: "#ffffff" })));
+      const p = new T.Mesh(pupilleGeo, M.glanz); p.position.z = .01; g.add(p); wackler.push({ p, ph: Math.random() * 9 });
+    } else if (art === "lametta") { const h = new T.Group(); h.add(new T.Mesh(lamettaGeo, M.metall)); g.add(h); lametten.push({ o: h, ph: Math.random() * 9 }); }
+    else g.add(FORM[art]());
     return g;
   }
   function aufraeumen(g) {   // Wackelaugen und Lametta aus den Animationslisten nehmen

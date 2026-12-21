@@ -1,7 +1,7 @@
 // Detektiv Fröbelinchen (Prototyp): offene Welt mit Laufen, Auto, Marker-Mission und Fahndungssternen.
 // Figuren und Oberflächen kommen aus der Welt von „Fröbelinchen rennt“ (lauf-welt.js). Figuren schauen nach -z.
 import * as THREE from "./vendor/three/three.module.min.js";
-import { welt } from "./lauf-welt.js?v=36";
+import { welt } from "./detektiv-welt.js?v=1";
 import { figurenWerkstatt } from "./detektiv-figuren.js?v=3";
 
 const T = THREE;

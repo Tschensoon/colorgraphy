@@ -1,169 +1,141 @@
 // Sonderphase „Ankes Büro“: Anke hat Fröbelinchen in einem Schrank versteckt. Hier stehen nur die Bausteine
 // (Büro, Schränke mit Fächern und Türen, Inhalt der Fächer); den Ablauf (suchen, Hinweise, Anke kommt zurück) steuert lauf.js.
 export function bueroWelt(T, W) {
-  const std = (o) => new T.MeshStandardMaterial(o);
-  const kiste = (b, h, t) => new T.BoxGeometry(b, h, t);
+  const SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
   const zufall = (a, b) => a + Math.random() * (b - a), wahl = (l) => l[Math.floor(Math.random() * l.length)];
-  const teil = (geom, m, eltern, x = 0, y = 0, z = 0) => { const k = new T.Mesh(geom, m); k.position.set(x, y, z); k.castShadow = true; k.receiveShadow = true; eltern.add(k); return k; };
-  const uvSkala = (geo, su, sv) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return geo; };
-  const M = {
-    wand: std({ color: "#eef0ec", roughness: .95 }), sockel: std({ color: "#3baa35", roughness: .8 }),
-    metall: std({ color: "#c3c9cf", roughness: .42, metalness: .35 }), holz: std({ color: "#dcc39a", roughness: .65 }), weiss: std({ color: "#f3f2ee", roughness: .5 }),
-    griff: std({ color: "#5a5f66", roughness: .3, metalness: .7 }), innen: std({ color: "#46423d", roughness: 1 }), schwarz: std({ color: "#25272b", roughness: .5 }),
-    tuer: std({ color: "#b98a55", roughness: .65 }), rahmen: std({ color: "#ffffff", roughness: .45 }),
-    himmel: new T.MeshBasicMaterial({ color: "#bfe3ff" }), wolke: new T.MeshBasicMaterial({ color: "#ffffff" }),
-    bildschirm: std({ color: "#1d2a38", emissive: "#3d7bd6", emissiveIntensity: .55, roughness: .2 }), tisch: std({ color: "#ece6da", roughness: .55 }),
-    pflanze: std({ color: "#3f8f3a", roughness: .8, side: T.DoubleSide }), topf: std({ color: "#c96a3a", roughness: .8 }),
-    papier: std({ color: "#fbfbf7", roughness: .9 }), tasse: std({ color: "#ffffff", roughness: .3 }), kaffee: std({ color: "#4a2c1a", roughness: .3 }),
-    schild: std({ color: "#ffffff", roughness: .8 }), uhr: std({ color: "#ffffff", roughness: .4 }),
-    gruen: std({ color: "#2e5a3a", roughness: .9 }), decke: new T.MeshBasicMaterial({ color: "#dfe1de" }), anthrazit: std({ color: "#3a3d40", roughness: .6 }),
-    korb: std({ color: "#c9b38a", roughness: .9 }), gruenKiste: std({ color: "#3f8a4a", roughness: .7 }), topfGrau: std({ color: "#6b6e70", roughness: .5 }),
-    papiertuete: std({ color: "#b98d5c", roughness: .95 }), milch: std({ color: "#e7ebe8", roughness: .3 }),
-  };
-  const bunt = ["#e53935", "#1e88e5", "#fdd835", "#43a047", "#8e24aa", "#fb8c00"].map(c => std({ color: c, roughness: .6 }));
+  const BUNT = [["#e8586a", "#ff9a90"], ["#4f8fdc", "#93ccf8"], ["#ffb53a", "#ffe08c"], ["#3fa88c", "#94dcb4"], ["#8468d4", "#bba4f6"], ["#f5804e", "#ffb98a"]];
 
-  // Bilder für Fliesen, Jahresplaner, Whiteboard und den Blick aus dem Fenster (einmal gemalt)
-  const leinwand = (w, h, malen) => { const c = document.createElement("canvas"); c.width = w; c.height = h; malen(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const fliesen = leinwand(512, 512, (g, w, h) => {
-    g.fillStyle = "#5c5e5f"; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < 4; y++) for (let x = -1; x < 2; x++) {          // große Fliesen, halb versetzt
-      const ox = (y % 2) * w / 4, f = 92 + Math.random() * 18;
-      g.fillStyle = `rgb(${f},${f + 2},${f + 3})`; g.fillRect(x * w / 2 + ox + 2, y * h / 4 + 2, w / 2 - 4, h / 4 - 4);
-    }
-    for (let i = 0; i < 9000; i++) { const v = Math.random() * 40 - 20; g.fillStyle = `rgba(${128 + v},${128 + v},${130 + v},.08)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-  });
-  fliesen.wrapS = fliesen.wrapT = T.RepeatWrapping;
-  const planer = leinwand(512, 360, (g, w, h) => {
-    g.fillStyle = "#fbfbf6"; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#3c8b4a"; g.fillRect(0, 0, w, 26);
-    for (let m = 0; m < 12; m++) for (let d = 0; d < 31; d++) {
-      const x = 8 + m * 41.5, y = 32 + d * 10.4, wochenende = (d + m * 3) % 7 >= 5;
-      g.fillStyle = wochenende ? "#cfe6c4" : Math.random() < .12 ? "#f6e27a" : "#eef4ea"; g.fillRect(x, y, 38, 9);
-    }
-  });
-  const tafel = leinwand(256, 180, (g, w, h) => {
-    g.fillStyle = "#f7fafa"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6; i++) { g.fillStyle = ["#e9e6dc", "#fff6b3", "#f3f3f3"][i % 3]; g.fillRect(90 + (i % 2) * 70, 20 + Math.floor(i / 2) * 50, 56, 40); }
-    g.strokeStyle = "#7a8fa0"; g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(16, 30 + i * 26); g.lineTo(64, 30 + i * 26); g.stroke(); }
-  });
-  const draussen = leinwand(256, 200, (g, w, h) => {
-    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "#dfe9f2"); v.addColorStop(.62, "#f4f1ea"); v.addColorStop(.66, "#8d9a6a"); v.addColorStop(1, "#a5ad8a");
-    g.fillStyle = v; g.fillRect(0, 0, w, h);
-    g.strokeStyle = "rgba(90,90,90,.55)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, h * .8); g.lineTo(w, h * .78); g.stroke();   // Geländer
-  });
-
-  // --- Raum nach dem echten Büro: dunkle Fliesen, grüne Wand mit Jahresplaner und Whiteboard, weißer Schreibtisch
-  //     mit zwei Bildschirmen, Fenster mit Pflanzen über einem Sideboard, weiße Tür rechts mit Papiertüten davor ---
+  // --- Raum: helle Dielen, mintgrüne Wand, hohe Bogenfenster mit Blick ins Tal, Schreibtisch links, Tür rechts (dort kommt Anke zurück) ---
   function raum() {
-    const g = new T.Group();
-    const bodenGeo = new T.PlaneGeometry(16, 12); uvSkala(bodenGeo, 16 / 2.4, 12 / 2.4);
-    const boden = new T.Mesh(bodenGeo.rotateX(-Math.PI / 2), std({ map: fliesen, roughness: .55 })); boden.receiveShadow = true; g.add(boden);
-    const weissW = new T.Mesh(new T.PlaneGeometry(13, 3.2), M.wand); weissW.position.set(4.2, 1.6, -1.25); weissW.receiveShadow = true; g.add(weissW);
-    const gruen = new T.Mesh(new T.PlaneGeometry(6, 3.2), M.gruen); gruen.position.set(-5.3, 1.6, -1.25); gruen.receiveShadow = true; g.add(gruen);
-    const decke = new T.Mesh(new T.PlaneGeometry(16, 12).rotateX(Math.PI / 2), M.decke); decke.position.set(0, 3.2, 4); g.add(decke);
-    for (const s of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(10, 3.2), M.wand); w.position.set(s * 7, 1.6, 3.75); w.rotation.y = -s * Math.PI / 2; g.add(w); }
-    // Grüne Wand: Jahresplaner und Whiteboard
-    teil(new T.PlaneGeometry(1.5, 1.05), std({ map: planer, roughness: .8 }), g, -4.1, 1.75, -1.235).castShadow = false;
-    teil(new T.BoxGeometry(.78, .56, .02), std({ map: tafel, roughness: .25 }), g, -2.95, 1.62, -1.23);
-    // Schreibtisch vor der grünen Wand mit zwei Bildschirmen, Pflanze und weißem Rollcontainer
-    const tisch = new T.Group(); tisch.position.set(-3.55, 0, -.62); g.add(tisch);
-    teil(kiste(1.9, .04, .8), M.tisch, tisch, 0, .74, 0);
-    for (const x of [-.9, .9]) for (const z of [-.35, .35]) teil(new T.CylinderGeometry(.025, .025, .72, 8), M.griff, tisch, x, .36, z);
-    for (const x of [-.32, .3]) { teil(kiste(.56, .34, .03), M.bildschirm, tisch, x, 1.06, -.22).rotation.y = x < 0 ? .12 : -.12; teil(kiste(.05, .2, .05), M.schwarz, tisch, x, .86, -.24); }
-    teil(kiste(.45, .02, .15), M.schwarz, tisch, 0, .77, .1);
-    teil(new T.CylinderGeometry(.045, .04, .1, 14), M.tasse, tisch, .62, .81, .05);
-    for (let i = 0; i < 4; i++) teil(kiste(.3, .012, .21), M.papier, tisch, -.65, .768 + i * .012, .12).rotation.y = zufall(-.2, .2);
-    teil(kiste(.44, .58, .58), M.weiss, tisch, .55, .3, .08);                     // Rollcontainer
-    for (const y of [.18, .4]) teil(kiste(.25, .02, .02), M.griff, tisch, .55, y, .38);
-    pflanze(tisch, -.85, .76, -.25, .9);
-    const stuhl = new T.Group(); stuhl.position.set(.1, 0, .7); stuhl.rotation.y = Math.PI - .3; tisch.add(stuhl);
-    teil(new T.CylinderGeometry(.26, .26, .08, 20), M.schwarz, stuhl, 0, .5, 0); teil(kiste(.48, .62, .07), M.schwarz, stuhl, 0, .88, .24);
-    teil(new T.CylinderGeometry(.03, .03, .45, 8), M.griff, stuhl, 0, .25, 0);
-    // Fenster mit Fensterbank, zwei Pflanzen und dunklem Sideboard mit Kisten darunter
-    const fenster = new T.Group(); fenster.position.set(2.75, 1.72, -1.22); g.add(fenster);
-    teil(new T.PlaneGeometry(1.7, 1.15), new T.MeshBasicMaterial({ map: draussen }), fenster, 0, 0, .005).castShadow = false;
-    for (const [b, h, x, y] of [[1.82, .08, 0, .6], [1.82, .08, 0, -.6], [.08, 1.28, .87, 0], [.08, 1.28, -.87, 0], [.06, 1.2, 0, 0]]) teil(kiste(b, h, .07), M.rahmen, fenster, x, y, .035);
-    teil(kiste(2.0, .05, .26), M.rahmen, fenster, 0, -.66, .12);
-    pflanze(fenster, .55, -.63, .12, 1); pflanze(fenster, -.45, -.63, .12, .45);
-    const sb = new T.Group(); sb.position.set(2.75, 0, -1.0); g.add(sb);
-    teil(kiste(1.9, .72, .45), M.anthrazit, sb, 0, .36, 0); teil(kiste(1.95, .03, .48), M.holz, sb, 0, .735, 0);
+    const g = new T.Group(), b = new Bau(), gl = new Bau(), WZ = -1.25;
+    g.add(SO.dielenBoden(18, 16, ["#eec092", "#e6b283", "#f4cda2", "#e2ab7c"], "rgba(130,80,90,.32)", 2.1)); g.children[0].position.z = 6;
+    SO.wand(b, 18, 9.5, "#5fa79f", "#c9e6c4", { z: WZ });
+    for (const s of [-1, 1]) SO.wand(b, 14, 9.5, "#5b9c9a", "#b4dcc0", { x: s * 7.5, z: 5, ry: -s * Math.PI / 2 });
+    b.add(rbox(18, .2, .08, .035), "#f2dcc0", { y: .1, z: WZ + .04, oben: "#fff0d8" });
+    // Fenster: [x, unten, Breite, Höhe]
+    const fenster = [[0, 2.42, 2.7, 3.5], [2.75, 1.02, 1.6, 4.5], [-3.55, 2.6, 2.2, 3.2]], sicht = new Bau();
+    for (const [x, y, br, h] of fenster) {
+      b.add(SO.bogenRahmen(br, h, .13, .1), "#f6e4c8", { x, y, z: WZ, oben: "#fffaf0", ao: .1 });
+      b.add(rbox(.06, h - .1, .07, .025, 1), "#fff2dc", { x, y: y + h / 2, z: WZ + .05, ao: 0 });
+      for (const v of [.3, .62]) b.add(rbox(br, .06, .07, .025, 1), "#fff2dc", { x, y: y + v * h, z: WZ + .05, ao: 0 });
+      b.add(rbox(br + .5, .08, .34, .035), "#fff4e0", { x, y: y - .1, z: WZ + .16 });
+      sicht.add(SO.bogen(br, h), "#ffffff", { x, y, z: WZ + .012, ao: 0 });
+    }
+    g.add(SO.aussicht(sicht.geo(), { ...SO.AUSSICHT[W.weihnachten ? "schneetag" : "morgen"], heben: .16 }));
+    SO.pflanze(b, 2.2, .97, WZ + .17, .55, "#f2795c", "#2f8f6a", "#b4e07a", 2); SO.pflanze(b, 3.25, .97, WZ + .17, .42, "#8468d4", "#3f9c6a", "#cdea8a", 3);
+    // Vorhänge am rechten Fenster
+    for (const s of [-1, 1]) b.add(SO.vorhang(.62, 4.8, 3, .05, .35), "#f08a72", { x: 2.75 + s * 1.12, y: 5.75, z: WZ + .16, sx: -s, oben: "#ffd0a4", ao: .12 });
+    b.add(kapsel(.03, 2.9, 7), "#fff0d4", { x: 2.75, y: 5.78, z: WZ + .16, rz: Math.PI / 2, ao: 0 });
+    // Sideboard mit Fächern und Kisten unter dem Fenster
+    const sb = SO.matrix(2.75, 0, -1);
+    b.add(rbox(1.94, .74, .45, .06), "#d98a5a", { in: sb, y: .4, oben: "#ffc890" }).add(rbox(2.02, .06, .5, .028), "#fff0d8", { in: sb, y: .78, ao: 0 });
     for (let i = 0; i < 4; i++) for (let r = 0; r < 2; r++) {
-      teil(kiste(.4, .27, .02), M.innen, sb, -.67 + i * .45, .2 + r * .32, .215).castShadow = false;
-      if ((i + r) % 2 === 0) teil(kiste(.36, .22, .1), r ? M.korb : M.gruenKiste, sb, -.67 + i * .45, .17 + r * .32, .25);
+      gl.add(rbox(.4, .28, .06, .025), BUNT[(i * 2 + r * 3) % 6][0], { in: sb, x: -.68 + i * .453, y: .22 + r * .32, z: .215, oben: BUNT[(i * 2 + r * 3) % 6][1] });
+      gl.add(kugel(.022, 8, 6), "#fff4d8", { in: sb, x: -.68 + i * .453, y: .25 + r * .32, z: .255, ao: 0 });
     }
-    // Weiße Tür ganz rechts, davor Papiertüten: Anke kommt hier zurück
-    const tuerRahmen = new T.Group(); tuerRahmen.position.set(4.75, 0, -1.22); g.add(tuerRahmen);
-    for (const [b, h, x, y] of [[.08, 2.22, -.52, 1.11], [.08, 2.22, .52, 1.11], [1.12, .08, 0, 2.18]]) teil(kiste(b, h, .12), M.rahmen, tuerRahmen, x, y, .02);
-    teil(new T.PlaneGeometry(.96, 2.14), M.innen, tuerRahmen, 0, 1.07, -.02);
+    for (const x of [-.8, .8]) for (const z of [-.14, .14]) b.add(rzyl(.025, .035, .08, .01, 8), "#b4684a", { in: sb, x, y: .04, z });
+    // Schreibtisch mit zwei Bildschirmen, Tasse, Papier und Stuhl
+    const ti = SO.matrix(-3.55, 0, -.62);
+    b.add(rbox(1.98, .07, .86, .03), "#f8dcb4", { in: ti, y: .74, oben: "#fff2d8" });
+    for (const x of [-.85, .85]) for (const z of [-.33, .33]) b.add(rzyl(.028, .04, .72, .015, 10), "#d98a5a", { in: ti, x, y: .36, z });
+    for (const x of [-.34, .32]) { gl.add(rbox(.6, .38, .05, .024), "#5a5f9c", { in: ti, x, y: 1.08, z: -.22, ry: x < 0 ? .12 : -.12, oben: "#8088c8" }); gl.add(rzyl(.09, .03, .16, .01, 12), "#6a70ac", { in: ti, x, y: .84, z: -.24 }); }
+    gl.add(rbox(.48, .03, .17, .012), "#8088c8", { in: ti, y: .785, z: .12, oben: "#c4caf6" }).add(rzyl(.04, .05, .11, .015, 14), "#e8586a", { in: ti, x: .62, y: .83, z: .05, oben: "#ffa08c" });
+    for (let i = 0; i < 4; i++) b.add(rbox(.3, .014, .21, .006, 1), "#fff8ea", { in: ti, x: -.65, y: .785 + i * .013, z: .12, ry: Math.sin(i * 4) * .18, ao: 0 });
+    b.add(rbox(.46, .6, .58, .05), "#7aa8e0", { in: ti, x: .55, y: .32, z: .06, oben: "#b4dcf8" }); for (const y of [.2, .42]) gl.add(kapsel(.014, .16, 6), "#fff4d8", { in: ti, x: .55, y, z: .36, rz: Math.PI / 2, ao: 0 });
+    SO.pflanze(b, -4.4, .775, -.85, .62, "#ffb53a", "#2f8f6a", "#b4e07a", 5);
+    const st = SO.matrix(-3.45, 0, .25);
+    gl.add(rbox(.52, .12, .5, .055), "#7a68cc", { in: st, y: .5, oben: "#b0a0f0" }).add(rbox(.5, .6, .1, .048), "#7a68cc", { in: st, y: .92, z: .26, oben: "#b0a0f0" }).add(rzyl(.03, .03, .45, .01, 8), "#8088c8", { in: st, y: .25 }).add(rzyl(.26, .2, .06, .025, 16), "#6a70ac", { in: st, y: .04 });
+    // Bilder an der Wand
+    [[-2.05, 1.95, .5, .62, 2], [-1.95, 2.8, .36, .36, 0], [4.05, 3.05, .62, .5, 4], [5.55, 2.0, .46, .6, 3], [5.95, 3.1, .5, .5, 5]].forEach(([x, y, w, h, f]) => {
+      b.add(rbox(w + .1, h + .1, .05, .022), "#fff4e0", { x, y, z: WZ + .03, ao: .1 }); b.add(rbox(w, h, .02, .008, 1), BUNT[f][1], { x, y, z: WZ + .055, ao: 0, oben: "#fff0d0" });
+      b.add(f % 2 ? SO.sternForm(Math.min(w, h) * .32, .55, .02) : kugel(Math.min(w, h) * .26, 14, 8), BUNT[f][0], { x, y, z: WZ + .068, sz: f % 2 ? 1 : .1, ao: 0 });
+    });
+    // Tür mit Rahmen, daneben Papiertüten
+    const TX = 4.75, tuerRahmen = new T.Group(); tuerRahmen.position.set(TX, 0, -1.22); g.add(tuerRahmen);
+    for (const s of [-1, 1]) b.add(rbox(.12, 2.3, .16, .045), "#fff0d8", { x: TX + s * .55, y: 1.13, z: -1.18, oben: "#fffaf0" });
+    b.add(rbox(1.3, .14, .18, .05), "#fff6e6", { x: TX, y: 2.27, z: -1.18, ao: 0 }).add(new T.PlaneGeometry(1, 2.2), "#5a4a86", { x: TX, y: 1.1, z: WZ + .01, oben: "#8a74b8", ao: 0 });
     const tuerAngel = new T.Group(); tuerAngel.position.set(-.48, 0, .02); tuerRahmen.add(tuerAngel);
-    const blatt = teil(kiste(.96, 2.12, .045), M.weiss, tuerAngel, .48, 1.07, 0);
-    teil(kiste(.14, .025, .03), M.griff, blatt, .36, -.02, .05); teil(new T.CylinderGeometry(.015, .015, .04, 8).rotateX(Math.PI / 2), M.griff, blatt, .4, -.12, .03);
-    for (let i = 0; i < 5; i++) {
-      const hoch = zufall(.38, .5);
-      const tt = teil(kiste(.34, hoch, .2), M.papiertuete, g, 3.75 + (i % 3) * .2 + zufall(-.05, .05), hoch / 2, -.95 + Math.floor(i / 3) * .25);
-      tt.rotation.set(zufall(-.1, .05), zufall(-.4, .4), zufall(-.06, .06));
+    const tb = new Bau().add(rbox(.95, 2.12, .06, .028), "#f28a5c", { x: .48, y: 1.07, oben: "#ffc48a" });
+    for (const [y, h] of [[.55, .72], [1.5, .9]]) tb.add(rbox(.66, h, .02, .009), "#f8a070", { x: .48, y, z: .03, oben: "#ffd6a4", ao: .1 });
+    tb.add(kugel(.045, 12, 8), "#fff0c8", { x: .85, y: 1.02, z: .07, ao: 0 }); tuerAngel.add(tb.netz(M.glanz));
+    for (let i = 0; i < 4; i++) { const h = .36 + (i % 3) * .07, m = SO.matrix(3.88 + (i % 2) * .3, 0, -.98 + Math.floor(i / 2) * .3, Math.sin(i * 5) * .4); b.add(rbox(.27, h, .19, .03), BUNT[(i * 2 + 2) % 6][0], { in: m, y: h / 2, oben: BUNT[(i * 2 + 2) % 6][1] }); b.add(new T.TorusGeometry(.055, .009, 5, 12, Math.PI), "#fff0d4", { in: m, y: h, ao: 0 }); }
+    // Hängelampen aus Papier und runder Teppich
+    for (const [x, y, r, f] of [[1.45, 4.5, .3, 2], [3.95, 4.75, .42, 5], [5.5, 4.2, .3, 1], [-1.9, 4.5, .36, 0]]) {
+      const k = kugel(r, 24, 14), p = k.attributes.position; for (let i = 0; i < p.count; i++) { const w = 1 + .035 * Math.cos(p.getY(i) / r * 16); p.setXYZ(i, p.getX(i) * w, p.getY(i) * .82, p.getZ(i) * w); } k.computeVertexNormals();
+      b.add(k, BUNT[f][1], { x, y, z: .1, oben: "#fff2cc", ao: .1 }).add(rzyl(.008, .008, 5, .003, 5), "#8a6a7a", { x, y: y + 2.7, z: .1, ao: 0 });
     }
+    [[1.75, "#f2795c"], [1.55, "#ffd890"], [1.3, "#f59a78"], [.9, "#ffe8b8"], [.55, "#8fd0b4"]].forEach(([r, f], i) => b.add(rzyl(r, r, .02, .008, 40), f, { x: .25, y: .008 + i * .004, z: 1.5, ao: 0 }));
+    const n1 = b.netz(M.matt); n1.castShadow = false; g.add(n1, gl.netz(M.glanz));
+    const f1 = SO.lichtfleck(3, 4.2, "#ffd9a0", .3, .3); f1.position.set(.35, .035, 1.6); const f2 = SO.lichtfleck(1.7, 3.6, "#ffd9a0", .26, .3); f2.position.set(3.4, .012, 1.4);
+    g.add(f1, f2, SO.strahl([[-.6, 5.6, -1.1, .5, .3, .1, 2.6, 1], [.7, 5.4, -1.1, .4, 2, .1, 2.8, .9], [2.75, 5.2, -1.1, .6, 4.2, .1, 2.6, 1.1]], "#ffe2b0", .13), SO.schweben(34, 8, 5, 3, "#ffe6b8", .022, .55));
     return { gruppe: g, tuerAngel, zeiger: [] };
-  }
-  function pflanze(eltern, x, y, z, gr) {
-    const pf = new T.Group(); pf.position.set(x, y, z); pf.scale.setScalar(gr); eltern.add(pf);
-    teil(new T.CylinderGeometry(.14, .11, .26, 16), M.topfGrau, pf, 0, .13, 0);
-    for (let i = 0; i < 11; i++) { const b = teil(new T.SphereGeometry(1, 10, 6), M.pflanze, pf, zufall(-.12, .12), zufall(.35, .7), zufall(-.12, .12)); b.scale.set(.055, .22, .02); b.rotation.set(zufall(-.8, .8), zufall(0, 3), zufall(-.8, .8)); }
   }
 
   // --- Schrank mit übereinanderliegenden Fächern; jedes Fach hat eine eigene Tür und kann das Versteck sein ---
+  const ART = { akten: { k: ["#6a78d4", "#a8b8f8"], t: ["#7d8ae0", "#b4c4fb"], f: ["#96a4f0", "#cfdaff"] }, holz: { k: ["#e08a52", "#ffc488"], t: ["#ee9c60", "#ffcf96"], f: ["#f8b078", "#ffe0b0"] }, weiss: { k: ["#e8b8a8", "#fff0dc"], t: ["#f0c8b4", "#fff4e2"], f: ["#f8d8c4", "#fffaf0"] } };
   function schrank(art, faecher) {
-    const g = new T.Group(), b = art === "akten" ? .95 : 1.05, h = 2.05, t = .55, w = .035;
-    const korpus = M.holz, front = art === "akten" ? M.metall : art === "weiss" ? M.milch : M.holz;   // Schrankwand wie im Büro: heller Holzkorpus
-    teil(kiste(b - w * 2 - .002, h - w - .08, w), M.innen, g, 0, .08 + (h - w - .08) / 2, -t / 2 + w / 2);
-    // Teile stoßen nur aneinander, nie mit gleicher Fläche übereinander (sonst flimmert es)
-    for (const s of [-1, 1]) teil(kiste(w, h - w - .002, t - .004), korpus, g, s * (b / 2 - w / 2), (h - w) / 2, 0);
-    teil(kiste(b - .06, .078, t - .08), M.schwarz, g, 0, .039, -.02);
-    teil(kiste(b - w * 2 - .002, w, t - .02), korpus, g, 0, .08 + w / 2, -.008);
-    teil(kiste(b + .03, w, t + .03), korpus, g, 0, h - w / 2 + .001, 0);
-    const fachH = (h - .08 - w * 2) / faecher, verstecke = [];
+    const g = new T.Group(), b = art === "akten" ? .95 : 1.05, h = 2.05, t = .55, w = .045, F = ART[art], k = new Bau(), z = Math.random();
+    const innen = { ao: .25 };
+    k.add(rbox(b - w, h - .1, .04, .01, 1), "#7a5486", { y: h / 2 + .02, z: -t / 2 + .03, oben: "#b0809c", ...innen });
+    for (const s of [-1, 1]) k.add(rbox(w, h - .08, t - .004, .02), F.k[0], { x: s * (b / 2 - w / 2), y: h / 2 - .01, oben: F.k[1] });
+    k.add(rbox(b - .06, .1, t - .08, .03), "#6a4a7c", { y: .05, z: -.02, ao: .3 }).add(rbox(b - .02, .05, t - .02, .018), F.k[0], { y: .1, z: -.008, ao: 0 });
+    k.add(rbox(b + .06, .075, t + .06, .035), F.k[1], { y: h - .03, ao: .05 });
+    const fachH = (h - .08 - .035 * 2) / faecher, verstecke = [];
+    // etwas Leben oben auf dem Schrank
+    const oy = h + .008; if (z < .4) SO.pflanze(k, zufall(-.2, .2), oy, 0, .8, "#f2795c", "#2f8f6a", "#b4e07a", z * 9);
+    else if (z < .7) { k.add(rbox(.5, .24, .36, .05), "#4fa8b8", { x: -.15, y: oy + .12, ry: .1, oben: "#a0e0d4" }).add(rbox(.54, .06, .4, .025), "#ffe4b4", { x: -.15, y: oy + .26, ry: .1, ao: 0 }); k.add(kugel(.13, 14, 10), "#ffb53a", { x: .28, y: oy + .13, oben: "#ffe08c" }); }
+    else { [[.4, 4], [.36, 0], [.38, 2]].forEach(([l, f], i) => k.add(rbox(l, .065, .28, .02), BUNT[f][0], { x: -.12, y: oy + .035 + i * .066, ry: i * .16 - .1, oben: BUNT[f][1], ao: .05 })); SO.pflanze(k, .3, oy, .02, .5, "#8468d4", "#3f9c6a", "#cdea8a", z * 9); }
     for (let i = 0; i < faecher; i++) {
-      const y0 = .08 + w + i * fachH;
-      if (i > 0) teil(kiste(b - w * 2 - .002, w, t - w - .02), korpus, g, 0, y0, w / 2 - .012);
+      const y0 = .115 + i * fachH;
+      if (i > 0) k.add(rbox(b - w * 2 + .01, .035, t - .05, .01, 1), F.k[0], { y: y0, z: -.005, oben: F.k[1], ao: 0 });
       const links = (i + (art === "weiss" ? 1 : 0)) % 2 === 0;           // Scharniere abwechselnd links und rechts
       const angel = new T.Group(); angel.position.set(links ? -b / 2 : b / 2, y0 + fachH / 2, t / 2); g.add(angel);
-      const tm = front.clone(), breit = b - .012;
-      const tuer = teil(kiste(breit, fachH - .014, .028), tm, angel, links ? breit / 2 : -breit / 2, 0, .014);
-      teil(kiste(.028, Math.min(.18, fachH * .4), .03), M.griff, tuer, links ? breit / 2 - .08 : -breit / 2 + .08, 0, .03);
-      if (art === "akten") { const s = teil(kiste(.2, .07, .005), M.schild, tuer, 0, fachH * .3, .016); s.castShadow = false; }
-      const inhalt = new T.Group(); inhalt.position.set(0, y0 + w / 2, -.03); g.add(inhalt);
-      const v = { angel, tuer, mat: tm, links, inhalt, breite: b, tiefe: t, hoehe: fachH - w, y0, offen: 0, ziel: 0, wackel: 0, schrank: g };
+      const tm = M.glanz.clone(), breit = b - .012, hh = fachH - .016, x = links ? breit / 2 : -breit / 2; tm.userData.einzel = true;
+      const kx = links ? breit / 2 - .085 : -breit / 2 + .085;
+      const tb = new Bau().add(rbox(breit, hh, .036, .017), F.t[0], { oben: F.t[1] }).add(rbox(breit - .2, hh - .2, .016, .007), F.f[0], { z: .018, oben: F.f[1], ao: .12 });
+      tb.add(rzyl(.02, .02, .03, .005, 10), "#fff0c8", { x: kx, z: .03, rx: Math.PI / 2, ao: 0 }).add(kugel(.036, 14, 10), "#ffc64a", { x: kx, z: .06, oben: "#fff0b4", ao: .15 });
+      if (art === "akten") tb.add(rbox(.26, .1, .012, .005, 1), "#fff8e8", { y: hh * .27, z: .027, ao: 0 }).add(rbox(.16, .016, .006, .002, 1), "#8a8fd0", { y: hh * .27, z: .034, ao: 0 });
+      else if (art === "holz") tb.add(SO.sternForm(.075, .55, .02), "#fff0cc", { y: hh * .22, z: .026, ao: 0 });
+      else tb.add(kugel(.06, 14, 8), "#f28a7c", { y: hh * .22, z: .026, sz: .25, ao: 0 });
+      const geo = tb.geo(); geo.userData.geteilt = false;
+      const tuer = new T.Mesh(geo, tm); tuer.position.set(x, 0, .018); tuer.castShadow = tuer.receiveShadow = true; angel.add(tuer);
+      const inhalt = new T.Group(); inhalt.position.set(0, y0 + .018, -.03); g.add(inhalt);
+      const v = { angel, tuer, mat: tm, links, inhalt, breite: b, tiefe: t, hoehe: fachH - .035, y0, offen: 0, ziel: 0, wackel: 0, schrank: g };
       tuer.userData.versteck = v;
       verstecke.push(v);
     }
+    const n = k.netz(M.matt); n.geometry.userData.geteilt = false; g.add(n);
     g.userData.breite = b;
     return { gruppe: g, verstecke };
   }
 
   // --- Was in einem leeren Fach liegt (mit Text für die Meldung) ---
   function fuellen(v) {
-    const g = v.inhalt, b = v.breite - .12, h = v.hoehe, art = wahl(["ordner", "ordner", "papier", "tassen", "bastel", "schirm"]);
+    const k = new Bau(), b = v.breite - .14, h = v.hoehe, art = wahl(["ordner", "ordner", "papier", "tassen", "bastel", "schirm"]); let text;
     if (art === "ordner") {
       const n = Math.floor(b / .085), oh = Math.min(.32, h * .85);
-      for (let i = 0; i < n; i++) { const o = teil(kiste(.07, oh, .28), wahl(bunt), g, -b / 2 + .05 + i * .085, oh / 2, 0); o.rotation.z = i === n - 1 ? -.15 : 0; }
-      return "Nur Ordner …";
+      for (let i = 0; i < n; i++) { const f = wahl(BUNT), x = -b / 2 + .05 + i * .085, q = oh * (.88 + .12 * Math.sin(i * 7)); k.add(rbox(.076, q, .28, .018), f[0], { x, y: q / 2, rz: i === n - 1 ? -.15 : 0, oben: f[1] }).add(rbox(.04, q * .3, .01, .004, 1), "#fff6e2", { x, y: q * .62, z: .14, ao: 0 }); }
+      text = "Nur Ordner …";
+    } else if (art === "papier") { for (let s = 0; s < 3; s++) for (let i = 0; i < 6; i++) k.add(rbox(.27, .024, .21, .008, 1), i % 3 === 1 ? wahl(BUNT)[1] : "#fff6e4", { x: -b / 3 + s * b / 3, y: .015 + i * .026, ry: zufall(-.15, .15), ao: .1 }); text = "Nur Papierstapel …"; }
+    else if (art === "tassen") { for (let i = 0; i < 5; i++) { const x = -b / 2 + .12 + i * (b - .24) / 4, z = zufall(-.05, .05), f = wahl(BUNT); k.add(rzyl(.045, .058, .12, .015, 16), f[0], { x, y: .06, z, oben: f[1] }).add(rzyl(.046, .046, .004, .002, 14), "#6a3a34", { x, y: .121, z, ao: 0 }).add(new T.TorusGeometry(.03, .009, 6, 12), f[0], { x: x + .06, y: .065, z, ao: 0 }); } text = "Nur Kaffeetassen …"; }
+    else if (art === "bastel") {
+      k.add(rbox(b * .7, .18, .32, .035), "#e08a52", { y: .09, oben: "#ffc488" });
+      for (let i = 0; i < 6; i++) k.add(rbox(.21, .008, .3, .003, 1), wahl(BUNT)[1], { x: zufall(-b * .25, b * .25), y: .186 + i * .008, ry: zufall(-.3, .3), ao: 0 });
+      for (let i = 0; i < 4; i++) { const f = wahl(BUNT); k.add(kapsel(.014, .16, 7), f[0], { x: b * .26 + i * .03, y: .24, z: .06, rz: -.2 + i * .12, oben: f[1] }); }
+      text = "Nur Bastelpapier …";
+    } else {
+      const f = wahl(BUNT), l = Math.min(.62, h * .82), s = SO.matrix(.06, 0, 0); s.multiply(new T.Matrix4().makeRotationZ(.3));
+      k.add(new T.ConeGeometry(.075, l * .72, 12), f[0], { in: s, y: l * .42, rx: Math.PI, oben: f[1], fn: (c, o) => c.multiplyScalar(.88 + .16 * Math.abs(Math.sin(o.x * 60))) }).add(kapsel(.012, l * .9, 7), "#fff0d0", { in: s, y: l * .5, ao: 0 }).add(new T.TorusGeometry(.04, .013, 6, 12, Math.PI), "#e08a52", { in: s, x: .04, y: l * .97, ao: 0 });
+      text = "Nur ein Regenschirm …";
     }
-    if (art === "papier") { for (let s = 0; s < 3; s++) for (let i = 0; i < 6; i++) teil(kiste(.3, .025, .21), M.papier, g, -b / 3 + s * b / 3, .015 + i * .026, 0).rotation.y = zufall(-.15, .15); return "Nur Papierstapel …"; }
-    if (art === "tassen") { for (let i = 0; i < 5; i++) { const x = -b / 2 + .12 + i * (b - .24) / 4; teil(new T.CylinderGeometry(.045, .04, .1, 14), wahl([M.tasse, ...bunt]), g, x, .05, zufall(-.05, .05)); } return "Nur Kaffeetassen …"; }
-    if (art === "bastel") {
-      teil(kiste(b * .7, .18, .32), M.holz, g, 0, .09, 0);
-      for (let i = 0; i < 6; i++) teil(kiste(.21, .005, .3), wahl(bunt), g, zufall(-b * .25, b * .25), .185 + i * .006, 0).rotation.y = zufall(-.3, .3);
-      return "Nur Bastelpapier …";
-    }
-    const s = teil(new T.CylinderGeometry(.025, .025, Math.min(.7, h * .9), 8), wahl(bunt), g, 0, Math.min(.35, h * .45), 0); s.rotation.z = .35;
-    return "Nur ein Regenschirm …";
+    const n = k.netz(M.matt); n.geometry.userData.geteilt = false; n.castShadow = false; v.inhalt.add(n);
+    return text;
   }
 
   // --- Ohrenspitze, die aus einem Türspalt guckt (Hinweis) ---
   function ohr() {
-    const g = new T.Group(), m = std({ color: "#ee8b18", roughness: .9 });
-    teil(new T.SphereGeometry(1, 12, 8), m, g).scale.set(.035, .07, .02);
-    teil(new T.ConeGeometry(.02, .05, 10), std({ color: "#7a3f12", roughness: .9 }), g, 0, .08, 0);
+    const g = new T.Group();
+    g.add(new Bau().add(kugel(1, 14, 10), "#e08a2a", { sx: .045, sy: .085, sz: .022, oben: "#ffc468", ao: .1 }).add(kugel(1, 12, 8), "#ffc4b0", { sx: .026, sy: .058, sz: .012, z: .016, y: -.006, ao: 0 }).add(kugel(.022, 10, 8), "#8a4a22", { y: .082, ao: 0 }).netz(M.matt));
     return g;
   }
   return { raum, schrank, fuellen, ohr };

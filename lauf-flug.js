@@ -1,5 +1,6 @@
 // Level 2 von „Fröbelinchen rennt“: die Luftwelt. Hier stehen die Bausteine (Flugzeuge, Wolkenmeer, Inseln,
 // Ringe, Heißluftballons, Gewitterwolken, Vogelschwärme). Geflogen wird entlang -z, die Spiellogik steht in lauf.js.
+import { flugStil } from "./stil-flug.js?v=1";
 export function flugWelt(T, W) {
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];
@@ -10,8 +11,8 @@ export function flugWelt(T, W) {
     if (wdh) t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   };
-  const kugel = new T.SphereGeometry(1, 24, 16), ringGeo = new T.TorusGeometry(1.7, .16, 12, 40);
-  kugel.userData.geteilt = ringGeo.userData.geteilt = true;   // mehrfach benutzt: beim Aufräumen nicht wegwerfen
+  const kugel = new T.SphereGeometry(1, 24, 16);
+  kugel.userData.geteilt = true;   // mehrfach benutzt: beim Aufräumen nicht wegwerfen
   const teil = (geom, m, eltern, x = 0, y = 0, z = 0) => { const k = new T.Mesh(geom, m); k.position.set(x, y, z); k.castShadow = true; eltern.add(k); return k; };
   const gelenk = (eltern, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); eltern.add(g); return g; };
 
@@ -19,45 +20,8 @@ export function flugWelt(T, W) {
     rumpf: std({ color: "#e53935", roughness: .35, metalness: .2 }), rumpfAnja: std({ color: "#f48fb1", roughness: .35, metalness: .2 }),
     fluegel: std({ color: "#fdd835", roughness: .4 }), fluegelAnja: std({ color: "#ffffff", roughness: .4 }),
     dunkel: std({ color: "#2b2b2b", roughness: .5 }), glas: std({ color: "#9fd3f2", roughness: .05, metalness: .3, transparent: true, opacity: .6 }),
-    bootGelb: std({ color: "#ffc61a", roughness: .35, metalness: .1 }), pylone: std({ color: "#ff6a13", roughness: .45, emissive: "#ff4a00", emissiveIntensity: .15 }),
-    weiss: std({ color: "#f6f6f2", roughness: .5 }), bojeRot: std({ color: "#e53935", roughness: .4 }),
-    ring: std({ color: "#ffcc33", roughness: .25, metalness: .6, emissive: "#ffb000", emissiveIntensity: 1.1 }),
-    korb: std({ color: "#9c6b3a", roughness: .9 }), seil: new T.LineBasicMaterial({ color: "#5a4632" }),
-    gewitter: std({ color: "#8a93a3", roughness: 1 }), blitz: new T.MeshBasicMaterial({ color: "#fff6a8" }),
-    fels: std({ color: "#8a7a66", roughness: 1 }), gras: std({ color: "#7cc04f", roughness: 1 }), vogel: new T.MeshBasicMaterial({ color: "#2d3340", side: T.DoubleSide }),
   };
-  // Ballonhülle: farbige Bahnen, ein Zierband mit Sternen und feine Nähte
-  const ballonBild = (farben, band) => leinwand(512, 256, (g, w, h) => {
-    const n = farben.length * (farben.length === 3 ? 4 : 6), b = w / n;
-    for (let i = 0; i < n; i++) { g.fillStyle = farben[i % farben.length]; g.fillRect(i * b, 0, b + 1, h); }
-    g.fillStyle = band; g.fillRect(0, h * .42, w, h * .16);
-    g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, h * .4, w, 4); g.fillRect(0, h * .58, w, 4);
-    for (let i = 0; i < n; i += 3) {
-      const x = (i + 1) * b, y = h * .5, r = h * .065; g.beginPath();
-      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
-      g.closePath(); g.fill();
-    }
-    g.fillStyle = "rgba(0,0,0,.16)"; for (let i = 0; i < n; i++) g.fillRect(i * b - 1, 0, 2, h);
-    g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(0, 0, w, h * .05);
-  });
-  const BALLON = [[["#e53935", "#fdd835"], "#1e63d6"], [["#1e88e5", "#ffffff"], "#e53935"], [["#8e24aa", "#ff8a3d", "#43a047"], "#fdd835"], [["#00acc1", "#ffeb3b"], "#e91e63"], [["#f06292", "#ffffff", "#ba68c8"], "#3949ab"], [["#fb8c00", "#d84315"], "#fff3c4"]]
-    .map(([f, b]) => std({ map: ballonBild(f, b), roughness: .55 }));
-  const wolkenBild = leinwand(512, 512, (g, w, h) => {
-    g.fillStyle = "#c7d9ec"; g.fillRect(0, 0, w, h);
-    // jede Quellwolke mit einem bläulichen Schatten darunter, so wirkt das Wolkenmeer bauschig
-    const puff = (x, y, r, innen) => {
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {   // an allen Rändern wiederholt, damit die Kacheln nahtlos sind
-        const v = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); v.addColorStop(0, innen); v.addColorStop(1, innen.replace(/[\d.]+\)$/, "0)"));
-        g.fillStyle = v; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill();
-      }
-    };
-    for (let i = 0; i < 240; i++) {
-      const x = Math.random() * w, y = Math.random() * h, r = zufall(18, 60);
-      puff(x + r * .25, y + r * .3, r * 1.05, "rgba(140,165,200,.35)");
-      puff(x, y, r, "rgba(255,255,255,.97)");
-    }
-  }, true);
-  wolkenBild.repeat.set(12, 12);
+  const FS = flugStil(T, W, std), { platz, backen } = FS;
 
   // Spielzeug-Flugzeug; „sitz“ ist der Platz für Fröbelinchen bzw. Anja. Die Lackierungen werden nur einmal gemalt.
   const FARBEN = [
@@ -175,31 +139,36 @@ export function flugWelt(T, W) {
     if (!RF) {
       RF = { fell: std({ color: "#8a5a34", roughness: .85 }), hell: std({ color: "#ecd8b8", roughness: .9 }), horn: std({ color: "#d8bf8c", roughness: .7 }),
         dunkel: std({ color: "#2a1c12", roughness: .6 }), geschirr: std({ color: "#c81e28", roughness: .5 }), gold: std({ color: "#e8b830", roughness: .25, metalness: .7 }),
-        nase: std({ color: "#ff2a2a", emissive: "#ff1a1a", emissiveIntensity: 2.2 }), kugel: new T.SphereGeometry(1, 16, 12), bein: new T.CylinderGeometry(.045, .035, .5, 7).translate(0, -.25, 0),
+        nase: std({ color: "#ff2a2a", emissive: "#ff1a1a", emissiveIntensity: 2.2 }), kugel: new T.SphereGeometry(1, 11, 8), bein: new T.CylinderGeometry(.045, .035, .5, 7).translate(0, -.25, 0),
         horn1: new T.CylinderGeometry(.018, .024, .34, 5).translate(0, .17, 0), horn2: new T.CylinderGeometry(.013, .016, .15, 5).translate(0, .075, 0), gurt: new T.TorusGeometry(.27, .035, 6, 20) };
       for (const k of ["kugel", "bein", "horn1", "horn2", "gurt"]) RF[k].userData.geteilt = true;
     }
-    const g = new T.Group(), beine = [];
-    const k = (geo, m, eltern, x, y, z) => { const t = teil(geo, m, eltern, x, y, z); t.castShadow = false; return t; };
-    teil(RF.kugel, RF.fell, g, 0, 0, 0).scale.set(.24, .23, .5);
-    k(RF.kugel, RF.hell, g, 0, -.04, -.36).scale.set(.17, .18, .16);
-    k(RF.gurt, RF.geschirr, g, 0, 0, -.18).scale.set(1, .92, 1);
-    k(RF.kugel, RF.gold, g, 0, -.24, -.18).scale.setScalar(.05);
+    const k = (geo, m, eltern, x, y, z) => teil(geo, m, eltern, x, y, z), g = new T.Group(), beine = [];
+    g.add(platz("rentier", 1, 12, () => {
+      const r = new T.Group();
+      k(RF.kugel, RF.fell, r, 0, 0, 0).scale.set(.24, .23, .5); k(RF.kugel, RF.hell, r, 0, -.04, -.36).scale.set(.17, .18, .16);
+      k(RF.gurt, RF.geschirr, r, 0, 0, -.18).scale.set(1, .92, 1); k(RF.kugel, RF.gold, r, 0, -.24, -.18).scale.setScalar(.05); k(RF.kugel, RF.hell, r, 0, .1, .5).scale.set(.06, .07, .05);
+      return r;
+    }));
     const hals = new T.Group(); hals.position.set(0, .12, -.42); hals.rotation.x = -.6; g.add(hals);
-    k(new T.CylinderGeometry(.09, .12, .36, 8), RF.fell, hals, 0, .16, 0);
-    const kopf = k(RF.kugel, RF.fell, hals, 0, .36, -.08); kopf.scale.set(.12, .12, .2);
-    k(RF.kugel, roteNase ? RF.nase : RF.dunkel, hals, 0, .33, -.27).scale.setScalar(roteNase ? .085 : .035);
-    for (const s of [-1, 1]) {
-      k(RF.kugel, RF.dunkel, hals, s * .07, .41, -.16).scale.setScalar(.02);
-      const h = new T.Group(); h.position.set(s * .06, .45, -.02); h.rotation.set(.35, 0, s * -.45); hals.add(h);
-      k(RF.horn1, RF.horn, h, 0, 0, 0);
-      for (const [y, w] of [[.12, 1], [.22, .8]]) { const z = k(RF.horn2, RF.horn, h, 0, y, 0); z.rotation.set(-.4, 0, s * -w); }
-    }
+    hals.add(platz(roteNase ? "rentierKopfRot" : "rentierKopf", 1, 12, () => {
+      const r = new T.Group();
+      k(new T.CylinderGeometry(.09, .12, .36, 10), RF.fell, r, 0, .16, 0); k(RF.kugel, RF.fell, r, 0, .36, -.08).scale.set(.12, .12, .2);
+      k(RF.kugel, roteNase ? RF.nase : RF.dunkel, r, 0, .33, -.27).scale.setScalar(roteNase ? .085 : .035);
+      for (const s of [-1, 1]) {
+        k(RF.kugel, RF.dunkel, r, s * .07, .41, -.16).scale.setScalar(.02);
+        const ohr = k(RF.kugel, RF.hell, r, s * .14, .42, .02); ohr.scale.set(.07, .035, .045); ohr.rotation.z = s * .5;
+        const h = new T.Group(); h.position.set(s * .06, .45, -.02); h.rotation.set(.35, 0, s * -.45); r.add(h);
+        k(RF.horn1, RF.horn, h, 0, 0, 0);
+        for (const [y, w] of [[.12, 1], [.22, .8]]) { const z = k(RF.horn2, RF.horn, h, 0, y, 0); z.rotation.set(-.4, 0, s * -w); }
+      }
+      return r;
+    }));
     for (const [x, z, vorn] of [[-.13, -.3, 1], [.13, -.3, 1], [-.13, .32, 0], [.13, .32, 0]]) {
-      const b = new T.Group(); b.position.set(x, -.12, z); g.add(b); k(RF.bein, RF.fell, b, 0, 0, 0); k(RF.kugel, RF.dunkel, b, 0, -.5, 0).scale.setScalar(.045);
+      const b = new T.Group(); b.position.set(x, -.12, z); g.add(b);
+      b.add(platz("rentierBein", 1, 48, () => { const r = new T.Group(); k(RF.bein, RF.fell, r, 0, 0, 0); k(RF.kugel, RF.dunkel, r, 0, -.5, 0).scale.setScalar(.045); return r; }));
       beine.push({ b, vorn, ph: Math.random() * .5 });
     }
-    k(RF.kugel, RF.hell, g, 0, .1, .5).scale.set(.06, .07, .05);
     return { g, beine, hals };
   }
   function schlittenFliegt(anja) {
@@ -291,7 +260,7 @@ export function flugWelt(T, W) {
       klein(G.rad, F_M.gummi, g, s * .98, -.76, -.4);
     }
     klein(G.rad, F_M.gummi, g, 0, -.24, 1.7).scale.setScalar(.45);
-    const sitz = gelenk(g, 0, .1, .1);
+    const sitz = gelenk(g, 0, .1, .1); backen(g, [propeller, sitz]); backen(propeller);
     return { gruppe: g, propeller, sitz };
   }
 
@@ -323,157 +292,22 @@ export function flugWelt(T, W) {
 
   let KR = null;
   function ring() {
-    const g = new T.Group();
-    if (!W.weihnachten) { teil(ringGeo, M.ring, g); return g; }
+    if (!W.weihnachten) return FS.ring();
     if (!KR) {                                           // Weihnachten: grüner Kranz mit Lichterkette und roter Schleife
       KR = { tanne: std({ color: "#2c6b35", roughness: .85, emissive: "#0d3a14", emissiveIntensity: .25 }), licht: new T.MeshBasicMaterial({ color: "#ffe28a" }), rot: std({ color: "#d1202a", roughness: .5 }),
-        geo: new T.TorusGeometry(1.7, .26, 10, 44), kugel: new T.SphereGeometry(1, 10, 8), schlaufe: new T.TorusGeometry(.28, .08, 8, 18), band: new T.BoxGeometry(.14, .7, .05) };
+        geo: new T.TorusGeometry(1.7, .26, 10, 44), kugel: new T.SphereGeometry(1, 7, 5), schlaufe: new T.TorusGeometry(.28, .08, 8, 18), band: new T.BoxGeometry(.14, .7, .05) };
       for (const k of ["geo", "kugel", "schlaufe", "band"]) KR[k].userData.geteilt = true;
     }
-    g.scale.setScalar(1.35); g.userData.radius = 1.55 * 1.35;   // größer als der Goldring, damit Gespann und Schlitten hindurchpassen; die Wertung wächst mit
+    const o = platz("kranz", 1, 20, () => {
+    const g = new T.Group();
     teil(KR.geo, KR.tanne, g);
-    const n = 22, l = new T.InstancedMesh(KR.kugel, KR.licht, n), m = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(.08, .08, .08);
-    for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2; m.compose(new T.Vector3(Math.cos(w) * 1.7, Math.sin(w) * 1.7, .24), q, s); l.setMatrixAt(i, m); }
-    g.add(l);
-    const beeren = new T.InstancedMesh(KR.kugel, KR.rot, 16);   // rote Beeren zwischen den Lichtern
-    for (let i = 0; i < 16; i++) { const w = (i + .5) / 16 * Math.PI * 2, r = 1.7 + (i % 2 ? .14 : -.14); m.compose(new T.Vector3(Math.cos(w) * r, Math.sin(w) * r, .2), q, new T.Vector3(.1, .1, .1)); beeren.setMatrixAt(i, m); }
-    g.add(beeren);
+    for (let i = 0; i < 22; i++) { const w = i / 22 * Math.PI * 2; teil(KR.kugel, KR.licht, g, Math.cos(w) * 1.7, Math.sin(w) * 1.7, .24).scale.setScalar(.1); }
+    for (let i = 0; i < 16; i++) { const w = (i + .5) / 16 * Math.PI * 2, r = 1.7 + (i % 2 ? .14 : -.14); teil(KR.kugel, KR.rot, g, Math.cos(w) * r, Math.sin(w) * r, .2).scale.setScalar(.1); }
     for (const sx of [-1, 1]) { const sl = teil(KR.schlaufe, KR.rot, g, sx * .26, -1.75, .3); sl.scale.set(1, .7, 1); const b = teil(KR.band, KR.rot, g, sx * .12, -2.1, .28); b.rotation.z = sx * .25; }
     return g;
-  }
-  // Zerklüftete Formen: Punkte werden je nach Lage verschoben, die Flächen einzeln eingefärbt
-  const zackig = (geom, staerke, phase, nurAussen = false) => {
-    const p = geom.attributes.position, v = new T.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      const n = Math.sin(v.x * 7.3 + v.y * 3.1 + phase) + Math.sin(v.z * 8.7 - v.y * 5.3 + phase * 2) + Math.sin((v.x + v.z) * 13 + v.y * 7 + phase * 3) * .6;
-      const f = 1 + n * staerke; p.setXYZ(i, v.x * f, nurAussen ? v.y : v.y + n * staerke * .35, v.z * f);
-    }
-    return geom;
-  };
-  const facetten = (geom, farbe) => {
-    const g = geom.toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 3), a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3(), mitte = new T.Vector3(), n = new T.Vector3(), col = new T.Color();
-    for (let i = 0; i < p.count; i += 3) {
-      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); d.fromBufferAttribute(p, i + 2);
-      mitte.copy(a).add(b).add(d).divideScalar(3); n.copy(b).sub(a).cross(d.clone().sub(a)).normalize();
-      farbe(mitte, n, col);
-      for (let k = 0; k < 3; k++) { c[(i + k) * 3] = col.r; c[(i + k) * 3 + 1] = col.g; c[(i + k) * 3 + 2] = col.b; }
-    }
-    g.setAttribute("color", new T.BufferAttribute(c, 3)); g.computeVertexNormals(); g.userData.geteilt = true;
-    return g;
-  };
-  let ballonGeo = null;
-  const ballonM = {
-    flamme: std({ color: "#ffd27a", emissive: "#ff8a1f", emissiveIntensity: 2.4, transparent: true, opacity: .92 }), metall: std({ color: "#8b929a", roughness: .35, metalness: .75 }),
-    leder: std({ color: "#6b3f1d", roughness: .75 }), sand: std({ color: "#c8a877", roughness: 1 }), rand: std({ color: "#2b2d33", roughness: .7, side: T.DoubleSide }),
-    korb: std({ roughness: .95, map: leinwand(128, 128, (g, w, h) => {
-      g.fillStyle = "#8a5a2c"; g.fillRect(0, 0, w, h);
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? "#b78347" : "#a06f39"; g.fillRect(x * 16 + 1, y * 16 + 1, 14, 14); g.fillStyle = "rgba(40,20,0,.35)"; g.fillRect(x * 16, y * 16 + 13, 16, 2); }
-    }) }),
-  };
-  function ballonFormen() {
-    const huelle = new T.LatheGeometry(new T.SplineCurve([[.32, -1.05], [.72, -.6], [1.36, .2], [1.82, 1.1], [1.92, 1.9], [1.7, 2.7], [1.1, 3.25], [.42, 3.45], [.03, 3.48]].map(([r, y]) => new T.Vector2(r, y))).getPoints(30), 26);
-    const seile = new T.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([x, z]) => [new T.Vector3(x * .38, -1.3, z * .38), new T.Vector3(x * .52, -.62, z * .52)]));
-    const G = { huelle, seile, rock: new T.CylinderGeometry(.33, .4, .36, 16, 1, true), korb: new T.BoxGeometry(.8, .6, .8), kante: new T.BoxGeometry(.92, .09, .92), brenner: new T.CylinderGeometry(.14, .17, .18, 12), flamme: new T.ConeGeometry(.11, .44, 10), sack: new T.SphereGeometry(.13, 10, 8) };
-    for (const k in G) G[k].userData.geteilt = true;
-    return G;
-  }
-  function heissluftballon() {
-    const g = new T.Group(), G = ballonGeo || (ballonGeo = ballonFormen());
-    const klein = (geom, m, x, y, z) => { const k = teil(geom, m, g, x, y, z); k.castShadow = false; return k; };
-    teil(G.huelle, wahl(BALLON), g);
-    klein(G.rock, ballonM.rand, 0, -1.2, 0);
-    teil(G.korb, ballonM.korb, g, 0, -1.72, 0); klein(G.kante, ballonM.leder, 0, -1.4, 0);
-    klein(G.brenner, ballonM.metall, 0, -1.2, 0); klein(G.flamme, ballonM.flamme, 0, -.96, 0);
-    for (const [x, z] of [[-.5, .15], [.5, -.15], [.15, .5]]) klein(G.sack, ballonM.sand, x, -1.72, z).scale.y = 1.3;
-    g.add(new T.LineSegments(G.seile, M.seil));
-    return g;
-  }
-  function gewitter() {
-    const g = new T.Group();
-    for (let i = 0; i < 7; i++) teil(kugel, M.gewitter, g, zufall(-1.6, 1.6), zufall(-.4, .6), zufall(-1, 1)).scale.setScalar(zufall(1, 1.6));
-    const b = new T.Mesh(new T.CylinderGeometry(.06, .06, 3, 5), M.blitz); b.position.y = -2; b.rotation.z = .3; b.visible = false; g.add(b);
-    g.userData.blitz = b; return g;
-  }
-  function voegel() {
-    const g = new T.Group(), fluegel = new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0, 0), new T.Vector3(-.7, .12, .2), new T.Vector3(0, 0, .35)]);
-    g.userData.flattern = [];
-    for (let i = 0; i < 5; i++) {
-      const v = gelenk(g, (i - 2) * .9, Math.abs(i - 2) * -.25, Math.abs(i - 2) * .6);
-      const l = new T.Mesh(fluegel, M.vogel), r = new T.Mesh(fluegel, M.vogel); r.scale.x = -1; v.add(l, r); g.userData.flattern.push([l, r]);
-    }
-    return g;
-  }
-  // Inseln: zerklüfteter Fels, Rasen mit Strand; schwebend mit Wasserfall, im Meer mit Steg und manchmal einem Leuchtturm
-  const felsFarbe = (m, n, c) => {
-    const licht = 1.25 + .5 * Math.max(0, n.y * .6 + n.x * -.4 + n.z * .55), schicht = Math.sin(m.y * 15) * .12;
-    c.set(m.y > -.12 ? "#8fae5e" : (m.y > -.55 ? "#c4a988" : "#a58e74")).multiplyScalar(licht + schicht);
-  };
-  const inselDeckelBild = (strand) => leinwand(256, 256, (g, w, h) => {
-    g.fillStyle = "#6fb544"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { g.fillStyle = wahl(["rgba(150,205,90,.5)", "rgba(70,140,50,.5)", "rgba(190,225,120,.35)"]); g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 5 + Math.random() * 16, 0, 7); g.fill(); }
-    if (!strand) return;
-    const v = g.createRadialGradient(w / 2, h / 2, w * .34, w / 2, h / 2, w * .5); v.addColorStop(0, "rgba(240,220,160,0)"); v.addColorStop(.28, "#ecd9a0"); v.addColorStop(1, "#f5e6b8");
-    g.fillStyle = v; g.fillRect(0, 0, w, h);
-  });
-  const wasserfallBild = leinwand(64, 256, (g, w, h) => {
-    const v = g.createLinearGradient(0, 0, w, 0); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(.2, "rgba(190,230,255,.9)"); v.addColorStop(.8, "rgba(190,230,255,.9)"); v.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = v; g.fillRect(0, 0, w, h);
-    g.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 60; i++) g.fillRect(6 + Math.random() * (w - 12), Math.random() * h, 2, 18 + Math.random() * 40);
-  }, true);
-  const leuchtBild = leinwand(64, 256, (g, w, h) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "#ffffff" : "#d8262b"; g.fillRect(0, i * h / 6, w, h / 6 + 1); } });
-  const stegBild = leinwand(128, 256, (g, w, h) => { g.fillStyle = "#a8743f"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(60,30,10,.55)"; for (let y = 0; y < h; y += 21) g.fillRect(0, y, w, 3); });
-  const inselM = {
-    fels: std({ vertexColors: true, roughness: 1, flatShading: true }), seite: std({ color: "#7b5a36", roughness: 1 }), unten: std({ color: "#5f4a35", roughness: 1 }),
-    gras: std({ map: inselDeckelBild(false), roughness: 1 }), strand: std({ map: inselDeckelBild(true), roughness: 1 }),
-    wasserfall: new T.MeshBasicMaterial({ map: wasserfallBild, transparent: true, depthWrite: false, side: T.DoubleSide }), bach: std({ color: "#6fc7ee", roughness: .15, metalness: .2 }),
-    stein: std({ color: "#9b9488", roughness: 1, flatShading: true }), turm: std({ map: leuchtBild, roughness: .45 }), steg: std({ map: stegBild, roughness: .85 }), pfahl: std({ color: "#5a3a1e", roughness: .9 }),
-    lampe: std({ color: "#fff2bf", emissive: "#ffd36b", emissiveIntensity: 2.4 }), dunkel: std({ color: "#2b2d33", roughness: .5, metalness: .4 }),
-  };
-  let inselGeo = null;
-  function inselFormen() {
-    const fels = [0, 1, 2].map(i => facetten(zackig(new T.ConeGeometry(1, 1.7, 13, 7, true).rotateX(Math.PI).translate(0, -.85, 0), .07, i * 2.1), felsFarbe));
-    const G = {
-      deckel: zackig(new T.CylinderGeometry(1, .97, .3, 28, 1), .035, 1.3, true),
-      wasserfall: new T.PlaneGeometry(1, 1).translate(0, -.5, 0), bach: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5),
-      stein: new T.IcosahedronGeometry(1, 0), turm: new T.CylinderGeometry(.26, .42, 2.6, 16), galerie: new T.CylinderGeometry(.42, .42, .06, 16), lampe: new T.SphereGeometry(.2, 14, 10), dach: new T.ConeGeometry(.34, .34, 16),
-      steg: new T.BoxGeometry(.95, .07, 2.6), pfahl: new T.CylinderGeometry(.055, .06, .7, 8),
-    };
-    G.deckel.computeVertexNormals();
-    for (const k in G) G[k].userData.geteilt = true;
-    return { ...G, fels };
-  }
-  function insel(imMeer = false) {
-    const g = new T.Group(), r = zufall(3, 6), G = inselGeo || (inselGeo = inselFormen());
-    const klein = (geom, m, x, y, z) => { const k = teil(geom, m, g, x, y, z); k.castShadow = false; return k; };
-    const fels = teil(wahl(G.fels), inselM.fels, g, 0, .14, 0); fels.scale.setScalar(r * .95); fels.rotation.y = zufall(0, 6);
-    const platte = teil(G.deckel, [inselM.seite, imMeer ? inselM.strand : inselM.gras, inselM.unten], g, 0, .15, 0); platte.scale.set(r, 1, r); platte.rotation.y = zufall(0, 6);
-    for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
-      const t = W.dekoFuer(0); t.position.set(zufall(-r * .5, r * .5), .3, zufall(-r * .5, r * .5)); t.scale.setScalar(.6); g.add(t);
-    }
-    for (let i = 0; i < 3; i++) { const a = zufall(0, 6), q = r * zufall(.62, .86); const st = klein(G.stein, inselM.stein, Math.cos(a) * q, .36, Math.sin(a) * q); st.scale.set(zufall(.16, .34), zufall(.12, .24), zufall(.16, .34)); st.rotation.set(zufall(0, 3), zufall(0, 3), 0); }
-    if (imMeer) {
-      klein(G.steg, inselM.steg, 0, .2, r + 1).castShadow = true;
-      for (const sx of [-.42, .42]) for (const z of [r + .2, r + 2.1]) klein(G.pfahl, inselM.pfahl, sx, -.05, z);
-      if (Math.random() < .3) {
-        const x = r * .35, z = -r * .25;
-        teil(G.turm, inselM.turm, g, x, 1.6, z); klein(G.galerie, inselM.dunkel, x, 2.93, z); klein(G.lampe, inselM.lampe, x, 3.14, z); klein(G.dach, inselM.dunkel, x, 3.46, z);
-      }
-    } else if (Math.random() < .7) {
-      const b = r * .16;
-      const lauf = klein(G.bach, inselM.bach, 0, .31, r * .1); lauf.scale.set(b, 1, r * .88);
-      const fall = klein(G.wasserfall, inselM.wasserfall, 0, .31, r * .985); fall.scale.set(b * 1.2, r * 1.5, 1); fall.rotation.x = -.42;
-    }
-    return g;
-  }
-  function regenbogen() {
-    const g = new T.Group();
-    ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"].forEach((c, i) => {
-      const t = new T.Mesh(new T.TorusGeometry(30 - i * 1.2, .6, 8, 48, Math.PI), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, fog: false }));
-      t.material.userData.einzel = true;
-      g.add(t);
     });
-    return g;
+    o.scale.setScalar(1.35); o.userData.radius = 1.55 * 1.35;   // größer als der Windring, damit Gespann und Schlitten hindurchpassen; die Wertung wächst mit
+    return o;
   }
   // Wolkenballen mitten im Flugweg: man fliegt durch und sieht kurz nur Weiß
   function wolkenBallen() {
@@ -499,10 +333,6 @@ export function flugWelt(T, W) {
       const s = new T.Sprite(m); s.scale.set(zufall(5, 11), 150, 1); s.position.set(Math.sin(m.rotation) * 75, -Math.cos(m.rotation) * 75, 0); g.add(s);
     }
     return g;
-  }
-  function wolkenMeer() {
-    const k = new T.Mesh(new T.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), std({ map: wolkenBild, roughness: 1, color: "#ffffff" }));
-    k.receiveShadow = true; return k;
   }
   // Level 3: Rennboot (Fröbelinchen gelb mit roten Streifen, Anja rosa mit weißen), „sitz“ wie beim Flugzeug
   const BOOT_FARBEN = [
@@ -538,14 +368,7 @@ export function flugWelt(T, W) {
     glas: std({ color: "#a9dcf5", roughness: .05, metalness: .3, transparent: true, opacity: .5, side: T.DoubleSide }),
     fahne: std({ color: "#ffffff", side: T.DoubleSide, roughness: .8 }),
   };
-  // Gischt rund um den Bug, einmal gemalt
-  const bootSchaum = () => leinwand(256, 512, (g, w, h) => {
-    for (let i = 0; i < 420; i++) {
-      const v = Math.random(), seite = Math.random() < .5 ? -1 : 1, x = w / 2 + seite * (w * .16 + v * w * .28 + Math.random() * 12), y = h * .12 + v * h * .85, r = 3 + Math.random() * 9;
-      g.fillStyle = `rgba(255,255,255,${(.5 * (1 - v)).toFixed(2)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    }
-  });
-  let bootGeo = null, schaumBild = null;
+  let bootGeo = null;
   function bootFormen() {
     // Spanten vom Heck zum Bug: [z, halbe Breite, Kiel, Deckshöhe]
     const SP = [[1.72, .72, -.24, .35], [1.1, .8, -.3, .36], [.3, .84, -.34, .37], [-.5, .8, -.33, .41], [-1.15, .62, -.24, .48], [-1.7, .36, -.08, .55], [-2.12, .12, .14, .6], [-2.3, .01, .33, .63]];
@@ -632,72 +455,9 @@ export function flugWelt(T, W) {
     klein(G.stange, B_M.chrom, .62, .68, 1.58);
     const fahne = klein(G.fahne, anja ? L.polster : L.rand, .62, .92, 1.58); fahne.rotation.y = .35;
     // Gischt am Bug, liegt knapp über dem Wasser
-    if (!schaumBild) schaumBild = new T.MeshBasicMaterial({ map: bootSchaum(), transparent: true, depthWrite: false });
-    klein(G.schaum, schaumBild, 0, -.17, -.6);
-    const sitz = gelenk(g, 0, .2, .15);
+    klein(G.schaum, FS.bugMat, 0, -.15, -.6);
+    const sitz = gelenk(g, 0, .2, .15); backen(g, [propeller, sitz]); backen(propeller);
     return { gruppe: g, propeller, sitz };
-  }
-  // Pylone auf einem schwimmenden Sockel mit Warnstreifen, Kegel mit reflektierenden Bändern
-  const warnBild = leinwand(256, 32, (g, w, h) => {
-    g.fillStyle = "#ffcf1a"; g.fillRect(0, 0, w, h); g.fillStyle = "#1c1c20";
-    for (let x = -32; x < w + 32; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 32, 0); g.lineTo(x + 16, 0); g.closePath(); g.fill(); }
-  });
-  const kegelBild = leinwand(64, 256, (g, w, h) => {
-    g.fillStyle = "#ff6a13"; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#ffffff"; g.fillRect(0, h * .3, w, h * .13); g.fillRect(0, h * .6, w, h * .13);
-    g.fillStyle = "rgba(120,30,0,.3)"; g.fillRect(0, h * .9, w, h * .1);
-  });
-  const pylonGeo = {
-    sockel: new T.CylinderGeometry(.6, .68, .22, 20),
-    rand: new T.TorusGeometry(.61, .035, 8, 28).rotateX(Math.PI / 2),
-    kegel: new T.LatheGeometry([[.42, 0], [.37, .05], [.27, .5], [.15, 1], [.07, 1.22], [.0, 1.25]].map(([r, y]) => new T.Vector2(r, y)), 22),
-  };
-  for (const k of Object.values(pylonGeo)) k.userData.geteilt = true;
-  const pylonMat = {
-    seite: std({ map: warnBild, roughness: .5 }), oben: std({ color: "#2a2c31", roughness: .7 }),
-    kegel: std({ map: kegelBild, roughness: .4, emissive: "#ff4a00", emissiveIntensity: .1 }),
-  };
-  // Boje mit rot-weißem Körper, Gitterturm, Glocke und Blinklicht (alle blinken gemeinsam)
-  const bojeBild = leinwand(64, 256, (g, w, h) => {
-    for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? "#ffffff" : "#d8262b"; g.fillRect(0, i * h / 5, w, h / 5 + 1); }
-  });
-  const bojeGeo = {
-    koerper: new T.LatheGeometry([[.56, -.05], [.58, .1], [.52, .34], [.32, .5], [.02, .52]].map(([r, y]) => new T.Vector2(r, y)), 22),
-    kragen: new T.TorusGeometry(.58, .05, 8, 26).rotateX(Math.PI / 2), strebe: new T.CylinderGeometry(.018, .025, .82, 6),
-    deckel: new T.CylinderGeometry(.2, .2, .05, 16), glocke: new T.LatheGeometry([[.1, 0], [.08, .06], [.06, .16], [.02, .21]].map(([r, y]) => new T.Vector2(r, y)), 14),
-    lampe: new T.SphereGeometry(.12, 14, 10), dach: new T.ConeGeometry(.17, .14, 14),
-  };
-  for (const k of Object.values(bojeGeo)) k.userData.geteilt = true;
-  const bojeMat = {
-    koerper: std({ map: bojeBild, roughness: .35, metalness: .1 }), gestell: std({ color: "#b8bec6", roughness: .4, metalness: .6 }), gold: std({ color: "#e6b53a", roughness: .25, metalness: .85 }),
-    licht: std({ color: "#ffe9a8", emissive: "#ffc23a", emissiveIntensity: 2 }), rot: std({ color: "#d8262b", roughness: .4 }),
-  };
-  const bojenBlinken = (t) => { bojeMat.licht.emissiveIntensity = (t % 1.4) < .35 ? 3.4 : .25; };
-  // weißer Schaumkranz, wo Pylonen und Bojen im Wasser stehen
-  const ringBild = leinwand(128, 128, (g, w, h) => {
-    for (let i = 0; i < 170; i++) { const a = Math.random() * 7, q = 34 + Math.random() * 22, r = 1.5 + Math.random() * 4; g.fillStyle = `rgba(255,255,255,${(.2 + Math.random() * .5).toFixed(2)})`; g.beginPath(); g.arc(64 + Math.cos(a) * q, 64 + Math.sin(a) * q, r, 0, 7); g.fill(); }
-  });
-  const ringGeoSchaum = new T.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2); ringGeoSchaum.userData.geteilt = true;
-  const ringMat = new T.MeshBasicMaterial({ map: ringBild, transparent: true, depthWrite: false });
-  const schaumRing = (g, s) => { const k = new T.Mesh(ringGeoSchaum, ringMat); k.position.y = .04; k.scale.setScalar(s); g.add(k); };
-  function pylone() {
-    const g = new T.Group();
-    schaumRing(g, 1.25);
-    teil(pylonGeo.sockel, [pylonMat.seite, pylonMat.oben, pylonMat.oben], g, 0, .08, 0);
-    teil(pylonGeo.rand, M.dunkel, g, 0, .19, 0).castShadow = false;
-    teil(pylonGeo.kegel, pylonMat.kegel, g, 0, .2, 0);
-    return g;
-  }
-  function boje() {
-    const g = new T.Group();
-    schaumRing(g, 1.15);
-    teil(bojeGeo.koerper, bojeMat.koerper, g);
-    const klein = (geom, m, x, y, z) => { const k = teil(geom, m, g, x, y, z); k.castShadow = false; return k; };
-    klein(bojeGeo.kragen, M.dunkel, 0, .08, 0);
-    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, k = klein(bojeGeo.strebe, bojeMat.gestell, Math.cos(a) * .2, .9, Math.sin(a) * .2); k.rotation.set(Math.sin(a) * -.26, 0, Math.cos(a) * .26); }
-    klein(bojeGeo.glocke, bojeMat.gold, 0, .72, 0); klein(bojeGeo.deckel, bojeMat.gestell, 0, 1.3, 0);
-    klein(bojeGeo.lampe, bojeMat.licht, 0, 1.43, 0); klein(bojeGeo.dach, bojeMat.rot, 0, 1.6, 0);
-    return g;
   }
   // Durchgehende Spur hinter Boot und Schlitten: ein Band aus Wegpunkten, das hinten ausläuft
   function spurBauen({ punkte = 64, abstand = .8, y, breite, alpha, material }) {
@@ -736,44 +496,12 @@ export function flugWelt(T, W) {
     return { mesh, schritt, reset };
   }
   function kielwasser() {
-    const bild = leinwand(256, 512, (g, w, h) => {
-      for (let i = 0; i < 900; i++) {
-        const z = Math.random(), x = z < .62 ? (Math.random() < .5 ? .05 + Math.random() * .13 : .82 + Math.random() * .13) : .34 + Math.random() * .32, r = 2 + Math.random() * 8, y = Math.random() * h;
-        for (const dy of [-h, 0, h]) { g.fillStyle = `rgba(255,255,255,${(.25 + Math.random() * .4).toFixed(2)})`; g.beginPath(); g.arc(x * w, y + dy, r, 0, 7); g.fill(); }
-      }
-    }, true);
-    bild.wrapS = T.ClampToEdgeWrapping;
     return spurBauen({ punkte: 64, abstand: .9, y: .05, breite: (a) => .5 + Math.min(a * .15, 6.5), alpha: (a) => Math.pow(Math.max(0, 1 - a / 54), 1.3) * .9,
-      material: new T.MeshBasicMaterial({ map: bild, transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide }) });
+      material: FS.kielMat });
   }
   function kufenspuren() {
-    const material = new T.MeshBasicMaterial({ color: "#8aa2bb", transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide });
+    const material = new T.MeshBasicMaterial({ color: "#7f8fd6", transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide });
     return [0, 1].map(() => spurBauen({ punkte: 60, abstand: .9, y: .02, breite: () => .06, alpha: (a) => Math.max(0, 1 - a / 50) * .62, material }));
-  }
-  // Wasserfläche mit wandernden Wellen (Normalenkarte aus der Welt, hier fein wiederholt)
-  function wasserFlaeche(wellen) {
-    const t = wellen.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(80, 80); t.needsUpdate = true;
-    // große helle und dunkle Flächen, damit das Muster der Wellen nicht auffällt
-    const farben = leinwand(512, 512, (g, w, h) => {
-      g.fillStyle = "#e8f4ff"; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 46; i++) {
-        const x = Math.random() * w, y = Math.random() * h, r = 40 + Math.random() * 110, c = wahl(["95,215,225", "70,120,205", "255,255,255", "45,95,180"]);
-        for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const v = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); v.addColorStop(0, `rgba(${c},.42)`); v.addColorStop(1, `rgba(${c},0)`); g.fillStyle = v; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); }
-      }
-    }, true);
-    farben.repeat.set(5, 5);
-    // Sonnenglitzer und kleine Schaumkronen
-    const funkel = leinwand(512, 512, (g, w, h) => {
-      g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-      g.fillStyle = "#fff"; for (let i = 0; i < 420; i++) { g.globalAlpha = .35 + Math.random() * .65; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1); }
-      g.globalAlpha = .3; g.strokeStyle = "#fff"; g.lineCap = "round";
-      for (let i = 0; i < 34; i++) { g.lineWidth = 1 + Math.random() * 2; const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 13; g.beginPath(); g.arc(x, y + r, r, -2.2, -.9); g.stroke(); }
-    }, true);
-    funkel.colorSpace = T.NoColorSpace; funkel.repeat.set(16, 16);
-    const k = new T.Mesh(new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
-      std({ map: farben, emissive: "#ffffff", emissiveMap: funkel, emissiveIntensity: .8, color: "#2b8bcc", roughness: .12, metalness: .25, normalMap: t, normalScale: new T.Vector2(.95, .95), envMapIntensity: 1.3 }));
-    k.receiveShadow = true; k.userData.wellen = t; k.userData.farben = farben; k.userData.funkel = funkel;
-    return k;
   }
   // Schlittenfahrt im Winterland: Holzschlitten mit Metallkufen und Slalomtore mit Fahnen
   const SM = {
@@ -808,7 +536,7 @@ export function flugWelt(T, W) {
   const torGeo = {
     stange: new T.CylinderGeometry(.055, .065, 3, 10), knauf: new T.SphereGeometry(.13, 14, 10),
     fahne: new T.PlaneGeometry(.8, .58).translate(.4, 0, 0), banner: new T.PlaneGeometry(1, .62),
-    huegel: new T.SphereGeometry(.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    huegel: new T.SphereGeometry(.3, 22, 7, 0, Math.PI * 2, 0, Math.PI / 2),
   };
   for (const k of Object.values(torGeo)) k.userData.geteilt = true;
   // Prunkschlitten mit Schwanenhals (Fröbelinchen rot und gold, Anja rosa und silbern); die Figur sitzt unter einer Karodecke
@@ -901,45 +629,26 @@ export function flugWelt(T, W) {
     }
     klein(G.kranz, S_M.kranz, 0, .3, 1.225);
     for (let i = 0; i < 7; i++) { const a = (i + .5) / 7 * Math.PI; klein(G.beere, S_M.beere, Math.cos(a) * .42, .3 + Math.sin(a) * .42, 1.27); }
-    const propeller = gelenk(g, 0, 0, 0), sitz = gelenk(g, 0, .2, .15);
+    const propeller = gelenk(g, 0, 0, 0), sitz = gelenk(g, 0, .2, .15); backen(g, [propeller, sitz]);
     return { gruppe: g, propeller, sitz };
   }
   function tor(blau, breite) {
-    const g = new T.Group(), m = torMat(blau), fahnen = [];
+    const g = new T.Group(), m = torMat(blau), fahnen = [], n = blau ? "Blau" : "Rot";
     for (const sx of [-1, 1]) {
-      const x = sx * breite / 2;
-      teil(torGeo.stange, m.stange, g, x, 1.5, 0);
-      teil(torGeo.knauf, blau ? SM.blau : SM.rot, g, x, 3.05, 0).castShadow = false;
-      const huegel = teil(torGeo.huegel, SM.schnee, g, x, -.06, 0); huegel.castShadow = false; huegel.scale.set(2.1, 1.5, 2.1);
+      const x = sx * breite / 2, mast = platz("torMast" + n, 1, 30, () => {
+        const r = new T.Group(); teil(torGeo.stange, m.stange, r, 0, 1.5, 0); teil(torGeo.knauf, blau ? SM.blau : SM.rot, r, 0, 3.05, 0);
+        teil(torGeo.huegel, SM.schnee, r, 0, -.06, 0).scale.set(2.1, 1.5, 2.1); return r;
+      });
+      mast.position.x = x; g.add(mast);
       const f = gelenk(g, x, 1.9, 0); f.rotation.y = sx > 0 ? Math.PI : 0;   // Fahne zeigt ins Tor hinein
-      teil(torGeo.fahne, m.fahne, f).castShadow = false; fahnen.push(f);
+      f.add(platz("torFahne" + n, 1, 30, () => { const r = new T.Group(); teil(torGeo.fahne, m.fahne, r); return r; })); fahnen.push(f);
     }
     // Banner über dem Tor, schwingt mit den Fahnen im Fahrtwind
-    const b = gelenk(g, 0, 2.95, 0); const stoff = teil(torGeo.banner, m.banner, b, 0, -.31, 0); stoff.scale.x = breite; stoff.castShadow = false; fahnen.push(b);
+    const b = gelenk(g, 0, 2.95, 0), stoff = platz("torBanner" + n, 1, 16, () => { const r = new T.Group(); teil(torGeo.banner, m.banner, r); return r; });
+    stoff.position.y = -.31; stoff.scale.x = breite; b.add(stoff); fahnen.push(b);
     g.userData.fahnen = fahnen;
     return g;
   }
-  // Bergkette im Tal vor dem Hang: liegt tiefer als die Piste, so sieht man, dass es bergab geht
-  function buckel() {                         // kleine Schneehügel: ziehen vorbei und zeigen, wie schnell es geht
-    const k = new T.Mesh(torGeo.huegel, SM.buckel); k.scale.set(zufall(2, 4.5), zufall(.6, 1.1), zufall(2, 4)); k.receiveShadow = true; return k;
-  }
-  function bergkette() {
-    const g = new T.Group(), hell = new T.Color("#d3deea");
-    const bau = (phase, nah) => facetten(zackig(new T.ConeGeometry(1, 1, 16, 9, true).translate(0, .5, 0), .055, phase), (m, n, c) => {
-      const licht = .66 + .4 * Math.max(0, n.x * -.55 + n.y * .35 + n.z * .75);
-      const schnee = m.y > .52 + Math.sin(m.x * 19 + phase) * .07 + Math.sin(m.z * 17) * .05;
-      c.set(schnee ? "#f7fafd" : (m.y > .3 ? "#94a8bf" : "#7f96b0")).multiplyScalar(licht);
-      if (!nah) c.lerp(hell, .55);
-    });
-    const vorn = [0, 1, 2].map(i => bau(i * 1.7 + .4, true)), hinten = [0, 1, 2].map(i => bau(i * 2.3 + 3, false));
-    const mat = new T.MeshBasicMaterial({ vertexColors: true, fog: false });
-    for (let i = 0; i < 14; i++) {
-      const istHinten = i % 2 === 1, r = zufall(28, 55) * (istHinten ? 1.3 : 1), h = zufall(45, 85) * (istHinten ? 1.25 : 1), x = -260 + i * 40 + zufall(-12, 12), z = istHinten ? -25 : 0;
-      const k = teil(wahl(istHinten ? hinten : vorn), mat, g, x, 0, z); k.castShadow = false; k.scale.set(r, h, r); k.rotation.y = zufall(0, 6);
-    }
-    return g;
-  }
-  // läuft in der Luftwelt: Wasserfälle fließen, Brennerflammen flackern
-  const luftSchritt = (t) => { wasserfallBild.offset.y = t * .9; ballonM.flamme.emissiveIntensity = 2 + Math.sin(t * 17) * .5 + Math.sin(t * 41) * .4; };
-  return { luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, buckel, bergkette, schlitten, tor, boot, pylone, boje, wasserFlaeche, flieger, ring, heissluftballon, gewitter, voegel, insel, regenbogen, wolkenMeer, wolkenBild, wolkenBallen, strahlen };
+  const { schneehang, sammeln, schwarm, luftSchritt, bojenBlinken, buckel, bergkette, tanne, pylone, boje, wasserFlaeche, heissluftballon, gewitter, voegel, insel, regenbogen, wolkenMeer } = FS;
+  return { schneehang, sammeln, schwarm, luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, buckel, bergkette, tanne, schlitten, tor, boot, pylone, boje, wasserFlaeche, flieger, ring, heissluftballon, gewitter, voegel, insel, regenbogen, wolkenMeer, wolkenBallen, strahlen };
 }

@@ -1,4 +1,4 @@
-// Nachbearbeitung für „Fröbelinchen rennt“: weiches Leuchten (Bloom), Farbstimmung je Welt, Vignette und Kantenglättung.
+// Nachbearbeitung für „Fröbelinchen rennt“: weiches Leuchten (Bloom), Farbstimmung je Welt und Kantenglättung.
 // Das Bild wird erst in eine Fläche mit hohem Helligkeitsumfang gezeichnet, helle Stellen werden herausgefiltert,
 // in mehreren Stufen verkleinert und wieder vergrößert (weicher Schein) und zum Schluss mit dem Bild gemischt.
 export function effekte(T, renderer, handy) {
@@ -16,15 +16,17 @@ export function effekte(T, renderer, handy) {
   const ecke = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
   const shader = (fragmentShader, uniforms, extra = {}) => new T.ShaderMaterial({ vertexShader: ecke, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra });
 
-  // helle Stellen herausfiltern (weicher Übergang an der Schwelle) und dabei halbieren
+  // helle Stellen herausfiltern (weicher Übergang an der Schwelle), dabei halbieren und einzelne grelle Punkte zähmen
   const hell = shader(`uniform sampler2D tBild; uniform vec2 px; uniform float schwelle; varying vec2 vUv;
+    vec3 h(vec2 o) {
+      vec3 c = min(texture2D(tBild, vUv + px * o).rgb, vec3(4.)); float l = mix(dot(c, vec3(.3, .59, .11)), max(c.r, max(c.g, c.b)), .5);
+      float k = clamp(l - schwelle + .15, 0., .3); k = k * k / 1.2; c *= max(k, l - schwelle) / max(l, 1e-3);
+      return c / (1. + max(c.r, max(c.g, c.b)));
+    }
     void main() {
-      vec3 c = (texture2D(tBild, vUv + px * vec2(-.5, -.5)).rgb + texture2D(tBild, vUv + px * vec2(.5, -.5)).rgb
-              + texture2D(tBild, vUv + px * vec2(-.5, .5)).rgb + texture2D(tBild, vUv + px * vec2(.5, .5)).rgb) * .25;
-      float l = max(c.r, max(c.g, c.b));
-      float w = clamp(l - schwelle, 0., 4.) / max(l, 1e-4);
-      gl_FragColor = vec4(min(c * w, vec3(8.)), 1.);
-    }`, { tBild: { value: null }, px: { value: new T.Vector2() }, schwelle: { value: 1 } });
+      vec3 c = (h(vec2(-1., -1.)) + h(vec2(1., -1.)) + h(vec2(-1., 1.)) + h(vec2(1., 1.))) * .25;
+      gl_FragColor = vec4(c / max(1. - max(c.r, max(c.g, c.b)), .15), 1.);
+    }`, { tBild: { value: null }, px: { value: new T.Vector2() }, schwelle: { value: 1.4 } });
   const klein = shader(`uniform sampler2D tBild; uniform vec2 px; varying vec2 vUv;
     void main() {
       vec3 s = texture2D(tBild, vUv).rgb * 4.;
@@ -40,21 +42,19 @@ export function effekte(T, renderer, handy) {
           + texture2D(tBild, vUv + vec2(px.x, -px.y)).rgb + texture2D(tBild, vUv - vec2(px.x, -px.y)).rgb) * 2.;
       gl_FragColor = vec4(s / 12. + texture2D(tDazu, vUv).rgb, 1.);
     }`, { tBild: { value: null }, tDazu: { value: null }, px: { value: new T.Vector2() } });
-  // Zusammensetzen: Bild + Schein, Farbstimmung, Sättigung, Vignette; danach Tonwerte (ACES) und sRGB wie beim normalen Zeichnen
-  const schluss = shader(`uniform sampler2D tBild; uniform sampler2D tSchein; uniform float staerke; uniform vec3 farbe;
-    uniform float saett; uniform float kontrast; uniform float vignette; varying vec2 vUv;
+  // Zusammensetzen: Bild + Schein. Farbton, Sättigung und Tonkurve stecken in der gemeinsamen Tonkurve (stil-kern.js),
+  // danach zarte Abdunklung nur am unteren Rand und ein feines Raster gegen Streifen im Himmel.
+  const werte = T.Material.prototype.stilWerte;
+  const schluss = shader(`uniform sampler2D tBild; uniform sampler2D tSchein; uniform float staerke; uniform float kontrast; uniform float vignette; varying vec2 vUv;
     void main() {
-      vec3 c = texture2D(tBild, vUv).rgb + texture2D(tSchein, vUv).rgb * staerke;
-      c *= farbe;
-      float l = dot(c, vec3(.2126, .7152, .0722));
-      c = max(mix(vec3(l), c, saett), 0.);
-      vec2 d = vUv - .5; c *= 1. - vignette * dot(d, d) * 1.8;
-      gl_FragColor = vec4(c, 1.);
+      gl_FragColor = vec4(texture2D(tBild, vUv).rgb + texture2D(tSchein, vUv).rgb * staerke, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      gl_FragColor.rgb = clamp((gl_FragColor.rgb - .5) * kontrast + .5, 0., 1.);
-    }`, { tBild: { value: null }, tSchein: { value: null }, staerke: { value: .6 }, farbe: { value: new T.Color(1, 1, 1) },
-      saett: { value: 1.1 }, kontrast: { value: 1.04 }, vignette: { value: .35 } });
+      vec3 c = clamp(gl_FragColor.rgb, 0., 1.);
+      c = mix(c, c * c * (3. - 2. * c), kontrast);
+      c *= 1. - vignette * smoothstep(.3, 0., vUv.y + .1 * (1. - abs(vUv.x - .5) * 2.) - .08);
+      gl_FragColor.rgb = c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 200.;
+    }`, { tBild: { value: null }, tSchein: { value: null }, staerke: { value: .4 }, kontrast: { value: .1 }, vignette: { value: .16 } });
 
   const pass = (m, ziel) => { flaeche.material = m; renderer.setRenderTarget(ziel); renderer.render(sz, kam); };
   const v = new T.Vector2();
@@ -85,13 +85,12 @@ export function effekte(T, renderer, handy) {
     pass(schluss, null);
   }
   // Stimmung weich überblenden (Farbe, Sättigung, Kontrast, Stärke des Scheins)
-  const ziel = { farbe: new T.Color(1, 1, 1), saett: 1.1, kontrast: 1.04, staerke: .6 };
-  function stimmung(s) { ziel.farbe.set(s.farbe); ziel.saett = s.saett; ziel.kontrast = s.kontrast; ziel.staerke = s.glanz; }
+  const ziel = { farbe: new T.Color(1, 1, 1), saett: 1.1, kontrast: .1, staerke: .4 }, weiss = new T.Color(1, 1, 1);
+  function stimmung(s) { ziel.farbe.set(s.farbe).lerp(weiss, .35); ziel.saett = s.saett; ziel.kontrast = .2 + Math.max(0, s.kontrast - 1) * 1.4; ziel.staerke = s.glanz * .45; }
   function schritt(dt, sofort) {
     const k = sofort ? 1 : Math.min(1, dt * .8), u = schluss.uniforms;
-    u.farbe.value.lerp(ziel.farbe, k);
-    u.saett.value += (ziel.saett - u.saett.value) * k; u.kontrast.value += (ziel.kontrast - u.kontrast.value) * k;
-    u.staerke.value += (ziel.staerke - u.staerke.value) * k;
+    werte.sTon.value.lerp(ziel.farbe, k); werte.sSatt.value += (ziel.saett - werte.sSatt.value) * k;
+    u.kontrast.value += (ziel.kontrast - u.kontrast.value) * k; u.staerke.value += (ziel.staerke - u.staerke.value) * k;
   }
   return { groesse, zeichnen, stimmung, schritt, bild, schwelle: hell.uniforms.schwelle };
 }
@@ -99,7 +98,7 @@ export function effekte(T, renderer, handy) {
 // Fahrtwindlinien am Bildrand: schmale Streifen, die nach außen ziehen; je schneller, desto länger und deutlicher
 export function tempoLinien(T, handy) {
   const n = handy ? 18 : 34, c = document.createElement("canvas"); c.width = 128; c.height = 8;
-  const g2 = c.getContext("2d"), v = g2.createLinearGradient(0, 0, 128, 0); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(.75, "rgba(255,255,255,.9)"); v.addColorStop(1, "rgba(255,255,255,0)");
+  const g2 = c.getContext("2d"), v = g2.createLinearGradient(0, 0, 128, 0); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(.6, "rgba(255,250,238,.9)"); v.addColorStop(1, "rgba(255,255,255,0)");
   g2.fillStyle = v; g2.fillRect(0, 0, 128, 8);
   const bild = new T.CanvasTexture(c), mat = new T.MeshBasicMaterial({ map: bild, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
   const mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), mat, n); mesh.frustumCulled = false; mesh.renderOrder = 999;
@@ -113,12 +112,12 @@ export function tempoLinien(T, handy) {
     if (!gruppe.visible) return;
     gruppe.position.copy(kamera.position); gruppe.quaternion.copy(kamera.quaternion);
     const hoehe = 5 * Math.tan(kamera.fov * Math.PI / 360), breite = hoehe * kamera.aspect;
-    mat.opacity = .5 * stark;
+    mat.opacity = .42 * stark;
     for (let i = 0; i < n; i++) {
       const l = L[i]; l.p += dt * (1.5 + stark * 2.6) * l.s;
       if (l.p > 1) { l.p = 0; l.a = Math.random() * 6.28; }
       const r = .74 + l.p * .55, x = Math.cos(l.a) * breite * r, y = Math.sin(l.a) * hoehe * r, lang = hoehe * (.22 + .5 * stark) * Math.sin(l.p * Math.PI);
-      pos.set(x, y, -5); q.setFromAxisAngle(achse, Math.atan2(y, x)); sk.set(Math.max(.001, lang), hoehe * .012, 1);
+      pos.set(x, y, -5); q.setFromAxisAngle(achse, Math.atan2(y, x)); sk.set(Math.max(.001, lang), hoehe * (.0035 + .0035 * l.s), 1);
       m.compose(pos, q, sk); mesh.setMatrixAt(i, m);
     }
     mesh.instanceMatrix.needsUpdate = true;

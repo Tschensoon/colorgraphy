@@ -2,164 +2,120 @@
 // orangen Schaumpfeilen am Kopf zu treffen. Aylin versteckt sich hinter Kartons, guckt hervor und rennt hin und her.
 // Hier stehen nur die Bausteine (Garten, Kartons, Blaster, Pfeil, Spur); den Ablauf steuert lauf.js.
 export function pfeilWelt(T, W, handy) {
-  const std = (o) => new T.MeshStandardMaterial(o);
-  const kiste = (b, h, t) => new T.BoxGeometry(b, h, t);
-  const zufall = (a, b) => a + Math.random() * (b - a), wahl = (l) => l[Math.floor(Math.random() * l.length)];
-  const teil = (geom, m, eltern, x = 0, y = 0, z = 0) => { const k = new T.Mesh(geom, m); k.position.set(x, y, z); k.castShadow = true; k.receiveShadow = true; eltern.add(k); return k; };
-  const leinwand = (w, h, malen, wdh = false) => {
-    const c = document.createElement("canvas"); c.width = w; c.height = h; malen(c.getContext("2d"), w, h);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = handy ? 2 : 8; if (wdh) t.wrapS = t.wrapT = T.RepeatWrapping; return t;
-  };
-  const rauschen = (g, w, h, n, farben, r) => { for (let i = 0; i < n; i++) { g.fillStyle = wahl(farben); g.fillRect(Math.random() * w, Math.random() * h, r, r); } };
+  const SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
+  const zufall = (a, b) => a + Math.random() * (b - a);
+  const BUNT = ["#f2604e", "#ffb93e", "#4a9fe0", "#4fb79e", "#f07ab0", "#8a74e0"];
 
-  // --- Bilder: Wiese, Karton (Seite und Deckel), Zielscheibe ---
-  const wiesenBild = leinwand(256, 256, (g, w, h) => {
-    g.fillStyle = "#74b450"; g.fillRect(0, 0, w, h);
-    rauschen(g, w, h, 6000, ["#68a846", "#82c25a", "#8cc962", "#5f9c40", "#79b957"], 2);
-    for (let i = 0; i < 14; i++) {                                     // weiche helle und dunkle Flecken
-      const x = Math.random() * w, y = Math.random() * h, r = zufall(20, 50), v = g.createRadialGradient(x, y, 0, x, y, r), hell = Math.random() < .5;
-      v.addColorStop(0, hell ? "rgba(255,250,190,.12)" : "rgba(0,50,20,.12)"); v.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let i = 0; i < 90; i++) { g.fillStyle = wahl(["#ffffff", "#ffe14a", "#ffffff"]); g.beginPath(); g.arc(Math.random() * w, Math.random() * h, zufall(.8, 1.6), 0, 7); g.fill(); }
-  }, true);
-  wiesenBild.repeat.set(24, 24);
-  const kartonSeite = (aufdruck) => leinwand(256, 192, (g, w, h) => {
-    g.fillStyle = "#c79b62"; g.fillRect(0, 0, w, h);
-    rauschen(g, w, h, 2500, ["#bf935a", "#cfa56c", "#b98c55", "#d3aa72"], 2);
-    for (let x = 0; x < w; x += 6) { g.fillStyle = "rgba(120,80,40,.05)"; g.fillRect(x, 0, 2, h); }   // Wellpappe
-    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(255,240,210,.18)"); v.addColorStop(.15, "rgba(0,0,0,0)"); v.addColorStop(.85, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(80,50,20,.25)");
-    g.fillStyle = v; g.fillRect(0, 0, w, h);
-    g.fillStyle = "rgba(225,205,160,.85)"; g.fillRect(w * .44, 0, w * .12, h);                    // Klebeband senkrecht
-    g.fillStyle = "rgba(80,50,25,.8)"; g.strokeStyle = "rgba(80,50,25,.8)"; g.lineWidth = 5; g.lineCap = "round";
-    if (aufdruck === "pfeile") for (const x of [.18, .3]) {                                       // „Oben“-Pfeile
-      g.beginPath(); g.moveTo(x * w, h * .72); g.lineTo(x * w, h * .3); g.stroke();
-      g.beginPath(); g.moveTo(x * w - 12, h * .42); g.lineTo(x * w, h * .27); g.lineTo(x * w + 12, h * .42); g.stroke();
-    } else if (aufdruck === "glas") {                                                           // Weinglas: Vorsicht zerbrechlich
-      g.beginPath(); g.moveTo(w * .14, h * .28); g.quadraticCurveTo(w * .22, h * .58, w * .3, h * .28); g.stroke();
-      g.beginPath(); g.moveTo(w * .22, h * .5); g.lineTo(w * .22, h * .72); g.moveTo(w * .16, h * .74); g.lineTo(w * .28, h * .74); g.stroke();
-    }
-    g.font = "900 21px Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(aufdruck === "glas" ? "VORSICHT" : aufdruck === "pfeile" ? "OBEN" : "SPIELZEUG", w * .76, h * .5);
-  });
-  const kartonDeckel = leinwand(128, 128, (g, w, h) => {
-    g.fillStyle = "#c99d64"; g.fillRect(0, 0, w, h); rauschen(g, w, h, 900, ["#bf935a", "#d3aa72"], 2);
-    g.fillStyle = "rgba(90,60,30,.35)"; g.fillRect(0, h / 2 - 1, w, 2);                          // Klappen-Fuge
-    g.fillStyle = "rgba(225,205,160,.9)"; g.fillRect(0, h * .42, w, h * .16);                      // Klebeband
-  });
-  const scheibenBild = leinwand(128, 128, (g, w, h) => {
-    const f = ["#ffffff", "#e53935", "#ffffff", "#e53935", "#ffd23f"];
-    f.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(64, 64, 62 - i * 12.5, 0, 7); g.fill(); });
-    g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 2; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.stroke();
-  });
-
-  const M = {
-    wiese: std({ map: wiesenBild, roughness: 1 }), band: std({ color: "#e1cd9f", roughness: .45 }),
-    karton: ["pfeile", "glas", "spielzeug"].map(a => std({ map: kartonSeite(a), roughness: .9 })), deckel: std({ map: kartonDeckel, roughness: .9 }),
-    orange: std({ color: "#ff7a1a", roughness: .4 }), blau: std({ color: "#2f6fd6", roughness: .35 }), gelb: std({ color: "#ffd23f", roughness: .4 }),
-    grau: std({ color: "#3d424a", roughness: .4, metalness: .3 }), weiss: std({ color: "#f4f4f0", roughness: .4 }),
-    trommel: std({ color: "#bfe6ff", roughness: .1, transparent: true, opacity: .45 }),
-    schaum: std({ color: "#ff8a2a", roughness: .95, emissive: "#ff5a00", emissiveIntensity: .2 }), spitze: std({ color: "#2f6fd6", roughness: .35 }),
-    holz: std({ color: "#b98a55", roughness: .7 }), scheibe: std({ map: scheibenBild, roughness: .6 }), seil: std({ color: "#f4efe4", roughness: .8 }),
-    wimpel: ["#e53935", "#ffd23f", "#2f8be0", "#43a047", "#ff7aa2", "#ff9a1f"].map(c => std({ color: c, roughness: .7, side: T.DoubleSide })),
-    ballon: ["#e53935", "#ffd23f", "#2f8be0", "#ff7aa2"].map(c => std({ color: c, roughness: .25, metalness: .05 })),
-  };
-
-  // --- Garten: Wiese mit Gras, Hecke mit Blumen, Wimpelkette, Zielscheiben, Kartonburgen als Deckung ---
+  // --- Garten: Wiese mit Blumen, Buschhecke, Bäume, Kita-Häuschen, Wimpelkette, Zielscheiben, Kartonburgen als Deckung ---
   // deckungen: x-Mitte, Breite und Höhe; Aylin läuft auf z = AZ dahinter
   const AZ = -7.2, DZ = -6.4;
-  const schwingen = [];                                   // Wimpel und Ballons bewegen sich im Wind (schritt)
+  const ballons = []; let wimpel = null, wimpelOrt = [];   // Wimpel und Ballons bewegen sich im Wind (schritt)
   function buehne() {
-    const g = new T.Group();
-    const wiese = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), M.wiese); wiese.receiveShadow = true; g.add(wiese);
-    const hecke = W.heckenStueck(26, 1.6, .9); hecke.rotation.y = Math.PI / 2; hecke.position.set(0, 0, -11); g.add(hecke);
-    for (const s of [-1, 1]) { const h = W.heckenStueck(14, 1.6, .9); h.position.set(s * 12, 0, -4); g.add(h); }
-    for (let i = 0; i < 7; i++) { const d = W.dekoFuer(0); d.position.set(-14 + i * 4.7 + zufall(-1, 1), 0, -14 - zufall(0, 4)); d.rotation.y = zufall(-.5, .5); g.add(d); }
-    // Gras und Blumen (aus der Laufwelt, gleiche Wind-Animation)
-    const gras = W.grasBueschel(10, 0, 22); gras.position.set(0, 0, -5); gras.scale.y = .5; g.add(gras);
-    const blumen = W.wiesenBlumen(22, 0, 1.6); blumen.rotation.y = Math.PI / 2; blumen.position.set(0, 0, -10); g.add(blumen);
-    // Wimpelkette quer über den Garten, zwischen zwei Holzpfosten
-    const pfostenX = 7.5, pz = -9.6, ph = 3.1;
-    for (const s of [-1, 1]) { teil(new T.CylinderGeometry(.07, .09, ph, 10), M.holz, g, s * pfostenX, ph / 2, pz); teil(new T.SphereGeometry(.11, 12, 8), M.gelb, g, s * pfostenX, ph + .05, pz); }
-    const kette = new T.CatmullRomCurve3([[-pfostenX, ph - .1], [-pfostenX / 2, ph - .55], [0, ph - .7], [pfostenX / 2, ph - .55], [pfostenX, ph - .1]].map(([x, y]) => new T.Vector3(x, y, pz)));
-    teil(new T.TubeGeometry(kette, 40, .015, 5), M.seil, g).castShadow = false;
-    const wimpelGeo = new T.BufferGeometry().setFromPoints([new T.Vector3(-.17, 0, 0), new T.Vector3(.17, 0, 0), new T.Vector3(0, -.36, 0)]); wimpelGeo.computeVertexNormals();
-    const nW = handy ? 18 : 26;
-    for (let i = 1; i < nW; i++) {
-      const p = kette.getPoint(i / nW), a = new T.Group(); a.position.copy(p); g.add(a);
-      const w = new T.Mesh(wimpelGeo, M.wimpel[i % M.wimpel.length]); w.castShadow = !handy; a.add(w);
-      schwingen.push({ o: a, art: "wimpel", ph: i * .7 });
-    }
-    // Zielscheiben auf Staffeleien links und rechts vor der Hecke, mit ein paar steckenden Pfeilen
+    const g = new T.Group(), b = new Bau(), gl = new Bau(), px = handy ? 3.7 : 7.5;
+    const deckungen = (handy ? [[-2.1, 1.2, 1.25], [0, 1.1, 1.15], [2.1, 1.2, 1.25]] : [[-2.8, 1.4, 1.25], [0, 1.25, 1.15], [2.8, 1.4, 1.25]]).map(([x, b, h]) => ({ x, b, h }));
+    // Himmel, Sonne und Berge ringsum
+    g.add(SO.aussicht(new T.CylinderGeometry(70, 70, 150, 40, 1, true, Math.PI * .55, Math.PI * .9).translate(0, 40, 0), SO.AUSSICHT.tag));
+    const wiese = new T.PlaneGeometry(120, 120, 60, 60).rotateX(-Math.PI / 2), bo = new Bau().add(wiese, "#4fa65c", { ao: 0, fn: (f, o) => {
+      const t = .5 + .5 * Math.sin(o.x * .9 + Math.sin(o.z * .7) * 1.6), w = Math.max(0, Math.min(1, (-o.z - 9) / 30)); f.lerp(new T.Color("#8ccc62"), t * .55 + w * .4); } }).netz(M.matt, false); g.add(bo);
+    // Hecke aus runden Büschen, dahinter Bäume und das Häuschen
+    for (let i = 0; i < 23; i++) { const x = -12 + i * 1.09, s = Math.sin(i * 2.7) * .5 + .5; b.add(SO.busch(.92, i * 1.7, 3, .15), "#1f7a62", { x, y: .72 + s * .12, z: -11 + s * .3, sy: .98 + s * .14, oben: s > .5 ? "#a4d868" : "#8ccf74", ao: .45 }); }
+    for (const [x, z, s, u, o] of [[4.6, -14.5, 1.45, "#2f8f72", "#d4ec84"], [-6.6, -15, 1.7, "#2f8a6a", "#b4e07c"], [2.4, -19, 1.5, "#4a9c8a", "#c4e8a0"], [8.6, -17, 1.9, "#38957a", "#c8e88a"], [-10.5, -18, 1.8, "#3f9a86", "#bce498"], [-1.6, -21, 1.35, "#58a894", "#c8e8b0"]]) SO.baum(b, x, z, s, u, o, "#8a5a6a", x);
+    const hm = SO.matrix(-3.6, 0, -16.5, .22, 1.15);   // Kita-Häuschen mit rundem Dach
+    b.add(rbox(3.6, 2.6, 2.6, .25, 3), "#ffcf9a", { in: hm, y: 1.3, oben: "#fff0cc" });
+    { const d = new T.Shape(); d.moveTo(-2.2, 0); d.quadraticCurveTo(-1.3, .5, 0, 1.9); d.quadraticCurveTo(1.3, .5, 2.2, 0); d.quadraticCurveTo(0, -.14, -2.2, 0); b.add(new T.ExtrudeGeometry(d, { depth: 2.9, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -1.45), "#e0586a", { in: hm, y: 2.5, oben: "#ff9f86", ao: .15 }); }
+    for (const x of [-1, 1]) { b.add(SO.bogenRahmen(.66, .95, .1, .08), "#fffaf0", { in: hm, x, y: .95, z: 1.3, ao: 0 }); b.add(SO.bogen(.66, .95), "#5a9ad8", { in: hm, x, y: .95, z: 1.32, oben: "#ffe6b0", ao: 0 }); }
+    b.add(rzyl(.2, .2, 1, .05, 12), "#f0a07a", { in: hm, x: 1.1, y: 4, z: -.3, oben: "#ffd0a8" });
+    // Pfosten, Zielscheiben auf Staffeleien
+    const pz = -9.6, ph = 3.15;
+    for (const s of [-1, 1]) { b.add(rzyl(.1, .075, ph, .03, 12), "#d98a5a", { x: s * px, y: ph / 2, z: pz, oben: "#ffc890" }); gl.add(kugel(.13, 14, 10), "#ffb93e", { x: s * px, y: ph + .06, z: pz, oben: "#ffe89c" }); }
+    const sx = handy ? 3.35 : 5.6;
     for (const s of [-1, 1]) {
-      const z = new T.Group(); z.position.set(s * 5.6, 0, -9.2); z.rotation.y = -s * .25; g.add(z);
-      for (const b of [-1, 1]) { const bein = teil(new T.CylinderGeometry(.035, .035, 1.9, 6), M.holz, z, b * .38, .92, -.12); bein.rotation.z = b * .12; bein.rotation.x = .1; }
-      teil(new T.CylinderGeometry(.55, .55, .06, 32).rotateX(Math.PI / 2), M.scheibe, z, 0, 1.45, 0);
-      for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) { const p = pfeil(); p.position.set(zufall(-.3, .3), 1.45 + zufall(-.3, .3), .1); p.rotation.set(zufall(-.2, .2), Math.PI + zufall(-.2, .2), 0); z.add(p); }
+      const m = SO.matrix(s * sx, 0, -9, -s * .25, handy ? .82 : 1);
+      for (const q of [-1, 1]) b.add(rzyl(.035, .045, 1.95, .015, 9), "#d98a5a", { in: m, x: q * .38, y: .94, z: -.13, rz: q * .12, rx: .1, oben: "#ffc890" });
+      ["#fff4e2", "#f2604e", "#fff4e2", "#f2604e", "#ffc23e"].forEach((f, i) => gl.add(rzyl(.57 - i * .115, .57 - i * .115, .07, .03, 32), f, { in: m, y: 1.45, z: i * .013, rx: Math.PI / 2, ao: .05 }));
+      for (let i = 0; i < 3; i++) pfeilBau(gl, new T.Matrix4().multiplyMatrices(m, new T.Matrix4().compose(new T.Vector3(zufall(-.3, .3), 1.45 + zufall(-.3, .3), .24), new T.Quaternion().setFromEuler(new T.Euler(zufall(-.2, .2), Math.PI + zufall(-.2, .2), 0)), new T.Vector3(1.5, 1.5, 1.5))));
     }
-    // Ballontraube an jedem Pfosten
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const b = new T.Group(); b.position.set(s * pfostenX + zufall(-.3, .3), ph + .5 + i * .25, pz + zufall(-.3, .3)); g.add(b);
-      teil(new T.SphereGeometry(.26, 16, 12), M.ballon[(i + (s > 0 ? 2 : 0)) % M.ballon.length], b).scale.y = 1.2;
-      const faden = teil(new T.CylinderGeometry(.006, .006, .7 + i * .25, 4), M.seil, b, 0, -.35 - i * .12, 0); faden.castShadow = false;
-      schwingen.push({ o: b, art: "ballon", ph: i * 1.3 + s, y: b.position.y });
-    }
-    // Kartonburgen: unten ein großer, oben ein kleinerer Karton, leicht verdreht; am Handy enger, damit Aylin größer im Bild ist
-    const deckungen = [];
-    (handy ? [[-2.1, 1.2, 1.25], [0, 1.1, 1.15], [2.1, 1.2, 1.25]] : [[-2.8, 1.4, 1.25], [0, 1.25, 1.15], [2.8, 1.4, 1.25]]).forEach(([x, b, h], i) => {
-      const k = new T.Group(); k.position.set(x, 0, DZ); g.add(k);
-      const unten = h * .62, oben = h - unten, seite = M.karton[i % 3], seite2 = M.karton[(i + 1) % 3];
-      const mats = (s) => [s, s, M.deckel, M.deckel, s, s];
-      teil(kiste(b, unten, .8), mats(seite), k, 0, unten / 2, 0);
-      teil(kiste(b + .012, .07, .812), M.band, k, 0, unten - .05, 0);
-      const o = teil(kiste(b * .72, oben, .62), mats(seite2), k, zufall(-.12, .12), unten + oben / 2, 0); o.rotation.y = zufall(-.25, .25);
-      // obere Klappen stehen etwas auf
-      for (const sz of [-1, 1]) { const kl = teil(kiste(b * .72, .012, .3), M.deckel, o, 0, oben / 2, sz * .31); kl.rotation.x = sz * -.5; kl.position.z += sz * .08; kl.position.y += .07; }
-      if (i === 1) { const ball = teil(new T.SphereGeometry(.2, 18, 12), M.ballon[1], k, -b * .35, h + .2, .1); ball.scale.setScalar(1); }   // Ball oben auf dem mittleren Stapel
-      deckungen.push({ x, b, h });
+    // Kartonburgen: unten ein großer, oben ein kleinerer Karton, leicht verdreht; Maße = Deckung
+    const pappe = [["#d08a52", "#f4bd80"], ["#c98050", "#f0b478"], ["#d8945a", "#f8c68a"]];
+    deckungen.forEach(({ x, b: br, h }, i) => {
+      const unten = h * .62, oben = h - unten, m = SO.matrix(x, 0, DZ), [p0, p1] = pappe[i], dreh = [.16, -.12, -.2][i], m2 = m.clone().multiply(SO.matrix([-.08, .06, .1][i], unten, 0, dreh));
+      const karton = (mm, w, hh, t, y) => {
+        b.add(rbox(w, hh, t, .03), p0, { in: mm, y, oben: p1, ao: .3 }).add(rbox(w * .17, hh + .004, t + .008, .012, 1), "#ffe2ae", { in: mm, y, ao: .12 });
+      };
+      karton(m, br, unten, .8, unten / 2); karton(m2, br * .72, oben, .62, oben / 2);
+      for (const s of [-1, 1]) b.add(rbox(br * .7, .022, .3, .01, 1), "#ffd096", { in: m2, y: oben + .06, z: s * .38, rx: s * -.5, ao: .1 });
+      b.add(rbox(br * .62, .01, .5, .004, 1), "#8a5254", { in: m2, y: oben + .002, ao: 0 });
+      // Aufdruck: Stern, Herz aus Kugeln oder Pfeil nach oben
+      const ax = br * .3, ay = unten * .5, az = .405;
+      if (i === 0) for (const q of [0, .17]) { b.add(rbox(.035, .26, .012, .005, 1), "#a45a4a", { in: m, x: -ax + q - .06, y: ay - .02, z: az, ao: 0 }); for (const s of [-1, 1]) b.add(rbox(.03, .12, .012, .005, 1), "#a45a4a", { in: m, x: -ax + q - .06 + s * .035, y: ay + .09, z: az, rz: s * .75, ao: 0 }); }
+      else if (i === 1) b.add(SO.sternForm(.15, .55, .02), "#a45a4a", { in: m, x: -ax, y: ay, z: az, ao: 0 });
+      else { for (const s of [-1, 1]) b.add(kugel(.075, 12, 8), "#a45a4a", { in: m, x: ax + s * .052, y: ay + .04, z: az, sz: .1, ao: 0 }); b.add(rbox(.145, .145, .015, .02, 1), "#a45a4a", { in: m, x: ax, y: ay - .012, z: az, rz: Math.PI / 4, ao: 0 }); }
+      if (i === 1) gl.add(kugel(.2, 20, 14), "#ffb01e", { in: m, x: -br * .35, y: h + .17, z: .1, oben: "#ffec9a", fn: (f, o) => { if (Math.abs(Math.sin(Math.atan2(o.x - x + br * .35, o.z - DZ - .1) * 2)) < .25) f.lerp(new T.Color("#fff6e4"), .85); } });
     });
+    // Spielsachen im Gras
+    for (const [x, z, r, f, o] of [[-1.35, -3.9, .16, "#e85a78", "#ffa8a0"], [1.55, -4.4, .13, "#4a9fe0", "#a4dcf8"]]) gl.add(kugel(r, 16, 12), f, { x, y: r, z, oben: o });
+    const n1 = b.netz(M.matt), n2 = gl.netz(M.glanz); g.add(n1, n2);
+    // Gras und Blumen, unter den Kartons frei
+    const frei = (x, z) => deckungen.some(d => Math.abs(x - d.x) < d.b / 2 + .12 && Math.abs(z - DZ) < .5);
+    const bx = handy ? 5.4 : 10;
+    g.add(SO.gras(handy ? 1500 : 2600, [-bx, bx, -10.4, 1.6], { unten: "#3f9a58", oben: "#c4e872", hoch: .27, frei }));
+    g.add(SO.blumen(handy ? 190 : 320, [-bx, bx, -10.2, .4], undefined, { hoch: .24, gross: .062, frei: (x, z) => frei(x, z) || Math.abs(z - AZ) < .3 }));
+    // Wimpelkette
+    const hoehe = (u) => ph - .08 - .62 * (1 - Math.pow(u * 2 - 1, 2)), nW = handy ? 15 : 27, kp = []; for (let i = 0; i <= 20; i++) kp.push([-px + i / 20 * px * 2, hoehe(i / 20), pz]);
+    g.add(new Bau().add(SO.rohr(kp, .016, 50, 5), "#fff0d4", { ao: 0 }).netz(M.matt, false));
+    const s = new T.Shape(); s.moveTo(-.18, 0); s.lineTo(.18, 0); s.quadraticCurveTo(.12, -.22, 0, -.37); s.quadraticCurveTo(-.12, -.22, -.18, 0);
+    wimpel = new T.InstancedMesh(new T.ShapeGeometry(s, 5), new T.MeshStandardMaterial({ roughness: .9, side: T.DoubleSide }), nW - 1); wimpel.frustumCulled = false; g.add(wimpel);
+    for (let i = 1; i < nW; i++) { wimpelOrt.push([-px + i / nW * px * 2, hoehe(i / nW), pz, i * .7]); wimpel.setColorAt(i - 1, new T.Color(BUNT[i % 6])); }
+    // Ballontrauben
+    for (const q of [-1, 1]) {
+      const t = new Bau();
+      for (let i = 0; i < 3; i++) { const x = [-.3, .28, 0][i], y = [.75, .85, 1.3][i], f = [["#f2604e", "#ffb09a"], ["#ffb93e", "#fff0b0"], ["#4a9fe0", "#b0e4fc"], ["#f07ab0", "#ffc4dc"], ["#8a74e0", "#ccc0fc"], ["#4fb79e", "#b4ecd0"]][i + (q > 0 ? 3 : 0)]; t.add(kugel(.29, 18, 14), f[0], { x, y, z: i * .1, sy: 1.16, oben: f[1], ao: .15 }).add(new T.ConeGeometry(.05, .07, 8), f[0], { x, y: y - .35, z: i * .1, ao: 0 }).add(SO.rohr([[x, y - .36, i * .1], [x * .7, y * .4, .04], [0, 0, 0]], .006, 6, 4), "#fff4e0", { ao: 0 }); }
+      const n = t.netz(M.glanz, false); n.position.set(q * px, ph + .1, pz); g.add(n); ballons.push({ o: n, ph: q });
+    }
+    g.add(SO.schweben(30, 9, 3, 9, "#fff0b8", .03, .6)); g.children[g.children.length - 1].position.z = -5;
+    if (W.weihnachten) {   // Lichterkette in der Hecke und ein geschmückter Baum
+      const li = []; for (let i = 0; i < 60; i++) { const x = -11 + i * .37; li.push([x, 1.32 + Math.sin(i * .55) * .16, -10.05 + Math.sin(i * 1.7) * .08]); } g.add(SO.lichter(li, undefined, .05));
+      const t = W.weihnachtsbaum(); t.position.set(handy ? 2.7 : 4.4, 0, -12.6); g.add(t);
+    }
     return { gruppe: g, deckungen, AZ, DZ };
   }
+  const wm = new T.Matrix4(), wq = new T.Quaternion(), we = new T.Euler(), wo = new T.Vector3(), eins = new T.Vector3(1, 1, 1);
   function schritt(t) {
-    for (const s of schwingen) {
-      if (s.art === "wimpel") s.o.rotation.x = Math.sin(t * 2.2 + s.ph) * .25;
-      else { s.o.position.y = s.y + Math.sin(t * 1.4 + s.ph) * .06; s.o.rotation.z = Math.sin(t * .9 + s.ph) * .08; }
-    }
+    if (wimpel) { wimpelOrt.forEach(([x, y, z, p], i) => wimpel.setMatrixAt(i, wm.compose(wo.set(x, y, z), wq.setFromEuler(we.set(Math.sin(t * 2.2 + p) * .3 + .1, Math.sin(t * 1.3 + p) * .2, 0)), eins))); wimpel.instanceMatrix.needsUpdate = true; }
+    for (const b of ballons) { b.o.rotation.z = Math.sin(t * .9 + b.ph) * .09; b.o.rotation.x = Math.sin(t * .7 + b.ph * 2) * .06; }
   }
 
-  // --- Spielzeug-Blaster: orange Gehäuse mit weißen Streifen, durchsichtige Trommel mit Pfeilen, blauer Lauf, gelber Griff ---
+  // --- Spielzeug-Blaster: rundes oranges Gehäuse, durchsichtige Trommel mit Pfeilen, blauer Lauf, gelber Griff ---
   // schaut nach -z, Mündung im Objekt „muendung“
-  const rund = (r1, r2, l, n = 16) => new T.CylinderGeometry(r1, r2, l, n).rotateX(Math.PI / 2);
+  const RX = { rx: Math.PI / 2 };
   function blaster() {
-    const g = new T.Group();
-    teil(kiste(.12, .15, .4), M.orange, g, 0, 0, -.04);
-    for (const z of [-.16, .08]) teil(kiste(.125, .155, .025), M.weiss, g, 0, 0, z);          // Streifen
-    teil(rund(.047, .05, .34), M.blau, g, 0, .03, -.38);                                       // Lauf
-    teil(rund(.058, .058, .05), M.gelb, g, 0, .03, -.56);                                      // Mündungsring
-    teil(rund(.064, .064, .2), M.blau, g, 0, -.045, -.33).scale.set(1, .7, 1);                 // Pumpgriff unter dem Lauf
-    const trommel = teil(new T.CylinderGeometry(.085, .085, .13, 18).rotateX(Math.PI / 2), M.trommel, g, 0, .11, -.02); trommel.castShadow = false;
-    for (let i = 0; i < 6; i++) { const w = i / 6 * Math.PI * 2; teil(rund(.016, .016, .12, 8), M.schaum, g, Math.cos(w) * .052, .11 + Math.sin(w) * .052, -.02).castShadow = false; }
-    teil(kiste(.07, .19, .09), M.gelb, g, 0, -.15, .08).rotation.x = -.28;                    // Griff
-    teil(kiste(.03, .05, .1), M.grau, g, 0, -.1, -.03);                                       // Abzug
-    teil(kiste(.11, .11, .16), M.orange, g, 0, .005, .22);                                     // Schulterstütze
-    teil(kiste(.02, .04, .06), M.gelb, g, 0, .1, -.5);                                         // Kimme
+    const g = new T.Group(), b = new Bau();
+    b.add(rbox(.13, .16, .42, .05, 3), "#f2603a", { z: -.04, oben: "#ffa46a" });
+    for (const z of [-.17, .09]) b.add(rbox(.138, .168, .03, .014), "#fff4e0", { z, ao: .1 });
+    b.add(rzyl(.05, .053, .34, .015, 18), "#3f7fdc", { ...RX, y: .03, z: -.38, oben: "#8cc4fa" }).add(rzyl(.064, .064, .06, .025, 18), "#ffb93e", { ...RX, y: .03, z: -.56, oben: "#ffe89c" });
+    b.add(rbox(.12, .085, .21, .038, 3), "#4a8ae4", { y: -.05, z: -.33, oben: "#8cc4fa" });
+    for (let i = 0; i < 6; i++) { const w = i / 6 * Math.PI * 2; b.add(kapsel(.017, .09, 8), "#ff8a3a", { ...RX, x: Math.cos(w) * .052, y: .11 + Math.sin(w) * .052, z: -.02, ao: 0 }); }
+    b.add(rbox(.075, .21, .1, .034, 3), "#ffb02e", { y: -.15, z: .08, rx: -.28, oben: "#ffe08c" }).add(rbox(.03, .055, .05, .014), "#5a5f9c", { y: -.1, z: -.02 });
+    b.add(rbox(.115, .12, .17, .05, 3), "#f2603a", { y: .005, z: .22, oben: "#ffa46a" }).add(rbox(.025, .045, .06, .011), "#ffc64a", { y: .105, z: -.5, ao: 0 });
+    b.add(SO.sternForm(.04, .55, .012), "#fff0b8", { x: .067, z: -.04, ry: Math.PI / 2, ao: 0 }).add(SO.sternForm(.04, .55, .012), "#fff0b8", { x: -.067, z: -.04, ry: -Math.PI / 2, ao: 0 });
+    g.add(b.netz(M.glanz));
+    const tr = new T.Mesh(rzyl(.087, .087, .135, .02, 20).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: "#c4ecff", roughness: .1, transparent: true, opacity: .38, depthWrite: false })); tr.position.set(0, .11, -.02); g.add(tr);
     const muendung = new T.Object3D(); muendung.position.set(0, .03, -.6); g.add(muendung);
     return { gruppe: g, muendung };
   }
 
-  // --- Schaumpfeil: orange mit weißem Ring, blaue Saugspitze vorn (zeigt nach +z, damit lookAt ihn ausrichtet) ---
-  const pfeilGeo = rund(.03, .03, .2, 10), ringGeo = rund(.031, .031, .025, 10), spitzeGeo = rund(.038, .03, .04, 12), napfGeo = rund(.045, .038, .012, 12);
-  function pfeil() {
-    const g = new T.Group();
-    teil(pfeilGeo, M.schaum, g).castShadow = false;
-    teil(ringGeo, M.weiss, g, 0, 0, -.06).castShadow = false;
-    teil(spitzeGeo, M.spitze, g, 0, 0, .118).castShadow = false;
-    teil(napfGeo, M.spitze, g, 0, 0, .142).castShadow = false;
-    g.scale.setScalar(1.6);
-    return g;
+  // --- Schaumpfeil: orange mit weißem Ring, blaue Saugspitze vorn (zeigt nach +z, damit lookAt ihn ausrichtet), ein Netz ---
+  function pfeilBau(b, m) {
+    return b.add(rzyl(.03, .03, .2, .012, 12), "#ff7a2a", { ...RX, in: m, ao: 0, oben: "#ffa860" }).add(rzyl(.032, .032, .028, .006, 12), "#fff6e6", { ...RX, in: m, z: -.06, ao: 0 })
+      .add(rzyl(.028, .038, .04, .008, 12), "#3f7fdc", { ...RX, in: m, z: .118, ao: 0, oben: "#7ab8f8" }).add(rzyl(.036, .046, .014, .005, 14), "#4a8ae4", { ...RX, in: m, z: .142, ao: 0, oben: "#8cc4fa" });
   }
-  // Leuchtspur hinter einem fliegenden Pfeil: länglicher Schein, wird in lauf.js mit dem Pfeil mitgeführt
-  const spurMat = new T.MeshBasicMaterial({ color: "#ffb347", transparent: true, opacity: .45, depthWrite: false, blending: T.AdditiveBlending });
-  const spurGeo = new T.ConeGeometry(.035, .9, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -.5);
+  const pfeilGeo = pfeilBau(new Bau()).geo();
+  function pfeil() { const g = new T.Group(), k = new T.Mesh(pfeilGeo, M.matt); g.add(k); g.scale.setScalar(1.6); return g; }
+  // Leuchtspur hinter einem fliegenden Pfeil: länglicher Schein, der nach hinten ausläuft
+  const spurGeo = new T.ConeGeometry(.045, 1.2, 10, 6, true).rotateX(-Math.PI / 2).translate(0, 0, -.62), spurFarbe = [];
+  for (let i = 0; i < spurGeo.attributes.position.count; i++) { const t = Math.max(0, 1 + (spurGeo.attributes.position.getZ(i) + .02) / 1.2), f = new T.Color("#ff9a4a").lerp(new T.Color("#ffe08a"), t).multiplyScalar(t * t * .8); spurFarbe.push(f.r, f.g, f.b); }
+  spurGeo.setAttribute("color", new T.Float32BufferAttribute(spurFarbe, 3));
+  const spurMat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   function spur() { const k = new T.Mesh(spurGeo, spurMat); k.castShadow = false; return k; }
   return { buehne, blaster, pfeil, spur, schritt };
 }

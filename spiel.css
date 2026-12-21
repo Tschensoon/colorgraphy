@@ -58,62 +58,24 @@ body.spiel-offen { overflow: hidden; }
   .spiel-rahmen:not(.vollbild) .se-knoepfe { margin-top: .4rem; }
 }
 
-/* Zweites Spiel: Fröbelinchen rennt (3D) */
+/* Fröbelinchen rennt: Seite rund ums Spiel */
 .lauf-bereich { margin-top: 3.5rem; text-align: center; }
 .lauf-bereich h2 { margin: .3rem 0 .4rem; font-size: clamp(1.8rem, 5vw, 2.6rem); }
 .lauf-sub { max-width: 640px; margin: 0 auto 1.2rem; opacity: .8; }
-.lauf-rahmen { position: relative; max-width: 900px; margin: 0 auto; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden;
-  background: #bfe6fb; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); touch-action: none; user-select: none; -webkit-user-select: none; }
-@media (max-width: 600px) { .lauf-rahmen { aspect-ratio: 4 / 5; } }
-.lauf-buehne, .lauf-buehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.lauf-hud { position: absolute; top: 10px; right: 14px; z-index: 2; padding: .3rem .7rem; border-radius: 999px;
-  background: rgba(255, 255, 255, .85); color: #034a3e; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
-.lauf-hud { max-width: calc(100% - 128px); text-align: right; line-height: 1.3; border-radius: 16px; }   /* nie unter Pause- und Ton-Knopf */
-.lauf-rahmen.vollbild .lauf-hud { top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 14px); max-width: calc(100% - 176px); }
-@media (max-width: 600px) { .lauf-hud { font-size: .85rem; } }
-.lauf-hud:empty { display: none; }
-.lauf-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: .6rem; padding: 1.2rem; background: rgba(255, 255, 255, .55); color: #24332f; text-align: center; }
-.lauf-overlay[hidden] { display: none; }
-.lauf-titel { margin: 0; font-size: 1.6rem; font-weight: 800; color: #034a3e; }
-.lauf-text { margin: 0; max-width: 460px; font-size: .95rem; }
-.lauf-warnung { position: absolute; left: 50%; top: 16%; z-index: 2; display: flex; flex-direction: column; align-items: center;
-  transform: translate(-50%, 0) scale(0); opacity: 0; pointer-events: none; text-align: center; line-height: 1.15;
-  font-weight: 800; -webkit-text-stroke: 1px #fff; paint-order: stroke fill; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
-.lauf-warnung strong { font-size: clamp(1.4rem, 5vw, 2.2rem); color: #e8577a; }
-.lauf-warnung span { font-size: clamp(1.1rem, 4vw, 1.6rem); color: #034a3e; }
-.lauf-warnung.an { animation: lauf-warnung 3s ease-out forwards; }
-@keyframes lauf-warnung {
-  0% { transform: translate(-50%, 0) scale(0); opacity: 1; }
-  8% { transform: translate(-50%, 0) scale(1.15); }
-  13%, 80% { transform: translate(-50%, 0) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, 0) scale(1); opacity: 0; }
-}
-.lauf-rahmen.vollbild { position: fixed; inset: 0; z-index: 1000; max-width: none; aspect-ratio: auto; border-radius: 0; margin: 0; }
-.lauf-rahmen.vollbild .lauf-zu { display: block; }
-.lauf-rahmen .lauf-zu { z-index: 4; top: calc(env(safe-area-inset-top) + 10px); }
-
-/* Anleitung im Startbild des Lauf-Spiels */
-.lauf-text:empty { display: none; }
-.lauf-text { font-weight: 700; }
-.lauf-anleitung { list-style: none; margin: .2rem 0 .4rem; padding: 0; display: grid; gap: .45rem; text-align: left; max-width: 430px; width: 100%; }
-.lauf-anleitung li { display: flex; align-items: center; gap: .7rem; padding: .45rem .6rem; border-radius: 12px; background: rgba(255, 255, 255, .8); font-size: .9rem; line-height: 1.3; }
-.lauf-anleitung em { display: block; font-style: normal; font-size: .8rem; color: #4b5b56; }
-.la-taste { flex: none; min-width: 4.2rem; text-align: center; font-size: 1.3rem; color: #034a3e; }
-.la-taste b { font-weight: 800; }
-.la-taste kbd { display: inline-block; min-width: 1.7rem; margin: 0 .1rem; padding: .1rem .3rem; border: 1px solid #b9c7c2; border-bottom-width: 3px;
-  border-radius: 6px; background: #fff; font: 700 .95rem/1.3 system-ui, sans-serif; color: #034a3e; }
-.la-warn { font-weight: 900; color: #e8577a; }
-.lauf-rahmen .nur-touch { display: none; }
-.lauf-rahmen.touch .nur-touch { display: inline; }
-.lauf-rahmen.touch em.nur-touch { display: block; }
-.lauf-rahmen.touch .nur-tasten { display: none; }
-@media (max-width: 600px) {
-  .lauf-overlay { gap: .4rem; padding: .8rem; justify-content: center; overflow-y: auto; }
-  .lauf-titel { font-size: 1.3rem; }
-  .lauf-anleitung li { padding: .35rem .5rem; font-size: .82rem; }
-  .la-taste { min-width: 2.6rem; font-size: 1.15rem; }
-}
+.lauf-top-seite { list-style: none; margin: 0; padding: 0; width: 100%; }
+.lauf-top-seite li { display: flex; gap: .8rem; align-items: baseline; padding: .5rem .3rem; border-top: 1px solid var(--line); border-radius: 8px; }
+.lauf-top-seite li:first-child { border-top: 0; }
+.lauf-top-seite li.eigen { background: #ffe9a8; font-weight: 800; color: #24332f; }
+@media (pointer: coarse) { #lauf-bestenliste { margin-top: 1rem; } }
+.bl-reiter { display: flex; gap: .25rem; width: 100%; max-width: 380px; margin: 0 auto .6rem; padding: .25rem; border-radius: 999px; background: #e3ece6; }
+.bl-reiter button { flex: 1 1 auto; min-height: 2.5rem; padding: .35rem .45rem; border: 0; border-radius: 999px; background: transparent; color: #24332f; font: inherit; font-size: .84rem; font-weight: 700; line-height: 1.15; cursor: pointer; }
+.lauf-top-seite li.gold { background: linear-gradient(90deg, #ffe58a, #fff6d1); box-shadow: inset 0 0 0 2px #e8b830; font-weight: 800; color: #24332f; }
+.lauf-top-seite li.gold { padding-left: .6rem; padding-right: .6rem; border-top-color: transparent; }
+li.gold .bl-rang { opacity: 1; font-size: 1.25em; line-height: 1; }
+.bl-reiter button[aria-selected="true"] { background: #034a3e; color: #fff; }
+.bl-woche-info { margin: .4rem 0 0; font-size: .82rem; color: #4b5b56; text-align: center; }
+.bl-woche-info[hidden] { display: none; }
+.lauf-top-seite + .bl-woche-info { color: inherit; opacity: .75; }   /* auf der Seite (auch im Dunkelmodus) in der Textfarbe der Seite */
 
 /* Spielauswahl */
 .spiel-wahl { padding: 0 0 2.5rem; }
@@ -136,19 +98,7 @@ body.spiel-offen { overflow: hidden; }
   .lauf-bereich { margin-top: 0; }
 }
 
-/* leichte Vignette über dem 3D-Bild */
-.lauf-buehne::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .28) 100%); }
-
-/* Lauf-Spiel: Pause, Ton, Ergebnis, Aufgaben, Shop */
-.lauf-steuer { position: absolute; top: 10px; left: 10px; z-index: 4; display: flex; gap: .4rem; }
-.lauf-rahmen.vollbild .lauf-steuer { left: 58px; top: calc(env(safe-area-inset-top) + 10px); }
-.lauf-rund { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .85); color: #034a3e;
-  font-size: 17px; line-height: 40px; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
-.lauf-pause { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
-  background: rgba(255, 255, 255, .6); backdrop-filter: blur(3px); }
-.lauf-pause[hidden] { display: none; }
-/* Weihnachtszeit: Schneefall über der Seite (nicht im Vollbild-Spiel) und Gruß im Startmenü */
+/* Weihnachtszeit: Schneefall über der Seite (nicht im Vollbild-Spiel) */
 .seiten-schnee { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: .55;
   background-image: radial-gradient(2.5px 2.5px at 20px 30px, #fff 60%, transparent 70%), radial-gradient(2px 2px at 120px 80px, #fff 60%, transparent 70%),
     radial-gradient(3px 3px at 190px 150px, #fff 60%, transparent 70%), radial-gradient(2px 2px at 60px 170px, #fff 60%, transparent 70%),
@@ -157,161 +107,6 @@ body.spiel-offen { overflow: hidden; }
 @keyframes seiten-schnee { from { background-position: 0 0; } to { background-position: 60px 220px; } }
 @media (prefers-reduced-motion: reduce) { .seiten-schnee { animation: none; } }
 body.spiel-offen .seiten-schnee { display: none; }
-.weihnachtsgruss { margin: 0 0 .4rem; text-align: center; font-weight: 800; color: #c81e2a; letter-spacing: .02em; }
-/* Weiterspielen für Sterne */
-.lauf-rettung { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; padding: 1rem; text-align: center; background: rgba(3, 40, 33, .78); color: #fff; }
-.lauf-rettung[hidden] { display: none; }
-.lauf-rettung p { margin: 0; }
-.lw-titel { font-size: 1.7rem; font-weight: 800; }
-.lw-grund { font-size: 1rem; opacity: .9; }
-.lw-konto { font-size: .95rem; font-weight: 700; color: #ffd86b; }
-.lw-zeit { width: min(280px, 80%); height: 7px; margin: .3rem 0; border-radius: 4px; background: rgba(255, 255, 255, .25); overflow: hidden; }
-.lw-zeit i { display: block; height: 100%; background: #ffd86b; transform-origin: left; }
-.lauf-rettung .pill { min-width: min(280px, 80%); }
-.lauf-rettung .pill.ghost { color: #fff; border-color: rgba(255, 255, 255, .6); background: transparent; }
-.lauf-rettung .pill:disabled { opacity: .55; cursor: default; }
-.lw-hinweis { font-size: .8rem; opacity: .75; }
-.lauf-overlay.ergebnis .lauf-anleitung { display: none; }
-.lauf-ergebnis { text-align: center; }
-.lauf-ergebnis[hidden] { display: none; }
-.le-punkte { margin: 0; font-size: 1rem; color: #24332f; }
-.le-punkte b { display: block; font-size: 2.6rem; line-height: 1; color: #034a3e; font-variant-numeric: tabular-nums; }
-.le-rekord { margin: .3rem 0 0; display: inline-block; padding: .2rem .8rem; border-radius: 999px; background: #ffcc1f; color: #5a3d00; font-weight: 800;
-  animation: le-hupf .6s ease-out 3; }
-.le-rekord[hidden] { display: none; }
-@keyframes le-hupf { 50% { transform: scale(1.15) rotate(-3deg); } }
-.le-werte { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
-.le-werte li { min-width: 82px; padding: .4rem .6rem; border-radius: 12px; background: rgba(255, 255, 255, .85); display: flex; flex-direction: column; }
-.le-werte b { font-size: 1.05rem; color: #034a3e; }
-.le-werte span { font-size: .75rem; color: #4b5b56; }
-.lauf-aufgaben { width: 100%; max-width: 430px; text-align: left; font-size: .85rem; }
-.lauf-aufgaben:empty { display: none; }
-.lauf-aufgaben p { margin: 0 0 .25rem; font-weight: 800; color: #034a3e; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
-.lauf-aufgaben li { list-style: none; display: flex; justify-content: space-between; gap: .6rem; padding: .3rem .6rem; margin-bottom: .25rem; border-radius: 10px; background: rgba(255, 255, 255, .8); }
-.lauf-aufgaben ul { margin: 0; padding: 0; }
-.lauf-aufgaben li.geschafft { background: #d9f5d0; }
-.lauf-aufgaben li em { font-style: normal; font-weight: 700; color: #8a5d00; white-space: nowrap; }
-.lauf-knoepfe { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
-.lauf-overlay .pill.ghost { color: #034a3e; border-color: rgba(3, 74, 62, .35); background: rgba(255, 255, 255, .7); }
-.lauf-shop { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
-  padding: 1rem; background: rgba(255, 255, 255, .95); overflow-y: auto; }
-.lauf-shop[hidden] { display: none; }
-.ls-bank { margin: 0; font-weight: 700; color: #034a3e; }
-.lauf-laden { justify-content: flex-start; background: #fff; }
-.ls-kopf { display: flex; align-items: center; gap: .9rem; width: 100%; max-width: 640px; }
-.ls-bild { width: 150px; height: 150px; flex: none; border-radius: 18px; background: radial-gradient(circle at 50% 40%, #fff7e0, #ffe3b0); }
-.ls-titel { margin: 0; font-weight: 800; font-size: 1.15rem; color: #034a3e; }
-.ls-anprobe { margin: .25rem 0 0; font-size: .85rem; color: #4b5b56; }
-.ls-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; width: 100%; max-width: 640px;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
-.ls-liste li { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .45rem; border-radius: 14px; background: #f1f6f2;
-  border: 2px solid transparent; cursor: pointer; text-align: center; font-size: .85rem; font-weight: 600; color: #1d3a33; }
-.ls-liste li.gewaehlt { border-color: #ffb300; background: #fff7e0; }
-.ls-liste li.traegt { background: #e3f5dc; }
-.ls-liste li img { width: 84px; height: 84px; border-radius: 10px; background: #fff; }
-.ls-liste button { border: 0; border-radius: 999px; padding: .3rem .8rem; font: inherit; font-weight: 700; cursor: pointer; background: #034a3e; color: #fff; }
-.ls-liste button.an { background: #3b8f3c; }
-.ls-liste button:disabled { background: #c9d3cf; color: #6b7b76; cursor: default; }
-@media (max-height: 460px) { .ls-bild { width: 96px; height: 96px; } .ls-liste li img { width: 64px; height: 64px; } }
-.lauf-hud.hupf { animation: hud-hupf .25s ease-out; }
-@keyframes hud-hupf { 50% { transform: scale(1.12); } }
-@media (max-width: 600px) { .le-punkte b { font-size: 2rem; } .lauf-knoepfe .pill { padding: .6rem 1rem; } }
-
-/* Bestenliste im Lauf-Spiel */
-.lauf-eintragen { margin: .7rem auto 0; max-width: 340px; }
-.lauf-eintragen[hidden] { display: none; }
-.lauf-eintragen label { display: block; font-size: .8rem; color: #4b5b56; margin-bottom: .25rem; }
-.le-zeile { display: flex; gap: .4rem; }
-.le-zeile input { flex: 1; min-width: 0; padding: .5rem .7rem; border: 1px solid #c9d3cf; border-radius: 10px; font: inherit; font-size: 16px; color: #24332f; background: #fff; }
-.le-meldung { margin: .35rem 0 0; font-size: .85rem; font-weight: 700; color: #034a3e; }
-.le-meldung.fehler { color: #b3261e; }
-.le-meldung:empty { display: none; }
-.lauf-top-liste, .lauf-top-seite { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 380px; }
-.lauf-top-liste li { display: flex; gap: .7rem; align-items: baseline; padding: .4rem .7rem; margin-bottom: .3rem; border-radius: 10px; background: #f1f6f2; color: #24332f; text-align: left; }
-.lauf-top-liste li.eigen, .lauf-top-seite li.eigen { background: #ffe9a8; font-weight: 800; }
-.lauf-top-seite { max-width: none; }
-.lauf-top-seite li { display: flex; gap: .8rem; align-items: baseline; padding: .5rem .3rem; border-top: 1px solid var(--line); border-radius: 8px; }
-.lauf-top-seite li:first-child { border-top: 0; }
-.lauf-top-seite li.eigen { color: #24332f; }
-@media (pointer: coarse) { #lauf-bestenliste { margin-top: 1rem; } }
-.bl-reiter { display: flex; gap: .25rem; width: 100%; max-width: 380px; margin: 0 auto .6rem; padding: .25rem; border-radius: 999px; background: #e3ece6; }
-.bl-reiter button { flex: 1 1 auto; min-height: 2.5rem; padding: .35rem .45rem; border: 0; border-radius: 999px; background: transparent; color: #24332f; font: inherit; font-size: .84rem; font-weight: 700; line-height: 1.15; cursor: pointer; }
-.lauf-top-liste li.gold, .lauf-top-seite li.gold { background: linear-gradient(90deg, #ffe58a, #fff6d1); box-shadow: inset 0 0 0 2px #e8b830; font-weight: 800; color: #24332f; }
-.lauf-top-seite li.gold { padding-left: .6rem; padding-right: .6rem; border-top-color: transparent; }
-li.gold .bl-rang { opacity: 1; font-size: 1.25em; line-height: 1; }
-.bl-reiter button[aria-selected="true"] { background: #034a3e; color: #fff; }
-.bl-woche-info { margin: .4rem 0 0; font-size: .82rem; color: #4b5b56; text-align: center; }
-.bl-woche-info[hidden] { display: none; }
-.lauf-top-seite + .bl-woche-info { color: inherit; opacity: .75; }   /* auf der Seite (auch im Dunkelmodus) in der Textfarbe der Seite */
-
-
-/* Start- und Ergebnisfenster: eine Karte mit Info-Teil (scrollt) und Wahl-Teil (Figur und Knöpfe, immer sichtbar).
-   Am breiten Bild rechts (Figur links sichtbar), hochkant unten (Figur oben sichtbar), quer am Handy zweispaltig. */
-.lauf-rahmen { container-type: size; }
-.lauf-overlay { background: rgba(255, 255, 255, .18); padding: .9rem; gap: 0; overflow: hidden; }
-.lauf-karte { width: min(100%, 430px); max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
-  border-radius: 22px; background: rgba(255, 255, 255, .94); box-shadow: 0 12px 40px rgba(0, 40, 30, .2); text-align: center; }
-.lauf-info { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: .6rem;
-  padding: 1rem 1rem .6rem; scrollbar-width: thin; }
-.lauf-info > * { flex: none; }
-.lauf-wahl { flex: none; display: flex; flex-direction: column; gap: .5rem; padding: .7rem 1rem 1rem; border-top: 1px solid #e3ece7; background: #fff; }
-.lauf-overlay .lauf-titel { font-size: 1.35rem; line-height: 1.2; }
-.lauf-overlay .lauf-text { font-size: .9rem; color: #4b5b56; }
-.lauf-overlay .lauf-anleitung { margin: 0; gap: .3rem; }
-.lauf-overlay .lauf-anleitung li { padding: .3rem .5rem; font-size: .82rem; background: #f3f7f4; }
-.lauf-overlay .la-taste { min-width: 3rem; font-size: 1.1rem; }
-.lauf-overlay .le-werte { margin-top: .4rem; }
-.lauf-overlay .le-werte li { background: #f3f7f4; min-width: 0; flex: 1; }
-.lauf-overlay .lauf-eintragen { margin-top: .5rem; }
-.lauf-overlay .lauf-aufgaben { font-size: .8rem; }
-.lauf-overlay .lauf-aufgaben li { background: #f3f7f4; padding: .25rem .55rem; margin-bottom: .2rem; }
-.lauf-abschnitt { margin: 0; font-weight: 800; color: #034a3e; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; text-align: left; }
-.lauf-figur { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
-.lauf-figur button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
-  min-height: 3.6rem; padding: .35rem .15rem; border: 2px solid #d5e2dc; border-radius: 14px; background: #f3f7f4; font: inherit;
-  font-weight: 700; font-size: .66rem; line-height: 1.1; color: #034a3e; cursor: pointer; }
-.lauf-figur .lf-bild { font-size: 1.5rem; line-height: 1; }
-.lauf-figur button:disabled { cursor: default; opacity: .55; filter: grayscale(.9); }
-.lauf-figur button:disabled .lf-bild { opacity: .5; }
-.lauf-stufe { text-align: left; }
-.fs-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .82rem; color: #4b5b56; }
-.fs-zeile b { color: #034a3e; font-size: .9rem; }
-.fs-balken { height: .55rem; margin-top: .25rem; border-radius: 999px; background: #e3ece7; overflow: hidden; }
-.fs-balken i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #a8c700, #3baa35); transition: width 1.2s ease-out; }
-.fs-neu { margin: .35rem 0 0; padding: .35rem .55rem; border-radius: 10px; background: #fff4c2; color: #5a3d00; font-weight: 800; font-size: .85rem; text-align: center; }
-.fs-neu[hidden] { display: none; }
-.lauf-figur button[aria-pressed="true"] { border-color: #034a3e; background: #e1f1e8; box-shadow: inset 0 0 0 1px #034a3e; }
-.lauf-figur button[aria-pressed="true"]::after { content: "✓"; position: absolute; top: -.45rem; right: -.35rem; width: 1.3rem; height: 1.3rem;
-  border-radius: 50%; background: #034a3e; color: #fff; font-size: .75rem; line-height: 1.3rem; }
-.lauf-overlay .lauf-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.lauf-overlay .lauf-knoepfe .pill { width: 100%; justify-content: center; padding: .6rem .5rem; font-size: .95rem; }
-.lauf-overlay .lauf-knoepfe .lauf-los { grid-column: 1 / -1; padding: .8rem; font-size: 1.15rem; }
-@container (min-aspect-ratio: 5 / 4) {
-  .lauf-overlay { align-items: flex-end; padding-right: 3.5cqw; }
-  .lauf-karte { width: min(47cqw, 430px); }
-}
-@container (max-aspect-ratio: 4 / 5) {
-  .lauf-overlay { justify-content: flex-end; }
-  .lauf-karte { max-height: 74cqh; }
-  /* nach der Runde fast bildschirmhoch (nur die Knöpfe oben bleiben frei), damit Punkte und Namensfeld ohne Scrollen zu sehen sind */
-  .lauf-overlay.ergebnis .lauf-karte { max-height: calc(100cqh - 5.2rem); }
-}
-/* kleine Handys hochkant: nach der Runde die Figuren in einer Reihe zum Wischen, damit mehr Platz für Punkte und Namensfeld bleibt */
-@container (max-aspect-ratio: 4 / 5) and (max-height: 760px) {
-  .lauf-overlay.ergebnis .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.1rem; overflow-x: auto; padding: .5rem .1rem .1rem; scrollbar-width: none; }
-}
-/* Handy quer: wenig Höhe, darum Info links und Wahl rechts nebeneinander */
-@container (min-aspect-ratio: 5 / 4) and (max-height: 560px) {
-  .lauf-overlay { padding: .6rem .6rem .6rem 0; padding-right: 2cqw; }
-  .lauf-karte { width: min(66cqw, 660px); flex-direction: row; }
-  .lauf-info { flex: 1 1 55%; padding: .8rem; }
-  .lauf-wahl { flex: 0 0 42%; justify-content: center; border-top: 0; border-left: 1px solid #e3ece7; padding: .8rem; }
-  .lauf-overlay .le-punkte b { font-size: 2rem; }
-}
-
-/* Kombo: Anzeige hüpft und leuchtet kurz, wenn der Faktor steigt */
-.lauf-hud.kombo { animation: hud-kombo .5s ease-out; }
-@keyframes hud-kombo { 40% { transform: scale(1.2); background: #ffcc33; } }
 
 /* nur noch ein Spiel: eine Auswahlkarte mittig, Rennspiel direkt oben im Bereich */
 .wahl-raster { grid-template-columns: minmax(0, 560px); justify-content: center; }
@@ -322,253 +117,407 @@ li.gold .bl-rang { opacity: 1; font-size: 1.25em; line-height: 1; }
 .lauf-handy-start { display: none; }
 @media (pointer: coarse) { .lauf-handy-start { display: inline-flex; margin: .5rem auto 0; padding: 1rem 2.2rem; font-size: 1.2rem; } }
 
-/* kurze Anleitung: drei Steuer-Kacheln nebeneinander und ein Satz */
-.lauf-overlay .lauf-anleitung { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
-.lauf-overlay .lauf-anleitung li { flex-direction: column; justify-content: center; gap: .25rem; padding: .45rem .3rem; text-align: center; font-size: .78rem; font-weight: 700; color: #034a3e; }
-.lauf-overlay .lauf-anleitung b { font-size: 1.1rem; }
-.lauf-overlay .lauf-anleitung kbd { display: inline-block; min-width: 1.6rem; margin: 0 .1rem; padding: .05rem .3rem; border: 1px solid #b9c7c2; border-bottom-width: 3px;
-  border-radius: 6px; background: #fff; font: 700 .9rem/1.3 system-ui, sans-serif; color: #034a3e; }
-.lauf-tipp { margin: 0; font-size: .85rem; color: #4b5b56; }
-.lauf-overlay.ergebnis .lauf-tipp { display: none; }
-.lauf-rahmen.touch .lauf-anleitung b.nur-touch { display: inline; }
+/* ===== Fröbelinchen rennt: Oberfläche im Spiel (Look wie Farbenwind) =====
+   Papier und Tinte, Farbe als gemalter Strich. Alle Farben gelten nur innerhalb von .lauf-rahmen. */
+.lauf-rahmen { --papier: #f7f1e6; --papier-rgb: 247 241 230; --tinte: #2a2448; --tinte-rgb: 42 36 72; --leise: #5f5a78; --linie: rgb(42 36 72 / .14); --zart: rgb(42 36 72 / .06);
+  --m1: #ffb545; --m2: #ff6a8c; --mal: linear-gradient(90deg, var(--m1), var(--m2)); --gut: #1f6b4a; --schlecht: #a8213f; --stern: #8a5200;
+  --hof: 0 1px 2px rgb(42 36 72 / .75), 0 0 6px rgb(42 36 72 / .45), 0 0 16px rgb(42 36 72 / .55);
+  --so: calc(env(safe-area-inset-top) * var(--voll, 0)); --su: calc(env(safe-area-inset-bottom) * var(--voll, 0)); --sl: calc(env(safe-area-inset-left) * var(--voll, 0)); --sr: calc(env(safe-area-inset-right) * var(--voll, 0));
+  --fleck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 64' preserveAspectRatio='none'%3E%3Cpath d='M0.0 32.6Q7.2 8.6 10.9 6.0Q14.5 3.4 18.1 3.5Q21.7 3.5 25.3 3.7Q28.9 3.9 32.6 3.9Q36.2 4.0 39.8 3.8Q43.4 3.6 47.0 3.5Q50.7 3.5 54.3 3.8Q57.9 4.1 61.5 4.7Q65.1 5.3 68.8 5.6Q72.4 6.0 76.0 5.8Q79.6 5.7 83.2 5.2Q86.8 4.7 90.5 4.4Q94.1 4.0 97.7 4.0Q101.3 3.9 104.9 3.9Q108.6 4.0 112.2 3.8Q115.8 3.6 119.4 3.2Q123.0 2.9 126.7 2.7Q130.3 2.5 133.9 2.7Q137.5 2.9 141.1 3.4Q144.8 3.9 148.4 4.2Q152.0 4.4 155.6 4.2Q159.2 4.0 162.8 3.6Q166.5 3.1 170.1 2.8Q173.7 2.4 177.3 2.3Q180.9 2.3 184.6 2.2Q188.2 2.2 191.8 2.0Q195.4 1.7 199.0 1.3Q202.7 0.8 206.3 0.6Q209.9 0.4 213.5 0.7Q217.1 1.0 220.7 1.5Q224.4 2.1 228.0 2.4Q231.6 2.8 235.2 2.7Q238.8 2.6 242.5 2.3Q246.1 2.0 249.7 1.8Q253.3 1.6 256.9 1.7Q260.5 1.8 264.2 1.9Q267.8 1.9 271.4 4.2Q275.0 6.5 278.6 10.1Q282.3 13.8 285.9 22.4Q289.5 31.0 289.5 31.0Q289.5 31.0 285.9 38.9Q282.3 46.8 278.6 50.5Q275.0 54.1 271.4 56.6Q267.8 59.0 264.2 58.9Q260.5 58.7 256.9 58.4Q253.3 58.1 249.7 58.0Q246.1 58.0 242.5 58.4Q238.8 58.8 235.2 59.5Q231.6 60.2 228.0 60.6Q224.4 61.0 220.7 60.8Q217.1 60.6 213.5 60.2Q209.9 59.7 206.3 59.5Q202.7 59.2 199.0 59.3Q195.4 59.4 191.8 59.6Q188.2 59.7 184.6 59.6Q180.9 59.5 177.3 59.2Q173.7 58.9 170.1 58.9Q166.5 58.9 162.8 59.4Q159.2 60.0 155.6 60.8Q152.0 61.6 148.4 62.0Q144.8 62.5 141.1 62.4Q137.5 62.4 133.9 62.0Q130.3 61.7 126.7 61.5Q123.0 61.4 119.4 61.5Q115.8 61.7 112.2 61.8Q108.6 61.9 104.9 61.6Q101.3 61.4 97.7 61.0Q94.1 60.6 90.5 60.5Q86.8 60.4 83.2 60.9Q79.6 61.4 76.0 62.1Q72.4 62.8 68.8 63.2Q65.1 63.6 61.5 63.4Q57.9 63.3 54.3 62.9Q50.7 62.6 47.0 62.4Q43.4 62.2 39.8 62.3Q36.2 62.3 32.6 62.3Q28.9 62.2 25.3 61.8Q21.7 61.3 18.1 60.8Q14.5 60.2 10.9 57.8Q7.2 55.4 3.6 44.0ZM210.0 17.9Q221.2 11.1 226.9 10.0Q232.5 9.0 238.1 8.9Q243.8 8.8 249.4 8.9Q255.0 8.9 260.6 9.6Q266.3 10.3 271.9 11.1Q277.5 11.9 283.1 12.9Q288.8 14.0 294.4 16.2Q300.0 18.4 300.0 18.4Q300.0 18.4 294.4 20.3Q288.8 22.3 283.1 23.1Q277.5 23.9 271.9 24.6Q266.3 25.3 260.6 25.9Q255.0 26.4 249.4 26.3Q243.8 26.2 238.1 26.0Q232.5 25.7 226.9 24.9Q221.2 24.1 215.6 21.0ZM216.0 45.9Q225.9 40.0 230.9 39.1Q235.9 38.2 240.8 38.1Q245.8 38.1 250.8 38.1Q255.8 38.2 260.7 38.8Q265.7 39.4 270.7 40.0Q275.6 40.7 280.6 41.6Q285.6 42.5 290.5 44.5Q295.5 46.4 295.5 46.4Q295.5 46.4 290.5 48.0Q285.6 49.7 280.6 50.4Q275.6 51.1 270.7 51.7Q265.7 52.3 260.7 52.8Q255.8 53.3 250.8 53.2Q245.8 53.1 240.8 52.9Q235.9 52.7 230.9 52.0Q225.9 51.3 221.0 48.6ZM6.0 51.6Q16.5 45.9 21.8 45.0Q27.0 44.0 32.3 43.7Q37.5 43.4 42.7 43.5Q48.0 43.6 53.2 44.2Q58.5 44.9 63.7 45.6Q69.0 46.3 74.2 47.2Q79.5 48.2 84.8 50.2Q90.0 52.3 90.0 52.3Q90.0 52.3 84.8 54.4Q79.5 56.4 74.2 57.4Q69.0 58.3 63.7 59.1Q58.5 59.8 53.2 60.4Q48.0 61.0 42.7 60.9Q37.5 60.7 32.3 60.1Q27.0 59.5 21.8 58.5Q16.5 57.4 11.2 54.5Z'/%3E%3C/svg%3E"); --leiste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 18' preserveAspectRatio='none'%3E%3Cpath d='M0.0 9.7Q4.8 4.1 7.2 3.7Q9.7 3.2 12.1 3.3Q14.5 3.3 16.9 3.5Q19.3 3.6 21.7 3.8Q24.1 4.0 26.5 4.1Q28.9 4.2 31.4 4.1Q33.8 4.1 36.2 4.0Q38.6 3.9 41.0 3.8Q43.4 3.7 45.8 3.7Q48.3 3.7 50.7 3.8Q53.1 3.8 55.5 3.8Q57.9 3.8 60.3 3.7Q62.7 3.6 65.1 3.5Q67.5 3.5 70.0 3.5Q72.4 3.5 74.8 3.5Q77.2 3.5 79.6 3.5Q82.0 3.5 84.4 3.3Q86.8 3.1 89.3 2.9Q91.7 2.7 94.1 2.5Q96.5 2.3 98.9 2.2Q101.3 2.1 103.7 2.0Q106.2 1.9 108.6 1.8Q111.0 1.7 113.4 1.5Q115.8 1.4 118.2 1.2Q120.6 1.1 123.0 1.1Q125.4 1.1 127.9 1.1Q130.3 1.2 132.7 1.2Q135.1 1.1 137.5 1.0Q139.9 0.9 142.3 0.7Q144.8 0.6 147.2 0.5Q149.6 0.3 152.0 0.3Q154.4 0.3 156.8 0.3Q159.2 0.3 161.6 0.3Q164.0 0.3 166.5 0.2Q168.9 0.2 171.3 0.2Q173.7 0.2 176.1 0.3Q178.5 0.5 180.9 1.2Q183.3 2.0 185.8 3.0Q188.2 3.9 190.6 5.9Q193.0 7.8 193.0 7.8Q193.0 7.8 190.6 9.7Q188.2 11.6 185.8 12.5Q183.3 13.4 180.9 13.9Q178.5 14.5 176.1 14.3Q173.7 14.2 171.3 14.1Q168.9 14.0 166.5 14.0Q164.0 14.0 161.6 14.0Q159.2 14.0 156.8 14.0Q154.4 13.9 152.0 13.8Q149.6 13.8 147.2 13.7Q144.8 13.7 142.3 13.9Q139.9 14.0 137.5 14.2Q135.1 14.5 132.7 14.7Q130.3 14.9 127.9 14.9Q125.4 15.0 123.0 15.0Q120.6 15.1 118.2 15.1Q115.8 15.2 113.4 15.4Q111.0 15.5 108.6 15.6Q106.2 15.7 103.7 15.8Q101.3 15.8 98.9 15.8Q96.5 15.8 94.1 15.8Q91.7 15.9 89.3 16.0Q86.8 16.2 84.4 16.5Q82.0 16.7 79.6 16.9Q77.2 17.1 74.8 17.2Q72.4 17.3 70.0 17.3Q67.5 17.3 65.1 17.4Q62.7 17.4 60.3 17.5Q57.9 17.6 55.5 17.7Q53.1 17.7 50.7 17.6Q48.3 17.6 45.8 17.4Q43.4 17.3 41.0 17.2Q38.6 17.1 36.2 17.2Q33.8 17.2 31.4 17.3Q28.9 17.4 26.5 17.5Q24.1 17.5 21.7 17.4Q19.3 17.4 16.9 17.2Q14.5 17.1 12.1 17.1Q9.7 17.0 7.2 16.4Q4.8 15.8 2.4 12.8ZM140.0 4.5Q147.5 2.7 151.3 2.4Q155.0 2.2 158.8 2.1Q162.5 2.1 166.3 2.1Q170.0 2.2 173.8 2.4Q177.5 2.7 181.3 2.9Q185.0 3.2 188.8 3.5Q192.5 3.8 196.3 4.4Q200.0 5.0 200.0 5.0Q200.0 5.0 196.3 5.4Q192.5 5.7 188.8 5.8Q185.0 5.9 181.3 6.0Q177.5 6.1 173.8 6.2Q170.0 6.3 166.3 6.3Q162.5 6.2 158.8 6.2Q155.0 6.2 151.3 6.1Q147.5 5.9 143.8 5.2ZM144.0 11.0Q150.6 9.5 153.9 9.3Q157.3 9.0 160.6 9.0Q163.9 9.0 167.2 9.0Q170.5 9.1 173.8 9.3Q177.1 9.5 180.4 9.7Q183.8 10.0 187.1 10.2Q190.4 10.5 193.7 11.0Q197.0 11.6 197.0 11.6Q197.0 11.6 193.7 11.8Q190.4 12.1 187.1 12.2Q183.8 12.3 180.4 12.4Q177.1 12.5 173.8 12.6Q170.5 12.7 167.2 12.6Q163.9 12.6 160.6 12.6Q157.3 12.6 153.9 12.4Q150.6 12.3 147.3 11.6ZM4.0 14.3Q11.0 13.2 14.5 13.1Q18.0 13.0 21.5 13.0Q25.0 13.0 28.5 13.1Q32.0 13.1 35.5 13.3Q39.0 13.6 42.5 13.7Q46.0 13.9 49.5 14.1Q53.0 14.3 56.5 14.7Q60.0 15.1 60.0 15.1Q60.0 15.1 56.5 15.6Q53.0 16.1 49.5 16.4Q46.0 16.6 42.5 16.8Q39.0 17.0 35.5 17.1Q32.0 17.3 28.5 17.2Q25.0 17.1 21.5 16.9Q18.0 16.7 14.5 16.4Q11.0 16.1 7.5 15.2Z'/%3E%3C/svg%3E"); --unter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 12' preserveAspectRatio='none'%3E%3Cpath d='M0.0 6.6Q6.3 3.4 9.4 3.2Q12.5 3.0 15.7 3.1Q18.8 3.2 22.0 3.2Q25.1 3.2 28.2 3.2Q31.4 3.1 34.5 3.2Q37.6 3.2 40.8 3.2Q43.9 3.3 47.0 3.3Q50.2 3.4 53.3 3.4Q56.5 3.3 59.6 3.3Q62.7 3.3 65.9 3.3Q69.0 3.3 72.1 3.3Q75.3 3.4 78.4 3.4Q81.5 3.4 84.7 3.4Q87.8 3.3 91.0 3.2Q94.1 3.1 97.2 2.9Q100.4 2.8 103.5 2.7Q106.6 2.6 109.8 2.5Q112.9 2.4 116.0 2.3Q119.2 2.2 122.3 2.1Q125.5 2.0 128.6 1.9Q131.7 1.7 134.9 1.6Q138.0 1.6 141.1 1.5Q144.3 1.5 147.4 1.5Q150.5 1.4 153.7 1.4Q156.8 1.3 159.9 1.1Q163.1 1.0 166.2 0.9Q169.4 0.7 172.5 0.6Q175.6 0.6 178.8 0.5Q181.9 0.5 185.0 0.4Q188.2 0.4 191.3 0.3Q194.4 0.2 197.6 0.1Q200.7 0.1 203.9 0.1Q207.0 0.1 210.1 0.2Q213.3 0.2 216.4 0.3Q219.5 0.4 222.7 0.5Q225.8 0.5 228.9 0.5Q232.1 0.5 235.2 0.8Q238.4 1.2 241.5 1.8Q244.6 2.4 247.8 3.7Q250.9 4.9 250.9 4.9Q250.9 4.9 247.8 6.0Q244.6 7.1 241.5 7.5Q238.4 7.9 235.2 8.2Q232.1 8.5 228.9 8.6Q225.8 8.6 222.7 8.7Q219.5 8.8 216.4 8.8Q213.3 8.8 210.1 8.7Q207.0 8.7 203.9 8.6Q200.7 8.6 197.6 8.6Q194.4 8.6 191.3 8.7Q188.2 8.7 185.0 8.7Q181.9 8.8 178.8 8.8Q175.6 8.8 172.5 8.8Q169.4 8.8 166.2 8.9Q163.1 9.0 159.9 9.2Q156.8 9.4 153.7 9.6Q150.5 9.8 147.4 9.9Q144.3 10.0 141.1 10.1Q138.0 10.1 134.9 10.2Q131.7 10.2 128.6 10.3Q125.5 10.4 122.3 10.5Q119.2 10.7 116.0 10.7Q112.9 10.8 109.8 10.8Q106.6 10.9 103.5 10.9Q100.4 10.9 97.2 11.0Q94.1 11.1 91.0 11.2Q87.8 11.4 84.7 11.5Q81.5 11.7 78.4 11.7Q75.3 11.8 72.1 11.8Q69.0 11.8 65.9 11.8Q62.7 11.8 59.6 11.8Q56.5 11.8 53.3 11.8Q50.2 11.8 47.0 11.8Q43.9 11.7 40.8 11.6Q37.6 11.5 34.5 11.4Q31.4 11.3 28.2 11.2Q25.1 11.2 22.0 11.2Q18.8 11.2 15.7 11.2Q12.5 11.2 9.4 10.8Q6.3 10.4 3.1 8.5ZM182.0 2.8Q191.7 1.7 196.6 1.6Q201.5 1.4 206.4 1.4Q211.3 1.4 216.1 1.4Q221.0 1.4 225.9 1.5Q230.8 1.6 235.6 1.8Q240.5 2.0 245.4 2.2Q250.3 2.5 255.1 2.9Q260.0 3.3 260.0 3.3Q260.0 3.3 255.1 3.5Q250.3 3.7 245.4 3.7Q240.5 3.7 235.6 3.7Q230.8 3.7 225.9 3.7Q221.0 3.8 216.1 3.8Q211.3 3.8 206.4 3.8Q201.5 3.8 196.6 3.7Q191.7 3.7 186.9 3.2ZM187.2 6.8Q195.8 5.8 200.1 5.7Q204.4 5.6 208.7 5.6Q213.0 5.6 217.3 5.6Q221.7 5.6 226.0 5.7Q230.3 5.8 234.6 6.0Q238.9 6.1 243.2 6.3Q247.5 6.5 251.8 6.9Q256.1 7.3 256.1 7.3Q256.1 7.3 251.8 7.4Q247.5 7.6 243.2 7.6Q238.9 7.6 234.6 7.6Q230.3 7.6 226.0 7.6Q221.7 7.7 217.3 7.7Q213.0 7.7 208.7 7.7Q204.4 7.7 200.1 7.6Q195.8 7.5 191.5 7.2ZM5.2 9.5Q14.3 8.9 18.8 8.9Q23.4 8.9 27.9 8.9Q32.5 8.9 37.0 9.0Q41.6 9.0 46.1 9.1Q50.7 9.2 55.2 9.3Q59.8 9.4 64.3 9.6Q68.9 9.7 73.4 9.9Q78.0 10.2 78.0 10.2Q78.0 10.2 73.4 10.5Q68.9 10.9 64.3 11.0Q59.8 11.1 55.2 11.2Q50.7 11.3 46.1 11.4Q41.6 11.4 37.0 11.4Q32.5 11.3 27.9 11.2Q23.4 11.1 18.8 10.9Q14.3 10.6 9.8 10.1Z'/%3E%3C/svg%3E");
+  position: relative; container-type: size; max-width: 900px; margin: 0 auto; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; color: var(--tinte);
+  background: #e9dfe6; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (max-width: 600px) { .lauf-rahmen { aspect-ratio: 4 / 5; } }
+.lauf-rahmen.vollbild { --voll: 1; position: fixed; inset: 0; z-index: 1000; max-width: none; aspect-ratio: auto; border-radius: 0; margin: 0; }
+.lauf-rahmen [hidden] { display: none !important; }
+.lauf-rahmen button, .lauf-rahmen input { -webkit-tap-highlight-color: transparent; }
+.lauf-rahmen button:focus-visible, .lauf-rahmen a:focus-visible, .lauf-rahmen input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.lauf-buehne, .lauf-buehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lauf-rahmen .nur-touch { display: none; }
+.lauf-rahmen.touch .nur-touch { display: inline; }
+.lauf-rahmen.touch .nur-tasten { display: none; }
 
-/* Ergebnis: Eintragen für die Bestenliste direkt unter den Punkten (am Handy ohne Scrollen sichtbar), Werte danach, alles etwas kompakter */
-.lauf-overlay.ergebnis .lauf-ergebnis:not([hidden]) { display: flex; flex-direction: column; align-items: stretch; gap: .45rem; }
-.lauf-overlay .le-punkte { order: 0; } .lauf-overlay .le-rekord { order: 1; align-self: center; }
-.lauf-overlay .lauf-eintragen { order: 2; width: 100%; max-width: none; margin: 0; padding: .55rem .6rem .6rem; border-radius: 14px; background: #fff6d6; }
-.lauf-overlay .lauf-eintragen label { margin-bottom: .3rem; font-weight: 700; color: #5a3d00; }
-.lauf-overlay .le-werte { order: 3; margin-top: 0; }
-.lauf-overlay.ergebnis .lauf-titel { font-size: 1.15rem; }
-.lauf-overlay.ergebnis .lauf-text { font-size: .8rem; }
-.lauf-text small { display: block; margin-top: .15rem; font-size: .72rem; font-weight: 600; opacity: .8; }
-.lauf-overlay.ergebnis .le-punkte b { font-size: 2.1rem; }
-.lauf-overlay.ergebnis .le-werte li { padding: .3rem .4rem; }
-.lauf-overlay.ergebnis .le-werte b { font-size: .95rem; }
+/* ---------- Knöpfe: der wichtige ist ein gemalter Strich, die anderen bleiben leise ---------- */
+.lauf-rahmen .pill { min-height: 48px; padding: .6rem 1.3rem; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--tinte); font-family: inherit; font-weight: 600; font-size: 1.02rem; transition: transform .15s; }
+.lauf-rahmen .pill:hover { transform: none; box-shadow: none; }
+.lauf-rahmen .pill:active { transform: scale(.97); }
+.lauf-rahmen .pill:not(.ghost) { position: relative; isolation: isolate; padding-inline: 1.7rem; }
+.lauf-rahmen .pill:not(.ghost)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mal); -webkit-mask: var(--fleck) 0 0 / 100% 100% no-repeat; mask: var(--fleck) 0 0 / 100% 100% no-repeat; }
+.lauf-rahmen .pill:not(.ghost):disabled { cursor: default; color: var(--leise); }
+.lauf-rahmen .pill:not(.ghost):disabled::before { background: rgb(var(--tinte-rgb) / .16); }
+.lauf-rahmen .pill.ghost { background: var(--zart); font-weight: 500; }
+.lauf-rahmen .pill.ghost:disabled { opacity: .55; cursor: default; }
+.lauf-rahmen .pill.small { font-size: .95rem; }
 
-/* Figuren freischalten: Preis-Kacheln, Bestätigen, Sternestand */
-.lauf-abschnitt .fig-sterne { float: right; text-transform: none; letter-spacing: 0; color: #8a5d00; }
-.lauf-figur button.kaufbar { border-style: dashed; border-color: #e0b84a; background: #fffaf0; }
-.lauf-figur button.kaufbar .lf-name { color: #8a5d00; }
-.lauf-figur button.bestaetigen { border-style: solid; border-color: #ffb300; background: #ffe9a8; animation: hud-kombo .5s ease-out; }
-.lauf-figur button.zu-teuer { opacity: .7; }
-.fig-hinweis { margin: -.2rem 0 0; min-height: 0; font-size: .78rem; font-weight: 700; color: #8a5d00; text-align: center; }
+/* ---------- Im Lauf: Punkte groß und zart, Zeichen ohne Kästen ---------- */
+.lauf-hud { position: absolute; top: calc(var(--so) + 6px); left: 0; right: 0; z-index: 2; margin: 0 auto; width: calc(100% - 214px); min-width: 11rem; display: grid; justify-items: center; pointer-events: none;
+  color: #fff; text-align: center; text-shadow: var(--hof); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.lauf-hud:empty { display: none; }
+.lauf-hud b { font-weight: 400; font-size: clamp(2.3rem, 11.5cqw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
+.hud-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hud-werte { font-weight: 600; font-size: .95rem; }
+.lauf-hud.hupf .hud-werte { animation: hud-hupf .25s ease-out; }
+@keyframes hud-hupf { 50% { transform: scale(1.12); } }
+.lauf-hud.kombo b { animation: hud-kombo .5s ease-out; }
+@keyframes hud-kombo { 40% { transform: scale(1.16); color: #ffd98a; } }
+/* Das Zeichen im Text wird durch eine feine Linie ersetzt; der Zustand steht im aria-label */
+.lauf-rahmen .lauf-zu, .lauf-rund, .panel-x, .lk-zu { --z: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--tinte); font-size: 0; line-height: 1; cursor: pointer; }
+.lauf-rahmen .lauf-zu::before, .lauf-rund::before, .panel-x::before, .lk-zu::before { content: ""; display: block; width: 28px; height: 28px; margin: auto; background: currentColor; -webkit-mask: var(--z) center / contain no-repeat; mask: var(--z) center / contain no-repeat; }
+.lauf-rund.lauf-pause-knopf { --z: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6v12M15 6v12'/%3E%3C/svg%3E"); }
+.lauf-rund.lauf-ton-knopf { --z: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3.5l4.5 4V6L7.5 10H4ZM15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10'/%3E%3C/svg%3E"); }
+.lauf-rund.lauf-ton-knopf[aria-label="Ton an"] { --z: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v4h3.5l4.5 4V6L7.5 10H4ZM16 10l4 4M20 10l-4 4'/%3E%3C/svg%3E"); }
+.lauf-rahmen .lauf-zu, .lauf-rund { color: #fff; filter: drop-shadow(0 1px 1px rgb(42 36 72 / .55)) drop-shadow(0 0 7px rgb(42 36 72 / .45)); }
+.lauf-rahmen .lauf-zu { display: none; position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); z-index: 4; }
+.lauf-rahmen.vollbild .lauf-zu { display: block; }
+.lauf-steuer { position: absolute; top: calc(var(--so) + 4px); right: calc(var(--sr) + 6px); z-index: 4; display: flex; flex-direction: row-reverse; }
+.lauf-rahmen.panel-offen .lauf-zu, .lauf-rahmen.panel-offen .lauf-steuer, .lauf-rahmen.panel-offen .lauf-hud,
+.lauf-rahmen:has(.lauf-shop:not([hidden])) :is(.lauf-zu, .lauf-steuer), .lauf-rahmen:has(.lauf-overlay:not([hidden])) .lauf-hud { display: none !important; }
+
+/* Meldungen */
+.lauf-warnung { position: absolute; left: 50%; top: max(16%, calc(var(--so) + 6.2rem)); z-index: 2; width: min(86%, 30rem); display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  transform: translate(-50%, 0); opacity: 0; pointer-events: none; text-align: center; line-height: 1.15; color: #fff; text-shadow: var(--hof), 0 0 4px rgb(42 36 72 / .5); text-wrap: balance; }
+.lauf-warnung strong { font-weight: 500; font-size: clamp(1.6rem, 7cqw, 2.4rem); letter-spacing: -.02em; }
+.lauf-warnung span { font-weight: 600; font-size: clamp(1.02rem, 4.2cqw, 1.3rem); line-height: 1.25; }
+.lauf-warnung.an { animation: lauf-warnung 3s ease-out forwards; }
+@keyframes lauf-warnung {
+  0% { transform: translate(-50%, 14px) scale(.86); opacity: 0; }
+  8% { transform: translate(-50%, 0) scale(1.03); opacity: 1; }
+  13%, 80% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -10px) scale(1); opacity: 0; }
+}
+
+/* In der Kissenschlacht stehen Balken, Herzen und Buchstaben oben, Meldungen darum darunter */
+.lauf-rahmen:has(.duell:not([hidden])) .lauf-warnung { top: calc(27% + 5.6rem); }
+
+/* ---------- Pause und Weiterspielen ---------- */
+.lauf-pause, .lauf-rettung { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; padding: 1rem; text-align: center; background: rgb(var(--papier-rgb) / .9); }
+.lauf-rettung { z-index: 7; gap: .7rem; background: rgb(var(--papier-rgb) / .94); }
+.lauf-rettung p { margin: 0; }
+.lauf-pause .lauf-titel, .lauf-rettung .lw-titel { font-weight: 300; font-size: 2.4rem; letter-spacing: -.025em; line-height: 1.1; }
+.lauf-pause .pill, .lauf-rettung .pill { width: min(300px, 86%); min-height: 62px; font-size: 1.15rem; }
+.lauf-rettung .pill.ghost { min-height: 48px; font-size: 1rem; }
+.lw-grund { font-size: 1.05rem; color: var(--leise); }
+.lw-konto { font-weight: 600; color: var(--stern); }
+.lw-zeit { width: min(280px, 80%); height: 5px; margin: .3rem 0; border-radius: 5px; background: var(--linie); overflow: hidden; }
+.lw-zeit i { display: block; height: 100%; background: var(--mal); transform-origin: left; }
+.lw-hinweis { font-size: .85rem; color: var(--leise); }
+
+/* ---------- Start und Ergebnis: Papier läuft weich ins Bild, unten (hochkant) oder rechts (breit) ---------- */
+.lauf-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; text-align: center; }
+.lauf-karte { width: 100%; max-height: 74cqh; display: flex; flex-direction: column; padding-top: 2.8rem;
+  background: linear-gradient(rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .9) 3rem, rgb(var(--papier-rgb) / .97) 7rem); }
+.lauf-info, .lauf-wahl { width: min(100%, 27rem); margin-inline: auto; display: flex; flex-direction: column; }
+.lauf-info { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: .55rem; padding: .3rem 1.2rem .6rem; scrollbar-width: thin; scrollbar-color: rgb(var(--tinte-rgb) / .25) transparent; }
+.lauf-info > * { flex: none; }
+.lauf-wahl { flex: none; gap: .45rem; padding: .3rem 1.2rem calc(var(--su) + .9rem); }
+.lauf-titel { margin: 0; font-weight: 300; font-size: 2.1rem; line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
+.lauf-text { margin: 0; font-size: .95rem; font-weight: 500; color: var(--leise); }
+.lauf-text:empty { display: none; }
+.lauf-text small { display: block; margin-top: .15rem; font-size: .8rem; }
+.weihnachtsgruss { margin: 0; text-align: center; font-weight: 600; font-size: .95rem; color: #b01f38; }
+.lauf-wer { margin: 0; font-size: .85rem; color: var(--leise); display: flex; align-items: center; justify-content: center; gap: .3rem; }
+.lauf-wer b { font-weight: 600; color: var(--tinte); }
+.lauf-wer button { min-height: 44px; border: 0; background: none; padding: .1rem .5rem; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.lauf-anleitung { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.lauf-anleitung li { display: flex; flex-direction: column; align-items: center; gap: .15rem; font-size: .88rem; font-weight: 500; line-height: 1.25; }
+.lauf-anleitung b { font-weight: 400; font-size: 1.35rem; line-height: 1.2; }
+.lauf-anleitung kbd { display: inline-block; min-width: 1.7rem; margin: 0 .1rem; padding: .1rem .35rem; border: 1px solid rgb(var(--tinte-rgb) / .3); border-radius: 7px; font-family: inherit; font-size: .95rem; font-weight: 500; line-height: 1.3; }
+.lauf-tipp { margin: 0; font-size: .88rem; color: var(--leise); text-wrap: balance; }
+.lauf-overlay.ergebnis .lauf-anleitung, .lauf-overlay.ergebnis .lauf-tipp { display: none; }
+.lauf-abschnitt { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 600; font-size: .95rem; text-align: left; }
+.lauf-abschnitt .fig-sterne { color: var(--stern); font-variant-numeric: tabular-nums; }
+
+/* Fröbel-Stufe und Aufgaben */
+.lauf-stufe { text-align: left; }
+.fs-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .85rem; color: var(--leise); font-variant-numeric: tabular-nums; }
+.fs-zeile b { color: var(--tinte); font-weight: 600; font-size: .95rem; }
+.fs-balken { height: 4px; margin-top: .3rem; border-radius: 4px; background: var(--linie); overflow: hidden; }
+.fs-balken i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--mal); transition: width 1.2s ease-out; }
+.fs-neu { margin: .4rem 0 0; font-weight: 600; font-size: .95rem; color: var(--stern); text-align: center; }
+.lauf-aufgaben { width: 100%; text-align: left; font-size: .88rem; }
+.lauf-aufgaben:empty { display: none; }
+.lauf-aufgaben p { margin: 0; font-weight: 600; font-size: .95rem; }
+.lauf-aufgaben ul { margin: 0; padding: 0; }
+.lauf-aufgaben li { list-style: none; display: flex; justify-content: space-between; gap: .8rem; padding: .32rem 0; border-top: 1px solid var(--linie); }
+.lauf-aufgaben li:first-child { border-top: 0; }
+.lauf-aufgaben li em { font-style: normal; font-weight: 600; color: var(--stern); white-space: nowrap; }
+.lauf-aufgaben li.geschafft { color: var(--gut); }
+.lauf-aufgaben li.geschafft em { color: inherit; }
+
+/* Figurenwahl: Figuren ohne Kacheln, die gewählte steht auf einem Pinselstrich */
+.lauf-figur { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .1rem; }
+.lauf-figur button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .12rem; min-height: 3.5rem; padding: .25rem .1rem; border: 0; border-radius: 14px; background: none;
+  font: inherit; font-weight: 500; line-height: 1.1; color: var(--tinte); cursor: pointer; }
+.lauf-figur .lf-bild { font-size: 1.65rem; line-height: 1; transition: transform .2s; }
+.lauf-figur .lf-name { max-width: 100%; font-size: .74rem; hyphens: auto; overflow-wrap: anywhere; }
+.lauf-figur button:disabled { cursor: default; color: var(--leise); }
+.lauf-figur button:disabled .lf-bild { opacity: .38; filter: grayscale(1); }
+.lauf-figur button[aria-pressed="true"] { font-weight: 600; }
+.lauf-figur button[aria-pressed="true"] .lf-bild { transform: scale(1.16); }
+.lauf-figur button[aria-pressed="true"]::before { content: ""; position: absolute; left: 6%; right: 6%; top: 1.15rem; height: 1.1rem; z-index: -1; background: var(--mal); opacity: .75; -webkit-mask: var(--fleck) 0 0 / 100% 100% no-repeat; mask: var(--fleck) 0 0 / 100% 100% no-repeat; }
+.lauf-figur button.kaufbar .lf-name { font-weight: 600; color: var(--stern); }
+.lauf-figur button.zu-teuer .lf-bild { opacity: .6; }
+.lauf-figur button.bestaetigen { background: rgb(255 181 69 / .32); animation: figur-frage .4s ease-out; }
+@keyframes figur-frage { 40% { transform: scale(1.1); } }
+.fig-hinweis { margin: 0; font-size: .85rem; font-weight: 600; color: var(--stern); }
 .fig-hinweis:empty { display: none; }
-.lauf-figur { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.lauf-figur button > span:last-child { max-width: 100%; hyphens: auto; overflow-wrap: anywhere; }
+.lauf-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.lauf-knoepfe .pill { width: 100%; }
+.lauf-rahmen .lauf-knoepfe .pill { padding: .4rem .5rem; }
+.lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { grid-column: 1 / -1; min-height: 64px; font-size: 1.3rem; }
+.lauf-knoepfe .lauf-verlassen { grid-column: 1 / -1; }
+.lauf-rahmen .lauf-chat-knopf.neu { background: rgb(255 181 69 / .38); }
 
-/* Laden und Bestenliste liegen über allem (auch über dem X des Spiels) und haben oben rechts ein eigenes Schließen, das beim Scrollen mitläuft */
-.lauf-overlay .lauf-shop { z-index: 6; padding-top: calc(env(safe-area-inset-top) + 1rem); }
-.panel-x { position: sticky; top: 0; align-self: flex-end; z-index: 1; flex: none; width: 2.6rem; height: 2.6rem; margin: -.4rem -.2rem -2.2rem 0;
-  border: 0; border-radius: 50%; background: #034a3e; color: #fff; font-size: 1.15rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 40, 30, .25); }
-.panel-x:hover { background: #046b59; }
-.lauf-rahmen.panel-offen .lauf-zu, .lauf-rahmen.panel-offen .lauf-steuer, .lauf-rahmen.panel-offen .lauf-hud { display: none !important; }
+/* Ergebnis */
+.lauf-overlay.ergebnis .lauf-titel { font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; }
+.lauf-ergebnis { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; }
+.le-punkte { margin: 0; font-size: 1rem; color: var(--leise); }
+.le-punkte b { display: block; font-weight: 300; font-size: clamp(3rem, 17cqw, 4.6rem); line-height: 1; letter-spacing: -.045em; color: var(--tinte); font-variant-numeric: tabular-nums; }
+.le-rekord { order: 1; align-self: center; position: relative; margin: 0; padding-bottom: .5rem; font-weight: 600; font-size: 1.15rem; animation: le-hupf .6s ease-out 2; }
+.le-rekord::after { content: ""; position: absolute; left: -6%; right: -6%; bottom: 0; height: 8px; background: var(--mal); -webkit-mask: var(--unter) 0 0 / 100% 100% no-repeat; mask: var(--unter) 0 0 / 100% 100% no-repeat; }
+@keyframes le-hupf { 50% { transform: scale(1.08); } }
+.lauf-eintragen { order: 2; width: 100%; margin: 0; }
+.lauf-eintragen label { display: block; margin-bottom: .3rem; font-size: .88rem; font-weight: 500; }
+.le-zeile { display: flex; gap: .4rem; }
+.le-zeile input { flex: 1; min-width: 0; }
+.le-meldung { margin: .35rem 0 0; font-size: .88rem; font-weight: 600; }
+.le-meldung.fehler { color: var(--schlecht); }
+.le-meldung:empty { display: none; }
+.le-werte { order: 3; list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: .5rem; }
+.le-werte li { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.le-werte b { font-weight: 500; font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.le-werte span { font-size: .82rem; color: var(--leise); }
 
-/* Duell (Kissenschlacht): Balken, Zeit, Herzen, fliegende Buchstaben, A/B-Knöpfe */
-.duell { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-family: inherit; }
-.duell[hidden] { display: none; }
-.du-kopf { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%); width: min(70%, 640px);
-  display: grid; grid-template-columns: 1fr auto 1fr; gap: .6rem; align-items: center; }
-.du-balken { position: relative; height: 1.25rem; border-radius: 999px; background: rgba(0, 30, 25, .45); overflow: hidden; border: 2px solid #fff; }
-.du-balken i { position: absolute; inset: 0; background: linear-gradient(90deg, #a8c700, #3baa35); transform-origin: left; transition: transform .25s; }
-.du-balken.rechts i { transform-origin: right; background: linear-gradient(90deg, #ff7aa2, #ffb3d1); }
-.du-balken span { position: absolute; inset: 0; z-index: 1; padding: 0 .55rem; font-weight: 800; font-size: .72rem; line-height: 1.1rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+/* Eingabefelder im Spiel */
+.lauf-rahmen input { padding: .55rem .8rem; border: 1px solid rgb(var(--tinte-rgb) / .28); border-radius: 12px; background: rgb(255 255 255 / .6); color: var(--tinte); font: inherit; font-size: 16px; font-weight: 400; user-select: text; -webkit-user-select: text; }
+.lauf-rahmen input[readonly] { background: none; }
+.lauf-rahmen input::placeholder { color: #746f8c; opacity: 1; font-weight: 400; letter-spacing: 0; }
+
+/* Hochkant nach der Runde fast bildschirmhoch, damit Punkte und Namensfeld ohne Scrollen zu sehen sind */
+@container (max-aspect-ratio: 5 / 4) {
+  .lauf-overlay.ergebnis .lauf-karte { max-height: calc(100cqh - 3.4rem - var(--so)); }
+}
+/* Hochkant stehen die Figuren in einer Reihe zum Wischen, so bleibt oben Platz für die Figur im Bild */
+@container (max-aspect-ratio: 5 / 4) {
+  .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.9rem; overflow-x: auto; margin-inline: -1.2rem; padding-inline: 1.2rem; scrollbar-width: none; }
+}
+/* Breites Bild: Papier von rechts, Figur links frei. Punkte links neben dem Schließen-Knopf, die Mitte bleibt für Balken und Meldungen */
+@container (min-aspect-ratio: 5 / 4) {
+  .lauf-hud { left: calc(var(--sl) + 18px); right: auto; width: auto; min-width: 0; max-width: 17rem; margin: 0; justify-items: start; text-align: left; }
+  .lauf-rahmen.vollbild .lauf-hud { left: calc(var(--sl) + 60px); }
+  .lauf-hud b { font-size: 2.4rem; }
+  .lauf-warnung { top: max(16%, 4.4rem); }
+  .lauf-overlay { align-items: flex-end; justify-content: stretch; }
+  .lauf-overlay .lauf-karte { width: min(58cqw, 36rem); height: 100%; max-height: none; justify-content: center; padding: 0 calc(var(--sr) + 1.4rem) 0 6rem;
+    background: linear-gradient(90deg, rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .9) 6rem, rgb(var(--papier-rgb) / .97) 60%); }
+  .lauf-rahmen:has(.lauf-overlay:not([hidden])) .lauf-rund { color: var(--tinte); filter: none; }
+  .lauf-info { padding-top: 1rem; }
+}
+/* Eingebettet am PC (rund 560 px hoch) und kleine Handys: Platz für Titel und Punktzahl */
+@container (min-aspect-ratio: 5 / 4) and (max-height: 700px) {
+  .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.9rem; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--tinte-rgb) / .25) transparent; }
+  .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { min-height: 54px; }
+}
+@container (max-aspect-ratio: 5 / 4) and (max-height: 700px) {
+  .lauf-overlay:not(.ergebnis) .lauf-karte { max-height: 84cqh; }
+}
+/* Handy quer: wenig Höhe, darum Info links und Wahl rechts nebeneinander */
+@container (min-aspect-ratio: 5 / 4) and (max-height: 560px) {
+  .lauf-overlay .lauf-karte { width: min(84cqw, 50rem); flex-direction: row; align-items: center; gap: 1rem; padding-left: 5rem; }
+  .lauf-info { flex: 1 1 52%; max-height: 100%; padding: .8rem 0; margin: 0; }
+  .lauf-wahl { flex: 0 0 46%; width: auto; padding: .6rem 0; margin: 0; max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+  .lauf-titel { font-size: 1.6rem; }
+  .le-punkte b { font-size: 2.6rem; }
+  .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { min-height: 54px; font-size: 1.15rem; }
+  .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.9rem; overflow-x: auto; scrollbar-width: none; }
+  .lauf-pause, .lauf-rettung { gap: .4rem; }
+}
+
+/* ---------- Laden, Bestenliste, Wettrennen, Chat: ganze Fläche Papier ---------- */
+.lauf-shop { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .7rem; padding: calc(var(--so) + 1rem) calc(var(--sr) + 1.2rem) calc(var(--su) + 1rem) calc(var(--sl) + 1.2rem); background: var(--papier); overflow-y: auto; overscroll-behavior: contain; }
+.lauf-shop > * { flex: none; }
+.panel-x { position: sticky; top: 0; align-self: flex-end; z-index: 1; margin: -.4rem -.6rem -3rem 0; background: rgb(var(--papier-rgb) / .9); }
+.ls-bank { margin: 0; font-weight: 600; }
+.lauf-shop > .ls-bank { font-weight: 300; font-size: 2.1rem; line-height: 1.15; letter-spacing: -.03em; }
+.ls-kopf { display: flex; align-items: center; gap: 1.1rem; width: 100%; max-width: 640px; text-align: left; }
+.ls-bild { width: clamp(96px, 32cqw, 150px); height: auto; aspect-ratio: 1; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #fffaf0, #ffdca6 58%, #ff9fae 120%); }
+.ls-titel { margin: 0; padding-right: 1.8rem; font-weight: 300; font-size: clamp(1.25rem, 5.6cqw, 1.7rem); line-height: 1.12; letter-spacing: -.025em; }
+.ls-kopf .ls-bank { margin-top: .3rem; color: var(--stern); }
+.ls-anprobe { margin: .25rem 0 0; font-size: .9rem; color: var(--leise); }
+.ls-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem .5rem; width: 100%; max-width: 640px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.ls-liste li { display: flex; flex-direction: column; align-items: center; gap: .2rem; cursor: pointer; text-align: center; font-size: .9rem; font-weight: 500; line-height: 1.2; }
+.ls-liste li img { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #fff, #f1e3da); transition: transform .2s, box-shadow .2s; }
+.ls-liste li.traegt img { background: radial-gradient(circle at 50% 38%, #fffaf0, #ffdca6); }
+.ls-liste li.gewaehlt img { transform: scale(1.05); box-shadow: 0 0 0 3px var(--m2); }
+.ls-liste li span { flex: 1; }
+.ls-liste button { min-height: 44px; min-width: 88px; border: 0; padding: .2rem .6rem; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; background: linear-gradient(var(--m2), var(--m2)) center calc(50% + .85em) / 3.2em 2px no-repeat; color: var(--tinte); }
+.ls-liste button.an { background-image: none; color: var(--gut); }
+.ls-liste button:disabled { background-image: none; color: var(--leise); font-weight: 500; cursor: default; }
+@container (max-height: 460px) { .ls-bild { width: 96px; } .ls-liste li img { width: 64px; height: 64px; } }
+
+.lauf-rahmen .bl-reiter, .lk-reiter { display: flex; width: 100%; max-width: 24rem; margin: 0 auto; padding: 0; gap: .4rem; border-radius: 0; background: none; border-bottom: 1px solid var(--linie); }
+.lauf-rahmen .bl-reiter button, .lk-reiter button { flex: 1 1 auto; min-height: 48px; padding: .3rem .2rem; border: 0; border-radius: 0; background: none; color: var(--leise); font: inherit; font-size: .95rem; font-weight: 500; cursor: pointer; }
+.lauf-rahmen .bl-reiter button[aria-selected="true"], .lk-reiter button[aria-selected="true"] { color: var(--tinte); font-weight: 600; background: var(--mal) 0 100% / 100% 3px no-repeat; }
+.lauf-top-liste { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 24rem; }
+.lauf-top-liste li { display: flex; gap: .7rem; align-items: baseline; padding: .55rem .5rem; border-top: 1px solid var(--linie); text-align: left; }
+.lauf-top-liste li:first-child { border-top-color: transparent; }
+.lauf-top-liste .bl-punkte { font-weight: 600; }
+.lauf-top-liste li.eigen { border-radius: 10px; border-color: transparent; background: linear-gradient(90deg, rgb(255 181 69 / .4), rgb(255 106 140 / .28)); font-weight: 600; }
+.lauf-top-liste li.gold { border-radius: 10px; border-color: transparent; background: linear-gradient(90deg, #ffd66e, #fff0c4); font-weight: 600; }
+.lauf-rahmen .bl-woche-info { color: var(--leise); }
+
+/* Chat */
+.chat-online { margin: 0; font-size: .9rem; color: var(--leise); max-width: 32rem; }
+.chat-name-zeile { display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: .95rem; font-weight: 500; }
+.chat-name-zeile input { width: 11rem; }
+.chat-liste, .lr-chat { list-style: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--linie); text-align: left; }
+.lauf-shop > .chat-liste { flex: 1 1 auto; width: 100%; max-width: 32rem; min-height: 9rem; padding: .7rem 0; display: flex; flex-direction: column; gap: .4rem; }
+.chat-liste li { align-self: flex-start; max-width: 85%; padding: .45rem .8rem; border-radius: 16px 16px 16px 4px; background: rgb(255 255 255 / .75); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.chat-liste li.eigen { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: linear-gradient(90deg, #ffdfad, #ffd0d3); }
+.chat-liste li b { font-size: .85rem; font-weight: 600; margin-right: .4rem; }
+.chat-liste li time { font-size: .78rem; color: var(--leise); }
+.chat-liste li span { display: block; white-space: pre-wrap; }
+.chat-liste li.chat-leer { align-self: center; background: none; color: var(--leise); }
+.chat-form, .lr-chat-form { display: flex; gap: .4rem; width: 100%; max-width: 32rem; }
+.chat-text, .lr-chat-text { flex: 1; min-width: 0; }
+.chat-status { margin: 0; min-height: 1.1em; font-size: .9rem; color: var(--schlecht); }
+.chat-hinweis { margin: 0; max-width: 32rem; font-size: .8rem; color: var(--leise); }
+
+/* Wettrennen: Lobby */
+.lr-start, .lr-warten, .lr-zaehler { display: flex; flex-direction: column; align-items: center; gap: .8rem; width: 100%; max-width: 22rem; }
+.lauf-rahmen .lr-neu, .lauf-rahmen .lr-bereit { width: 100%; min-height: 62px; font-size: 1.2rem; }
+.lr-lobby { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; width: 100%; max-width: 24rem; }
+.lr-text, .lr-info, .lr-oder, .lr-gegen, .lr-zahl, .lr-status, .lr-zeigen { margin: 0; }
+.lr-oder, .lr-info { color: var(--leise); font-size: .92rem; }
+.lr-raum-code { margin-left: .3rem; font-weight: 600; letter-spacing: .15em; }
+.lr-raum-stand { font-weight: 600; color: var(--tinte); }
+.lr-spieler { list-style: none; margin: 0; padding: 0; }
+.lr-spieler li { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; padding: .6rem .1rem; border-top: 1px solid var(--linie); text-align: left; }
+.lr-spieler li:first-child { border-top: 0; }
+.lr-spieler .lr-sn { font-weight: 600; overflow-wrap: anywhere; }
+.lr-spieler .lr-sb { flex: none; font-size: .9rem; font-weight: 500; color: var(--stern); }
+.lr-spieler li.bereit .lr-sb { font-weight: 600; color: var(--gut); }
+.lr-chat { height: 7.5rem; padding: .5rem 0; font-size: .95rem; }
+.lr-chat:empty::before { content: "Schreibt euch, bis beide bereit sind."; color: var(--leise); }
+.lr-chat li { margin: 0 0 .2rem; overflow-wrap: anywhere; }
+.lr-chat li b { font-weight: 600; }
+.lr-form { display: flex; gap: .4rem; justify-content: center; }
+.lauf-rahmen .lr-code { width: 7rem; font-size: 1.2rem; font-weight: 600; letter-spacing: .2em; text-align: center; text-transform: uppercase; }
+.lr-zeigen { font-weight: 300; font-size: 3.6rem; line-height: 1.1; letter-spacing: .18em; text-indent: .18em; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+.lr-gegen { font-weight: 600; }
+.lr-zahl { font-weight: 300; font-size: 8rem; line-height: 1; letter-spacing: -.04em; }
+.lr-status { min-height: 1.3em; color: var(--leise); font-size: .92rem; }
+.lr-status.fehler { color: var(--schlecht); font-weight: 600; }
+
+/* Wettrennen im Lauf: Stand des Gegners, Attacken, Zuschauen */
+.lauf-rennen-leiste { position: absolute; top: calc(var(--so) + 5rem); left: 50%; transform: translateX(-50%); z-index: 2; display: flex; gap: .6rem; align-items: baseline; max-width: calc(100% - 20px); color: #fff; text-shadow: var(--hof); font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+@container (min-aspect-ratio: 5 / 4) { .lauf-rennen-leiste { top: calc(var(--so) + 14px); max-width: calc(100% - 26rem); } }
+.lauf-rennen-leiste .rl-er { overflow: hidden; text-overflow: ellipsis; }
+.rl-abstand { padding: .1rem .65rem; border-radius: 999px; background: rgb(var(--papier-rgb) / .94); color: var(--tinte); font-weight: 600; text-shadow: none; }
+.rl-abstand[data-lage="vorn"] { color: var(--gut); }
+.rl-abstand[data-lage="hinten"] { color: var(--schlecht); }
+.lauf-angriffe { position: absolute; left: calc(var(--sl) + 10px); bottom: calc(var(--su) + 12px); z-index: 2; display: flex; flex-direction: column; gap: .5rem; }
+.lauf-angriffe button { position: relative; width: 3.7rem; height: 3.7rem; padding: 0; border-radius: 50%; border: 2px solid #ff8fa6; background: linear-gradient(140deg, #5b4f9c, #2f2960); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 4px 14px rgb(42 36 72 / .4); touch-action: manipulation; animation: angriff-neu .5s ease-out; }   /* rosa Rand: Attacke gegen den Gegner */
+.lauf-angriffe button[data-typ="langsam"] { background: linear-gradient(140deg, #b0713e, #76431f); }
+.lauf-angriffe button[data-typ="halb"] { background: linear-gradient(140deg, #a45cc4, #6c3390); }
+.lauf-angriffe button[data-typ="eis"] { background: linear-gradient(140deg, #4a9fe0, #2766b0); }
+.lauf-angriffe span { font-size: 1.45rem; line-height: 1; font-weight: 700; }
+.lauf-angriffe small { margin-top: .1rem; font-size: max(.62rem, 10px); font-weight: 600; line-height: 1.1; }
+.lauf-angriffe button:active { transform: scale(.92); }
+/* Konter: immer da, grau mit Ladefüllung, farbig sobald nutzbar, leuchtend solange er wartet */
+.lauf-angriffe .lauf-konter { --l: 0; border-color: var(--papier); animation: none; cursor: default; background: conic-gradient(#d98a2b calc(var(--l) * 1turn), #6d6886 0); }
+.lauf-angriffe .lauf-konter:not(.bereit):not(.aktiv) span { filter: grayscale(1); }
+.lauf-angriffe .lauf-konter:not(.bereit):not(.aktiv) i { display: none; }
+.lauf-angriffe .lauf-konter.bereit, .lauf-angriffe .lauf-konter.aktiv { background: linear-gradient(140deg, #ffd27a, #ffab3d); color: var(--tinte); cursor: pointer; }
+.lauf-angriffe .lauf-konter.bereit { animation: angriff-neu .5s ease-out; }
+.lauf-angriffe .lauf-konter.aktiv { animation: konter-glimmen 1.2s ease-in-out infinite alternate; }
+@keyframes konter-glimmen { from { box-shadow: 0 0 0 4px rgb(255 197 92 / .6); } to { box-shadow: 0 0 0 8px rgb(255 197 92 / .25); } }
+.lauf-angriffe i { position: absolute; top: -.35rem; right: -.45rem; min-width: 1.35rem; padding: .1rem .25rem; border-radius: 999px; background: var(--papier); color: var(--tinte); font-style: normal; font-size: .72rem; font-weight: 700; line-height: 1.1; }
+@keyframes angriff-neu { 0% { transform: scale(.3); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.lauf-zuschauen { position: absolute; left: 50%; bottom: calc(var(--su) + 14px); z-index: 2; transform: translateX(-50%); display: flex; gap: .4rem; align-items: center; max-width: calc(100% - 110px); padding: .2rem .4rem .2rem 1.1rem; border-radius: 999px; background: rgb(var(--papier-rgb) / .94); font-size: .95rem; font-weight: 500; }
+
+/* ---------- Sonderlevel: Balken als Pinselstrich, Zeit groß und zart ---------- */
+.duell, .folie { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.du-kopf, .fo-kopf { position: absolute; top: calc(var(--so) + 6.1rem); left: 50%; transform: translateX(-50%); width: calc(100% - 2rem); max-width: 40rem; display: grid; gap: .6rem; align-items: center; }
+.du-kopf { grid-template-columns: 1fr auto 1fr; }
+.fo-kopf { grid-template-columns: 1fr auto; max-width: 30rem; }
+.du-balken, .fo-balken { position: relative; height: 1.75rem; background: rgb(var(--tinte-rgb) / .55); -webkit-mask: var(--leiste) 0 0 / 100% 100% no-repeat; mask: var(--leiste) 0 0 / 100% 100% no-repeat; }
+.du-balken i, .fo-balken i { position: absolute; inset: 0; transform-origin: left; transition: transform .25s; background: linear-gradient(90deg, #ffb545, #6fd6a8); }
+.fo-balken i { transition-duration: .15s; background: var(--mal); }
+.du-balken span, .fo-balken span { position: absolute; inset: 0; z-index: 1; padding: 0 1rem; font-weight: 700; font-size: .82rem; line-height: 1.75rem; color: #fff; white-space: nowrap; text-shadow: 0 0 3px rgb(42 36 72 / .95), 0 1px 5px rgb(42 36 72 / .9); }
+.fo-balken span { text-align: center; }
+/* Der Balken des Gegners ist gespiegelt und läuft zur Mitte hin aus */
+.du-balken.rechts, .du-balken.rechts span { transform: scaleX(-1); }
 .du-balken.rechts span { text-align: right; }
-.du-zeit { min-width: 2.4rem; text-align: center; font-weight: 900; font-size: 1.5rem; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
-.du-herzen { position: absolute; top: calc(env(safe-area-inset-top) + 2.8rem); left: 50%; transform: translateX(-50%); font-size: 1.25rem; letter-spacing: .25rem; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
-.du-bahn { position: absolute; left: 0; right: 0; top: 24%; height: 5rem; pointer-events: auto; touch-action: none; cursor: pointer; }
-.du-ziel { position: absolute; left: 22%; top: 50%; width: 4.8rem; height: 4.8rem; transform: translate(-50%, -50%); border-radius: 50%;
-  border: 5px dashed #fff; box-shadow: 0 0 0 4px rgba(3, 74, 62, .35), inset 0 0 18px rgba(255, 255, 255, .6); transition: border-color .15s; }
-.duell.fehler .du-ziel { border-color: #ff5252; }
-.duell.richtig .du-ziel { border-color: #7cff7c; }
-.duell.bereit:not(.fehler):not(.richtig) .du-ziel { border-color: #ffd54a; box-shadow: 0 0 0 4px rgba(255, 213, 74, .45); }
-.du-buchstabe { position: absolute; top: 50%; width: 3.8rem; height: 3.8rem; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center;
-  font-weight: 900; font-size: 2.1rem; line-height: 1; color: #fff; border: 3px solid #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .25); }
-.du-buchstabe.a { background: #1e88e5; } .du-buchstabe.b { background: #e8577a; }
+.du-balken.rechts i { background: linear-gradient(90deg, #ff6a8c, #c98af0); }
+.du-zeit, .fo-zeit { min-width: 2.6rem; text-align: center; font-weight: 300; font-size: 2.1rem; line-height: 1; color: #fff; text-shadow: var(--hof); font-variant-numeric: tabular-nums; }
+.du-herzen { position: absolute; top: calc(var(--so) + 8.3rem); left: 50%; transform: translateX(-50%); font-size: 1.25rem; letter-spacing: .25rem; filter: drop-shadow(0 1px 3px rgb(42 36 72 / .5)); }
+.du-bahn { position: absolute; left: 0; right: 0; top: 27%; height: 5rem; pointer-events: auto; touch-action: none; cursor: pointer; }
+.du-ziel { position: absolute; left: 22%; top: 50%; width: 4.8rem; height: 4.8rem; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #fff; background: rgb(255 255 255 / .16); box-shadow: 0 0 0 3px rgb(var(--tinte-rgb) / .3), 0 0 22px rgb(255 255 255 / .5); transition: border-color .15s, box-shadow .15s; }
+.duell.bereit:not(.fehler):not(.richtig) .du-ziel { border-color: #ffc55c; box-shadow: 0 0 0 6px rgb(255 197 92 / .5); }
+.duell.richtig .du-ziel { border-color: #7df0b4; box-shadow: 0 0 0 6px rgb(125 240 180 / .5); }
+.duell.fehler .du-ziel { border-color: #ff4a66; box-shadow: 0 0 0 6px rgb(255 74 102 / .45); }
+.du-buchstabe { position: absolute; top: 50%; width: 3.8rem; height: 3.8rem; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 2.1rem; line-height: 1; color: #fff; box-shadow: 0 6px 16px rgb(42 36 72 / .35), inset 0 2px 3px rgb(255 255 255 / .45); }
+.du-buchstabe.a, .du-knoepfe button[data-b="A"] { background: linear-gradient(150deg, #6d8df5, #3f55c4); }
+.du-buchstabe.b, .du-knoepfe button[data-b="B"] { background: linear-gradient(150deg, #ff7f9c, #d83a66); }
 .du-buchstabe.weg { animation: du-pop .3s ease-out forwards; }
 .du-buchstabe.daneben { animation: du-weg .3s ease-out forwards; }
 @keyframes du-pop { to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
 @keyframes du-weg { to { transform: translate(-50%, 30%) scale(.6); opacity: 0; } }
-.du-knoepfe { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 1rem); left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 6%; }
-.du-knoepfe button { pointer-events: auto; width: 5.4rem; height: 5.4rem; border-radius: 50%; border: 4px solid #fff; font-weight: 900; font-size: 2.3rem; line-height: 1;
-  color: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.du-knoepfe button[data-b="A"] { background: #1e88e5; } .du-knoepfe button[data-b="B"] { background: #e8577a; }
+.du-knoepfe { position: absolute; bottom: calc(var(--su) + 1rem); left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 6%; }
+.du-knoepfe button { pointer-events: auto; width: 5.6rem; height: 5.6rem; border-radius: 50%; border: 0; font: inherit; font-weight: 500; font-size: 2.5rem; line-height: 1; color: #fff; box-shadow: 0 8px 22px rgb(42 36 72 / .4), inset 0 3px 4px rgb(255 255 255 / .4); cursor: pointer; touch-action: manipulation; }
 .du-knoepfe button:active { transform: scale(.92); }
-.du-knoepfe small { display: block; font-size: .6rem; font-weight: 700; opacity: .85; }
+.du-knoepfe small { display: block; font-size: .7rem; font-weight: 600; }
 .lauf-rahmen.touch .du-knoepfe small { display: none; }
-/* Hochformat: Balken unter die Knöpfe oben (Schließen, Pause, Ton), damit nichts übereinanderliegt */
-@container (max-width: 600px) or (max-aspect-ratio: 4 / 5) {
-  .du-kopf { top: calc(env(safe-area-inset-top) + 4.2rem); width: calc(100% - 1.5rem); }
-  .du-herzen { top: calc(env(safe-area-inset-top) + 6.4rem); }
-  .du-bahn { top: 27%; }
+.fo-tipp { position: absolute; left: 50%; bottom: calc(var(--su) + 1.2rem); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: .7rem; margin: 0; width: max-content; max-width: calc(100% - 1.6rem); padding: .6rem 1.2rem; border-radius: 1.6rem; background: rgb(var(--papier-rgb) / .93); font-weight: 500; font-size: 1rem; line-height: 1.3; text-align: center; text-wrap: balance; transition: opacity .3s; }
+.fo-tipp b { font-weight: 500; font-size: 1.3rem; line-height: 1; }
+.folie.fertig .fo-tipp { opacity: 0; }
+.folie.eilig .fo-zeit { color: #ff9aa8; font-weight: 600; animation: bu-puls .5s ease-in-out infinite alternate; }
+@keyframes bu-puls { from { transform: scale(1); } to { transform: scale(1.15); } }
+@container (min-aspect-ratio: 5 / 4) {
+  .du-kopf, .fo-kopf { top: calc(var(--so) + 12px); width: 50%; }
+  .du-herzen { top: calc(var(--so) + 3.1rem); }
+  .du-bahn { top: 24%; }
 }
 
-/* Hauptknöpfe auf der hellen Spielkarte: dunkles Grün statt der neutralen Seitenfarbe */
-.lauf-rahmen .pill:not(.ghost){background:#034a3e;color:#fff}
-
-/* Mindestgröße für kleine Beschriftungen */
-.lf-name { font-size: max(.7rem, 11px); }
-
-/* Einpacken in Frischhaltefolie */
-.folie { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.folie[hidden] { display: none; }
-.fo-kopf { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%); width: min(70%, 480px); display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; }
-.fo-balken { position: relative; height: 1.4rem; border-radius: 999px; background: rgba(0, 30, 25, .55); overflow: hidden; border: 2px solid #fff; }
-.fo-balken i { position: absolute; inset: 0; background: linear-gradient(90deg, #8fd3ff, #d9f1ff); transform: scaleX(0); transform-origin: left; transition: transform .15s; }
-.fo-balken span { position: absolute; inset: 0; z-index: 1; text-align: center; font-weight: 800; font-size: .76rem; line-height: 1.2rem; color: #fff; text-shadow: 0 1px 2px #00302a, 0 0 4px #00302a; }
-.fo-zeit { min-width: 2.4rem; text-align: center; font-weight: 900; font-size: 1.5rem; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
-.fo-tipp { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 1.2rem); transform: translateX(-50%); display: flex; align-items: center; gap: .7rem; margin: 0; padding: .5rem 1.1rem; border-radius: 999px; background: rgba(0, 30, 25, .72); color: #fff; font-weight: 700; font-size: .95rem; white-space: nowrap; transition: opacity .3s; }
-.fo-tipp b { font-size: 1.3rem; line-height: 1; }
-.folie.fertig .fo-tipp { opacity: 0; }
 /* Sonderlevel-Slot: Walze mit drei Zeilen, die mittlere ist das Ergebnis */
-.slot { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; background: rgba(0, 20, 30, .35); }
-.slot[hidden] { display: none; }
-.sl-karte { padding: .9rem 1.1rem 1.1rem; border-radius: 1.2rem; background: linear-gradient(#ffcf3f, #ff9a1f); border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); text-align: center; }
-.sl-titel { margin: 0 0 .6rem; font-weight: 900; font-size: 1.25rem; color: #fff; text-shadow: 0 2px 4px rgba(120, 50, 0, .6); }
-.sl-fenster { width: min(72vw, 300px); border-radius: .8rem; background: #fff; overflow: hidden; box-shadow: inset 0 6px 10px rgba(0, 0, 0, .18), inset 0 -6px 10px rgba(0, 0, 0, .18); }
-.sl-zeile { height: 2.4rem; line-height: 2.4rem; font-weight: 800; font-size: 1rem; color: #b9b2a6; white-space: nowrap; }
+.slot { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; background: rgb(var(--papier-rgb) / .86); }
+.sl-karte { text-align: center; }
+.sl-titel { margin: 0 0 1rem; font-weight: 300; font-size: 2.1rem; letter-spacing: -.03em; line-height: 1.1; }
+.sl-fenster { width: min(84cqw, 22rem); overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.sl-zeile { height: 3rem; line-height: 3rem; font-weight: 500; font-size: 1.1rem; color: var(--leise); white-space: nowrap; }
 .sl-zeile span { font-size: 1.2em; }
-.sl-jetzt { height: 3.2rem; line-height: 3.2rem; font-size: 1.45rem; color: #2a2a2a; border-block: 3px solid #ff9a1f; }
-.slot.fertig .sl-jetzt { background: #fff3c4; color: #d8460b; }
+.sl-zeile.sl-jetzt { position: relative; isolation: isolate; height: 4.4rem; line-height: 4.4rem; font-weight: 600; font-size: 1.55rem; color: var(--tinte); }
+.sl-jetzt::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mal); opacity: .4; -webkit-mask: var(--fleck) 0 0 / 100% 100% no-repeat; mask: var(--fleck) 0 0 / 100% 100% no-repeat; transition: opacity .2s; }
+.slot.fertig .sl-jetzt::before { opacity: 1; }
 .slot.fertig .sl-karte { animation: sl-hupf .35s ease-out 2; }
-@keyframes sl-hupf { 50% { transform: scale(1.07); } }
+@keyframes sl-hupf { 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: no-preference) {
   .sl-fenster.dreh .sl-zeile { animation: sl-rollen .09s ease-out; }
   @keyframes sl-rollen { from { transform: translateY(-40%); } }
-}
-@media (prefers-reduced-motion: no-preference) {
   .fo-tipp b:first-child { animation: fo-links .7s ease-in-out infinite alternate; }
   .fo-tipp b:last-child { animation: fo-rechts .7s ease-in-out infinite alternate; }
   @keyframes fo-links { to { transform: translateX(-5px); } }
   @keyframes fo-rechts { to { transform: translateX(5px); } }
 }
-@media (max-width: 720px) { .fo-kopf { top: calc(env(safe-area-inset-top) + 4.4rem); width: calc(100% - 2rem); } }
 
-/* Chat im Menü */
-.lauf-chat { justify-content: flex-start; background: #fff; }
-.chat-online { margin: -.3rem 0 0; font-size: .85rem; color: #4a5a55; text-align: center; max-width: 520px; }
-.chat-name-zeile { display: flex; align-items: center; gap: .5rem; font-size: .9rem; color: #24332f; font-weight: 700; }
-.chat-name::placeholder, .chat-text::placeholder { color: #8a9a95; }
-.chat-name { width: 11rem; padding: .35rem .6rem; border: 1px solid #c9d6d0; border-radius: 10px; font: inherit; font-weight: 400; background: #fff; color: #24332f; }
-.chat-liste { list-style: none; margin: 0; padding: .5rem; width: 100%; max-width: 520px; flex: 1 1 auto; min-height: 9rem; overflow-y: auto;
-  border-radius: 14px; background: #f1f6f2; display: flex; flex-direction: column; gap: .35rem; }
-.chat-liste li { align-self: flex-start; max-width: 85%; padding: .4rem .65rem; border-radius: 12px 12px 12px 4px; background: #fff; color: #24332f;
-  text-align: left; box-shadow: 0 1px 3px rgba(0, 40, 30, .08); overflow-wrap: anywhere; }
-.chat-liste li.eigen { align-self: flex-end; border-radius: 12px 12px 4px 12px; background: #d9f2e3; }
-.chat-liste li b { font-size: .8rem; color: #034a3e; margin-right: .4rem; }
-.chat-liste li time { font-size: .72rem; color: #7a8a85; }
-.chat-liste li span { display: block; white-space: pre-wrap; }
-.chat-liste li.chat-leer { align-self: center; background: none; box-shadow: none; color: #7a8a85; font-size: .9rem; }
-.chat-form { display: flex; gap: .5rem; width: 100%; max-width: 520px; }
-.chat-text { flex: 1; min-width: 0; padding: .55rem .8rem; border: 1px solid #c9d6d0; border-radius: 999px; font: inherit; background: #fff; color: #24332f; }
-.chat-status { margin: 0; min-height: 1.1em; font-size: .85rem; color: #b3261e; }
-.chat-hinweis { margin: 0; font-size: .75rem; color: #7a8a85; text-align: center; }
-.lauf-chat-knopf.neu { background: #ffe9a8 !important; }
-/* Wettrennen: Revanche-Knopf, Emojis, Zuschauen */
-.lauf-knoepfe .lauf-revanche[hidden], .lauf-knoepfe .lauf-los[hidden], .lauf-knoepfe .lauf-verlassen[hidden] { display: none; }
-.lauf-overlay .lauf-knoepfe .lauf-verlassen { grid-column: 1 / -1; }
-.lauf-knoepfe .lauf-revanche:disabled { background: #e3ece6; color: #4b5b56; cursor: default; }
-.lauf-overlay .lauf-knoepfe .lauf-revanche { grid-column: 1 / -1; background: #e8b830; color: #24332f; }
-.lr-raum-stand { font-weight: 800; color: #034a3e; }
-.lr-raum-stand[hidden] { display: none; }
-/* Angriffs-Booster im Wettrennen: Spalte links unten */
-.lauf-angriffe { position: absolute; left: 10px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; gap: .45rem; }
-.lauf-angriffe[hidden] { display: none; }
-.lauf-rahmen.vollbild .lauf-angriffe { left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
-.lauf-angriffe button { width: 3.6rem; height: 3.6rem; padding: 0; border-radius: 50%; border: 3px solid #fff; background: #034a3e; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: angriff-neu .5s ease-out; }
-.lauf-angriffe button[data-typ="langsam"] { background: #8a5a2b; } .lauf-angriffe button[data-typ="halb"] { background: #8e44ad; }
-.lauf-angriffe button[data-typ="eis"] { background: #1e88e5; }
-.lauf-angriffe span { font-size: 1.45rem; line-height: 1; font-weight: 900; }
-.lauf-angriffe small { font-size: max(.55rem, 9px); font-weight: 800; line-height: 1.1; margin-top: .1rem; }
-.lauf-angriffe button:active { transform: scale(.92); }
-.lauf-angriffe button { position: relative; border-color: #ff5a5a; }   /* roter Rand: Attacke gegen den Gegner */
-/* Konter: immer da, grau mit Ladefüllung, farbig sobald nutzbar, leuchtend solange er wartet */
-.lauf-angriffe .lauf-konter { --l: 0; border-color: #fff; color: #fff; animation: none; cursor: default;
-  background: conic-gradient(#e8b830 calc(var(--l) * 1turn), #7d8a85 0); }
-.lauf-angriffe .lauf-konter span, .lauf-angriffe .lauf-konter small { opacity: .8; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
-.lauf-angriffe .lauf-konter:not(.bereit):not(.aktiv) span { filter: grayscale(1); }
-.lauf-angriffe .lauf-konter.bereit, .lauf-angriffe .lauf-konter.aktiv { background: #e8b830; color: #24332f; cursor: pointer; }
-.lauf-angriffe .lauf-konter.bereit { animation: angriff-neu .5s ease-out; }
-.lauf-angriffe .lauf-konter.bereit span, .lauf-angriffe .lauf-konter.bereit small, .lauf-angriffe .lauf-konter.aktiv span, .lauf-angriffe .lauf-konter.aktiv small { opacity: 1; text-shadow: none; }
-.lauf-angriffe .lauf-konter.aktiv { box-shadow: 0 0 0 4px rgba(255, 213, 74, .6), 0 4px 12px rgba(0, 0, 0, .3); animation: konter-glimmen 1.2s ease-in-out infinite alternate; }
-.lauf-angriffe .lauf-konter i { color: #034a3e; }
-.lauf-angriffe .lauf-konter:not(.bereit):not(.aktiv) i { display: none; }
-@keyframes konter-glimmen { to { box-shadow: 0 0 0 7px rgba(255, 213, 74, .25), 0 4px 12px rgba(0, 0, 0, .3); } }
-.lauf-angriffe i { position: absolute; top: -.35rem; right: -.45rem; min-width: 1.35rem; padding: .1rem .25rem; border-radius: 999px; background: #fff; color: #c62828;
-  font-style: normal; font-size: .72rem; font-weight: 900; line-height: 1.1; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
-.lauf-angriffe button[data-typ="konter"] i { color: #034a3e; }
-@keyframes angriff-neu { 0% { transform: scale(.3); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
-.lauf-zuschauen { position: absolute; left: 50%; bottom: 14px; z-index: 2; transform: translateX(-50%); display: flex; gap: .6rem; align-items: center; max-width: calc(100% - 110px);
-  padding: .4rem .5rem .4rem .9rem; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #24332f; font-size: .9rem; font-weight: 700; }
-.lauf-zuschauen[hidden] { display: none; }
-.lauf-rahmen.vollbild .lauf-zuschauen { bottom: calc(env(safe-area-inset-bottom) + 14px); }
-/* Wettrennen: Lobby und Leiste mit dem Stand des Gegners */
-.lauf-rennen { text-align: center; }
-.lr-start, .lr-warten, .lr-zaehler { display: flex; flex-direction: column; align-items: center; gap: .6rem; width: 100%; max-width: 360px; }
-.lr-start[hidden], .lr-warten[hidden], .lr-zaehler[hidden], .lr-lobby[hidden] { display: none; }
-.lr-lobby { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; width: 100%; max-width: 380px; }
-.lr-raum-code { margin-left: .3rem; padding: .05rem .5rem; border-radius: 8px; background: #e3ece6; color: #034a3e; letter-spacing: .15em; }
-.lr-spieler { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
-.lr-spieler li { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; padding: .45rem .7rem; border-radius: 10px; background: #f1f6f2; color: #24332f; text-align: left; }
-.lr-spieler .lr-sn { font-weight: 700; overflow-wrap: anywhere; }
-.lr-spieler .lr-sb { flex: none; font-size: .85rem; color: #8a5a00; }
-.lr-spieler li.bereit { background: #c8f2d4; }
-.lr-spieler li.bereit .lr-sb { color: #0b5d2a; }
-.lr-chat { list-style: none; margin: 0; padding: .4rem .5rem; height: 7.5rem; overflow-y: auto; border: 1px solid #c9d6d0; border-radius: 10px; background: #fff; color: #24332f; font-size: .9rem; text-align: left; }
-.lr-chat:empty::before { content: "Schreibt euch, bis beide bereit sind."; color: #8a9a95; }
-.lr-chat li { margin: 0 0 .2rem; overflow-wrap: anywhere; }
-.lr-chat li.eigen b { color: #034a3e; }
-.lr-chat-form { display: flex; gap: .4rem; }
-.lr-chat-text { flex: 1; min-width: 0; padding: .4rem .6rem; border: 1px solid #c9d6d0; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #24332f; }
-.lr-chat-text::placeholder { color: #8a9a95; }
-.lr-text { margin: 0; color: #24332f; font-size: .95rem; }
-.lr-oder { margin: .4rem 0 0; color: #4b5b56; font-size: .85rem; }
-.lr-name { width: 11rem; padding: .35rem .6rem; border: 1px solid #c9d6d0; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 400; background: #fff; color: #24332f; }
-.lr-form { display: flex; gap: .4rem; justify-content: center; }
-.lr-code { width: 7rem; padding: .45rem .6rem; border: 1px solid #c9d6d0; border-radius: 10px; font: inherit; font-size: 1.2rem; font-weight: 800; letter-spacing: .2em; text-align: center; text-transform: uppercase; background: #fff; color: #24332f; }
-.lr-name::placeholder, .lr-code::placeholder { color: #8a9a95; font-weight: 400; letter-spacing: 0; }
-.lr-zeigen { margin: 0; padding: .3rem 1rem; border-radius: 14px; background: #e3ece6; color: #034a3e; font-size: 2.4rem; font-weight: 800; letter-spacing: .25em; text-indent: .25em; font-variant-numeric: tabular-nums; }
-.lr-info { margin: 0; color: #4b5b56; font-size: .9rem; }
-.lr-gegen { margin: 0; color: #24332f; font-weight: 700; }
-.lr-zahl { margin: 0; color: #034a3e; font-size: 5rem; font-weight: 800; line-height: 1; }
-.lr-status { margin: 0; min-height: 1.3em; color: #4b5b56; font-size: .9rem; }
-.lr-status.fehler { color: #b3261e; font-weight: 700; }
-.lauf-rennen-leiste { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; gap: .6rem; align-items: baseline; max-width: calc(100% - 20px);
-  padding: .3rem .8rem; border-radius: 999px; background: rgba(3, 74, 62, .88); color: #fff; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-.lauf-rennen-leiste[hidden] { display: none; }
-.lauf-rahmen.vollbild .lauf-rennen-leiste { top: calc(env(safe-area-inset-top) + 56px); }
-.lauf-rennen-leiste .rl-er { overflow: hidden; text-overflow: ellipsis; }
-.rl-abstand { padding: .05rem .5rem; border-radius: 999px; background: #fff; color: #24332f; }
-.rl-abstand[data-lage="vorn"] { background: #c8f2d4; color: #0b5d2a; }
-.rl-abstand[data-lage="hinten"] { background: #ffd9d4; color: #8a1c12; }
-
-/* Ankes Büro: Zeitanzeige wird rot, wenn Anke gleich zurück ist */
-.folie.buero.eilig .fo-zeit { color: #e53935; animation: bu-puls .5s ease-in-out infinite alternate; }
-@keyframes bu-puls { from { transform: scale(1); } to { transform: scale(1.15); } }
-
-/* Spielerkonto: Anmelde-/Registrierfenster und Namenszeile */
-.lauf-konto-tor { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: .8rem;
-  background: rgba(255, 255, 255, .6); color: #24332f; overflow-y: auto; }
-.lk-karte { width: min(100%, 360px); margin: auto; display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1.1rem; border-radius: 22px;
-  background: rgba(255, 255, 255, .96); box-shadow: 0 12px 40px rgba(0, 40, 30, .2); text-align: left; }
-.lk-karte .lauf-titel { font-size: 1.3rem; text-align: center; }
-.lk-reiter { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; padding: .2rem; border-radius: 999px; background: #e7efeb; }
-.lk-reiter button { border: 0; border-radius: 999px; padding: .45rem; font: inherit; font-weight: 700; font-size: .9rem; color: #4b5b56; background: transparent; cursor: pointer; }
-.lk-reiter button[aria-selected="true"] { background: #fff; color: #034a3e; box-shadow: 0 1px 4px rgba(0, 40, 30, .15); }
-.lk-text { margin: 0; font-size: .85rem; color: #4b5b56; text-align: center; }
-.lk-karte label { display: flex; flex-direction: column; gap: .2rem; font-size: .8rem; font-weight: 700; color: #4b5b56; }
-.lk-karte input { padding: .55rem .7rem; border: 1px solid #c9d3cf; border-radius: 10px; font: inherit; font-size: 16px; color: #24332f; background: #fff; }
-.lk-los { width: 100%; margin-top: .2rem; }
-.lk-meldung { margin: 0; font-size: .85rem; font-weight: 700; color: #034a3e; }
-.lk-meldung.fehler { color: #b3261e; }
+/* ---------- Spielerkonto: Anmelden und Registrieren ---------- */
+.lauf-konto-tor { position: absolute; inset: 0; z-index: 20; display: flex; padding: calc(var(--so) + 1rem) 1.4rem calc(var(--su) + 1rem); background: rgb(var(--papier-rgb) / .95); overflow-y: auto; }
+.lk-karte { width: min(100%, 22rem); margin: auto; display: flex; flex-direction: column; gap: .75rem; text-align: left; }
+.lk-karte .lauf-titel { text-align: center; }
+.lk-text { margin: 0; font-size: .95rem; color: var(--leise); text-align: center; }
+.lk-karte label { display: flex; flex-direction: column; gap: .25rem; font-size: .92rem; font-weight: 500; }
+.lauf-rahmen .lk-los { width: 100%; min-height: 62px; font-size: 1.2rem; }
+.lk-meldung { margin: 0; font-size: .92rem; font-weight: 600; }
+.lk-meldung.fehler { color: var(--schlecht); }
 .lk-meldung:empty { display: none; }
-.lk-klein { margin: 0; font-size: .72rem; color: #5f6f6a; }
-.lk-klein a { color: #034a3e; }
+.lk-klein { margin: 0; font-size: .8rem; color: var(--leise); }
+.lk-klein a { color: var(--tinte); }
 .lauf-konto-tor.anmelden .lk-nur-neu, .lauf-konto-tor:not(.anmelden) .lk-nur-an { display: none; }
-.lauf-wer { margin: 0 0 .35rem; font-size: .8rem; color: #4b5b56; display: flex; align-items: center; justify-content: center; gap: .3rem; }
-.lauf-wer b { color: #034a3e; }
-.lauf-wer button { border: 0; background: none; padding: .1rem .3rem; font: inherit; font-size: .75rem; color: #4b5b56; text-decoration: underline; cursor: pointer; }
-.lauf-eintragen input[readonly] { background: #f3f7f4; }
-.lk-zu { display: none; position: absolute; top: calc(env(safe-area-inset-top) + .6rem); right: .6rem; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, .9); color: #24332f; font-size: 1.1rem; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 40, 30, .2); }
+.lauf-konto-tor .lk-zu { display: none; position: absolute; z-index: 1; top: calc(var(--so) + 4px); right: 6px; }
 .lauf-rahmen.vollbild .lk-zu { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lauf-rahmen *, .lauf-rahmen *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
+  .lauf-rahmen .lauf-warnung.an { animation-duration: 3s !important; }
+}
