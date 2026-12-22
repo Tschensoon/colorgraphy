@@ -85,6 +85,9 @@ export function baueOberflaeche(sp, tun, segel = []) {
 <div id="hud">
   <div id="stand"><div id="punkte" aria-label="Punkte">0</div>
     <div id="kraft" role="meter" aria-label="Farbkraft" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 200 18"><path class="grund" d="${LEISTE}"/></svg><svg viewBox="0 0 200 18" id="kraftvoll"><path d="${LEISTE}" fill="url(#kraftfarbe)"/></svg><span id="mal"></span></div></div>
+  <div id="knueppel" aria-hidden="true"><i></i></div>
+  <button type="button" id="springen" class="tast"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30 24 14l16 16"/></svg><span>Springen</span></button>
+  <button type="button" id="sinken" class="tast"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18 24 34l16-16"/></svg><span>Sinken</span></button>
   <button type="button" id="pauseknopf" aria-label="Pause">${BILD.pause}</button>
   <div id="kombo" aria-hidden="true"><b></b><span></span></div>
   <div id="ort" role="status"></div>
@@ -92,6 +95,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
   <div id="hinweis" role="status"><span></span></div>
 </div>
 <div id="meldung" role="status"></div>
+<div id="drehen" role="status"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="18" width="44" height="84" rx="9"/><path d="M54 92h12"/></svg><p>Dreh dein Handy nach links</p></div>
 <main id="menue" class="ansicht">
   <header><h1>Farbenwind</h1>${unterstrich}<p id="rekordzeile"></p></header>
   <div id="unten">
@@ -116,10 +120,12 @@ export function baueOberflaeche(sp, tun, segel = []) {
   <div data-teil="ziele"><p>Jeden Tag gibt es drei neue, für alle dieselben.</p><ul class="ziele"></ul></div>
   <div data-teil="regler">${tonSchalter("bton")}
     <fieldset><legend>Grafik</legend><div class="wahl">${[["auto", "Automatisch"], ["schoen", "Schön"], ["sparsam", "Sparsam"]].map(([w, t]) => `<label><input type="radio" name="qualitaet" value="${w}"><span>${t}</span></label>`).join("")}</div><p class="klein">Sparsam schont den Akku und hilft, wenn es ruckelt.</p></fieldset>
+    <fieldset><legend>Lenkung</legend><div class="wahl">${[["sanft", "Sanft"], ["normal", "Normal"], ["flink", "Flink"]].map(([w, t]) => `<label><input type="radio" name="lenkung" value="${w}"><span>${t}</span></label>`).join("")}</div></fieldset>
     <button type="button" class="leise" id="einfneu">Einführung noch einmal zeigen</button></div>
   <div data-teil="hilfe"><dl class="hilfe">
-    <dt>Lenken</dt><dd>${finger ? "Zieh den Finger nach links oder rechts." : "Pfeiltasten links und rechts oder A und D, mit der Maus ziehen."}</dd>
-    <dt>Springen und stürzen</dt><dd>${finger ? "Tipp kurz auf den Bildschirm." : "Drück kurz die Leertaste oder klick."} Am Boden springst du, in der Luft stürzt du bis zur Landung.</dd>
+    <dt>Lenken</dt><dd>${finger ? "Leg den linken Daumen auf und zieh ihn zur Seite. Je weiter, desto schneller. Loslassen heißt geradeaus." : "Pfeiltasten links und rechts oder A und D, mit der Maus ziehen."}</dd>
+    <dt>Springen</dt><dd>${finger ? "Rechter Knopf mit dem Pfeil nach oben." : "Leertaste oder Pfeil nach oben."} In der Luft kannst du einmal nachlegen.</dd>
+    <dt>Sinken</dt><dd>${finger ? "Halte den Knopf mit dem Pfeil nach unten" : "Halte den Pfeil nach unten"}, dann landest du schneller. Loslassen, und du segelst weiter.</dd>
     <dt>Schwung</dt><dd>Kommt bergab von selbst, und an jeder Kuppe hebst du ab. Landest du im Hang, der bergab führt, zählt die Landung als sauber.</dd>
     <dt>Farbkraft</dt><dd>Sie sinkt ständig. Tropfen, Windringe und saubere Landungen füllen sie auf. Felsen und Graunebel kosten Farbe.</dd>
     <dt>Kombo</dt><dd>Saubere Landungen, ganze Tropfenketten, Windringe und knappes Vorbeifliegen erhöhen sie. Ab ×5 blüht das ganze Tal.</dd></dl></div>
@@ -134,7 +140,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
   let besitz = liesJson("segel", [0]); if (!Array.isArray(besitz)) besitz = [0]; if (!besitz.includes(0)) besitz.push(0);
   let aktiv = Number(lies("segel-aktiv", 0)) || 0; if (!segel[aktiv] || !besitz.includes(aktiv)) aktiv = 0;
   let schau = aktiv, qualitaet = lies("qualitaet", "auto"); if (!["auto", "schoen", "sparsam"].includes(qualitaet)) qualitaet = "auto";
-  let einfuehrung = lies("einfuehrung", "") === "fertig2" ? 3 : 0;
+  let einfuehrung = lies("einfuehrung", "") === "fertig3" ? 3 : 0;
   ton.stumm(stumm);
 
   // ---------- Tagesziele ----------
@@ -201,11 +207,25 @@ export function baueOberflaeche(sp, tun, segel = []) {
   ui.querySelectorAll("[data-blatt]").forEach((b) => b.addEventListener("click", () => { ton.tipp(); oeffne(b.dataset.blatt); }));
   klick("blattzu", schliesse); el.blatt.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); schliesse(); } });
   const los = (fn) => () => { ton.an(); eigenesSegel(); document.activeElement?.blur(); fn(); };
-  klick("los", los(() => tun.start())); klick("nochmal", los(() => tun.neu())); klick("neustart", los(() => { sichern(); tun.neu(); })); klick("weiter", los(() => tun.weiter()));
+  klick("los", los(() => erstDrehen(() => tun.start()))); klick("nochmal", los(() => tun.neu())); klick("neustart", los(() => { sichern(); tun.neu(); })); klick("weiter", los(() => tun.weiter()));
   klick("pauseknopf", () => tun.pause()); klick("pmenue", () => { sichern(); tun.menue(); }); klick("emenue", () => tun.menue());
   for (const id of ["ptton", "bton"]) klick(id, () => { stumm = !stumm; merke("ton", stumm ? "aus" : "an"); ton.stumm(stumm); if (!stumm) { ton.an(); ton.tipp(); } zeigeRegler(); });
   function zeigeRegler() { for (const id of ["ptton", "bton"]) $(id).setAttribute("aria-checked", !stumm); ui.querySelectorAll('[name="qualitaet"]').forEach((r) => { r.checked = r.value === qualitaet; }); }
   ui.querySelectorAll('[name="qualitaet"]').forEach((r) => r.addEventListener("change", () => { qualitaet = r.value; merke("qualitaet", qualitaet); tun.setQualitaet(qualitaet); }));
+  const lenkung = ["sanft", "flink"].includes(lies("lenkung", "")) ? lies("lenkung", "") : "normal";
+  ui.querySelectorAll('[name="lenkung"]').forEach((r) => { r.checked = r.value === lenkung; r.addEventListener("change", () => { merke("lenkung", r.value); tun.setLenkung(r.value); }); });
+  // Knöpfe reagieren beim Aufsetzen, nicht erst beim Loslassen
+  const taste = (id, an, aus) => { const k = $(id); k.addEventListener("pointerdown", (e) => { if (e.button > 0) return; try { k.setPointerCapture(e.pointerId); } catch { /* weg */ } k.classList.add("an"); an(); e.preventDefault(); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) k.addEventListener(n, () => { k.classList.remove("an"); aus?.(); }); k.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false }); k.addEventListener("contextmenu", (e) => e.preventDefault()); k.tabIndex = -1; };
+  taste("springen", () => tun.springen()); taste("sinken", () => tun.sinken(true), () => tun.sinken(false));
+  const knueppel = $("knueppel"), knauf = knueppel.firstElementChild;
+  function zeigeKnueppel() { const d = tun.daumen; knueppel.classList.toggle("an", d.unten); if (d.unten) { knueppel.style.transform = `translate(${d.x0.toFixed(1)}px,${d.y0.toFixed(1)}px)`; knauf.style.transform = `translateX(${(d.x - d.x0).toFixed(1)}px)`; } }
+  // Hochkant: erst kurz ums Drehen bitten, dann startet das Spiel quer. Weiter geht es sofort, wenn das Handy liegt oder jemand tippt.
+  function erstDrehen(weiter) {
+    if (!tun.hochkant()) return weiter();
+    const d = $("drehen"); let fertig = false; tun.tonAn(); d.classList.add("da");
+    const ab = () => { if (fertig) return; fertig = true; removeEventListener("resize", pruefe); clearTimeout(uhr); d.removeEventListener("pointerdown", ab); weiter(); setTimeout(() => d.classList.remove("da"), 120); };
+    const pruefe = () => { if (!tun.hochkant()) ab(); }, uhr = setTimeout(ab, 2200); addEventListener("resize", pruefe); setTimeout(() => d.addEventListener("pointerdown", ab), 400);
+  }
   klick("einfneu", () => { einfuehrung = 0; merke("einfuehrung", ""); setze($("einfneu"), "Kommt in der nächsten Runde"); });
   ui.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -239,17 +259,17 @@ export function baueOberflaeche(sp, tun, segel = []) {
 
   // ---------- Einführung: jeder Hinweis erst, wenn er gebraucht wird ----------
   let tipp = 0, tippZeit = 0, tippTropfen = 0, lenkZeit = 0, tippDa = false;
-  function tippWeiter() { tipp++; tippZeit = 0; tippDa = false; el.hinweis.classList.remove("da"); if (tipp >= 3) { einfuehrung = 3; merke("einfuehrung", "fertig2"); } }
+  function tippWeiter() { tipp++; tippZeit = 0; tippDa = false; el.hinweis.classList.remove("da"); if (tipp >= 3) { einfuehrung = 3; merke("einfuehrung", "fertig3"); } }
   function zeigeTipp(t) { if (!tippDa) { tippDa = true; tippZeit = 0; } setze(hinweisText, t); el.hinweis.classList.add("da"); }
   function fuehre(dt, sp) {
     if (einfuehrung >= 3 || tipp >= 3) return;
     tippZeit += dt;
     if (tipp === 0) {
-      if (sp.zeit > .8) zeigeTipp(finger ? "Lenken: zieh nach links oder rechts" : "Lenken: Pfeiltasten oder mit der Maus ziehen");
+      if (sp.zeit > .8) zeigeTipp(finger ? "Lenken: linken Daumen zur Seite ziehen" : "Lenken: Pfeiltasten oder mit der Maus ziehen");
       if (Math.abs(sp.lenkung) > .25) lenkZeit += dt;
       if (tippDa && tippZeit > 1.6 && (lenkZeit > .5 || tippZeit > 7)) tippWeiter();
     } else if (tipp === 1) {
-      if (!tippDa) { if (tippZeit < 1 || sp.amBoden || sp.luftZeit < .25) return; zeigeTipp(finger ? "In der Luft kurz tippen: Sturzflug" : "In der Luft Leertaste: Sturzflug"); }
+      if (!tippDa) { if (tippZeit < 1 || sp.amBoden || sp.luftZeit < .25) return; zeigeTipp(finger ? "Sinken halten: schneller landen" : "Pfeil nach unten halten: schneller landen"); }
       if ((!sp.amBoden && sp.halten && tippZeit > .5) || tippZeit > 7) tippWeiter();
     } else {
       if (!tippDa) { if (tippZeit < 1.2) return; let nah = sp.kraft < 65; for (const d of sp.dinge || []) if (d.an && d.art === "tropfen" && sp.pos.z - d.z > 4 && sp.pos.z - d.z < 45) { nah = true; break; } if (nah) { tippTropfen = 0; zeigeTipp("Tropfen halten die Farbe am Leben"); } }
@@ -285,6 +305,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
       if (!bereit) { bereit = true; faerbe(sp.landschaft || 0); tun.setSegel(aktiv); tun.setQualitaet(qualitaet); document.getElementById("laden")?.classList.add("weg"); }
       if (sp.zustand !== zustand) wechsle(sp.zustand);
       if ((sp.landschaft || 0) !== farbeIst) faerbe(sp.landschaft || 0);
+      zeigeKnueppel();
       if ((pruefZeit -= dt) <= 0) { pruefZeit = .25; pruefeHimmel(); }
       if (meldeZeit > 0 && (meldeZeit -= dt) <= 0) el.meldung.classList.remove("da");
       if (hochzaehlen >= 0 && hochzaehlen < 1 && zustand === "ende") { hochzaehlen = Math.min(1, hochzaehlen + dt / 1.1); setze(el.endpunkte, zahl(endwert * (1 - (1 - hochzaehlen) ** 3))); }

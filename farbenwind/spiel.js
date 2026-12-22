@@ -1,6 +1,6 @@
 // Farbenwind – Einstieg: Renderer, Eingabe, Kamera, Qualität, Schleife. Regeln und Physik stehen in ablauf.js.
 import { T, U, bus, klemme, mitte, hoehe, setzeLandschaft, Farbmaske, LANDSCHAFTEN } from "./kern.js";
-import { Ablauf, Finger, steigung } from "./ablauf.js";
+import { Ablauf, Daumen, HEBEL, steigung } from "./ablauf.js";
 import { baueWelt } from "./welt.js";
 import { baueFigur } from "./figur.js";
 import { baueDinge } from "./dinge.js";
@@ -66,30 +66,41 @@ function setQualitaet(w) {
 }
 
 // ---------- Eingabe ----------
-const finger = new Finger(), tasten = { links: false, rechts: false, tipp: false };
-let fingerId = null, tastenTempo = 0;
+const daumen = new Daumen(), tasten = { links: false, rechts: false, sinken: false };
+let fingerId = null, lenkTempo = 0, sprung = false, sinkKnopf = false;
+const LENKUNG = { sanft: 7.5, normal: 10, flink: 13.5 }; let lenkKraft = LENKUNG[lies("lenkung")] || LENKUNG.normal;   // Meter je Sekunde bei vollem Ausschlag
 const imFlug = () => sp.zustand === "spiel" || sp.zustand === "verblasst";
+// Gedrehte Darstellung: Wer das Handy hochkant hat (oder die Drehsperre an), bekommt das Spiel um 90 Grad gedreht.
+// Safari auf dem iPhone kann eine Seite nicht ins Querformat zwingen.
+let gedreht = false;
+const spielX = (e) => gedreht ? e.clientY : e.clientX, spielY = (e) => gedreht ? innerWidth - e.clientX : e.clientY;
+const beruehrt = matchMedia("(pointer:coarse)").matches;
+function lageSetzen() {
+  const hochkant = innerHeight > innerWidth, w = document.documentElement; gedreht = beruehrt && hochkant && sp.zustand !== "menue";
+  w.style.setProperty("--lang", innerHeight + "px"); w.style.setProperty("--kurz", innerWidth + "px"); w.classList.toggle("gedreht", gedreht);
+  document.getElementById("ui")?.classList.toggle("liegt", gedreht || (!hochkant && innerHeight <= 560)); groesse();
+}
+addEventListener("resize", lageSetzen);
 leinwand.addEventListener("pointerdown", (e) => {
-  if (!imFlug() || e.button > 0) return;
-  if (fingerId !== null) { if (e.pointerId !== fingerId) finger.tipp = true; e.preventDefault(); return; }   // zweiter Finger tippt, während der erste lenkt
+  if (!imFlug() || fingerId !== null || e.button > 0) return;
   fingerId = e.pointerId; try { leinwand.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ }
-  finger.runter(e.clientX, e.clientY); e.preventDefault();
+  daumen.runter(spielX(e), spielY(e)); e.preventDefault();
 });
-leinwand.addEventListener("pointermove", (e) => { if (e.pointerId === fingerId) finger.bewege(e.clientX, e.clientY); });
-const los = (e) => { if (e.pointerId === fingerId) { fingerId = null; finger.hoch(e.type !== "pointerup"); } };
+leinwand.addEventListener("pointermove", (e) => { if (e.pointerId === fingerId) daumen.bewege(spielX(e)); });
+const los = (e) => { if (e.pointerId === fingerId) { fingerId = null; daumen.hoch(); } };
 for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) leinwand.addEventListener(n, los);
 leinwand.addEventListener("contextmenu", (e) => e.preventDefault());
 for (const n of ["touchstart", "touchmove"]) leinwand.addEventListener(n, (e) => e.preventDefault(), { passive: false });   // iOS: kein Scrollen, keine Lupe
 document.addEventListener("gesturestart", (e) => e.preventDefault());
-const TASTE = { ArrowLeft: "links", KeyA: "links", ArrowRight: "rechts", KeyD: "rechts", Space: "tipp", ArrowDown: "tipp", KeyS: "tipp", ArrowUp: "tipp", KeyW: "tipp" };
+const TASTE = { ArrowLeft: "links", KeyA: "links", ArrowRight: "rechts", KeyD: "rechts", Space: "sprung", ArrowUp: "sprung", KeyW: "sprung", ArrowDown: "sinken", KeyS: "sinken" };
 addEventListener("keydown", (e) => {
   if (sp.zustand === "menue" || sp.zustand === "ende" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input,select,textarea")) return;
   if (e.code === "Escape" || e.code === "KeyP") { if (!e.repeat) sp.zustand === "pause" ? tun.weiter() : tun.pause(); return; }
   if (sp.zustand === "pause" || e.target.closest?.("button")) return;
-  const t = TASTE[e.code]; if (t) { if (t !== "tipp" || !e.repeat) tasten[t] = true; e.preventDefault(); }
+  const t = TASTE[e.code]; if (t) { if (t !== "sprung") tasten[t] = true; else if (!e.repeat) sprung = true; e.preventDefault(); }
 });
-addEventListener("keyup", (e) => { const t = TASTE[e.code]; if (t && t !== "tipp") tasten[t] = false; });
-function loslassen() { fingerId = null; finger.hoch(true); finger.nimm(); finger.tipp = false; tasten.links = tasten.rechts = tasten.tipp = false; tastenTempo = 0; }
+addEventListener("keyup", (e) => { const t = TASTE[e.code]; if (t && t !== "sprung") tasten[t] = false; });
+function loslassen() { fingerId = null; daumen.hoch(); sprung = sinkKnopf = tasten.links = tasten.rechts = tasten.sinken = false; lenkTempo = 0; }
 addEventListener("blur", loslassen);
 
 // ---------- Ablaufsteuerung ----------
@@ -102,6 +113,9 @@ const tun = {
   menue() { loslassen(); zumEingang(); ablauf.menue(); menueFaerben(); landA = landB = 0; },
   setSegel(i) { figur.setSegel(i); },
   setQualitaet,
+  springen() { if (imFlug()) sprung = true; }, sinken(an) { sinkKnopf = an; },
+  setLenkung(w) { lenkKraft = LENKUNG[w] || LENKUNG.normal; },
+  tonAn() { ton.an(); }, hochkant: () => beruehrt && innerHeight > innerWidth, daumen, HEBEL,
 };
 // Zurück an den Taleingang, damit Runde und Menü immer in der ersten Landschaft beginnen. Die Endkarte verdeckt den Schnitt.
 function zumEingang() { ablauf.eingang(); kameraSetzen(); landA = landB = 0; landT = -1; }
@@ -172,18 +186,15 @@ function kameraFuehren(dt) {
 }
 
 // ---------- Schleife ----------
-let landA = 0, landB = 0, landT = -1, himmelKraft = 1;
+let lageFuer = "", landA = 0, landB = 0, landT = -1, himmelKraft = 1;
 bus.hoere("landschaft", (e) => { landA = landB; landB = e.index; });
 function schritt(dt) {
-  const echt = dt; anlauf = Math.min(1, anlauf + echt / .7);      // nach der Pause sanft anlaufen
+  const echt = dt; if (sp.zustand !== lageFuer) { lageFuer = sp.zustand; lageSetzen(); } anlauf = Math.min(1, anlauf + echt / .7);      // nach der Pause sanft anlaufen
   const ruht = sp.zustand === "pause", d = ruht ? 0 : dt * anlauf;
   if (!ruht) {
-    finger.schritt(echt);
-    const richtung = (tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0);
-    tastenTempo += (richtung * 15 - tastenTempo) * Math.min(1, echt * 12);
-    const zug = finger.nimm() * 30 / Math.min(breite, 460) + (Math.abs(tastenTempo) > .05 ? tastenTempo * d : 0);
-    const tipp = finger.nimmTipp() || tasten.tipp; tasten.tipp = false;
-    ablauf.schritt(d, zug, tipp);
+    const richtung = klemme((tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0) + daumen.wert(), -1, 1);
+    lenkTempo += (richtung * lenkKraft - lenkTempo) * (1 - Math.exp(-echt * 14));
+    ablauf.schritt(d, Math.abs(lenkTempo) > .02 ? lenkTempo * d : 0, sprung, sinkKnopf || tasten.sinken); sprung = false;
     U.uZeit.value += d;
     // Himmel und Ferne folgen der Farbkraft
     const ziel = sp.zustand === "verblasst" || sp.zustand === "ende" ? .04 : sp.rausch > 0 ? 1 : sp.zustand === "menue" ? .92 : .15 + .85 * Math.min(1, sp.kraft / 75);
@@ -218,7 +229,7 @@ new ResizeObserver(() => groesse()).observe(leinwand); addEventListener("orienta
 // Vorwärmen: jedes Ding einmal sichtbar zeichnen, damit im Spiel kein Shader mehr übersetzt wird
 function vorwaermen() {
   // Menübild vorbereiten: ein Stück fahren, damit das Tal um die Figur schon blüht
-  for (let i = 0; i < 90; i++) ablauf.schritt(.05, 0, false);
+  for (let i = 0; i < 90; i++) ablauf.schritt(.05, 0, false, false);
   maske.update(2, sp.pos.z); kameraSetzen(); for (let i = 0; i < 40; i++) kameraFuehren(.05);
   const probe = {}; for (const d of sp.dinge) if (!probe[d.art]) { probe[d.art] = d; d.an = true; d.r = 1; d.x = sp.pos.x + 1; d.z = sp.pos.z + 2; d.y = sp.pos.y + 1; }
   welt.update(.016, sp, kamera); figur.update(.016, sp); dinge.update(.016, sp);
@@ -227,5 +238,5 @@ function vorwaermen() {
   dinge.update(0, sp);
 }
 vorwaermen();
-if (TEST) window.FW = { sp, schritt, messen, kamera, renderer, szene, ablauf, maske, tun, finger, U, kam, LANDSCHAFTEN, halt: false, setzeStufe, get stufe() { return stufe; }, effekte, welt, figur, dinge };
+if (TEST) window.FW = { sp, schritt, messen, kamera, renderer, szene, ablauf, maske, tun, daumen, U, kam, LANDSCHAFTEN, halt: false, setzeStufe, get stufe() { return stufe; }, effekte, welt, figur, dinge };
 requestAnimationFrame(bild);

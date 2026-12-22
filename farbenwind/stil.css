@@ -55,6 +55,27 @@ a{color:inherit}
 #meldung{position:absolute;z-index:9;left:50%;bottom:calc(var(--u) + 1rem);transform:translate(-50%,12px);width:max-content;max-width:calc(100% - 2rem);padding:.55rem 1.1rem;opacity:0;transition:opacity .35s,transform .35s;box-shadow:0 4px 24px rgb(var(--tinte-rgb)/.14)}
 #meldung.da{opacity:1;transform:translate(-50%,0)}
 
+/* Lenkknüppel und Knöpfe, nur am Touchgerät */
+.tast,#knueppel{display:none}
+@media (pointer:coarse){
+  .tast{position:absolute;display:grid;place-items:center;align-content:center;width:88px;height:88px;border-radius:50%;color:var(--tinte);background:rgb(var(--papier-rgb)/.72);box-shadow:0 2px 18px rgb(var(--tinte-rgb)/.16);touch-action:none;transition:transform .08s,background .08s,opacity .2s}
+  .tast svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;margin-top:-4px}
+  .tast span{font-size:.82rem;font-weight:600;line-height:1}
+  .tast.an{transform:scale(.92);background:rgb(var(--papier-rgb)/.98)}
+  .tast.leer{opacity:.5}
+  #hud.da .tast{pointer-events:auto}
+  #springen{right:var(--r);bottom:calc(var(--u) + 104px)}
+  #sinken{right:calc(var(--r) + 74px);bottom:calc(var(--u) + 14px)}
+  #knueppel{display:block;position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .15s}
+  #knueppel.an{opacity:1}
+  #knueppel::before{content:"";position:absolute;left:-88px;top:-26px;width:176px;height:52px;border-radius:52px;background:rgb(var(--papier-rgb)/.3);box-shadow:inset 0 0 0 2px rgb(var(--papier-rgb)/.65)}
+  #knueppel i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:rgb(var(--papier-rgb)/.92);box-shadow:0 2px 12px rgb(var(--tinte-rgb)/.2)}
+}
+#drehen{position:absolute;z-index:8;inset:0;display:grid;place-content:center;justify-items:center;gap:1.4rem;background:var(--papier);color:var(--tinte);font-size:1.4rem;font-weight:500;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#drehen.da{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s}
+#drehen svg{width:120px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;animation:drehen 1.8s ease-in-out infinite}
+@keyframes drehen{0%,20%{transform:none}65%,100%{transform:rotate(-90deg)}}
+
 /* ---------- Ansichten ---------- */
 .ansicht{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .28s;padding:var(--o) var(--r) var(--u) var(--l)}
 .ansicht.da{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s}
@@ -165,31 +186,41 @@ legend{padding:0;font-weight:500;font-size:1.06rem}
   #menue nav button{min-height:50px}
   .links a{padding:.5rem .6rem}
 }
-@media (orientation:landscape) and (max-height:560px){
-  #punkte{font-size:2.3rem}
-  #ort,#warnung{top:calc(var(--o) + 4.6rem)}
-  #warnung>div{width:3.8rem;height:3.8rem}
-  #warnung b{font-size:1.9rem}
-  #warnung{right:52%}
-  #hinweis{top:calc(var(--o) + 4.4rem)}
-  #kombo{left:60%;top:36%}
-  #menue{flex-direction:row;align-items:stretch;gap:2rem}
-  #unten::before{inset:-50vh calc(var(--r)*-1) -50vh -7rem;width:auto;margin:0;background:linear-gradient(90deg,rgb(var(--papier-rgb)/0),rgb(var(--papier-rgb)/.88) 8rem,rgb(var(--papier-rgb)/.97) 60%)}
-  h1{font-size:clamp(2.6rem,7.5vw,4rem)}
-  #menue .unterstrich{width:12rem}
-  #unten{width:46%;max-width:24rem;margin:auto 0;gap:.1rem}
-  #segelwahl{margin:0;padding:.2rem 0}
-  .gemalt{min-height:58px}
-  #menue nav button{min-height:48px}
-  .links a{padding:.3rem .6rem}
-  #ende .inhalt{width:min(100%,42rem);grid-template-columns:1fr 1fr;gap:.4rem 3rem;align-items:center}
-  #ende h2,#endpunkte,#neurekord,#ende dl:not(.hilfe){grid-column:1}
-  #ende h2{grid-row:1}#endpunkte{grid-row:2;font-size:4.4rem}#neurekord{grid-row:3}#ende dl:not(.hilfe){grid-row:4}
-  #nochmal,#emenue,#ende .ziele{grid-column:2}
-  #ende .ziele{grid-row:1/3;gap:.5rem;margin:0}#nochmal{grid-row:3}#emenue{grid-row:4}
-  #pause .inhalt{width:min(100%,42rem);grid-template-columns:1fr 1fr;gap:.6rem 3rem;align-items:center}
-  #pause h2{grid-column:1}#pause .ziele{grid-column:1;grid-row:2/5}#weiter{grid-column:2;grid-row:2}#pause .reihe{grid-column:2;grid-row:3}#ptton{grid-column:2;grid-row:4}
-}
+/* Quer am Handy: Klasse setzt spiel.js, auch bei gedrehter Darstellung */
+#ui.liegt #punkte{font-size:2.3rem}
+#ui.liegt #ort,#ui.liegt #warnung{top:calc(var(--o) + 4.6rem)}
+#ui.liegt #warnung>div{width:3.8rem;height:3.8rem}
+#ui.liegt #warnung b{font-size:1.9rem}
+#ui.liegt #warnung{right:52%}
+#ui.liegt #hinweis{top:calc(var(--o) + 4.4rem)}
+#ui.liegt #kombo{left:60%;top:36%}
+#ui.liegt #menue{flex-direction:row;align-items:stretch;gap:2rem}
+#ui.liegt #unten::before{inset:-50vh calc(var(--r)*-1) -50vh -7rem;width:auto;margin:0;background:linear-gradient(90deg,rgb(var(--papier-rgb)/0),rgb(var(--papier-rgb)/.88) 8rem,rgb(var(--papier-rgb)/.97) 60%)}
+#ui.liegt h1{font-size:clamp(2.6rem,7.5vw,4rem)}
+#ui.liegt #menue .unterstrich{width:12rem}
+#ui.liegt #unten{width:46%;max-width:24rem;margin:auto 0;gap:.1rem}
+#ui.liegt #segelwahl{margin:0;padding:.2rem 0}
+#ui.liegt .gemalt{min-height:58px}
+#ui.liegt #menue nav button{min-height:48px}
+#ui.liegt .links a{padding:.3rem .6rem}
+#ui.liegt #ende .inhalt{width:min(100%,42rem);grid-template-columns:1fr 1fr;gap:.4rem 3rem;align-items:center}
+#ui.liegt #ende h2,#ui.liegt #endpunkte,#ui.liegt #neurekord,#ui.liegt #ende dl:not(.hilfe){grid-column:1}
+#ui.liegt #ende h2{grid-row:1}
+#ui.liegt #endpunkte{grid-row:2;font-size:4.4rem}
+#ui.liegt #neurekord{grid-row:3}
+#ui.liegt #ende dl:not(.hilfe){grid-row:4}
+#ui.liegt #nochmal,#ui.liegt #emenue,#ui.liegt #ende .ziele{grid-column:2}
+#ui.liegt #ende .ziele{grid-row:1/3;gap:.5rem;margin:0}
+#ui.liegt #nochmal{grid-row:3}
+#ui.liegt #emenue{grid-row:4}
+#ui.liegt #pause .inhalt{width:min(100%,42rem);grid-template-columns:1fr 1fr;gap:.6rem 3rem;align-items:center}
+#ui.liegt #pause h2{grid-column:1}
+#ui.liegt #pause .ziele{grid-column:1;grid-row:2/5}
+#ui.liegt #weiter{grid-column:2;grid-row:2}
+#ui.liegt #pause .reihe{grid-column:2;grid-row:3}
+#ui.liegt #ptton{grid-column:2;grid-row:4}
+html.gedreht{--l:max(1.4rem,env(safe-area-inset-top));--r:max(1.4rem,env(safe-area-inset-bottom));--o:max(.9rem,env(safe-area-inset-right));--u:max(.9rem,env(safe-area-inset-left))}
+html.gedreht #bild,html.gedreht #ui{inset:auto;top:0;left:var(--kurz);width:var(--lang);height:var(--kurz);transform-origin:0 0;transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01s!important}
   #kombo.da{animation:none;opacity:1}
