@@ -35,11 +35,12 @@ export const U = {
   uKraft: { value: 1 },          // 0..1 Sättigung von Himmel, Nebel und Ferne
   uDichte: { value: .010 }, uAbfall: { value: .09 }, uBasis: { value: 0 },
   uMaske: { value: null }, uVoll: { value: 1 },   // uVoll 1: alles farbig, 0: nur wo die Farbmaske es sagt
-  uStrecke: { value: null },
+  uSeg: { value: Array.from({ length: 6 }, () => new T.Vector4(1e6, 1e6, 0, 0)) }, uVor: { value: [0, 0, 0, 0, 0, 0] },   // Abschnitte der Strecke, siehe unten
+  uVorn: { value: new T.Vector2(0, -1) }, uWegT: { value: 0 },   // Laufrichtung (weich) und Lage der Kamera entlang der Strecke
   uWeg: { value: farbe("F0BE7C") },   // helle Wegfarbe der Welt
   uSpieler: { value: new T.Vector3() },
   uTon: { value: new T.Color(1, 1, 1) },       // Tageszeit auf fest gemalten Farben (Bäume, Schnee)
-  uGrenze: { value: -1e6 }, uGel: { value: new T.Vector4(1, 1, 1, 1) },   // Lage des Weltwechsels; Hanghöhe links/rechts davor und dahinter
+  uGrenze: { value: -1e6 }, uGrR: { value: new T.Vector2(0, 1) }, uGel: { value: new T.Vector4(1, 1, 1, 1) },   // Lage des Weltwechsels; Hanghöhe links/rechts davor und dahinter
 };
 const ZIEL = { uOben: "oben", uHor: "hor", uNebel: "nebel", uSonne: "sonne", uHell: "hell", uDunkel: "dunkel", uA1: "a1", uA2: "a2", uA3: "a3", uWeg: "weg" };
 // Mischt Landschaft a nach b (t 0..1), darüber liegt die Tageszeit (nacht, abendrot je 0..1).
@@ -54,80 +55,60 @@ function mischen() {
 export function setzeLandschaft(a, b = a, t = 0) {
   const A = LANDSCHAFTEN[a], B = LANDSCHAFTEN[b], m = (x, y) => x + (y - x) * t;
   for (const u in ZIEL) GRUND[u].copy(A[ZIEL[u]]).lerp(B[ZIEL[u]], t);
-  MIX.nacht = m(A.nacht, B.nacht); MIX.dichte = m(A.dichte, B.dichte); U.uSun.value.set(.22, m(A.hoehe, B.hoehe), -1).normalize(); mischen();
+  MIX.nacht = m(A.nacht, B.nacht); MIX.dichte = m(A.dichte, B.dichte); sonnenHoehe = m(A.hoehe, B.hoehe); sonne(sonnenYaw); mischen();
 }
+// Die Sonne steht immer vor der Figur und dreht an der Ecke weich mit
+let sonnenHoehe = .1, sonnenYaw = 0;
+export function sonne(yaw) { sonnenYaw = yaw; const a = Math.sin(yaw), b = Math.cos(yaw); U.uSun.value.set(.22 * b - a, sonnenHoehe, -b - .22 * a).normalize(); U.uVorn.value.set(-a, -b); }
 export function tageszeit(nacht, rot) { if (nacht === MIX.n && rot === MIX.r) return; MIX.n = nacht; MIX.r = rot; mischen(); }
 
-// ---------- Strecke: Ring aus 512 Stützstellen im Abstand von 1 m ----------
-// Je Stelle vier Werte: r Mittellinie, g Mittellinie des falschen Asts an der Gabelung, b dessen halbe Breite (0: keiner), a Ebenheit um ihn herum
-// Alle Abschnitte liegen hintereinander in Richtung -z. ab.az = Lage des Anfangs, ab.h = Seite (-1, 0, 1), ab.dreh = Abbiegerichtung.
-// An jeder Ecke schwingt der Weg um BOGEN Meter zur Abbiegeseite. BOGEN_VOR m davor beginnt der Bogen, nach BOGEN_LANG m ist er fertig
-// (dort stehen nie Hindernisse, siehe hindernisseVerteilen).
-const s = Math.sin, RING = 512, BOGEN = 13, BOGEN_VOR = 8, BOGEN_LANG = 21, FALSCH = 8;   // FALSCH: so weit schwingt der falsche Ast zur anderen Seite
-export const TAL = 12;           // halbe Breite des ebenen Tals
-export const WEG = 2.9;          // halbe Wegbreite, wie H in lauf.js
-const ziel = new Float32Array(RING * 4), ist = new Float32Array(RING * 4);
-const linie = new T.DataTexture(ist, RING, 1, T.RGBAFormat, T.FloatType);
-linie.minFilter = linie.magFilter = T.NearestFilter; linie.needsUpdate = true; U.uStrecke.value = linie;
-let gleitet = 0;
-const lies = (feld, z, k = 0) => { const i = Math.floor(z), f = z - i, a = feld[(i & 511) * 4 + k], b = feld[((i + 1) & 511) * 4 + k]; return a + (b - a) * f; };
-const schwingung = (z) => .8 * s(z * .05) + .5 * s(z * .021 + 1);
-const bogen = (t) => { t = klemme(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
-// Lage, wenn man an der Ecke des Abschnitts geradeaus liefe, und Mitte des falschen Asts
-export const geradeaus = (ab, z) => ab.h * BOGEN + schwingung(z);
-export const falscherAst = (ab, z) => geradeaus(ab, z) - ab.dreh * FALSCH * bogen((ab.az - ab.L + BOGEN_VOR - z) / BOGEN_LANG);
-// Nach jedem neuen Abschnitt aufrufen. sofort: Neustart, sonst gleitet nur das ferne, noch unbekannte Ende weich nach.
+// ---------- Strecke: gerade Abschnitte mit rechtwinkligen Ecken ----------
+// ab.ax/az = Anfang, ab.h = Richtung (0 nach -z, 1 nach +x, -1 nach -x), ab.L = Länge, ab.dreh = Abbiegerichtung, ab.t0 = Lage entlang der ganzen Strecke
+// (t nimmt in Laufrichtung ab). Der Weg reicht an jeder Ecke STUMMEL Meter über sie hinaus: das ist der falsche Ast der T-Kreuzung.
+const s = Math.sin, N_SEG = 6;
+export const STUMMEL = 8, TAL = 12, WEG = 2.9;   // TAL: halbe Breite des ebenen Tals, WEG: halbe Wegbreite, wie H in lauf.js
+let liste = [], seg = [], waechst = false;
+export const yawVon = (h) => -h * Math.PI / 2;     // rotation.y in Laufrichtung
+function segmente() {
+  waechst = false; seg = liste.slice(0, N_SEG).map((a, i) => { const w = a.wuchs * a.wuchs * (3 - 2 * a.wuchs); if (w < 1) waechst = true; return { ax: a.ax, az: a.az, h: a.h, L: a.L * w, v: i ? STUMMEL * w : 200 }; });
+  for (let i = 0; i < N_SEG; i++) { const a = seg[i]; if (a) { U.uSeg.value[i].set(a.ax, a.az, a.h, a.L); U.uVor.value[i] = a.v; } else { U.uSeg.value[i].set(1e6, 1e6, 0, 0); U.uVor.value[i] = 0; } }
+}
+// Nach jedem neuen Abschnitt aufrufen. sofort: Neustart, sonst wächst das ferne, neue Stück weich ins Gelände.
 export function streckeSetzen(abschnitte, sofort) {
-  const a0 = abschnitte[0]; if (!a0) return;
-  const oben = Math.floor(a0.az) + 130;
-  for (let n = 0; n < RING; n++) {
-    const z = oben - n; let v = a0.h * BOGEN, g = 0, breit = 0, eben = 0;
-    for (const ab of abschnitte) {
-      let t = (ab.az - ab.L + BOGEN_VOR - z) / BOGEN_LANG; if (t <= 0) break;
-      const d = z - (ab.az - ab.L);                      // Meter vor (+) oder hinter (-) der Ecke
-      if (d > -26) { g = v - ab.dreh * FALSCH * bogen(t); breit = d > 0 ? 2.8 : 2.8 * Math.sqrt(Math.max(0, 1 + d / 8.5)); eben = klemme((d + 26) / 11, 0, 1); }
-      v += ab.dreh * BOGEN * bogen(t);
-    }
-    const k = (z & 511) * 4; ziel[k] = v + schwingung(z); ziel[k + 1] = (eben ? g : v) + schwingung(z); ziel[k + 2] = breit; ziel[k + 3] = eben;
+  let vor = null; for (const a of abschnitte) { if (a.t0 === undefined) a.t0 = vor ? vor.t0 - vor.L : 0; if (sofort) a.wuchs = 1; else a.wuchs ??= 0; vor = a; }
+  liste = abschnitte; segmente();
+}
+export function streckeSchritt(dt) { if (!waechst) return; for (const a of liste) a.wuchs = Math.min(1, a.wuchs + dt / 1.5); segmente(); }
+// Punkt an der Streckenlage t, w Meter rechts der Mitte. aus: dort ist die Strecke noch nicht bekannt. ecke: Abstand zur nächsten Ecke
+export function ort(t, w, o) {
+  let a = liste[0]; o.aus = !a; if (!a) return o;
+  for (const b of liste) { a = b; if (b.t0 - t <= b.L) break; }
+  const l = a.t0 - t, h = a.h; o.aus = l > a.L; o.h = h; o.ecke = Math.min(a === liste[0] ? 1e3 : l, a.L - l);
+  if (h) { o.x = a.ax + h * l; o.z = a.az + h * w; } else { o.x = a.ax + w; o.z = a.az - l; } return o;
+}
+// Abstand Q zum nächsten Stück Weg und Seite (-1 links, 1 rechts der Strecke)
+let Q = 0, SEITE = 1;   // SEITE läuft am freien Ende der Strecke weich von -1 nach 1
+function lage(x, z) {
+  let q = 1e12, b = 1e12, s1 = 0;
+  for (let i = 0; i < seg.length; i++) {
+    const a = seg[i], rx = x - a.ax, rz = z - a.az, al = a.h ? a.h * rx : -rz, qu = a.h ? a.h * rz : rx, vorn = Math.max(al - a.L, 0), d = Math.max(-a.v - al, vorn), e = i ? Math.max(-al, vorn) : d;
+    q = Math.min(q, d * d + qu * qu); const f = e * e + qu * qu; if (f < b * .98 - .001 || (f < b * 1.02 + .001 && Math.abs(qu) > Math.abs(s1))) { b = Math.min(b, f); s1 = qu; }
   }
-  if (sofort) { ist.set(ziel); gleitet = 0; } else gleitet = 2.5;
-  linie.needsUpdate = true;
+  Q = Math.sqrt(q); SEITE = klemme(s1 / (Math.sqrt(b) * .5 + .001), -1, 1);
 }
-export function streckeSchritt(dt) {
-  if (gleitet <= 0) return;
-  gleitet -= dt; const f = gleitet <= 0 ? 1 : 1 - Math.exp(-dt * 3);
-  for (let i = 0; i < RING * 4; i++) ist[i] += (ziel[i] - ist[i]) * f;
-  linie.needsUpdate = true;
-}
-export const mitte = (z) => lies(ist, z);
-// Für Dinge auf dem Weg: endgültige Lage, auch wenn das Bild noch nachgleitet
-export const mitteFest = (z) => lies(ziel, z);
-// Bereich einer Gabelung: hier darf nichts Großes stehen, sonst verdeckt es Äste und Wegweiser
-export function gabelNah(x, z) {
-  for (const d of [0, -14, 9]) {
-    if (lies(ziel, z + d, 3) <= 0) continue;
-    const a = lies(ziel, z), b = lies(ziel, z, 1); if (x > Math.min(a, b) - 6.5 && x < Math.max(a, b) + 6.5) return true;
-  }
-  return false;
-}
-// Abstand zum nächsten Ast, für Kleines am Wegrand
-export function wegAbstand(x, z) {
-  const m = mitte(z), a = Math.abs(x - m) / Math.hypot(1, mitte(z + .5) - mitte(z - .5)), b = lies(ist, z, 2); if (b <= .01) return a;
-  return Math.min(a, Math.abs(x - lies(ist, z, 1)) / Math.hypot(1, lies(ist, z + .5, 1) - lies(ist, z - .5, 1)) + 2.9 - b);
-}
-export const richtungBei = (z) => Math.atan2(mitteFest(z + 1.5) - mitteFest(z - 1.5), 3);   // rotation.y in Laufrichtung
+export function wegAbstand(x, z) { lage(x, z); return Q; }
+// Bereich einer Ecke: hier darf nichts Großes stehen, sonst verdeckt es Wege und Wegweiser
+export function gabelNah(x, z) { for (let i = 1; i < seg.length; i++) if (Math.hypot(x - seg[i].ax, z - seg[i].az) < 11.5) return true; return false; }
 
-// ---------- Gelände. JS und GLSL müssen gleich bleiben. Der Weg selbst ist quer eben und steigt längs höchstens um 10 %. ----------
-export const wegHoehe = (z) => z * .035 + .8 * s(z * .047) + .9 * s(z * .021 + 2.1);
+// ---------- Gelände. JS und GLSL müssen gleich bleiben. Der Weg selbst ist fast eben, er neigt sich höchstens um 7 %. ----------
+export const wegHoehe = (z) => z * .035 + .5 * s(z * .047) + .6 * s(z * .021 + 2.1);
 // Hanghöhe g > 0: Hügel, g < 0: das Ufer fällt nach gut 5 m ins Wasser ab
 export const wasserHoehe = (z) => z * .035 - 2.4;
-export const hang = (seite, z) => { const g = U.uGel.value; let t = klemme((z - U.uGrenze.value + 22) / 44, 0, 1); t = t * t * (3 - 2 * t); const n = seite < 0 ? g.z : g.w; return n + ((seite < 0 ? g.x : g.y) - n) * t; };
+export const hang = (seite, x, z) => { const g = U.uGel.value, r = U.uGrR.value; let t = klemme((x * r.x + z * r.y - U.uGrenze.value + 22) / 44, 0, 1); t = t * t * (3 - 2 * t); const u = seite * .5 + .5, n = g.z + (g.w - g.z) * u; return n + (g.x + (g.y - g.x) * u - n) * t; };
 const huegel = (d, g, u) => (g > 0 ? 24 * g * (1 - Math.exp(-d * d * .0011)) : 7 * g * (1 - Math.exp(-u * u * .03)));
 export function hoehe(x, z) {
-  const i = Math.floor(z), f = z - i, A = (i & 511) * 4, B = ((i + 1) & 511) * 4, e = ist[A + 3] + (ist[B + 3] - ist[A + 3]) * f;
-  let q = Math.abs(x - (ist[A] + (ist[B] - ist[A]) * f)); if (e > 0) q = Math.min(q, Math.abs(x - (ist[A + 1] + (ist[B + 1] - ist[A + 1]) * f)) + (1 - e) * 26);
-  const d = Math.max(q - TAL, 0); let r = klemme((q - 3.6) / 8, 0, 1); r = r * r * (3 - 2 * r);
-  return wegHoehe(z) + r * (.8 * s(x * .16 + z * .05) + .9 * s(z * .085 + x * .06) + .35) + (q > 5.5 ? huegel(d, hang(x - ist[A], z), q - 5.5) + d * .12 * s(z * .06 + x * .05) * klemme(hang(x - ist[A], z), .15, 1) : 0);
+  lage(x, z); const q = Q, d = Math.max(q - TAL, 0); let r = klemme((q - 3.6) / 8, 0, 1); r = r * r * (3 - 2 * r); const g = q > 5.5 ? hang(SEITE, x, z) : 0;
+  return wegHoehe(z) + r * (.8 * s(x * .16 + z * .05) + .9 * s(z * .085 + x * .06) + .35) + (q > 5.5 ? huegel(d, g, q - 5.5) + d * .12 * s(z * .06 + x * .05) * klemme(g, .15, 1) : 0);
 }
 export function normale(x, z, ziel) {
   const e = .3;
@@ -137,12 +118,17 @@ export function normale(x, z, ziel) {
 // ---------- GLSL-Vorspann für alle Shader ----------
 export const GLSL = /* glsl */`
 uniform vec3 uOben,uHor,uNebel,uSonne,uHell,uDunkel,uA1,uA2,uA3,uSun,uSpieler,uWeg,uTon;
-uniform float uNacht,uZeit,uKraft,uDichte,uAbfall,uBasis,uVoll,uGrenze;uniform vec4 uGel;uniform sampler2D uMaske;uniform highp sampler2D uStrecke;
-vec2 strecke(float z){float i=floor(z);int n=int(i)&511;float a=texelFetch(uStrecke,ivec2(n,0),0).r,b=texelFetch(uStrecke,ivec2((n+1)&511,0),0).r;return vec2(a+(b-a)*(z-i),b-a);}
-float mitte(float z){return strecke(z).x;}
-vec4 gabel(float z,out vec2 st){float i=floor(z);int n=int(i)&511;vec4 a=texelFetch(uStrecke,ivec2(n,0),0),b=texelFetch(uStrecke,ivec2((n+1)&511,0),0);st=b.xy-a.xy;return mix(a,b,z-i);}
-// Abstand quer zum Weg, auch im Bogen; der falsche Ast der Gabelung zählt mit und wird zum Ende hin schmal
-float wegAbstand(vec2 p){vec2 m;vec4 g=gabel(p.y,m);float a=abs(p.x-g.x)/sqrt(1.+m.x*m.x);if(g.z<=.01)return a;return min(a,abs(p.x-g.y)/sqrt(1.+m.y*m.y)+2.9-g.z);}
+uniform float uNacht,uZeit,uKraft,uDichte,uAbfall,uBasis,uVoll,uGrenze;uniform vec4 uGel;uniform vec2 uGrR,uVorn;uniform float uWegT;uniform vec4 uSeg[6];uniform float uVor[6];uniform sampler2D uMaske;
+// x Abstand zum nächsten Stück Weg (samt falschem Ast), y Abstand quer zur Strecke mit Vorzeichen (rechts +), zw Richtung nach rechts
+vec4 lage(vec2 p){float q=1e12,b=1e12;vec4 r=vec4(0.,0.,1.,0.);
+ for(int i=0;i<6;i++){vec4 g=uSeg[i];vec2 o=p-g.xy;float k=abs(g.z),al=g.z*o.x-(1.-k)*o.y,qu=(1.-k)*o.x+g.z*o.y,vo=max(al-g.w,0.),d=max(-uVor[i]-al,vo),e=i==0?d:max(-al,vo);
+  q=min(q,d*d+qu*qu);float f=e*e+qu*qu;if(f<b*.98-.001||(f<b*1.02+.001&&abs(qu)>abs(r.y))){b=min(b,f);r.y=qu;r.zw=vec2(1.-k,g.z);}}
+ r.x=sqrt(q);return r;}
+// Wert für links/rechts, am freien Ende der Strecke weich gemischt
+float seite(vec4 g,vec2 h){return mix(h.x,h.y,clamp(g.y/max(g.x,.01),-.5,.5)+.5);}
+float wegAbstand(vec2 p){float q=1e12;for(int i=0;i<6;i++){vec4 g=uSeg[i];vec2 o=p-g.xy;float k=abs(g.z),al=g.z*o.x-(1.-k)*o.y,qu=(1.-k)*o.x+g.z*o.y,d=max(max(-uVor[i]-al,al-g.w),0.);q=min(q,d*d+qu*qu);}return sqrt(q);}
+float grenzLage(vec2 p){return dot(p,uGrR)-uGrenze;}   // Meter vor (+) oder hinter (-) dem Weltwechsel
+vec3 mitVorn(vec3 w){vec2 d=w.xz-cameraPosition.xz;w.xz=cameraPosition.xz+vec2(-uVorn.y,uVorn.x)*d.x-uVorn*d.y;return w;}   // dreht etwas, das für den Blick nach -z gebaut ist, in die Laufrichtung
 // Weg: festgetretener Boden in der Farbe der Welt. l Licht 0..1, wa Abstand zur Mitte, a/b grobes und feines Rauschen
 vec3 wegFarbe(float l,float wa,vec4 a,vec4 b){
  vec3 tief=mix(uWeg*.66,uDunkel,.26);vec3 c=mix(tief,uWeg,clamp(l,0.,1.));
@@ -150,9 +136,9 @@ vec3 wegFarbe(float l,float wa,vec4 a,vec4 b){
  c=mix(c,tief*.92,smoothstep(.52,.78,b.r)*.2);                             // dunkle Trittstellen
  c*=1.-.16*smoothstep(1.3,2.7,wa);c+=uSonne*.09*smoothstep(.56,.8,b.g)*l;   // zum Rand hin satter, helle Körner
  return mix(c,mix(uNebel,c,.55),.4*uNacht);}
-float hoehe(vec2 p){vec2 st;vec4 g=gabel(p.y,st);float q=abs(p.x-g.x);if(g.w>0.)q=min(q,abs(p.x-g.y)+(1.-g.w)*26.);float d=max(q-12.,0.);
- vec2 hg=mix(uGel.zw,uGel.xy,smoothstep(uGrenze-22.,uGrenze+22.,p.y));float h=p.x<g.x?hg.x:hg.y;
- return p.y*.035+.8*sin(p.y*.047)+.9*sin(p.y*.021+2.1)+smoothstep(3.6,11.6,q)*(.8*sin(p.x*.16+p.y*.05)+.9*sin(p.y*.085+p.x*.06)+.35)+(h>0.?24.*h*(1.-exp(-d*d*.0011)):7.*h*(1.-exp(-pow(max(q-5.5,0.),2.)*.03)))+d*.12*sin(p.y*.06+p.x*.05)*clamp(h,.15,1.);}
+float hoehe(vec2 p){vec4 g=lage(p);float q=g.x,d=max(q-12.,0.);
+ vec2 hg=mix(uGel.zw,uGel.xy,smoothstep(-22.,22.,grenzLage(p)));float h=seite(g,hg);
+ return p.y*.035+.5*sin(p.y*.047)+.6*sin(p.y*.021+2.1)+smoothstep(3.6,11.6,q)*(.8*sin(p.x*.16+p.y*.05)+.9*sin(p.y*.085+p.x*.06)+.35)+(h>0.?24.*h*(1.-exp(-d*d*.0011)):7.*h*(1.-exp(-pow(max(q-5.5,0.),2.)*.03)))+d*.12*sin(p.y*.06+p.x*.05)*clamp(h,.15,1.);}
 vec3 normale(vec2 p){vec2 e=vec2(.3,0.);return normalize(vec3(hoehe(p-e.xy)-hoehe(p+e.xy),.6,hoehe(p-e.yx)-hoehe(p+e.yx)));}
 float maske(vec2 p){return texture2D(uMaske,p/192.).r;}
 vec3 farblos(vec3 c){float l=dot(c,vec3(.299,.587,.114));return mix(vec3(.27,.29,.40),vec3(.98,.95,.90),smoothstep(.1,.95,l));}

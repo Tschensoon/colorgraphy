@@ -1,6 +1,6 @@
-// „Fröbelinchen rennt“ – Weggabelung an jeder Ecke: Wegweiser und Gebüsch im Zwickel, Teich, Felsen oder Dickicht am falschen Ast,
+// „Fröbelinchen rennt“ – T-Kreuzung an jeder Ecke: Wegweiser und Gebüsch geradeaus, Teich, Felsen oder Dickicht am falschen Ast,
 // gemalte Pfeile auf dem Weg. Alles liegt in wenigen gemeinsamen Vorräten (InstancedMesh): kein neuer Speicher, kein Ruckeln im Lauf.
-import { T, material, hoehe, falscherAst, geradeaus } from "./kern.js";
+import { T, material, hoehe, yawVon } from "./kern.js";
 
 const PI = Math.PI, s = Math.sin, c = Math.cos, ECKEN = 4;
 const eigen = { uUhr: { value: 0 }, uRuettel: { value: new T.Vector4(0, 0, 0, 0) } };   // Stelle x/z, Stärke
@@ -113,14 +113,14 @@ void main(){float a=atan(u.y,u.x),r=length(u)+.05*sin(a*3.+sa*6.)+.035*sin(a*5.-
  gl_FragColor=vec4(nebel(c,w),smoothstep(1.,.985,r));}`, eigen, { transparent: true, depthWrite: false });
 
 // Gemalte Pfeile auf dem Weg: weiche Pinselstriche in den Farben der Farbspur, die Lage läuft mit der Mittellinie.
-// position.xz: Fläche (-1..1). lage: z der Mitte, Abbiegerichtung, Biegung, Reihenfolge
+// position.xz: Fläche (-1..1). zug: Reihenfolge, Abbiegerichtung, Biegung. platz: Mitte x/z und Laufrichtung
 const pfeilForm = () => { const e = new T.PlaneGeometry(2, 2, 4, 6), g = new T.InstancedBufferGeometry(); e.rotateX(-PI / 2); g.setAttribute("position", e.attributes.position); g.setIndex(e.index); return g; };
-const mPfeil = () => material(/* glsl */`attribute vec4 lage;varying vec3 w;varying vec4 u;
-void main(){vec2 p=vec2(position.x*1.25,-position.z*1.4);float z=lage.x-p.y*1.45;w=vec3(mitte(z)+p.x*1.05,0.,z);w.y=hoehe(w.xz)+.05;u=vec4(p.x*lage.y,p.y,lage.zw);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position.z-=.0008*gl_Position.w;}`, /* glsl */`
-uniform float uUhr;varying vec3 w;varying vec4 u;
+const mPfeil = () => material(/* glsl */`attribute vec3 zug;attribute vec4 platz;varying vec3 w;varying vec4 u;varying float vorn;
+void main(){vec2 p=vec2(position.x*1.25,-position.z*1.4),f=platz.zw;vec2 q=platz.xy+vec2(-f.y,f.x)*p.x*1.05+f*p.y*1.45;w=vec3(q.x,hoehe(q)+.05,q.y);vorn=dot(q-uSpieler.xz,f);u=vec4(p.x*zug.y,p.y,zug.z,zug.x);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position.z-=.0008*gl_Position.w;}`, /* glsl */`
+uniform float uUhr;varying vec3 w;varying vec4 u;varying float vorn;
 // Abstand zum Strich a-b, dazu die Lage darauf (0..1)
 vec2 strich(vec2 p,vec2 a,vec2 b){vec2 q=b-a;float h=clamp(dot(p-a,q)/dot(q,q),0.,1.);return vec2(length(p-a-q*h),h);}
-void main(){float vorn=uSpieler.z-w.z,sicht=smoothstep(1.6,3.8,vorn);if(sicht<.004)discard;
+void main(){float sicht=smoothstep(1.6,3.8,vorn);if(sicht<.004)discard;
  vec2 p=u.xy+.025*vec2(sin(u.y*7.+u.w),sin(u.x*8.+u.w*2.));float k=u.z,d=9.,l=0.;
  // Schaft als weicher Bogen aus sechs Stücken
  vec2 A=mix(vec2(0.,-1.),vec2(-.42,-1.),k),B=mix(vec2(0.,.1),vec2(-.42,.42),k),C=mix(vec2(0.,.95),vec2(.72,.5),k),v=A;
@@ -136,10 +136,10 @@ export function baueGabelungen(szene) {
   const gruppe = new T.Group(); gruppe.name = "gabelung"; szene.add(gruppe);
   const fest = mFest(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), G = new T.Vector3();
   const vorrat = (g, m, n, wirft, ordnung) => { const k = new T.InstancedMesh(g, m, n); k.count = 0; k.frustumCulled = false; k.castShadow = wirft; k.renderOrder = ordnung; k.instanceMatrix.setUsage(T.DynamicDrawUsage); gruppe.add(k); return k; };
-  const nahB = vorrat(buschForm(), fest, ECKEN * 8, true, 3), fernB = vorrat(buschForm(true), fest, ECKEN * 8, false, 3), fels = vorrat(felsForm(), fest, ECKEN * 4, false, 3), schilf = vorrat(schilfForm(), fest, ECKEN * 7, false, 3), schild = vorrat(schildForm(), fest, ECKEN, true, 3);
+  const nahB = vorrat(buschForm(), fest, ECKEN * 12, true, 3), fernB = vorrat(buschForm(true), fest, ECKEN * 12, false, 3), fels = vorrat(felsForm(), fest, ECKEN * 4, false, 3), schilf = vorrat(schilfForm(), fest, ECKEN * 7, false, 3), schild = vorrat(schildForm(), fest, ECKEN, true, 3);
   const tg = new T.RingGeometry(.001, 1, 36, 4); tg.rotateX(-PI / 2);
   const teich = vorrat(tg, mTeich(), ECKEN, false, 4);
-  const pg = pfeilForm(), JE = 3, lage = new T.InstancedBufferAttribute(new Float32Array(ECKEN * JE * 4), 4); lage.setUsage(T.DynamicDrawUsage); pg.setAttribute("lage", lage); pg.instanceCount = 0;
+  const pg = pfeilForm(), JE = 3, lage = new T.InstancedBufferAttribute(new Float32Array(ECKEN * JE * 3), 3), platz = new T.InstancedBufferAttribute(new Float32Array(ECKEN * JE * 4), 4); for (const b of [lage, platz]) b.setUsage(T.DynamicDrawUsage); pg.setAttribute("zug", lage); pg.setAttribute("platz", platz); pg.instanceCount = 0;
   const pfeile = new T.Mesh(pg, mPfeil()); pfeile.frustumCulled = false; pfeile.renderOrder = 4.2; gruppe.add(pfeile);
   const alle = [nahB, fernB, fels, schilf, schild, teich];
 
@@ -147,29 +147,32 @@ export function baueGabelungen(szene) {
   let liste = [], stand = 1e9, neu = false;
   // Nach jedem neuen Abschnitt: merkt sich die Strecke, aufgestellt wird im nächsten Bild
   function setzen(abschnitte) { liste = abschnitte; neu = true; }
-  function aufstellen(pz) {
-    neu = false; stand = pz; for (const k of alle) k.count = 0; let np = 0, da = 0;
+  // Alles in Metern vom Eckpunkt aus: q nach rechts, v nach vorn (Blick der ankommenden Figur), d = Abbiegeseite
+  function aufstellen(pt) {
+    neu = false; stand = pt; for (const k of alle) k.count = 0; let np = 0, da = 0;
     for (const ab of liste) {
-      const z = ab.az - ab.L, d = ab.dreh, busch = z > pz - 22 ? nahB : fernB; if (z > pz + 14 || z < pz - 115 || da++ >= ECKEN) continue;
-      const m = (zz) => geradeaus(ab, zz), f = (zz) => falscherAst(ab, zz), r = (n) => { const x = Math.sin(ab.nr * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-      // Zwickel: Gebüsch zwischen den Ästen, davor der Wegweiser
-      dazu(schild, m(z - 2.9) + 1.6 * d, z - 2.9, 1, d > 0 ? 0 : PI);
-      dazu(busch, m(z - 3.4) + .5 * d, z - 3.4, 1.12, r(1) * .8 - .4); dazu(busch, m(z - 5.6) + 2.0 * d, z - 5.6, 1.4, r(2) * 6.3); dazu(busch, m(z - 5.8) - .5 * d, z - 5.8, 1.2, r(3) * 6.3); dazu(busch, m(z - 8.2) + 1.5 * d, z - 8.2, 1.65, r(4) * 6.3);
+      const t = ab.t0 - ab.L, d = ab.dreh, nah = t > pt - 26, B = nah ? nahB : fernB; if (t > pt + 14 || t < pt - 115 || da++ >= ECKEN) continue;
+      const h = ab.h, yaw = yawVon(h), fx = h, fz = h ? 0 : -1, ex = ab.ax + fx * ab.L, ez = ab.az + fz * ab.L, r = (n) => { const x = Math.sin(ab.nr * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const hin = (k, q, v, g = 1, ry = 0, sx = 1, sy = 1, sz = 1, tief = 0) => dazu(k, ex - fz * q + fx * v, ez + fx * q + fz * v, g, ry + yaw, sx, sy, sz, tief);
+      // Geradeaus versperrt dichtes Gebüsch den Weg, davor steht der Wegweiser
+      hin(schild, .15 * d, 3.75, 1.08, d > 0 ? 0 : PI);
+      hin(B, -4.6, 5.0, 1.2, r(1) * 6.3); hin(B, -2.2, 5.3, 1.35, r(2) * 6.3); hin(B, .2, 5.5, 1.3, r(3) * 6.3); hin(B, 2.5, 5.2, 1.4, r(4) * 6.3); hin(B, 4.8, 5.1, 1.15, r(5) * 6.3);
+      hin(B, -1.2, 7.6, 1.7, r(6) * 6.3); hin(B, 1.9, 7.9, 1.8, r(7) * 6.3);
       // Ende des falschen Asts
-      const art = ab.zone === 7 ? 1 + ab.nr % 2 : ab.nr % 3, e = z - 10.2, x = f(e) - .3 * d;
+      const art = ab.zone === 7 ? 1 + ab.nr % 2 : ab.nr % 3, e = -d * 9.6;
       if (art === 0) {
-        dazu(teich, x, e, 1, 0, 4.3, 1, 3.6);
-        for (let i = 0; i < 6; i++) { const w = .5 + i * .52, q = i > 2 ? .25 : 0; dazu(schilf, x + Math.cos(w + q) * 4.2, e - Math.sin(w + q) * 3.5, .95 + .35 * r(i), r(i + 9) * 6.3); }
-        dazu(fels, x - 4.4 * d, e + .6, .5, r(5) * 6.3, 1, .8, 1, .1); dazu(busch, x - .8 * d, e - 5.6, 1.3, r(6) * 6.3);
+        hin(teich, e - 1.2 * d, 0, 1, 0, 3.7, 1, 4.1);
+        for (let i = 0; i < 6; i++) { const w = -1.2 + i * .48; hin(schilf, e - 1.2 * d - d * Math.cos(w) * 3.6, Math.sin(w) * 4, .95 + .35 * r(i), r(i + 9) * 6.3); }
+        hin(fels, e, 4.2, .5, r(8) * 6.3, 1, .8, 1, .1); hin(B, e - 6 * d, 1, 1.3, r(9) * 6.3);
       } else if (art === 1) {
-        dazu(fels, x, e, 1.75, r(5) * 6.3, 1.1, 1, 1, .25); dazu(fels, x - 2.9 * d, e + 1.3, 1.05, r(6) * 6.3, 1, 1, 1, .15); dazu(fels, x + 2.2 * d, e + 1.2, .8, r(7) * 6.3, 1, 1, 1, .1); dazu(busch, x - 1.5 * d, e - 2.6, 1.35, r(8) * 6.3);
+        hin(fels, e, 0, 1.75, r(8) * 6.3, 1.1, 1, 1, .25); hin(fels, e + .9 * d, 2.8, 1.05, r(9) * 6.3, 1, 1, 1, .15); hin(fels, e + .8 * d, -2.6, .8, r(10) * 6.3, 1, 1, 1, .1); hin(B, e - 2.6 * d, 1.5, 1.35, r(11) * 6.3);
       } else {
-        dazu(busch, x, e + .4, 1.5, r(5) * 6.3); dazu(busch, x - 2.6 * d, e + 1.1, 1.15, r(6) * 6.3); dazu(busch, x + 2.3 * d, e + .2, 1.25, r(7) * 6.3); dazu(busch, x - .6 * d, e - 2.4, 1.9, r(8) * 6.3);
+        hin(B, e, 0, 1.5, r(8) * 6.3); hin(B, e + .6 * d, 2.6, 1.15, r(9) * 6.3); hin(B, e + .3 * d, -2.4, 1.25, r(10) * 6.3); hin(B, e - 2.4 * d, .6, 1.9, r(11) * 6.3);
       }
-      // drei Pfeile vor der Gabelung
-      const a = lage.array; [[14, .8], [9.5, 1], [5, 1]].forEach(([s0, b], i) => { const o = np++ * 4; a[o] = z + s0; a[o + 1] = d; a[o + 2] = b; a[o + 3] = i; });
+      // drei Pfeile vor der Ecke
+      const a = lage.array, c = platz.array; [[13.5, .8], [9, 1], [4.5, 1]].forEach(([s0, b], i) => { const o = np * 3, j = np++ * 4; a[o] = i; a[o + 1] = d; a[o + 2] = b; c[j] = ex - fx * s0; c[j + 1] = ez - fz * s0; c[j + 2] = fx; c[j + 3] = fz; });
     }
-    for (const k of alle) { k.instanceMatrix.needsUpdate = true; k.visible = k.count > 0; } pg.instanceCount = np; lage.needsUpdate = true;
+    for (const k of alle) { k.instanceMatrix.needsUpdate = true; k.visible = k.count > 0; } pg.instanceCount = np; lage.needsUpdate = platz.needsUpdate = true;
   }
   function schritt(dt, pz) {
     eigen.uUhr.value = (eigen.uUhr.value + dt) % 5400; eigen.uRuettel.value.z *= Math.exp(-dt * 2.6);

@@ -1,6 +1,6 @@
 // „Fröbelinchen rennt“ (angepasste Kopie aus farbenwind/welt.js) – die Landschaft: Himmel, Berge, Boden, Gras, Blumen, Bäume, Vordergrund, Vögel, Glühwürmchen.
 // Alles läuft endlos mit: Gras und Blumen wickeln sich im Vertexshader um die Kamera, Bäume werden vorn neu gesetzt.
-import { T, U, GLSL, LANDSCHAFTEN, hoehe, mitte, gabelNah, wegAbstand, klemme, wasserHoehe, winterlich } from "./kern.js";
+import { T, U, GLSL, LANDSCHAFTEN, hoehe, ort, yawVon, gabelNah, wegAbstand, klemme, wasserHoehe, winterlich } from "./kern.js";
 import { ARTEN, BESATZ, festlich } from "./welt-formen.js";
 
 const PI = Math.PI, rnd = Math.random;
@@ -19,8 +19,8 @@ export const WELT = {
 const W = WELT;
 const VOR = GLSL + /* glsl */`
 uniform sampler2D uRausch;uniform vec4 uLalt,uLneu,uMalt,uMneu,uBerg,uFern,uWetter;uniform float uUhr,uBlick,uBildH;
-vec4 land(float z){return mix(uLneu,uLalt,smoothstep(uGrenze-15.,uGrenze+15.,z));}
-vec4 menge(float z){return mix(uMneu,uMalt,smoothstep(uGrenze-15.,uGrenze+15.,z));}
+vec4 land(vec2 p){return mix(uLneu,uLalt,smoothstep(-15.,15.,grenzLage(p)));}
+vec4 menge(vec2 p){return mix(uMneu,uMalt,smoothstep(-15.,15.,grenzLage(p)));}
 // Die Maske wiederholt sich alle 192 m; außerhalb des gültigen Fensters ist nichts gefärbt.
 float maskeW(vec2 p){if(uVoll>.5)return 1.;vec2 d=p-uSpieler.xz;return maske(p)*(1.-smoothstep(82.,94.,abs(d.x)))*smoothstep(-150.,-138.,d.y)*(1.-smoothstep(32.,40.,d.y));}
 vec3 zeig(vec3 c,float m){return mix(farblos(c),c,m);}
@@ -29,7 +29,7 @@ float wind(vec2 p,float s){return sin(uUhr*1.5+p.x*.16+p.y*.22)+.45*sin(uUhr*3.3
 vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
  vec4 a=texture2D(uRausch,p*.0085),b=texture2D(uRausch,p*.049+.37);
  float l=dot(N*vec3(1.,.42,1.),uSun)*1.9+.56+(a.r-.5)*.6+(b.g-.5)*.22;
- float dx=p.x-mitte(p.y);
+ float dx=lage(p).y;
  float reihe=.5+.5*cos(dx*3.4907);                         // Lavendelreihen, alle 1,8 m
  l-=L.x*(1.-reihe)*.26*(1.-smoothstep(20.,34.,abs(dx)));
  l+=L.z*.11*sin(p.y*1.5+p.x*.55+a.g*16.+b.r*3.);          // Rippel im Sand
@@ -38,7 +38,7 @@ vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
  c=mix(c,mix(uA3,uHell,.4),smoothstep(.56,.85,a.g)*.24);
  vec2 s=normalize(uSun.xz);float q=texture2D(uRausch,vec2(dot(p,vec2(-s.y,s.x))*.03,dot(p,s)*.0045+uUhr*.002)).r;
  c+=uSonne*smoothstep(.55,.78,q)*.22*clamp(l+.2,0.,1.)*(1.-.6*uNacht);
- float sn=menge(p.y).w,sm=smoothstep(1.02-sn,1.3-sn,a.r*.45+b.g*.45+.12);vec3 schnee=mix(mix(uDunkel,vec3(.52,.62,.94)*uTon,.7),vec3(.98,.98,1.)*uTon,clamp(l*1.05,0.,1.));
+ float sn=menge(p).w,sm=smoothstep(1.02-sn,1.3-sn,a.r*.45+b.g*.45+.12);vec3 schnee=mix(mix(uDunkel,vec3(.52,.62,.94)*uTon,.7),vec3(.98,.98,1.)*uTon,clamp(l*1.05,0.,1.));
  c=mix(c,schnee,sm*(1.-.5*L.z));
  // der Weg: heller, weicher Sandpfad mit ausgefranstem Rand und zarten Trittspuren
  float wa=wegAbstand(p),fr=texture2D(uRausch,p*.21).g-.5;float weg=1.-smoothstep(2.75,3.45,wa+fr*.9);
@@ -99,7 +99,7 @@ void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
  if(uNacht>.01){vec2 g=vec2(az*330.,asin(clamp(el,-1.,1.))*52.);vec2 z=floor(g);float h=streu(z);
   vec2 v=(vec2(streu(z+7.),streu(z+3.))-.5)*.7;float st=smoothstep(.05+.13*fract(h*37.),.0,length(fract(g)-.5-v))*step(.62,h);
   st*=.65+.35*sin(uUhr*(1.+h*2.)+h*60.);c+=vec3(.85,.92,1.)*st*uNacht*smoothstep(.04,.25,el)*(.35+.65*fract(h*91.))*(1.-smoothstep(.96,.995,s));}
- if(uFern.y>.01){float wi=atan(d.x-uSun.x,abs(el-uSun.y-.35)+.12);float st=texture2D(uRausch,vec2(wi*.22+uUhr*.004,.3)).r*texture2D(uRausch,vec2(wi*.41-uUhr*.006,.7)).g;
+ if(uFern.y>.01){float wi=atan(dot(d.xz,normalize(vec2(-uSun.z,uSun.x))),abs(el-uSun.y-.35)+.12);float st=texture2D(uRausch,vec2(wi*.22+uUhr*.004,.3)).r*texture2D(uRausch,vec2(wi*.41-uUhr*.006,.7)).g;
   vec2 ob=d.xz/(el+.22);float we=1.-abs(texture2D(uRausch,ob*.09+uUhr*.006).r-texture2D(uRausch,ob*.11-uUhr*.005).g)*4.;c+=uSonne*uFern.y*(smoothstep(.2,.42,st)*.34*smoothstep(-.1,.35,el)+pow(max(we,0.),4.)*.3*smoothstep(.18,.6,el));}
  vec3 licht=mix(mix(uSonne,vec3(1.),.4),uHor,.24),schatten=mix(uHor,uOben,.42);
  licht=mix(licht,mix(uHor,uSonne,.45),uNacht*.75);
@@ -114,7 +114,7 @@ void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
   for(int i=0;i<2;i++){float q=float(i);
    vec2 u=vec2(az*(11.-q*4.)+uUhr*(.0011+q*.0009)+q*.37,el*(2.9-.9*q)+q*.31);
    float g=texture2D(uRausch,vec2(az*(9.-q*4.)+q*.53+uUhr*.0008,.21+q*.4)).r-.3*smoothstep(.86,.995,s);
-   float gr=.03+.13*q+(.17+.07*q)*smoothstep(.46,.9,g);float fuss=.02+.13*q;
+   float gr=.03+.13*q+(.11+.05*q)*smoothstep(.46,.9,g);float fuss=.02+.13*q;
    float ball=texture2D(uRausch,u).a,fein=texture2D(uRausch,u*2.7).a;
    float hh=(gr-el)*15.+ball*.95+fein*.34-.95;
    float dw=(1.-uFern.y)*smoothstep(0.,.16,hh)*smoothstep(.44,.56,g)*smoothstep(fuss-.03,fuss+.035,el+.02*ball);
@@ -132,7 +132,7 @@ void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
  if(el<.004){vec3 n=mix(uNebel,uSonne,.6*pow(s,8.));float t=clamp(-el*7.,0.,1.);
   float lag=uFern.x;vec3 meer=mix(mix(uHor,uOben,.45),uOben*.92+uA2*.12,t);
   vec2 mp=d.xz/max(-el,.004);float gl=texture2D(uRausch,mp*vec2(.02,.006)+vec2(0.,uUhr*.01)).r+texture2D(uRausch,mp*vec2(.05,.013)-vec2(uUhr*.012,0.)).g;
-  float str=exp(-pow(abs(d.x/-d.z-uSun.x/-uSun.z)*(7.-3.*t),2.));
+  float str=exp(-pow(abs(atan(dot(d.xz,vec2(-uSun.z,uSun.x)),dot(d.xz,uSun.xz)))*(7.-3.*t),2.));
   meer+=(gl-1.)*.16;meer=mix(meer,mix(uSonne,vec3(1.),.6),smoothstep(.92,1.2,gl+str*.35)*(.2+.8*str));
   c=mix(c,zeig(mix(n,meer,lag),uKraft),smoothstep(.004,-.003,el));}
  c+=(streu(gl_FragCoord.xy)-.5)*.008;
@@ -155,7 +155,7 @@ void main(){float st=.0092,k=position.y;float a=uBlick+position.x*st;float q=a+c
  float spitz=1.-abs(sin(q*5.1*f+ph))*.72+.0;spitz=spitz*.72+.24*(1.-abs(sin(q*12.7*f-ph)))+.05*(1.-abs(sin(q*31.*f+ph)));
  float insel=max(0.,sin(q*3.7*f+ph*1.2)*.7+sin(q*8.9+k*2.)*.42-.12);insel=smoothstep(0.,.55,insel)*(.62+.2*sin(q*17.+k)+.1*sin(q*39.));
  float hoch=dot(uBerg,vec4(weich,weich*.6+spitz*.45,insel*.85,spitz*1.12));
- float az=uSun.x/-uSun.z;float frei=1.-.5*exp(-pow((a-az)*4.,2.));
+ float az=atan(uSun.x,-uSun.z);float frei=1.-.5*exp(-pow((a-az)*4.,2.));
  float lag=uFern.x;float unten=mix(-.2+.045*k,-.004,lag);float gr=mix(-.105+.044*k,0.,lag)+mix(.075+.02*k,.03+.022*k,lag)*hoch*frei;
  float e=mix(unten,gr,position.z);vh=position.z;vk=k;vg=gr;vu=unten;vo=vec2(q,e);
  vd=vec3(sin(a),e,-cos(a));float r=300.+70.*k;vec4 c=projectionMatrix*viewMatrix*vec4(cameraPosition+vd*r,1.);c.z=c.w*(.99975+.00005*k);gl_Position=c;}`, /* glsl */`
@@ -182,7 +182,7 @@ function boden() {
   for (const z of zs) for (const x of xs) pos.push(x, 0, z);
   for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < b - 1; i++) { const a = j * b + i; idx.push(a, a + 1, a + b, a + 1, a + b + 1, a + b); }
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  const m = new T.Mesh(g, mat(`uniform vec3 uRast;varying vec3 w,n;void main(){w=position;w.xz=w.xz*uRast.z+uRast.xy;w.y=hoehe(w.xz);n=normale(w.xz);${PV}}`, /* glsl */`
+  const m = new T.Mesh(g, mat(`uniform vec4 uRast;varying vec3 w,n;void main(){w=position;w.xz=uRast.xy+vec2(-uRast.w,uRast.z)*position.x-uRast.zw*position.z;w.y=hoehe(w.xz);n=normale(w.xz);${PV}}`, /* glsl */`
 varying vec3 w,n;uniform sampler2D uSchBild;uniform mat4 uSchMat;uniform float uSchAn;uniform vec2 uSchPx;
 // Schlagschatten von Figur und Hindernissen aus der Schattenkarte von three.js
 float schTief(vec2 u){return dot(textureLod(uSchBild,u,0.),vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.));}
@@ -191,7 +191,7 @@ float schlag(vec3 p){if(uSchAn<.5)return 0.;vec4 q=uSchMat*vec4(p,1.);q.xyz/=q.w
  for(int i=0;i<8;i++){float f=float(i);vec2 o=vec2(cos(g+f*2.4),sin(g+f*2.4))*sqrt((f+.5)/8.)*2.6;s+=step(schTief(q.xy+o*uSchPx),q.z-.002);}
  s=s*.125;vec2 e=abs(q.xy-.5)*2.;return s*(1.-smoothstep(.85,.98,max(e.x,e.y)));}
 void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;
- vec4 L=land(w.z);vec3 bunt=bodenBunt(w.xz,N,L);
+ vec4 L=land(w.xz);vec3 bunt=bodenBunt(w.xz,N,L);
  vec4 f=texture2D(uRausch,w.xz*.31);float nah=1.-smoothstep(8.,46.,t);
  bunt*=1.+(f.g-.5)*.34*nah;float wiese=amWeg(w.xz);bunt=mix(bunt,uDunkel,.16*nah*(1.-L.z)*wiese);
  bunt+=uSonne*.22*pow(1.-max(dot(N,V),0.),4.);
@@ -206,7 +206,7 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
  c+=rf*rand*(.4+.5*smoothstep(.55,.8,f.r));
  // nachts glimmen Adern im gefärbten Boden
  c+=uA1*L.w*(1.-amWegRand(w.xz))*m*smoothstep(.06,.0,abs(texture2D(uRausch,w.xz*.021).g-.5))*.35;
- gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3(0, 0, 1) }, ...SCHATTEN }));
+ gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector4(0, 0, 0, -1) }, ...SCHATTEN }));
   m.frustumCulled = false; m.renderOrder = 5; return m;
 }
 
@@ -227,7 +227,7 @@ function gras(anzahl, halme, stufen, nah, streuung, gross, breite) {
 varying vec3 vf;
 void main(){vec2 q=wickel(ort.xy,uMittel,uKachel);vec2 p=q+halm.xy*uStreu;vec3 r=vec3(p.x,0.,p.y)-cameraPosition;float dist=length(r.xz);
  vec2 e=abs(q-uMittel)/(uKachel*.5);float rand=(1.-smoothstep(.84,1.,max(e.x,e.y)))*smoothstep(uNah.x,uNah.y,dist);
- float t=position.y,m=maskeW(p);vec4 L=land(p.y),M=menge(p.y);vec4 a=texture2D(uRausch,p*.02);
+ float t=position.y,m=maskeW(p);vec4 L=land(p),M=menge(p);vec4 a=texture2D(uRausch,p*.02);
  float g=(.2+.42*halm.w)*(.55+.9*a.r)*mix(.42,1.,feder(m))*rand*uGross;
  g*=1.-L.z*(smoothstep(.62,.38,a.g)*.85+.1);g*=1.-.2*L.x;g*=amWeg(p)*M.y*smoothstep(M.x+.04,M.x-.12,fract(ort.z*7.3)*.96);
  vec3 N=normale(p);
@@ -277,8 +277,8 @@ function blumen(anzahl) {
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("teil", new T.Float32BufferAttribute(teil, 4)); g.setIndex(idx); streu(g, anzahl);
   const m = new T.Mesh(g, mat(BLUME_KOPF + /* glsl */`
 void main(){vec2 p=wickel(ort.xy,uMittel,uKachel);vec3 r=vec3(p.x,0.,p.y)-cameraPosition;float dist=length(r.xz);
- vec2 e=abs(p-uMittel)/(uKachel*.5);float m=maskeW(p);vec4 L=land(p.y),a=texture2D(uRausch,p*.017);
- float da=smoothstep(.32,.5,a.g)+step(.6,ort.z);da=min(da,1.)*(1.-.5*L.z*step(.5,ort.w))*step(ort.w*.98,menge(p.y).z);
+ vec2 e=abs(p-uMittel)/(uKachel*.5);float m=maskeW(p);vec4 L=land(p),a=texture2D(uRausch,p*.017);
+ float da=smoothstep(.32,.5,a.g)+step(.6,ort.z);da=min(da,1.)*(1.-.5*L.z*step(.5,ort.w))*step(ort.w*.98,menge(p).z);
  float g=amWeg(p)*feder(m)*da*(1.-smoothstep(.85,1.,max(e.x,e.y)))*smoothstep(1.4,2.6,dist);
  vec2 ab=p-uSpieler.xz;float na=(1.-smoothstep(.3,1.5,length(ab)))*(1.-smoothstep(.4,1.6,uSpieler.y-hoehe(p)));
  float h=(.34+.4*ort.w)*g*(1.-.5*na),k=(.075+.07*ort.z*ort.z)*g*(1.+dist*.03);
@@ -314,18 +314,18 @@ function rispen(anzahl) {
   }
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("teil", new T.Float32BufferAttribute(teil, 4)); g.setIndex(idx); streu(g, anzahl);
   const m = new T.Mesh(g, mat(BLUME_KOPF + /* glsl */`
-void main(){vec2 p=wickel(ort.xy,uMittel,uKachel);vec4 L=land(p.y);
- float dx=p.x-mitte(p.y);float rx=(floor(dx/1.8+.5))*1.8+(ort.z-.5)*.62;p.x=mix(p.x,mitte(p.y)+rx,step(.5,L.x));
+void main(){vec2 p=wickel(ort.xy,uMittel,uKachel);vec4 L=land(p);
+ vec4 la=lage(p);float dx=la.y;float rx=(floor(dx/1.8+.5))*1.8+(ort.z-.5)*.62;p+=la.zw*(rx-dx)*step(.5,L.x);
  vec3 r=vec3(p.x,0.,p.y)-cameraPosition;float dist=length(r.xz);vec4 a=texture2D(uRausch,p*.013+.2);
  vec2 e=abs(wickel(ort.xy,uMittel,uKachel)-uMittel)/(uKachel*.5);float m=maskeW(p);
  float da=dot(L,vec4(1.,step(.8,ort.w)*smoothstep(.45,.55,a.r),step(.86,ort.w),step(.72,ort.w)));
- float g=amWeg(p)*mix(.3,1.,feder(m))*da*mix(step(ort.z*.98,menge(p.y).z),1.,L.x)*(1.-smoothstep(.85,1.,max(e.x,e.y)))*smoothstep(1.4,2.8,dist);
+ float g=amWeg(p)*mix(.3,1.,feder(m))*da*mix(step(ort.z*.98,menge(p).z),1.,L.x)*(1.-smoothstep(.85,1.,max(e.x,e.y)))*smoothstep(1.4,2.8,dist);
  vec2 ab=p-uSpieler.xz;float na=(1.-smoothstep(.3,1.5,length(ab)))*(1.-smoothstep(.4,1.6,uSpieler.y-hoehe(p)));
  float h=(.5+.35*ort.z+.35*L.y+.75*L.z+.45*L.w)*g*(1.-.5*na),t=teil.x;
  float bg=wind(p,ort.z);vec2 bi=(vec2(cos(ort.z*40.),sin(ort.z*40.))*.28+vec2(.3,.1)*bg*.6)*h+normalize(ab+.001)*na*.4;
  vec3 w=vec3(p.x,hoehe(p),p.y);vec2 sv=normalize(vec2(-r.z,r.x));
  w.xz+=bi*t*t+sv*position.x*(.13+dist*.0042)*g;w.y+=t*h;
- vec3 bl=mix(uDunkel,uHell,.45+.6*t);bl=mix(bl,mix(uA2,uSonne,.4),smoothstep(.6,1.,t)*.45);bl=mix(bl,vec3(.95,.97,1.)*uTon,menge(p.y).w*.7*t);
+ vec3 bl=mix(uDunkel,uHell,.45+.6*t);bl=mix(bl,mix(uA2,uSonne,.4),smoothstep(.6,1.,t)*.45);bl=mix(bl,vec3(.95,.97,1.)*uTon,menge(p).w*.7*t);
  bl=bl*L.x+mix(uA3,uA1,step(.9,ort.w)*.9)*L.y*(.85+.3*t)+mix(uHell,vec3(1.),.5)*L.z+mix(uA1,uA2,step(.88,ort.w))*(.7+.6*t)*L.w;
  vec3 c=t<.4?mix(uDunkel,uHell,.5)*.95:bl*teil.y;
  float geg=pow(max(dot(normalize(w-cameraPosition),uSun),0.),6.);c+=mix(uSonne,uHell,.3)*geg*t*.4;
@@ -345,7 +345,7 @@ function vordergrund(n) {
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("halm", new T.Float32BufferAttribute(halm, 3)); g.setIndex(idx); streu(g, n);
   const m = new T.Mesh(g, mat(/* glsl */`attribute vec3 halm;attribute vec4 ort;uniform vec2 uKachel,uMittel;varying vec3 vf;
 void main(){vec2 p=wickel(ort.xy,uMittel,uKachel);vec3 r=vec3(p.x,0.,p.y)-cameraPosition;
- vec2 e=abs(p-uMittel)/(uKachel*.5);float m=maskeW(p);vec4 L=land(p.y);
+ vec2 e=abs(p-uMittel)/(uKachel*.5);float m=maskeW(p);vec4 L=land(p);
  float tief=max(-r.z,0.);
  float frei=smoothstep(1.7+tief*.05,2.5+tief*.09,abs(p.x-uSpieler.x))*smoothstep(1.2,2.4,abs(r.x)+.1*tief)*(r.z>0.?smoothstep(6.,8.,r.z):1.);
  float g=frei*smoothstep(3.9,5.2,wegAbstand(p))*(1.-smoothstep(.8,1.,max(e.x,e.y)))*mix(.5,1.,feder(m))*(.95+.7*ort.z)*(1.-.35*L.z);
@@ -370,7 +370,7 @@ void main(){float m=maskeW(ort.xz),ty=daten.x,wd=daten.z*(1.+1.5*uFern.y),saat=f
  if(ty>4.5&&ty<5.5){float a=uUhr*.55+saat*6.;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));q.y-=daten.w;q.xy=r*q.xy;q.y+=daten.w;n.xy=r*n.xy;}
  float bg=wind(ort.xz,saat);q.xz+=vec2(.16,.07)*bg*wd*(q.y*.06)+.035*wd*sin(uUhr*mix(2.6,1.3,uFern.y)+position.yx*2.3+position.z);
  float c=cos(sorte.x),s=sin(sorte.x);q.xz=mat2(c,s,-s,c)*q.xz;n.xz=mat2(c,s,-s,c)*n.xz;
- w=ort.xyz+q*ort.w;o=position;fa=farb;float gl=0.;sn=menge(ort.z).w;
+ w=ort.xyz+q*ort.w;o=position;fa=farb;float gl=0.;sn=menge(ort.xz).w;
  bool laub=(ty>.5&&ty<2.5)||ty>7.5;if(laub)fa*=sorte.yzw;if(ty>1.5&&ty<2.5)fa=mix(fa,uSonne*sorte.yzw,.10+.12*fract(position.x*7.3));
  if(ty>2.5&&ty<3.5)gl=1.;else if(ty>6.5&&ty<7.5){gl=1.;fa*=1.12+.3*sin(uUhr*2.4+daten.w*6.283);}else if(ty>7.5)gl=.75;
  if(gl>0.||ty>5.5)sn=0.;else fa*=uTon;
@@ -395,10 +395,10 @@ void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t,N=normalize(n)
 
 // ---------- Wasser: See am Hang, im Winter zugefroren. Liegt nur dort hoch, wo das Ufer abfällt ----------
 function wasser() {
-  const pos = [], idx = [], Z = 46; for (const s of [-1, 1]) for (let i = 0; i <= Z; i++) { const b = pos.length / 3; pos.push(s * 9, 0, 14 - i * 4, s * 175, 0, 14 - i * 4); if (i) idx.push(b - 2, b - 1, b, b, b - 1, b + 1); }
+  const pos = [], idx = [], Z = 46; const X = [-175, -90, -45, -24, -12, 0, 12, 24, 45, 90, 175], B = X.length; for (let i = 0; i <= Z; i++) for (let j = 0; j < B; j++) { const b = pos.length / 3; pos.push(X[j], 0, 14 - i * 4); if (i && j) idx.push(b - B - 1, b - B, b - 1, b - 1, b - B, b); }
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  const m = new T.Mesh(g, mat(/* glsl */`uniform vec3 uRast;varying vec3 w;void main(){w.z=position.z*uRast.z+uRast.y;w.x=mitte(w.z)+position.x;vec2 h=mix(uGel.zw,uGel.xy,smoothstep(uGrenze-22.,uGrenze+22.,w.z));
- w.y=w.z*.035-2.4-9.*smoothstep(-.35,.0,position.x<0.?h.x:h.y);${PV}}`, /* glsl */`varying vec3 w;uniform float uEis;
+  const m = new T.Mesh(g, mat(/* glsl */`uniform vec4 uRast;varying vec3 w;void main(){w=vec3(0.);w.xz=uRast.xy+vec2(-uRast.w,uRast.z)*position.x-uRast.zw*position.z;vec2 h=mix(uGel.zw,uGel.xy,smoothstep(-22.,22.,grenzLage(w.xz)));
+ w.y=w.z*.035-2.4-9.*smoothstep(-.35,.0,seite(lage(w.xz),h));${PV}}`, /* glsl */`varying vec3 w;uniform float uEis;
 void main(){float ti=w.y-hoehe(w.xz);if(ti<-.05)discard;vec3 r=w-cameraPosition;float t=length(r);vec3 V=r/t;
  vec2 p=w.xz;float a=texture2D(uRausch,p*vec2(.05,.11)+vec2(uUhr*.012,uUhr*.02)).r,b=texture2D(uRausch,p*vec2(.13,.31)-vec2(uUhr*.018,uUhr*.012)).g;
  vec3 N=normalize(vec3((a-.5)*.22+(b-.5)*.16,1.,(b-.5)*.3)*vec3(1.-.8*uEis,1.,1.-.8*uEis));
@@ -408,7 +408,7 @@ void main(){float ti=w.y-hoehe(w.xz);if(ti<-.05)discard;vec3 r=w-cameraPosition;
  float s=smoothstep(.55,.05,ti+(b-.5)*.5+.08*sin(uUhr*1.2+p.y*.3));vec3 schaum=mix(vec3(1.),uSonne,.2)*uTon;
  vec3 eis=mix(vec3(.56,.76,.95),vec3(.86,.94,1.),smoothstep(.3,.75,a))*uTon;eis=mix(eis,sp,.35*fr);eis+=smoothstep(.035,.0,abs(texture2D(uRausch,p*.035).g-.5))*.35;eis=mix(eis,vec3(.97,.98,1.)*uTon,smoothstep(.55,.72,texture2D(uRausch,p*.02+.3).r));
  c=mix(mix(c,schaum,s*.8),mix(eis,vec3(.97,.98,1.)*uTon,smoothstep(1.,.1,ti)),uEis);
- float m=maskeW(p);gl_FragColor=vec4(nebel(mix(farblos(c),c,smoothstep(.1,.7,m)),w),1.);}`, { uRast: { value: new T.Vector3(0, 0, 1) }, uEis: { value: 0 } }, { side: T.DoubleSide }));
+ float m=maskeW(p);gl_FragColor=vec4(nebel(mix(farblos(c),c,smoothstep(.1,.7,m)),w),1.);}`, { uRast: { value: new T.Vector4(0, 0, 0, -1) }, uEis: { value: 0 } }, { side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 6; m.visible = false; return m;
 }
 
@@ -462,7 +462,7 @@ function voegel(n) {
 void main(){float b=mod(uUhr*.011,1.);vec3 M=cameraPosition+vec3(mix(-60.,60.,b),16.+4.*sin(uUhr*.13),-82.+8.*sin(uUhr*.09));
  float fl=sin(uUhr*6.+ort.z*6.3)*smoothstep(-.3,.4,sin(uUhr*.5+ort.z*4.));vec3 q=position;q.y=abs(q.x)*(.25+.75*fl)*.8*(1.-.35*position.y);
  q=vec3(q.z*-.94-q.x*.34,q.y,q.z*-.34+q.x*.94);
- vec3 w=M+vec3(-ort.y,sin(uUhr*.8+ort.z*6.)*.5+ort.y*.12,ort.x)+q*1.15*(1.-smoothstep(.3,.6,uNacht));
+ vec3 w=M+vec3(-ort.y,sin(uUhr*.8+ort.z*6.)*.5+ort.y*.12,ort.x)+q*1.15*(1.-smoothstep(.3,.6,uNacht));w=mitVorn(w);
  vec3 c=mix(mix(uDunkel,uOben,.4),mix(uSonne,vec3(1.),.5),position.y*.55);vf=mix(zeig(c,uKraft),zeig(uHor,uKraft),.22);${PV}}`, `varying vec3 vf;void main(){gl_FragColor=vec4(vf,1.);}`, {}, { side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 12; return m;
 }
@@ -473,7 +473,7 @@ function falter(n) {
   g.setAttribute("position", new T.Float32BufferAttribute([0, 0, -.1, .34, 0, -.34, .42, 0, .02, 0, 0, .1, .26, 0, .3, -.34, 0, -.34, -.42, 0, .02, -.26, 0, .3], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4, 0, 6, 5, 0, 3, 6, 3, 7, 6]);
   g.setAttribute("ort", new T.InstancedBufferAttribute(o, 3)); g.instanceCount = n;
   const m = new T.Mesh(g, mat(/* glsl */`attribute vec3 ort;varying vec3 vf;
-void main(){float t=uUhr*.35+ort.x*40.;vec2 p=vec2(0.);p.y=cameraPosition.z-7.-mod(ort.z*30.-cameraPosition.z,30.);float se=ort.x>.5?1.:-1.;p.x=mitte(p.y)+se*(4.2+4.*ort.y)+sin(t*1.7)*1.2;p.y+=cos(t*1.3)*1.2;
+void main(){float t=uUhr*.35+ort.x*40.;float se=ort.x>.5?1.:-1.;vec2 p=cameraPosition.xz+uVorn*(7.+mod(ort.z*30.+uWegT,30.)+cos(t*1.3)*1.2)+vec2(-uVorn.y,uVorn.x)*(se*(4.2+4.*ort.y)+sin(t*1.7)*1.2);
  float fl=sin(uUhr*13.+ort.z*30.);vec3 q=position;q.y=abs(q.x)*(.5+.9*fl);q.x*=1.-.35*abs(fl);float a=t*2.+ort.y*6.;q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz;
  vec3 w=vec3(p.x,hoehe(p)+1.1+.6*sin(t*3.1)+ort.y,p.y)+q*.62;vec3 c=ort.y<.4?uA1:ort.y<.7?uA2:uA3;vf=mix(c*.8,mix(c,vec3(1.),.45),min(1.,length(position.xz)*2.));vf=zeig(vf,maskeW(p));${PV}}`, `varying vec3 vf;void main(){gl_FragColor=vec4(vf,1.);}`, {}, { side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 4; return m;
@@ -488,7 +488,7 @@ function fische(n) {
 void main(){float k=floor(ort.x*4.),ri=mod(k,2.)<.5?1.:-1.;float b=mod(uUhr*(.022+.006*k)+k*.27,1.);vec2 p;float tz=cameraPosition.z-(k<1.5?13.+4.*k:26.+7.*k);
  vec3 M=vec3(cameraPosition.x+ri*mix(-24.,24.,b),0.,tz);M.y=cameraPosition.y+(k<.5?2.6:k<1.5?-.2:k<2.5?5.:8.)+sin(uUhr*.5+k*2.)*.7;
  vec3 q=position*(k<.5?.62:k<1.5?.5:1.05);q.z+=sin(uUhr*7.+ort.y*30.-position.x*3.)*.11*(.6-position.x);q.x*=ri;q.xz+=vec2(0.,0.);
- vec3 w=M+vec3((ort.y-.5)*7.,(ort.z-.5)*2.6+sin(uUhr*1.1+ort.y*20.)*.2,(ort.w-.5)*4.)+q;
+ vec3 w=M+vec3((ort.y-.5)*7.,(ort.z-.5)*2.6+sin(uUhr*1.1+ort.y*20.)*.2,(ort.w-.5)*4.)+q;w=mitVorn(w);
  vec3 c=k<.5?uA2:k<1.5?uA1:k<2.5?mix(uA3,vec3(1.),.25):mix(uA2,uA1,.5);c=mix(c*.62,mix(c,vec3(1.),.35),smoothstep(-.25,.3,position.y));if(position.x>.0&&position.x<.2)c=mix(c,vec3(1.),.45);
  vec4 d=dunst(w);vf=c*d.a+d.rgb;${PV}}`, `varying vec3 vf;void main(){gl_FragColor=vec4(vf,1.);}`, {}, { side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 4; m.visible = false; return m;
@@ -517,18 +517,19 @@ export function baueWelt(szene, q = {}) {
   // Plätze je Gruppe: Zahl und Länge der Strecke, auf der sie sich vorn neu füllen
   const GRUPPEN = { baum: [58, LANG], busch: [54, 104], gross: [4, 184], weg: [14, 112], wasser: [16, 136], schwebt: [9, 126], tor: [1, 230] };
   const VORN = new Set(["kita", "scheune", "muehle", "huette", "sonnenblumen", "faecher", "riesenbluete", "christbaum", "segelboot", "gartenbusch"]), GERADE = new Set(["laterne", "zuckerstange"]);
-  const plaetze = []; for (const art in GRUPPEN) for (let i = 0; i < GRUPPEN[art][0]; i++) plaetze.push({ gr: art, i, lang: GRUPPEN[art][1], x: 0, y: 0, z: 0, w: 0, g: 1, dreh: 0, ton: [1, 1, 1], name: null, seite: 1, deko: 0, hoch: 0 });
+  const plaetze = []; for (const art in GRUPPEN) for (let i = 0; i < GRUPPEN[art][0]; i++) plaetze.push({ gr: art, i, lang: GRUPPEN[art][1], t: 0, x: 0, y: 0, z: 0, w: 0, g: 1, dreh: 0, dreh0: 0, aus: true, ton: [1, 1, 1], name: null, seite: 1, deko: 0, hoch: 0 });
   let alt = 0, neu = 0, rampe = 1, zurueck = 0, deko = 1, letztesZ = null, zaehler = 0;
-  const landBei = (z) => (z < U.uGrenze.value ? neu : alt);
+  let grenzT = -1e9; const landBei = (t) => (t < grenzT ? neu : alt), O = {}, O2 = {};
   const wahl = (liste) => { let s = 0; for (const e of liste) s += e[1]; s *= rnd(); for (const e of liste) if ((s -= e[1]) <= 0) return e; return liste[0]; };
-  const steigung = (z) => mitte(z + .5) - mitte(z - .5);
-  function platz(b) {   // jedes Bild: die ferne Mittellinie kann noch nachgleiten
-    const A = ARTEN[b.name], st = steigung(b.z), quer = b.gr === "busch" || b.gr === "weg" ? Math.sqrt(1 + st * st) : 1;
-    b.x = mitte(b.z) + b.w * quer; if (A.laengs) b.dreh = -Math.atan(st) + (b.w > 0 ? 0 : PI); if (b.gr === "tor") b.dreh = -Math.atan(st);
-    b.y = A.wasser ? wasserHoehe(b.z) + .02 + .05 * Math.sin(W.uUhr.value + b.hoch) : A.steg ? wasserHoehe(b.z) + .75 : b.gr === "tor" ? Math.min(hoehe(b.x - 17, b.z), hoehe(b.x + 17, b.z)) - 1.5 : hoehe(b.x, b.z) - .08 * b.g + (A.schwebt ? b.hoch + .5 * Math.sin(W.uUhr.value * .5 + b.hoch * 9) : 0);
+  function platz(b) {   // jedes Bild: ferne Abschnitte wachsen noch ins Gelände
+    const A = ARTEN[b.name], o = ort(b.t, b.w, O), yaw = yawVon(o.h); b.aus = o.aus || (b.gr === "tor" && o.ecke < 19); if (b.aus) return;
+    b.x = o.x; b.z = o.z; b.dreh = (A.laengs ? (b.w > 0 ? 0 : PI) : b.gr === "tor" ? 0 : b.dreh0) - yaw; const wasser = A.wasser || A.steg;
+    if (b.gr === "tor") { ort(b.t, -17, O2); const l = hoehe(O2.x, O2.z); ort(b.t, 17, O2); b.y = Math.min(l, hoehe(O2.x, O2.z)) - 1.5; return; }
+    const h = hoehe(b.x, b.z); if (wasser && (h > wasserHoehe(b.z) + (A.steg ? 2.2 : .1) || wegAbstand(b.x, b.z) < 9)) { b.aus = true; return; }
+    b.y = A.wasser ? wasserHoehe(b.z) + .02 + .05 * Math.sin(W.uUhr.value + b.hoch) : A.steg ? wasserHoehe(b.z) + .75 : h - .08 * b.g + (A.schwebt ? b.hoch + .5 * Math.sin(W.uUhr.value * .5 + b.hoch * 9) : 0);
   }
-  function setze(b, z) {
-    b.z = z; const zone = landBei(z), L = LANDSCHAFTEN[zone], B = BESATZ[zone]; b.name = null; let liste = B[b.gr]; if (b.gr === "tor") liste = B.tor ? [[B.tor, 1, 1, 1]] : null; if (!liste) return;
+  function setze(b, t) {
+    b.t = t; const zone = landBei(t), L = LANDSCHAFTEN[zone], B = BESATZ[zone]; b.name = null; let liste = B[b.gr]; if (b.gr === "tor") liste = B.tor ? [[B.tor, 1, 1, 1]] : null; if (!liste) return;
     let seite = b.gr === "gross" ? (b.i % 2 ? 1 : -1) : zaehler++ % 2 ? 1 : -1; const see = L.huegel[0] < 0 ? -1 : L.huegel[1] < 0 ? 1 : 0;
     let e = b.gr === "gross" ? liste[(b.i + (zaehler++ & 1)) % liste.length] : wahl(liste), A = ARTEN[e[0]]; const g = b.g = e[2] + (e[3] - e[2]) * rnd(), R = A.r * g;
     if (see && b.gr === "gross") seite = A.steg ? see : -see;
@@ -542,26 +543,26 @@ export function baueWelt(szene, q = {}) {
     else b.w = 0;
     b.w += L.frei || 0;                                     // Schlittenhang: breite Bahn
     b.w *= seite; b.seite = seite; b.hoch = A.schwebt ? 5.5 + 9 * rnd() : rnd() * 6; b.deko = b.gr === "gross" || b.gr === "tor" ? 0 : rnd(); b.name = e[0];
-    b.dreh = VORN.has(e[0]) ? seite * (.2 + .45 * rnd()) : GERADE.has(e[0]) ? (seite > 0 ? PI : 0) : A.zumWeg ? (seite > 0 ? PI - .75 : .75) : A.steg ? (seite > 0 ? 0 : PI) : rnd() * 6.283;
-    const t = A.toene; b.ton = t ? t[Math.floor(rnd() * t.length)] : EINS;
+    b.dreh0 = VORN.has(e[0]) ? seite * (.2 + .45 * rnd()) : GERADE.has(e[0]) ? (seite > 0 ? PI : 0) : A.zumWeg ? (seite > 0 ? PI - .75 : .75) : A.steg ? (seite > 0 ? 0 : PI) : rnd() * 6.283;
+    const F = A.toene; b.ton = F ? F[Math.floor(rnd() * F.length)] : EINS;
   }
   const EINS = [1, 1, 1];
   function alles(z) { for (const b of plaetze) setze(b, z + 8 + zurueck - (b.i + rnd() * .7) * b.lang / GRUPPEN[b.gr][0] - (b.gr === "tor" ? 80 : b.gr === "gross" ? 18 : 0)); }
 
   // Fröbel-Tafeln: stehen einzeln am Wegrand, weit auseinander
-  const tafeln = (q.tafeln || []).map((o, i) => { gruppe.add(o); o.visible = false; return { o, w: (i % 2 ? 1 : -1) * 6.6, z: 1e9 }; }), TAFEL_ABSTAND = 74;
+  const tafeln = (q.tafeln || []).map((o, i) => { gruppe.add(o); o.visible = false; return { o, w: (i % 2 ? 1 : -1) * 6.6, t: 1e9 }; }), TAFEL_ABSTAND = 74;
 
   const fr = new T.Frustum(), pm = new T.Matrix4(), ku = new T.Sphere(), ri3 = new T.Vector3(); let ns = 0;
   function zeige(b, k) {                                   // Weg, Gabelung und Figur bleiben frei
-    const A = ARTEN[b.name], d = Math.hypot(b.x - k.position.x, b.z - k.position.z), R = A.r * b.g;
+    if (b.aus) return; const A = ARTEN[b.name], d = Math.hypot(b.x - k.position.x, b.z - k.position.z), R = A.r * b.g;
     ku.center.set(b.x, b.y + A.m * b.g, b.z); ku.radius = Math.max(A.h * .62, A.r) * b.g * 1.1; if (!fr.intersectsSphere(ku)) return;
-    if (b.gr !== "tor" && !A.schwebt && !A.wasser) { const klein = b.gr === "busch" || b.gr === "weg"; if (klein ? wegAbstand(b.x, b.z) < 3.3 + (b.gr === "busch" ? R * .8 : .2) : gabelNah(b.x, b.z)) return; const f = Math.abs(b.x - mitte(b.z)) - R; if (b.gr === "weg" ? false : b.gr === "busch" ? f < 2.8 : f < 4.6) return; }
+    if (b.gr !== "tor" && !A.schwebt && !A.wasser) { const klein = b.gr === "busch" || b.gr === "weg"; if (klein ? wegAbstand(b.x, b.z) < 3.3 + (b.gr === "busch" ? R * .8 : .2) : gabelNah(b.x, b.z)) return; const f = wegAbstand(b.x, b.z) - R; if (b.gr === "weg" ? false : b.gr === "busch" ? f < 2.8 : f < 4.6) return; }
     if (b.gr === "busch" && d > 56) return;
     const s = satz[b.name][d < (A.nah || 24) * .8 ? 0 : 1]; if (s.n >= s.max) return;
     const o = s.n * 4, a = s.ort.array, c = s.sorte.array; a[o] = b.x; a[o + 1] = b.y; a[o + 2] = b.z; a[o + 3] = b.g; c[o] = b.dreh; c[o + 1] = b.ton[0]; c[o + 2] = b.ton[1]; c[o + 3] = b.ton[2]; s.n++;
     if (b.gr !== "tor" && b.gr !== "weg" && !A.schwebt && !A.wasser && !A.steg && ns < MAX && d < 90) { const f = sch.userData.ort.array, j = ns++ * 4; f[j] = b.x; f[j + 1] = b.z; f[j + 2] = R; f[j + 3] = A.h * b.g; }
   }
-  function kachel(m, breite, tiefe, vor, k) { m.material.uniforms.uKachel.value.set(breite, tiefe); m.material.uniforms.uMittel.value.set(k.position.x + ri3.x * vor, k.position.z + ri3.z * vor); }
+  function kachel(m, breite, tiefe, vor, k) { if (Math.abs(ri3.x) > .707) [breite, tiefe] = [tiefe, breite]; m.material.uniforms.uKachel.value.set(breite, tiefe); m.material.uniforms.uMittel.value.set(k.position.x + ri3.x * vor, k.position.z + ri3.z * vor); }
   let mitBoden = true;
   function setDeko(d) {
     deko = Math.min(1, Math.max(0, d)); const f = .35 + .65 * deko;
@@ -578,34 +579,38 @@ export function baueWelt(szene, q = {}) {
     wa.visible = Math.min(...A.huegel, ...N.huegel) < 0; wa.material.uniforms.uEis.value = A.eis || N.eis ? 1 : 0;
   }
   const zu = (v, z, s) => { v.x += klemme(z[0] - v.x, -s, s); v.y += klemme(z[1] - v.y, -s, s); if (z.length > 2) { v.z += klemme(z[2] - v.z, -s, s); v.w += klemme(z[3] - v.w, -s, s); } };
+  // z ist hier die Lage entlang der Strecke. Liegt der neue Abschnitt quer, beginnt die neue Welt 22 m nach der Ecke, sonst läge die Grenze längs auf dem Weg.
+  function grenzeAn(ab) { grenzT = ab.t0 - 22; const h = ab.h, r = U.uGrR.value.set(-h, h ? 0 : 1); ort(grenzT, 0, O); U.uGrenze.value = O.x * r.x + O.z * r.y; }
+  function grenzeAus() { grenzT = -1e9; U.uGrenze.value = -1e6; }
   function folge(dt, z, zone, sp, sofort) {
-    if (!sofort && neu !== alt && z < U.uGrenze.value - 34) { alt = neu; U.uGrenze.value = -1e6; rampe = 1; grund(1); }
-    if (sofort || (zone !== alt && zone !== neu) || (zone !== alt && z > U.uGrenze.value + 40)) { alt = neu = zone; U.uGrenze.value = -1e6; rampe = 1; grund(1); alles(z); if (sofort) { const l = LANDSCHAFTEN[zone]; zu(W.uBerg.value, l.berge, 9); zu(W.uFern.value, l.fern, 9); zu(W.uWetter.value, l.wetter, 9); } }
-    if (neu === alt && sp.strecke) for (const ab of sp.strecke) if (ab.zone !== alt && ab.az < z - 12 && ab.zone !== undefined) { neu = ab.zone; U.uGrenze.value = ab.az; rampe = 0; grund(0); for (const b of plaetze) if (b.z < ab.az) setze(b, b.z); break; }
+    if (!sofort && neu !== alt && z < grenzT - 34) { alt = neu; grenzeAus(); rampe = 1; grund(1); }
+    if (sofort || (zone !== alt && zone !== neu) || (zone !== alt && neu === alt)) { alt = neu = zone; grenzeAus(); rampe = 1; grund(1); alles(z); if (sofort) { const l = LANDSCHAFTEN[zone]; zu(W.uBerg.value, l.berge, 9); zu(W.uFern.value, l.fern, 9); zu(W.uWetter.value, l.wetter, 9); } }
+    if (neu === alt && sp.strecke) for (const ab of sp.strecke) if (ab.zone !== alt && ab.t0 < z - 12 && ab.zone !== undefined) { neu = ab.zone; grenzeAn(ab); rampe = 0; grund(0); for (const b of plaetze) if (b.t < grenzT) setze(b, b.t); break; }
     if (rampe < 1) { rampe = Math.min(1, rampe + dt / 1.5); grund(rampe); }
     const l = LANDSCHAFTEN[zone]; zu(W.uBerg.value, l.berge, dt / 2.5); zu(W.uFern.value, l.fern, dt / 2); zu(W.uWetter.value, l.wetter, dt / 2.5);
   }
 
   function update(dt, sp, k) {
-    k.updateMatrixWorld(); const z = k.position.z;
-    k.getWorldDirection(ri3); const um = ri3.z > .2, neuUm = um && !zurueck; zurueck = um ? 95 : 0;   // Startbild: die Kamera schaut den Weg zurück
+    k.updateMatrixWorld(); const yaw = yawVon(sp.h || 0), fx = -Math.sin(yaw), fz = -Math.cos(yaw), z = sp.t + (sp.pos.x - k.position.x) * fx + (sp.pos.z - k.position.z) * fz;   // z: Lage der Kamera entlang der Strecke
+    U.uWegT.value = z % 30; k.getWorldDirection(ri3); const um = ri3.x * fx + ri3.z * fz < -.2, neuUm = um && !zurueck; zurueck = um ? 95 : 0;   // Startbild: die Kamera schaut den Weg zurück
     W.uUhr.value = (W.uUhr.value + dt) % 5400; U.uSpieler.value.copy(sp.pos);
     const sofort = sp.sofort || neuUm || letztesZ === null || z > letztesZ + 30 || z < letztesZ - 120; letztesZ = z;   // Neustart oder Sprung: alles frisch aufstellen
     folge(dt, z, sp.landschaft | 0, sp, sofort);
-    U.uBasis.value = sp.basis ?? (z - 45) * .035 - 3;
+    U.uBasis.value = sp.basis ?? (k.position.z - 45) * .035 - 3;
 
     k.getWorldDirection(ri3); ri3.y = 0; ri3.normalize(); W.uBlick.value = Math.round(Math.atan2(ri3.x, -ri3.z) / .0092) * .0092;
     const qu = Math.tan(k.fov * PI / 360) * k.aspect;
-    bod.material.uniforms.uRast.value.set(Math.round(k.position.x / 3) * 3, Math.round(z / 3) * 3, um ? -1 : 1); wa.material.uniforms.uRast.value.set(0, Math.round(z / 4) * 4, um ? -1 : 1);
+    { let a = sp.yaw || 0; a = Math.round(a / PI * 32) / 32 * PI; if (um) a = yaw + PI; const x = -Math.sin(a), y = -Math.cos(a), i = Math.abs(x) < 1e-6 ? 0 : x, j = Math.abs(y) < 1e-6 ? 0 : y;   // Netz schaut in Laufrichtung
+      bod.material.uniforms.uRast.value.set(Math.round(k.position.x / 3) * 3, Math.round(k.position.z / 3) * 3, i, j); wa.material.uniforms.uRast.value.set(Math.round(k.position.x / 4) * 4, Math.round(k.position.z / 4) * 4, i, j); }
     kachel(grasNah, Math.min(24, 2 * qu * 12 + 3.5), 12, 6.6, k); kachel(grasMitte, Math.min(46, 2 * qu * 31 + 3), 25, 19.5, k); kachel(grasFern, Math.min(90, 2 * qu * 64 + 4), 42, 45, k);
     kachel(bl, Math.min(60, 2 * qu * 36 + 5), 38, 20.5, k); kachel(ri, Math.min(60, 2 * qu * 36 + 5), 38, 20.5, k); kachel(vg, Math.min(26, 2 * qu * 14 + 7), 16, 9.5, k);
 
     pm.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); fr.setFromProjectionMatrix(pm);
     for (const s of satzListe) s.n = 0; ns = 0;
-    for (const b of plaetze) { if (b.z > z + 9 + zurueck) setze(b, b.z - b.lang); if (b.name && b.deko <= .4 + .6 * deko) { platz(b); zeige(b, k); } }
+    for (const b of plaetze) { if (b.t > z + 9 + zurueck) setze(b, b.t - b.lang); if (b.name && b.deko <= .4 + .6 * deko) { platz(b); zeige(b, k); } }
     for (const s of satzListe) { s.me.visible = s.n > 0; s.g.instanceCount = s.n; if (s.n) { s.ort.needsUpdate = true; s.sorte.needsUpdate = true; } }
-    if (sofort) tafeln.forEach((f, i) => { f.z = z + zurueck - 46 - i * TAFEL_ABSTAND; });
-    for (const f of tafeln) { if (f.z > z + 6 + zurueck) f.z -= tafeln.length * TAFEL_ABSTAND; const x = mitte(f.z) + f.w, d = z - f.z; f.o.visible = mitBoden && !sp.fahrt && !um && d < 100 && deko > .3 && !gabelNah(x, f.z) && Math.abs(steigung(f.z)) < .35; if (f.o.visible) { f.o.position.set(x, hoehe(x, f.z) - .1, f.z); f.o.rotation.y = f.w > 0 ? -.38 : .38; } }
+    if (sofort) tafeln.forEach((f, i) => { f.t = z + zurueck - 40 - i * TAFEL_ABSTAND; });
+    for (const f of tafeln) { if (f.t > z + 6 + zurueck) f.t -= tafeln.length * TAFEL_ABSTAND; const o = ort(f.t, f.w, O), d = z - f.t; f.o.visible = mitBoden && !sp.fahrt && !um && !o.aus && d < 100 && deko > .3 && o.ecke > 10; if (f.o.visible) { f.o.position.set(o.x, hoehe(o.x, o.z) - .1, o.z); f.o.rotation.y = yawVon(o.h) + (f.w > 0 ? -.38 : .38); } }
     sch.geometry.instanceCount = ns; sch.userData.ort.needsUpdate = true; const uw = W.uFern.value.y; vo.visible = U.uNacht.value < .6 && uw < .5; fi.visible = uw > .5; fa.visible = mitBoden && !sp.fahrt && uw < .5 && U.uNacht.value < .5 && W.uWetter.value.y < .3;
   }
   // Schattenkarte des Sonnenlichts von three.js für den Boden übernehmen

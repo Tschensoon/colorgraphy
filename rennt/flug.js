@@ -100,11 +100,11 @@ export function baueFlug(welt) {
       L.a2 = art === "wasser" ? farbe(zone === 4 ? "1C4E8C" : "12A5B0") : Q.a2; if (art === "wasser") L.dunkel = farbe(zone === 4 ? "14205C" : "14707A");
       L.dichte = art === "luft" ? .0075 : .0085; L.menge = [0, 0, 0, Q.menge[3] ? .62 : 0]; L.wetter = [0, Q.wetter[1], 0, 0];
     }
-    welt.setBoden(!art || art === "schlitten"); return art === "schlitten" ? HANG : art === "luft" ? LUFT : MEER;
+    welt.setBoden(!art || art === "schlitten"); if (art) strecke(0); return art === "schlitten" ? HANG : art === "luft" ? LUFT : MEER;
   }
   const hoeheBei = (x, z) => art === "schlitten" ? hoehe(x, z) : 0, basis = () => art === "luft" ? -6 : art === "wasser" ? -3 : null;
   // vor welt.update aufrufen: hält die ausgelesene Strecke um die Fahrt herum gültig (der Ring ist 512 m lang)
-  function strecke(z) { if (Math.abs(z - stand) > 60) { stand = z; streckeSetzen([{ az: z, L: 1e7, h: 0, dreh: 0 }], true); } }
+  function strecke(z) { if (Math.abs(z - stand) > 60) { stand = z; streckeSetzen([{ ax: 0, az: z, t0: z, L: 1e6, h: 0, dreh: 0 }], true); } }
   function schritt(z, k) {
     if (!gruppe.visible) return;
     if (frisch) { frisch = false; inseln.forEach((b, i) => stelle(b, z - 22 - (i + rnd() * .7) * LANG / ZAHL)); }

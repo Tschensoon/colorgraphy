@@ -116,11 +116,10 @@ if (rahmen) {
   const R = { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false };    // Werte dieser Runde für Aufgaben, Ergebnis und Bestenliste
   const tipps = new Set();
 
-  // Abgerollte Strecke: alle Abschnitte liegen hintereinander in Richtung -z, der Weg schwingt an den Ecken (rennt/kern.js).
-  // ab.az = Anfang des Abschnitts, ab.h = Seite, auf der er liegt (-1, 0, 1), ab.dreh = Abbiegerichtung.
+  // Gerade Abschnitte mit rechtwinkligen Ecken. ab.ax/az = Anfang, ab.h = Richtung (0 nach -z, 1 nach +x, -1 nach -x), ab.dreh = Abbiegerichtung.
   let LK = null, LWM = null, LEM = null, LGM = null, LSM, LFM = null;           // Module aus rennt/: Kern, Welt, Effekte, Gabelung, Farbspur
-  const punkt = (ab, s, x) => { const z = ab.az - s; return [LK.mitteFest(z) + x, z]; };
-  const wegYaw = (ab, s) => LK.richtungBei(ab.az - s);   // Laufrichtung (rotation.y) an der Stelle s
+  const punkt = (ab, s, x) => ab.h ? [ab.ax + ab.h * s, ab.az + ab.h * x] : [ab.ax + x, ab.az - s];
+  const wegYaw = (ab) => -ab.h * Math.PI / 2;            // Laufrichtung (rotation.y)
   const wegY = (z) => LK.wegHoehe(z);                    // Höhe des Wegs
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];
@@ -264,7 +263,7 @@ if (rahmen) {
   // Fahrten: gleiche Landschaft, eigene Flächen (rennt/flug.js). Der Himmel ist der der Welt, aus der sie kommt (unter Wasser: der vom See).
   const flugHimmel = () => aktZone === 7 ? 2 : aktZone;
   function flugLandschaft(dt, px, py, pz, sofort) {
-    const sp = LS.sp; sp.pos.set(px, py, pz); sp.landschaft = LS.fahrt; sp.sofort = sofort; sp.basis = LS.flug.basis(); sp.fahrt = true;
+    const sp = LS.sp; sp.pos.set(px, py, pz); sp.t = pz; sp.h = sp.yaw = 0; LK.sonne(0); sp.landschaft = LS.fahrt; sp.sofort = sofort; sp.basis = LS.flug.basis(); sp.fahrt = true;
     if (sofort) { LS.a = LS.b = LS.fahrt; LS.t = 1; LK.setzeLandschaft(LS.fahrt); }
     LS.flug.strecke(pz); LS.welt.update(dt, sp, kamera); LS.flug.schritt(pz, kamera); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate); sp.sofort = false;
   }
@@ -275,7 +274,7 @@ if (rahmen) {
     if (sofort) { LS.a = LS.b = aktZone; LS.t = 1; LK.setzeLandschaft(aktZone); }
     else if (LS.b !== aktZone) { LS.a = LS.b; LS.b = aktZone; LS.t = -.4; LK.bus.sende("farbwelt"); }   // Farbpinsel: erst verblasst die alte Welt, dann breitet sich die neue Farbe von der Figur her aus (rennt/effekte.js)
     if (LS.t < 1) { LS.t = Math.min(1, LS.t + dt / .9); const t = Math.max(0, LS.t); LK.setzeLandschaft(LS.a, LS.b, t * t * (3 - 2 * t)); }
-    LK.streckeSchritt(dt); LS.gabel.schritt(dt, pz); LS.welt.update(dt, LS.sp, kamera); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate);
+    LK.streckeSchritt(dt); LS.gabel.schritt(dt, LS.sp.t); LS.welt.update(dt, LS.sp, kamera); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate);
   }
 
   // ---------- Weg erzeugen ----------
@@ -1102,7 +1101,7 @@ if (rahmen) {
     f.gruppe.visible = !!ab;
     if (!ab) return;
     const [px, pz] = punkt(ab, Math.min(GEIST.s, ab.L + H - 1), GEIST.x);
-    f.gruppe.position.set(px, GEIST.y + wegY(pz), pz); f.gruppe.rotation.y = LK.richtungBei(pz);
+    f.gruppe.position.set(px, GEIST.y + wegY(pz), pz); f.gruppe.rotation.y = winkel(f.gruppe.rotation.y, wegYaw(ab), .2);
     if (GEIST.schild) GEIST.schild.visible = RN.zuschauen || pz < spieler.gruppe.position.z + 1.5;   // dicht hinter ihr hinge das Namensschild groß vor der Kamera
     if (GEIST.fest !== RN.zuschauen || GEIST.festF !== f) {   // beim Zuschauen ist der Gegner die Hauptfigur: undurchsichtig
       GEIST.fest = RN.zuschauen; GEIST.festF = f;
@@ -1385,7 +1384,7 @@ if (rahmen) {
       const weiter = abschnitte.find(a => a.nr === S.idx + 1);
       S.s = Math.max(0, S.s - ab.L); S.idx++; S.abbiegen = 0; ab = weiter;
     } else if (S.s > ab.L + H - .9) {
-      verlieren(S.spur === -ab.dreh ? "Sackgasse! Achte auf den Wegweiser." : "Autsch, das Gebüsch! Achte auf den Wegweiser.", "hecke"); LS.gabel.ruetteln(...punkt(ab, S.s, 0)); return;
+      verlieren(S.spur === -ab.dreh ? "Falsche Seite! Achte auf den Wegweiser." : "Autsch, das Gebüsch! Achte auf den Wegweiser.", "hecke"); LS.gabel.ruetteln(...punkt(ab, S.s, 0)); return;
     }
     // Abschnitte nachladen und alte entfernen (inklusive Grafikspeicher)
     while (abschnitte[abschnitte.length - 1].nr < S.idx + 3) abschnittNeu();
@@ -1579,11 +1578,9 @@ if (rahmen) {
     if (RN.zuschauen) zuschauSchritt();
     const ab = abschnitte.find(a => a.nr === S.idx);
     landschaftAn(true);
-    // Gabelung (nur fürs Auge, gerechnet wird mit S.s und S.x): ohne Abbiegen läuft sie geradeaus auf das Gebüsch zu, mit falschem Wisch in den falschen Ast
-    const pech = schlussSzene && schlussSzene.art === "hecke", irrt = !RN.zuschauen && zustand !== "start" && !S.abbiegen && S.s > ab.L - 8 && (pech || !(B.schild > 0 || FL.abflug)), falsch = S.spur === -ab.dreh;
-    const pz = ab.az - S.s - (pech ? (falsch ? 4.5 : .7) * (1 - (1 - Math.min(1, schlussSzene.t / .55)) ** 2) : 0), astX = (z) => falsch ? LK.falscherAst(ab, z) : LK.geradeaus(ab, z);
-    { const soll = irrt ? astX(pz) - LK.mitteFest(pz) : 0; LS.quer = kamPos ? LS.quer + (soll - LS.quer) * Math.min(1, dt * (irrt ? 14 : 9)) : 0; }
-    const px = LK.mitteFest(pz) + S.x + LS.quer, yaw = irrt ? Math.atan2(astX(pz + 1.5) - astX(pz - 1.5), 3) : wegYaw(ab, S.s), py = wegY(pz);
+    // Wer nicht abbiegt, läuft geradeaus ins Gebüsch
+    const pech = schlussSzene && schlussSzene.art === "hecke", pechWeg = pech ? 1.1 * (1 - (1 - Math.min(1, schlussSzene.t / .55)) ** 2) : 0;
+    const [px, pz] = punkt(ab, S.s + pechWeg, S.x), [mx, mz] = punkt(ab, S.s + pechWeg, 0), yaw = wegYaw(ab), py = wegY(pz);   // mx/mz: Wegmitte neben ihr
     const lauft = zustand === "laeuft", fang = zustand === "fang" && schlussSzene && schlussSzene.art === "anja";
 
     // Fröbelinchen
@@ -1662,8 +1659,12 @@ if (rahmen) {
     if (as < 0) { const vor = abschnitte.find(a => a.nr === S.idx - 1); if (vor) { aab = vor; as += vor.L; } else as = Math.max(as, -5); }
     LS.seite += ((S.x > .8 ? -1 : 1) - LS.seite) * Math.min(1, dt * 5);   // auf dieser Seite läuft sie, damit sie die Sicht nicht verdeckt
     let [ax, az] = punkt(aab, as, fang ? S.x : S.x + 1.1 * LS.seite);
-    if (!fang && kamPos && az > pz && az < kamPos.z) {   // auch in der Kurve seitlich der Blicklinie von der Kamera zur Figur bleiben
-      const linie = px + (kamPos.x - px) * (az - pz) / (kamPos.z - pz), sei = LS.seite < 0 ? -1 : 1; ax = linie + sei * Math.max((ax - linie) * sei, 1.35 * Math.abs(LS.seite));
+    if (!fang && kamPos) {   // auch an der Ecke seitlich der Blicklinie von der Kamera zur Figur bleiben (gerechnet im Blick der Kamera)
+      const s0 = Math.sin(kamYaw), c0 = Math.cos(kamYaw), hinter = (ax - px) * s0 + (az - pz) * c0, kh = (kamPos.x - px) * s0 + (kamPos.z - pz) * c0;
+      if (hinter > 0 && hinter < kh) {
+        const quer = (ax - px) * c0 - (az - pz) * s0, linie = ((kamPos.x - px) * c0 - (kamPos.z - pz) * s0) * hinter / kh, sei = LS.seite < 0 ? -1 : 1, q = linie + sei * Math.max((quer - linie) * sei, 1.35 * Math.abs(LS.seite));
+        ax = px + s0 * hinter + c0 * q; az = pz + c0 * hinter - s0 * q;
+      }
     }
     anja.gruppe.visible = A.abstand < 15;
     anja.gruppe.position.set(ax, wegY(az), az); anja.gruppe.rotation.y = wegYaw(aab, as);
@@ -1740,17 +1741,17 @@ if (rahmen) {
     const zeit = performance.now() / 1000;
     if (zustand === "laeuft") tagUhr += dt;
     W.zoneSchritt(dt); W.animieren(zeit); lichtSchritt(dt);
-    SONNE.yaw = 0; SONNE.da = true; W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(px, pz, py);
+    sonneDrehen(kamYaw, dt, !kamPos); LK.sonne(SONNE.yaw); W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(px, pz, py);
 
     // Kamera schräg hinter Fröbelinchen, dreht beim Abbiegen weich mit; bei der Fang-Szene langsam herum
     const hoch = kamera.aspect < .8, neuKam = !kamPos;   // Handy hochkant
-    if (fang) kamYaw += dt * .9; else kamYaw = kamPos ? winkel(kamYaw, yaw, Math.min(1, dt * 6)) : yaw;
+    if (fang) kamYaw += dt * .9; else kamYaw = kamPos ? winkel(kamYaw, yaw, Math.min(1, dt * 6.5)) : yaw;
     const sin = Math.sin(kamYaw), cos = Math.cos(kamYaw);
-    // Wie in Farbenwind: tief hinter ihr, Blick weit voraus ins Tal. Kamera und Blickpunkt folgen der Mittellinie, dadurch schwenkt das Bild durch den Bogen.
-    const abst = hoch ? 6.9 : 6.6, weit = 13, kz = pz + abst, vz = pz - weit;
+    // Wie in Farbenwind: tief hinter ihr, Blick weit voraus ins Tal. An der Ecke schwenkt die Kamera um die Wegmitte herum.
+    const abst = hoch ? 6.9 : 6.6, weit = 13;
     LS.u = neuKam ? S.x : LS.u + (S.x - LS.u) * Math.min(1, dt * 7);
-    let kx = LK.mitte(kz) + LS.u * .9, vx = LK.mitte(vz) + LS.u * .9;
-    { const luecke = px - (kx + (vx - kx) * abst / (abst + weit)), rand = .6 * Math.max(1, kamera.aspect * 1.6), schub = luecke - LK.klemme(luecke, -rand, rand); kx += schub; vx += schub; }   // sie bleibt nahe der Bildmitte
+    const rand = .6 * Math.max(1, kamera.aspect * 1.6), neben = S.x - LS.u * .9, seitlich = LS.u * .9 + neben - LK.klemme(neben, -rand, rand);   // sie bleibt nahe der Bildmitte
+    const kx = mx + sin * abst + cos * seitlich, kz = mz + cos * abst - sin * seitlich, vx = mx - sin * weit + cos * seitlich, vz = mz - cos * weit - sin * seitlich;
     let ziel2 = new THREE.Vector3(kx, wegY(kz) * .5 + py * .5 + (hoch ? 3.75 : 3.3), kz);
     const vy = wegY(vz) * .55 + py * .45 + (hoch ? 1.15 : 1.25); LS.blickY = neuKam ? vy : LS.blickY + (vy - LS.blickY) * Math.min(1, dt * 6);
     if (fang) ziel2.set(px + sin * abst * .8, py + 2.6, pz + cos * abst * .8);
@@ -1759,7 +1760,8 @@ if (rahmen) {
       const kl = spieler.blick < 1;                       // Leo ist kleiner: Kamera näher und tiefer
       ziel2.set(px - Math.sin(w) * r * (kl ? .8 : 1), py + (hoch ? 2.4 : 2) * (kl ? .7 : 1), pz - Math.cos(w) * r * (kl ? .8 : 1));
     }
-    if (neuKam) kamPos = ziel2.clone(); else { const f = Math.min(1, dt * (leerlauf ? 2.5 : 8)); kamPos.x += (ziel2.x - kamPos.x) * f; kamPos.y += (ziel2.y - kamPos.y) * f; kamPos.z = leerlauf || fang || Math.abs(ziel2.z - kamPos.z) > 3 ? kamPos.z + (ziel2.z - kamPos.z) * f : ziel2.z; }
+    if (neuKam) { kamPos = ziel2.clone(); LS.rest = null; }
+    else { const f = Math.min(1, dt * (leerlauf ? 2.5 : 8)); if (leerlauf || fang) { kamPos.lerp(ziel2, f); LS.rest = null; } else { (LS.rest ||= kamPos.clone().sub(ziel2)).multiplyScalar(1 - f); kamPos.copy(ziel2).add(LS.rest); } }   // im Lauf klebt sie am Ziel, nur der Rest vom Startschwenk klingt ab
     kamera.position.copy(kamPos); kamera.position.y = Math.max(kamera.position.y, LK.hoehe(kamPos.x, kamPos.z) + 1);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
     if (leerlauf) kamera.lookAt(px, py + spieler.blick, pz); else if (fang) kamera.lookAt(px, py + 1.1, pz);
@@ -1771,9 +1773,10 @@ if (rahmen) {
     if (Math.abs(bildVersatz.x) + Math.abs(bildVersatz.y) > .05) kamera.setViewOffset(bw, bh, bildVersatz.x * bw / 100, bildVersatz.y * bh / 100, bw, bh);
     else if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
     if (!leerlauf && !fang) kamera.lookAt(vx, LS.blickY, vz);
-    if (Math.abs(pz - LS.stufe) > 1.5 || neuKam) { LS.stufe = pz; for (const a of abschnitte) W.stufen(a.gruppe, px, pz); W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe); }   // ferne Dinge mit weniger Dreiecken
+    if (Math.abs(S.s - LS.stufe) > 1.5 || neuKam) { LS.stufe = S.s; for (const a of abschnitte) W.stufen(a.gruppe, px, pz); W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe); }   // ferne Dinge mit weniger Dreiecken
     W.dingeFolgen(px, pz);
     LS.spur.schritt(dt, g.position.x, g.position.y + .1, g.position.z, g.rotation.y - umdrehen * Math.PI, lauft && !leerlauf, B.doppelt > 0 || B.magnet > 0 ? 1 : tempoRun);
+    LS.sp.t = ab.t0 - S.s; LS.sp.h = ab.h; LS.sp.yaw = kamYaw;
     landschaftSchritt(dt, px, S.y + py, pz, neuKam);
     himmelKugel.position.copy(kamera.position); wolkenGruppe.position.set(kamera.position.x, 0, kamera.position.z);
     ferneGruppe.position.set(kamera.position.x, 0, kamera.position.z);
