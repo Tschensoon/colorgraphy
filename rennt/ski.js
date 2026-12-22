@@ -88,7 +88,7 @@ void main(){float r=length(u),d=(1.-smoothstep(.15,1.,r+(texture2D(uRausch,u*.09
 }
 
 export function baueSki(welt) {
-  const gruppe = new T.Group(); gruppe.visible = false; welt.gruppe.add(gruppe);
+  const gruppe = new T.Group(); gruppe.visible = false; gruppe.userData.spaet = true; welt.gruppe.add(gruppe);
   const m = dingMat(), gi = gipfel(), se = seile(), za = zaun(), st = staub(90); se.frustumCulled = za.frustumCulled = false; se.renderOrder = za.renderOrder = 4; gruppe.add(gi, se, za, st.m);
   const satz = {}, fr = new T.Frustum(), pm = new T.Matrix4(), ku = new T.Sphere();
   for (const [name, bau, zahl, nah, r, mitte] of [["mast", mast, 6, 45, 6, 5], ["kabine", kabine, 18, 40, 2.4, -2], ["stange", stange, 16, 22, 1.6, 1.4], ["kanone", kanone, 4, 26, 1.7, 1.2], ["huette", huette, 2, 75, 13, 3], ["fahrer", fahrer, 6, 26, 1.4, .9]]) {

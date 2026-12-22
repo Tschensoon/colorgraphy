@@ -619,20 +619,21 @@ export function flugWelt(T, W) {
     return { gruppe: g, propeller, sitz };
   }
   function tor(blau, breite) {
-    const g = new T.Group(), m = torMat(blau), fahnen = [], n = blau ? "Blau" : "Rot";
+    const g = new T.Group(), m = torMat(blau), fahnen = [], masten = [], n = blau ? "Blau" : "Rot";
     for (const sx of [-1, 1]) {
       const x = sx * breite / 2, mast = platz("torMast" + n, 1, 30, () => {
-        const r = new T.Group(); teil(torGeo.stange, m.stange, r, 0, 1.5, 0); teil(torGeo.knauf, blau ? SM.blau : SM.rot, r, 0, 3.05, 0);
+        const r = new T.Group(); teil(torGeo.stange, m.stange, r, 0, 2.35, 0).scale.y = 1.567; teil(torGeo.knauf, blau ? SM.blau : SM.rot, r, 0, 4.75, 0);
         teil(torGeo.huegel, SM.schnee, r, 0, -.06, 0).scale.set(2.1, 1.5, 2.1); return r;
       });
-      mast.position.x = x; g.add(mast);
-      const f = gelenk(g, x, 1.9, 0); f.rotation.y = sx > 0 ? Math.PI : 0;   // Fahne zeigt ins Tor hinein
+      mast.position.x = x; g.add(mast); masten.push(mast);
+      const f = gelenk(g, x, 3.55, 0); f.rotation.y = sx > 0 ? Math.PI : 0;   // Fahne zeigt ins Tor hinein
       f.add(platz("torFahne" + n, 1, 30, () => { const r = new T.Group(); teil(torGeo.fahne, m.fahne, r); return r; })); fahnen.push(f);
     }
+    // Fahnen und Banner hängen über der Kamera (rund 3 m), damit beim Durchfahren nichts vor der Figur steht
     // Banner über dem Tor, schwingt mit den Fahnen im Fahrtwind
-    const b = gelenk(g, 0, 2.95, 0), stoff = platz("torBanner" + n, 1, 16, () => { const r = new T.Group(); teil(torGeo.banner, m.banner, r); return r; });
+    const b = gelenk(g, 0, 4.65, 0), stoff = platz("torBanner" + n, 1, 16, () => { const r = new T.Group(); teil(torGeo.banner, m.banner, r); return r; });
     stoff.position.y = -.31; stoff.scale.x = breite; b.add(stoff); fahnen.push(b);
-    g.userData.fahnen = fahnen;
+    g.userData.fahnen = fahnen; g.userData.masten = masten;
     return g;
   }
   const { sammeln, schwarm, luftSchritt, bojenBlinken, pylone, boje, heissluftballon, gewitter, voegel, regenbogen } = FS;

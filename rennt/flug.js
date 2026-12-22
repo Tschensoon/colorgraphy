@@ -78,7 +78,7 @@ void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=r/t;vec2 p=w.xz;flo
  gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3() } }));
 
 export function baueFlug(welt) {
-  const gruppe = new T.Group(); gruppe.visible = false; welt.gruppe.add(gruppe);
+  const gruppe = new T.Group(); gruppe.visible = false; gruppe.userData.spaet = true; welt.gruppe.add(gruppe);   // spaet: Shader erst nach dem Start vorbereiten
   const flaeche = { luft: wolkenMeer(welt.bodenForm), wasser: meer(welt.bodenForm) }, m = dingMat(), MAX = 14, saetze = { luft: [], wasser: [] };
   for (const k in flaeche) { const o = flaeche[k]; o.frustumCulled = false; o.renderOrder = 6; o.visible = false; gruppe.add(o); }
   for (const [k, bau] of [["luft", luftInsel], ["wasser", meerInsel]]) for (let i = 0; i < 3; i++) saetze[k].push([true, false].map((nah) => {

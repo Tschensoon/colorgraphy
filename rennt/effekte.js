@@ -28,7 +28,7 @@ function kannHalbfliess(renderer) {
 
 export function baueEffekte(renderer, szene, kamera) {
   const ok = kannHalbfliess(renderer);
-  let bloom = ok, welle = 0, grau = 0, nebelgrau = 0, imNebel = false, B = 0, H = 0;
+  let bloom = ok, leuchten = true, welle = 0, grau = 0, nebelgrau = 0, imNebel = false, B = 0, H = 0;
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), buehne = new T.Scene(), punkt = new T.Vector3();
   const dreieck = new T.BufferGeometry();
   dreieck.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); dreieck.setAttribute("uv", new T.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -79,7 +79,8 @@ export function baueEffekte(renderer, szene, kamera) {
     for (let i = 1; i <= STUFEN; i++) kette.push(ziel(Math.max(2, B >> i), Math.max(2, H >> i)));
   }
   function groesse(b, h, pr = 1) { B = Math.max(2, Math.floor(b * pr)); H = Math.max(2, Math.floor(h * pr)); wellenWerte.uSeite.value = B / H; anlegen(); }
-  function setBloom(an) { bloom = ok && !!an; anlegen(); }
+  // Ohne Leuchten bleibt der Weg über das Zwischenbild: direkt auf die Leinwand bräuchte jedes Material ein zweites Shaderprogramm, das mitten im Lauf übersetzt würde
+  function setBloom(an) { leuchten = !!an; if (!leuchten && kette[0]) { const z = renderer.getRenderTarget(); renderer.setRenderTarget(kette[0]); renderer.clear(); renderer.setRenderTarget(z); } }
   function lauf(m, quelle, nach) {
     blatt.material = m; if (quelle) { m.uniforms.tBild.value = quelle.texture; m.uniforms.uPixel.value.set(1 / quelle.width, 1 / quelle.height); }
     renderer.setRenderTarget(nach); renderer.render(buehne, ortho);
@@ -101,19 +102,19 @@ export function baueEffekte(renderer, szene, kamera) {
     }
     renderer.setRenderTarget(bild); renderer.render(szene, kamera);
     renderer.autoClear = false;
-    lauf(mHell, bild, kette[0]);
-    for (let i = 1; i < STUFEN; i++) lauf(mRunter, kette[i - 1], kette[i]);
-    for (let i = STUFEN - 1; i > 0; i--) lauf(mHoch, kette[i], kette[i - 1]);
+    if (leuchten) {
+      lauf(mHell, bild, kette[0]);
+      for (let i = 1; i < STUFEN; i++) lauf(mRunter, kette[i - 1], kette[i]);
+      for (let i = STUFEN - 1; i > 0; i--) lauf(mHoch, kette[i], kette[i - 1]);
+    }
     mEnde.uniforms.tGlanz.value = kette[0].texture; mEnde.uniforms.uGrau.value = Math.max(grau, nebelgrau);
     lauf(mEnde, bild, null);
     renderer.autoClear = a;
   }
-  // Alle Shader für beide Wege (mit und ohne Leuchten) beim Laden übersetzen
+  // Shader der Nachbearbeitung; die der Welt übersetzt vorwaermen() in lauf.js
   function vorwaermen() {
-    if (bild) { renderer.setRenderTarget(bild); renderer.compile(szene, kamera); }
-    renderer.setRenderTarget(null); renderer.compile(szene, kamera);
     for (const m of [mHell, mRunter, mHoch, mEnde, mNur]) { blatt.material = m; if (m !== mEnde && m !== mNur && kette[0]) renderer.setRenderTarget(kette[0]); else renderer.setRenderTarget(null); renderer.compile(buehne, ortho); }
     renderer.setRenderTarget(null);
   }
-  return { zeichne, groesse, setBloom, vorwaermen, ok };
+  return { zeichne, groesse, setBloom, vorwaermen, ok, bild: () => bild };
 }

@@ -47,8 +47,8 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=65"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=20"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./lauf-pfeile.js?v=4"), import("./lauf-pulli.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
-        .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); aufbauen(w, f, e, bm, pm, um); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=66"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./lauf-pfeile.js?v=4"), import("./lauf-pulli.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+        .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
   }
@@ -139,7 +139,8 @@ if (rahmen) {
   let teilchen = [], staubTakt = 0;               // kleine Partikel (Funken, Staub)
   let NB = null, himmelLicht, fuellLicht, schattenF, schattenA;
   function aufbauen(weltModul, flugModul, fxModul, bueroModul, pfeilModul, pulliModul) {
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer = new THREE.WebGLRenderer({ antialias: !handy, powerPreference: "high-performance" });
+    renderer.debug.checkShaderErrors = /[?&]shader=1/.test(location.search);   // die Prüfung hält den Browser bei jedem Shader an, nur zum Testen
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = .8;   // weiche eigene Tonkurve, siehe stil-kern.js
     { const sm = renderer.shadowMap, zeichne = sm.render; sm.render = (l, s, k) => { k.layers.enable(1); zeichne.call(sm, l, s, k); k.layers.disable(1); }; }   // Ebene 1: grobe Schattenformen, nur für die Schattenkarte
@@ -199,8 +200,7 @@ if (rahmen) {
     qualitaetSetzen(qualitaet);
     neu();
     groesse(); new ResizeObserver(groesse).observe(huelle);
-    vorwaermen();
-    renderer.setAnimationLoop(bild);
+    return vorwaermen().then(() => { uhr.getDelta(); renderer.setAnimationLoop(bild); });
   }
 
   function groesse() {
@@ -213,12 +213,12 @@ if (rahmen) {
     kamera.fov = w / h < .8 ? 64 : 56; kamera.updateProjectionMatrix();
   }
 
-  // Automatische Qualität: ruckelt es, sinkt zuerst die Zahl der Bildpunkte (1,75 → 1,25), dann fallen Schatten, Leuchten und Wetter weg
+  // Automatische Qualität: ruckelt es, sinkt zuerst die Zahl der Bildpunkte (1,5 → 1,2), dann fallen Schatten, Leuchten und Wetter weg
   let bildpunkte = Math.max(0, (+lies("froebelinchen-rennt-bildpunkte", 0) || 0) - (qualitaet || +lies("froebelinchen-rennt-qualitaet", 0) ? 0 : 1));   // 0 fein, 1 sparsam
   let sparProbe = 0;                                     // gleichmäßige 30 Bilder: 0 ungeprüft, 1 Probe läuft, 2 Stromsparmodus erkannt
   function qualitaetSetzen(stufe, zurLaufzeit) {
     qualitaet = stufe;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, stufe >= 2 ? 1 : handy ? (stufe || bildpunkte ? 1.25 : 1.75) : (bildpunkte ? 1.25 : 2)));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, stufe >= 2 ? 1 : handy ? (stufe || bildpunkte ? 1.2 : 1.5) : (bildpunkte ? 1.25 : 2)));
     if (!zurLaufzeit) sonne.castShadow = stufe < 1;
     else if (stufe >= 1 && sonne.castShadow && renderer.shadowMap.autoUpdate) {   // castShadow umzuschalten würde alle Shader neu übersetzen und das Spiel anhalten: stattdessen wird die Schattenkarte einmal leer gezeichnet
       const sk = sonne.shadow.camera; sk.far = sk.near + .001; sk.updateProjectionMatrix();
@@ -231,10 +231,10 @@ if (rahmen) {
   let messZeit = 0, messBilder = 0, messTakt = 0, messLangsam = 0, messSperre = 2;
   function leistungMessen(echt) {
     if (zustand !== "laeuft" || qualitaet >= 3) return;
-    if (echt > .25) { messZeit = messBilder = messTakt = 0; return; }   // ein einzelner Hänger (Phasenwechsel, Hintergrund) sagt nichts über die Bildrate
+    if (echt > .4) { messZeit = messBilder = messTakt = 0; return; }   // ein einzelner Hänger (Phasenwechsel, Hintergrund) sagt nichts über die Bildrate
     if ((messSperre -= echt) > 0) return;
     messZeit += echt; messBilder++; if (Math.abs(echt - 1 / 30) < .0035) messTakt++;
-    if (messZeit < 3) return;
+    if (messZeit < 1.5) return;
     const fps = messBilder / messZeit, takt30 = messTakt > messBilder * .9; messZeit = messBilder = messTakt = 0;
     if (fps >= (handy ? 50 : 40)) { messLangsam = 0; sparProbe = 0; return; }
     if (takt30) {                                        // genau 30 Bilder: Stromsparmodus oder knapp zu langsam? Einmal mit weniger Bildpunkten probieren
@@ -242,9 +242,10 @@ if (rahmen) {
       if (sparProbe === 1) { sparProbe = 2; bildpunkte = 0; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 0); return; }   // hat nichts gebracht: der Takt ist gewollt
       if (!bildpunkte) { sparProbe = 1; bildpunkte = 1; messSperre = 1; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 1); return; }
     }
-    if (++messLangsam < 2) return;                       // erst wenn es zweimal hintereinander zu langsam war
-    messLangsam = 0; messSperre = bildpunkte ? 4 : 2;
-    if (!bildpunkte) { bildpunkte = 1; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 1); return; }
+    if (++messLangsam < (fps < 38 && !takt30 ? 1 : 3)) return;      // knapp zu langsam: erst nach drei Messungen, deutlich zu langsam: sofort
+    messLangsam = 0; messSperre = 1;
+    if (!bildpunkte && fps < 26) { bildpunkte = 1; schreib("froebelinchen-rennt-bildpunkte", 1); }   // sehr langsam: zwei Stufen auf einmal
+    else if (!bildpunkte) { bildpunkte = 1; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 1); return; }
     qualitaetSetzen(qualitaet + 1, true); schreib("froebelinchen-rennt-qualitaet", qualitaet);
   }
 
@@ -1562,11 +1563,14 @@ if (rahmen) {
   const winkel = (a, b, k) => a + (((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * k;
   function bild() {
     const echt = uhr.getDelta(), dt = Math.min(.05, echt);
+    nachwaermen(echt);
     if (T) T.fahrt(zustand === "laeuft" && FL.an && !FL.landung ? FL.art : null, FL.v / 30);   // Pause, Verlieren und Landen blenden es von selbst aus
     if (zustand === "pause") { zeichnen(); return; }
     if (zustand === "rettung") { weiterSchritt(echt); zeichnen(); return; }
     if (RE.schutz > 0) RE.schutz = Math.max(0, RE.schutz - dt);
-    if (zustand === "laeuft") { schritt(dt); leistungMessen(echt); }
+    if (zustand === "laeuft") {                          // unter 20 Bildern je Sekunde in mehreren Schritten rechnen, sonst läuft das Spiel in Zeitlupe
+      const e = echt > .3 ? dt : echt, n = Math.max(1, Math.ceil(e / .05)); for (let i = 0; i < n && zustand === "laeuft"; i++) schritt(e / n); leistungMessen(echt);
+    }
     else if (zustand === "fang") schlussSchritt(dt);
     if (DU.an || FO.an || BU.an || PF.an || PU.an) landschaftAn(false); else if (FL.an) landschaftAn(true);
     if (DU.an) { duellBild(dt); return; }
@@ -1812,25 +1816,92 @@ if (rahmen) {
     const sichtbar = versteckt.map(o => o.visible);
     for (const o of versteckt) o.visible = true;
     szene.add(g); FW.sammeln(g, flieger.gruppe, anjaFlieger.gruppe); FW.schwarm.visible = true;
-    try {                                               // für beide Wege übersetzen: mit Nachbearbeitung (Zwischenbild) und direkt
-      if (NB) { renderer.setRenderTarget(NB.bild); renderer.compile(szene, kamera); }
-      renderer.setRenderTarget(null); renderer.compile(szene, kamera);
-      const war = LS.an; landschaftAn(true); LS.gabel.alles(true); LS.flug.alles(true); LS.fx.vorwaermen(); LS.flug.alles(false); landschaftAn(war);   // dasselbe für die Landschaft (eigenes Zwischenbild)
-      LS.gabel.alles(false); zeichnen();
-    } catch (e) { console.error("vorwaermen", e); }
-    szene.remove(g);
+    const war = LS.an; landschaftAn(true); W.stil.U.sAusgabe.value = LS.fx.ok ? 1 : 2; sonne.updateMatrixWorld(); kamera.updateMatrixWorld();
+    // Zwei Wellen: was die Laufstrecke braucht, vor dem Start; Flug, Boot, Piste und Sonderlevel danach nebenbei (nachwaermen)
+    const spaet = new Set(), jetzt = [], dann = [], schon = new Set();
+    for (const o of [altKulisse, buehne, bBuehne, flieger.gruppe, anjaFlieger.gruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe, FW.schwarm, ...szene.children.filter(o => o.isGroup && !o.visible && !versteckt.includes(o) && o !== LS.welt.gruppe)]) spaet.add(o);
+    const sammle = (o, sp) => {
+      sp = sp || spaet.has(o) || o.userData.spaet;
+      if (o.material && o.geometry) {
+        const m = Array.isArray(o.material) ? o.material : [o.material], k = m.map(x => x.uuid).join() + (o.isSkinnedMesh ? "s" : "") + (o.isInstancedMesh ? "i" : "") + (o.receiveShadow ? "e" : "") + (o.geometry.attributes.color ? "f" : "") + Object.keys(o.geometry.attributes).length;
+        if (!schon.has(k)) { schon.add(k); (sp ? dann : jetzt).push(o); }
+      }
+      for (const c of o.children) sammle(c, sp);
+    };
+    for (const c of szene.children) if (!spaet.has(c)) sammle(c, false);   // zuerst alles vom Start, damit gemeinsame Materialien dort landen
+    for (const c of szene.children) if (spaet.has(c)) sammle(c, true);
     versteckt.forEach((o, i) => { o.visible = sichtbar[i]; }); FW.schwarm.visible = false;
-    for (const k of [...g.children]) if (k.isSprite && k.userData.art) { g.remove(k); teilchenLager[k.userData.art].push(k); }
-    W.entsorgen(g);
+    szene.updateMatrixWorld(true); szene.remove(g);
+    const fertig = () => {
+      for (const k of [...g.children]) if (k.isSprite && k.userData.art) { g.remove(k); teilchenLager[k.userData.art].push(k); }
+      W.entsorgen(g); landschaftAn(war);
+    };
+    WARM.liste = dann.filter(o => { let p = o; while (p && p !== g) p = p.parent; return !p; });
+    let mats; try { mats = uebersetze(jetzt); LS.fx.vorwaermen(); } catch (e) { console.error("vorwaermen", e); fertig(); return Promise.resolve(); }
+    return new Promise(ok => {
+      const t0 = performance.now(), pruefe = () => {
+        if (performance.now() - t0 < 15000 && ![...mats].every(istBereit)) { setTimeout(pruefe, 15); return; }
+        try { landschaftAn(true); probeBild(jetzt, true); landschaftAn(war); fertig(); zeichnen(); } catch (e) { console.error("vorwaermen", e); }
+        ok();
+      };
+      pruefe();
+    });
+  }
+  // Shader übersetzen lassen, ohne darauf zu warten (die Grafikkarte arbeitet nebenher)
+  const WARM = { liste: [], offen: [], takt: 0 };
+  const warmZiel = () => LS.fx.ok && LS.fx.bild() || NB && NB.bild || null;
+  const istBereit = (m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); };
+  function uebersetze(liste) {
+    const z = renderer.getRenderTarget(); renderer.setRenderTarget(warmZiel());
+    const mats = renderer.compile({ traverse(f) { liste.forEach(f); }, traverseVisible() {} }, kamera, szene);
+    renderer.setRenderTarget(z); return mats;
+  }
+  // Dinge einmal in ein einzelnes Bildpunktfeld zeichnen: erst beim ersten Zeichnen legt das Handy (Metal) seine Pipelines an und lädt Texturen hoch, sonst stockt es beim ersten Auftauchen
+  function probeBild(liste, mitSchatten) {
+    const ziel = warmZiel(), kinder = szene.children, alt = liste.map(o => [o.visible, o.frustumCulled, o.children, o.geometry.instanceCount]), auto = renderer.shadowMap.autoUpdate, z = renderer.getRenderTarget();
+    try {
+      for (const o of liste) { o.visible = true; o.frustumCulled = false; o.children = []; if (o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) o.geometry.instanceCount = 1; }
+      szene.children = [...kinder.filter(o => o.isLight), ...liste]; if (!mitSchatten) renderer.shadowMap.autoUpdate = false;
+      if (ziel) { ziel.scissorTest = true; ziel.scissor.set(0, 0, 2, 2); } renderer.setRenderTarget(ziel); renderer.render(szene, kamera);
+    } finally {
+      if (ziel) { ziel.scissorTest = false; ziel.scissor.set(0, 0, ziel.width, ziel.height); }
+      szene.children = kinder; renderer.shadowMap.autoUpdate = auto; renderer.setRenderTarget(z);
+      liste.forEach((o, i) => { [o.visible, o.frustumCulled, o.children] = alt[i]; if (alt[i][3] !== undefined) o.geometry.instanceCount = alt[i][3]; });
+    }
+  }
+  // Figuren der Sonderlevel. Ihr Körper wird berechnet und hält das Bild kurz an, darum entstehen sie im Menü oder spätestens beim Drehen der Slot-Walze
+  const LEUTE = [
+    ["buero", () => !anke, () => { anke = W.person("anke"); bBuehne.add(anke.gruppe); return anke; }],   // Anke ist von Haus aus kleiner und kräftiger (stil-freunde.js)
+    ["pfeile", () => !pAnja, () => { pAnja = W.person("anjaBuero"); pBuehne.add(pAnja.gruppe, pBlaster.gruppe); return pAnja; }],   // der Blaster liegt in Anjas Hand und wird in pfeileBild aufs Ziel ausgerichtet
+    ["pfeile", () => !pAylin, () => { pAylin = W.person("aylin"); pBuehne.add(pAylin.gruppe); return pAylin; }],
+    ["pulli", () => !uAylin, () => { uAylin = W.person("aylinPulli"); uAylin.gruppe.traverse(o => { if (o.isSkinnedMesh) uNetz = o; }); uBuehne.add(uAylin.gruppe); return uAylin; }],
+  ];
+  function leuteBauen(art, nurEine) {                    // art = Sonderlevel oder null für alle
+    for (const [a, fehlt, baue] of LEUTE) if ((!art || a === art) && fehlt()) {
+      baue().gruppe.traverse(o => { if (o.isMesh) { o.castShadow = true; WARM.liste.unshift(o); } });
+      if (nurEine) return true;
+    }
+    return false;
+  }
+  // Rest der Shader: im Menü zügig, beim Laufen in kleinen Häppchen
+  function nachwaermen(dt) {
+    if ((WARM.takt -= dt) > 0 || document.hidden) return;
+    const lauft = zustand === "laeuft" && !SL.an; WARM.takt = lauft ? .1 : 0;
+    if (!WARM.liste.length && !WARM.offen.length) { if (zustand !== "laeuft" && zustand !== "fang" && zustand !== "rettung") WARM.takt = leuteBauen(null, true) ? .1 : 1; return; }
+    try {
+      const e = WARM.offen[0];
+      if (e && performance.now() - e.t > 400 && [...e.m].every(istBereit)) { WARM.offen.shift(); probeBild(e.o, false); }
+      else if (WARM.liste.length) { const o = WARM.liste.splice(0, lauft ? 2 : 4); WARM.offen.push({ o, m: uebersetze(o), t: performance.now() }); }
+    } catch (x) { console.error("nachwaermen", x); WARM.liste.length = WARM.offen.length = 0; }
   }
   // Leuchten und Farbstimmung kosten Leistung: ab Qualitätsstufe 2 wird direkt gezeichnet
   let tempoL = null, tempoZiel = 0, tempoZeit = 0;      // Fahrtwindlinien: werden mit dem Tempo stärker
   function zeichnen() {
     W.stil.kamera(kamera, performance.now() / 1000);
     if (tempoL) { const jetzt = performance.now() / 1000, d = Math.min(.1, jetzt - tempoZeit); tempoZeit = jetzt; tempoL.schritt(d, kamera, qualitaet < 3 ? tempoZiel : 0); tempoZiel = 0; }
-    W.stil.U.sAusgabe.value = !LS.an ? 0 : LS.fx.ok && NB && qualitaet < 2 ? 1 : 2;
+    W.stil.U.sAusgabe.value = !LS.an ? 0 : LS.fx.ok ? 1 : 2;
     if (LS.an) { LS.fx.zeichne(1 / 60, LS.sp); return; }
-    if (NB && qualitaet < 2) NB.zeichnen(szene, kamera);
+    if (NB) NB.zeichnen(szene, kamera);
     else { renderer.setRenderTarget(null); renderer.render(szene, kamera); }
   }
   // Licht und Bildstimmung der aktuellen Welt (bzw. Sonnenuntergang in der Luftwelt), weich überblendet
@@ -2396,11 +2467,7 @@ if (rahmen) {
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
     spieler.gruppe.visible = false; blase.visible = false;
     bBuehne.visible = true;
-    if (!anke) {
-      anke = W.person("anke");
-      // Anke ist von Haus aus kleiner und kräftiger (stil-freunde.js)
-      anke.gruppe.traverse(o => { if (o.isMesh) o.castShadow = true; }); bBuehne.add(anke.gruppe);
-    }
+    leuteBauen("buero");
     anke.gruppe.position.set(5.0, 0, -.35); anke.gruppe.rotation.set(0, Math.PI + .45, 0);   // steht im Raum vor der Tür und schaut zur Schrankwand anke.gruppe.visible = true;
     Object.assign(BU, { runde: 0, intro: 3, ende: 0, ausblenden: 0, zwischen: 0, erwischt: false, tasten: false, kamX: 0, blitz: 0, sieg: false });
     bueroRunde(0); BU.tuer = 1;
@@ -2604,6 +2671,7 @@ if (rahmen) {
     SL.warte -= dt;
     while (SL.warte <= 0 && SL.k < SL.schritte.length) {
       SL.idx++; SL.k++; T.spur(); slotZeigen();
+      if (SL.k === 3 || SL.k === 6) leuteBauen(SLOT_LEVEL[SL.ziel][0], true);   // die Strecke steht hier still, ein kurzer Aufenthalt fällt nicht auf
       if (SL.k >= SL.schritte.length) { SL.halten = 1.1; slotUI.classList.add("fertig"); T.booster(); break; }
       SL.warte += SL.schritte[SL.k];
     }
@@ -2641,11 +2709,7 @@ if (rahmen) {
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
     spieler.gruppe.visible = false; blase.visible = false;
     pBuehne.visible = true;
-    if (!pAnja) {
-      pAnja = W.person("anjaBuero"); pAylin = W.person("aylin");
-      for (const f of [pAnja, pAylin]) { f.gruppe.traverse(o => { if (o.isMesh) o.castShadow = true; }); pBuehne.add(f.gruppe); }
-      pBuehne.add(pBlaster.gruppe);              // liegt in Anjas Hand und wird in pfeileBild aufs Ziel ausgerichtet
-    }
+    leuteBauen("pfeile");
     pAnja.gruppe.position.set(-1.25, 0, .3); pAnja.gruppe.rotation.set(0, 0, 0);
     for (const p of pPfeile) { if (p.mesh.parent) p.mesh.parent.remove(p.mesh); }
     pPfeile = [];
@@ -2940,11 +3004,7 @@ if (rahmen) {
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
     spieler.gruppe.visible = false; blase.visible = false;
     uBuehne.visible = true;
-    if (!uAylin) {
-      uAylin = W.person("aylinPulli");
-      uAylin.gruppe.traverse(o => { if (o.isMesh) o.castShadow = true; if (o.isSkinnedMesh) uNetz = o; });
-      uBuehne.add(uAylin.gruppe);
-    }
+    leuteBauen("pulli");
     for (const t of uTeile) { if (t.mesh.parent) t.mesh.parent.remove(t.mesh); UW.aufraeumen(t.mesh); }
     for (const r of uReihe) { uBand.gruppe.remove(r.mesh); UW.aufraeumen(r.mesh); }
     uTeile = []; uReihe = [];
@@ -3619,7 +3679,9 @@ if (rahmen) {
       }
       else if (o.typ === "gewitter") o.mesh.userData.blitz.visible = Math.sin(t * 7 + o.ph * 3) > .93;
       else if (o.typ === "tor") {
-        o.mesh.userData.fahnen.forEach((f, i) => { f.rotation.x = Math.sin(t * 6 + o.ph + i) * .12; });
+        const zu = Math.max(.001, Math.min(1, (FL.z - o.z - 1) / 4));   // kurz vor dem Durchfahren rollen sich Fahnen und Banner ein, damit nichts durchs Bild zieht
+        o.mesh.userData.fahnen.forEach((f, i) => { f.rotation.x = Math.sin(t * 6 + o.ph + i) * .12; f.scale.y = zu; });
+        const tief = Math.max(.001, Math.min(1, 1 - (o.z - FL.z - .4) / 1.6)); for (const m of o.mesh.userData.masten) m.scale.setScalar(tief);   // hinter dem Schlitten versinken die Stangen im Schnee, sonst ziehen sie vor der Kamera vorbei
         if (o.puls) { o.puls = Math.max(0, o.puls - dt); o.mesh.scale.setScalar(1 + Math.sin(o.puls / .4 * Math.PI) * .15); }
       }
     }

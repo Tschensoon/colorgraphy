@@ -19,7 +19,7 @@ export function welt(T, handy) {
   // ---------- Oberflächen ----------
   function leinwand(w, h, malen, wiederholen = true) {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
-    malen(c.getContext("2d"), w, h);
+    malen(c.getContext("2d", { willReadFrequently: true }), w, h);   // im Hauptspeicher malen: Zurücklesen wartet sonst auf die Grafikkarte, die gerade Shader übersetzt
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
     if (wiederholen) t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -389,7 +389,7 @@ export function welt(T, handy) {
     if (logoBild.naturalWidth) {
       if (!logoAusschnitt) {                          // weißen Rand des Bildes abschneiden
         const c = document.createElement("canvas"), w = logoBild.naturalWidth, h = logoBild.naturalHeight; c.width = w; c.height = h;
-        const k = c.getContext("2d"); k.drawImage(logoBild, 0, 0); const d = k.getImageData(0, 0, w, h).data;
+        const k = c.getContext("2d", { willReadFrequently: true }); k.drawImage(logoBild, 0, 0); const d = k.getImageData(0, 0, w, h).data;
         let x0 = w, y0 = h, x1 = 0, y1 = 0;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
           const i = (y * w + x) * 4; if (d[i + 3] > 40 && d[i] + d[i + 1] + d[i + 2] < 690) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
