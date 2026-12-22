@@ -39,12 +39,12 @@ export function hangSchritt(o, dt, schwer, vz) {
     o.v += (-st * (schwer && st < 0 ? W.gSchwer : W.gLeicht) - (o.v - vz) * W.zug) * dt;
     o.v = klemme(o.v, vz * W.unten, vz * W.oben);
     const z = o.z - o.v * dt, b = hoeheU(o.u, z), frei = o.vy - g * dt;
-    // Aktiver Absprung: gerade losgelassen und nicht mitten im Steilhang
-    const aktiv = !schwer && o.los > 0 && st > -.1;
+    // Aktiver Absprung: an der Kuppe von selbst, nach einem Tipp überall
+    const aktiv = !schwer && o.los > 0 && (o.tipp || st > -.1);
     o.z = z;
     if (aktiv || (!schwer && o.y + frei * dt > b + 1.5 * dt * dt)) {
       o.vy = Math.max(frei, st * o.v) + (aktiv ? W.sprung : W.hopser) * f; o.luft = 0;
-      o.y = Math.max(b, o.y + o.vy * dt); o.boden = false; o.los = 0; return 1;
+      o.y = Math.max(b, o.y + o.vy * dt); o.boden = false; o.los = 0; o.tipp = false; return 1;
     }
     o.vy = klemme((b - o.y) / dt, -30, 30); o.y = b; return 0;
   }
@@ -63,20 +63,22 @@ export function hangSchritt(o, dt, schwer, vz) {
 }
 
 // ---------- Fingerdeutung ----------
-// Ein Finger, zwei Aufgaben. Wer zieht, lenkt und bleibt an Kuppe und in der Luft leicht. Wer den Finger ruhig
-// aufsetzt, ist schwer und darf danach beim Halten auch lenken. Bergab am Boden macht jeder Finger schwer, weil es nur nützt.
-export const TOTZONE = 6, RUHE = .09;
+// Ziehen lenkt, sonst nichts. Kurz antippen springt am Boden und stürzt in der Luft. Schwung bergab und der Absprung an der
+// Kuppe kommen von selbst: Drücken und Wischen zugleich fühlte sich am Handy falsch an.
+export const TOTZONE = 4, TIPP = .22, TIPPWEG = 10;
 export class Finger {
-  constructor() { this.unten = false; this.fest = false; this.zieht = false; this.x0 = this.x = 0; this.dauer = 0; this.zug = 0; }
-  runter(x) { this.unten = true; this.fest = this.zieht = false; this.x0 = this.x = x; this.dauer = 0; }
-  bewege(x) {
+  constructor() { this.unten = false; this.zieht = false; this.x0 = this.x = this.y0 = 0; this.weit = 0; this.dauer = 0; this.zug = 0; this.tipp = false; }
+  runter(x, y = 0) { this.unten = true; this.zieht = false; this.x0 = this.x = x; this.y0 = y; this.weit = 0; this.dauer = 0; }
+  bewege(x, y = this.y0) {
     if (!this.unten) return;
+    this.weit = Math.max(this.weit, Math.hypot(x - this.x0, y - this.y0));
     if (!this.zieht) { const d = x - this.x0; if (Math.abs(d) < TOTZONE) return; this.zieht = true; this.x = this.x0 + Math.sign(d) * TOTZONE; }
     this.zug += x - this.x; this.x = x;
   }
-  hoch() { this.unten = this.fest = this.zieht = false; }
-  schritt(dt) { if (this.unten) { this.dauer += dt; if (!this.zieht && this.dauer >= RUHE) this.fest = true; } }
+  hoch(abbruch) { if (this.unten && !abbruch && this.dauer < TIPP && this.weit < TIPPWEG) this.tipp = true; this.unten = this.zieht = false; }
+  schritt(dt) { if (this.unten) this.dauer += dt; }
   nimm() { const z = this.zug; this.zug = 0; return z; }
+  nimmTipp() { const t = this.tipp; this.tipp = false; return t; }
 }
 
 export class Ablauf {
@@ -84,7 +86,7 @@ export class Ablauf {
     this.maske = maske; this.zufall = zufall; this.sp = neuerZustand();
     this.o = { u: 0, z: 0, y: hoeheU(0, 0), v: 6, vy: 0, boden: true, los: 0, winkel: 0, luft: 0 };
     this.p = { u: 0, z: 0, y: 0, v: 0, vy: 0, boden: true, los: 0, winkel: 0, luft: 0 };  // Probeflug für Tropfenbögen
-    this.vu = 0; this.ziel = 0; this.schwerVor = false; this.anstoss = 0;
+    this.vu = 0; this.ziel = 0; this.zv = 0; this.steil = this.sturz = false; this.anstoss = 0;
     this.ketten = Array.from({ length: 24 }, () => ({ n: 0, hat: 0 })); this.ketteNr = 0;
     this.vorrat = {}; for (const a in VORRAT) this.vorrat[a] = this.sp.dinge.filter((d) => d.art === a);
     this.zahl = { fels: 0, landung: 0, gut: 0, absprung: 0, ring: 0, kette: 0, beinahe: 0, rausch: 0 };
@@ -101,8 +103,8 @@ export class Ablauf {
   }
   // Zurück an den Taleingang, Welt wieder farblos
   eingang() {
-    const o = this.o; o.u = o.z = o.vy = o.los = this.vu = this.ziel = 0; o.y = hoeheU(0, 0); o.v = 11; o.boden = true;
-    this.schwerVor = false; this.maske.leeren(0); this.uebertragen();
+    const o = this.o; o.u = o.z = o.vy = o.los = this.vu = this.zv = this.ziel = 0; o.y = hoeheU(0, 0); o.v = 11; o.boden = true;
+    this.steil = this.sturz = o.tipp = false; this.maske.leeren(0); this.uebertragen();
   }
   start() {
     const s = this.sp;
@@ -117,32 +119,38 @@ export class Ablauf {
     return (W.tempo0 + (W.tempo1 - W.tempo0) * Math.min(1, s.zeit / W.tempoZeit)) * (s.rausch > 0 ? 1.1 : 1);
   }
 
-  // zug = Verschiebung des Ziels in Metern, finger = Finger liegt, schwer = bewusstes Halten
-  schritt(dt, zug, finger, schwer) {
+  // zug = Verschiebung des Ziels in Metern, tipp = gerade angetippt
+  schritt(dt, zug, tipp) {
     const s = this.sp;
     if (s.zustand === "pause") return;
     const n = Math.max(1, Math.ceil(dt / .0168)), h = dt / n;
-    for (let i = 0; i < n; i++) this.teil(h, zug / n, finger, schwer);
+    for (let i = 0; i < n; i++) this.teil(h, zug / n, tipp && i === 0);
     this.uebertragen();
   }
-  teil(dt, zug, finger, schwer) {
+  teil(dt, zug, tipp) {
     const s = this.sp, o = this.o, laeuft = s.zustand === "spiel" || s.zustand === "verblasst";
-    if (!laeuft) { zug = 0; finger = schwer = false; }
+    if (!laeuft) { zug = 0; tipp = this.sturz = false; }
     // Lenken: Ziel verschieben, am Rand weich zurückführen
-    this.ziel += zug;
+    const vorher = this.ziel; this.ziel += zug;
     const r = Math.abs(this.ziel) - W.rand;
     if (r > 0) this.ziel -= Math.sign(this.ziel) * Math.min(r, (r * 9 + 1) * dt);
     this.ziel = klemme(this.ziel, -TAL + .8, TAL - .8);
     if (s.zustand === "menue") this.ziel += (Math.sin(o.z * .02) * 3 - this.ziel) * dt;
-    const steif = o.boden ? 95 : 62;
-    this.vu += ((this.ziel - o.u) * steif - this.vu * 2 * Math.sqrt(steif) * .92) * dt; this.vu = klemme(this.vu, -19, 19);
+    // Die Feder kennt auch das Tempo des Fingers (zv). So läuft die Figur beim Ziehen mit, statt hinterherzuhängen.
+    this.zv += (klemme((this.ziel - vorher) / dt, -30, 30) - this.zv) * Math.min(1, dt * 30);
+    const w = o.boden ? 14 : 11.5;
+    this.vu += ((this.ziel - o.u) * w * w + (this.zv * .85 - this.vu) * 2 * w) * dt; this.vu = klemme(this.vu, -28, 28);
     o.u += this.vu * dt;
     s.lenkung += (klemme(this.vu / 11, -1, 1) - s.lenkung) * Math.min(1, dt * 14);
-    // Halten
-    if (this.schwerVor && !schwer) o.los = .22; else if (o.los > 0) o.los -= dt;
-    this.schwerVor = schwer;
-    const bergab = o.boden && finger && steigung(o.u, o.z) < -.06;
-    s.halten = schwer || bergab;
+    // Schwung: bergab schwer, an der Kuppe ein Absprung. In der Luft stürzt ein Tipp bis zur Landung.
+    const st = steigung(o.u, o.z);
+    if (o.los > 0 && (o.los -= dt) <= 0) o.tipp = false;
+    if (o.boden) {
+      this.sturz = false; if (st > .06) this.steil = true;
+      if (this.steil && st < .03) { this.steil = false; if (laeuft) o.los = .2; }
+      if (tipp) { o.los = .1; o.tipp = true; }
+    } else if (tipp) this.sturz = true;
+    s.halten = laeuft && (o.boden ? st < -.06 && !o.tipp : this.sturz);
     if (s.zustand === "ende") o.v *= 1 - Math.min(1, dt * .9);
     const f = s.zustand === "ende" ? this.ausrollen(dt) : hangSchritt(o, dt, s.halten, this.vziel());
     if (f === 1) { s.luftZeit = 0; this.zahl.absprung++; this.gemeldet = false; }

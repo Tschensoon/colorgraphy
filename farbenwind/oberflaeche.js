@@ -1,5 +1,5 @@
 // Farbenwind – Anzeige im Spiel, Menü, Endekarte, Tagesziele und gespeicherte Werte.
-import { U, LANDSCHAFTEN, bus, hoehe, klemme } from "./kern.js";
+import { U, LANDSCHAFTEN, bus, klemme } from "./kern.js";
 import { ton } from "./ton.js";
 
 // ---------- Speicher ----------
@@ -119,8 +119,8 @@ export function baueOberflaeche(sp, tun, segel = []) {
     <button type="button" class="leise" id="einfneu">Einführung noch einmal zeigen</button></div>
   <div data-teil="hilfe"><dl class="hilfe">
     <dt>Lenken</dt><dd>${finger ? "Zieh den Finger nach links oder rechts." : "Pfeiltasten links und rechts oder A und D, mit der Maus ziehen."}</dd>
-    <dt>Schwung holen</dt><dd>${finger ? "Halte den Finger bergab still auf dem Bildschirm." : "Halte bergab die Leertaste oder die Maustaste."} In der Luft sinkst du damit schneller.</dd>
-    <dt>Abheben</dt><dd>Lass an der Kuppe los, dann trägt dich das Segel. Landest du im Hang, der bergab führt, zählt die Landung als sauber.</dd>
+    <dt>Springen und stürzen</dt><dd>${finger ? "Tipp kurz auf den Bildschirm." : "Drück kurz die Leertaste oder klick."} Am Boden springst du, in der Luft stürzt du bis zur Landung.</dd>
+    <dt>Schwung</dt><dd>Kommt bergab von selbst, und an jeder Kuppe hebst du ab. Landest du im Hang, der bergab führt, zählt die Landung als sauber.</dd>
     <dt>Farbkraft</dt><dd>Sie sinkt ständig. Tropfen, Windringe und saubere Landungen füllen sie auf. Felsen und Graunebel kosten Farbe.</dd>
     <dt>Kombo</dt><dd>Saubere Landungen, ganze Tropfenketten, Windringe und knappes Vorbeifliegen erhöhen sie. Ab ×5 blüht das ganze Tal.</dd></dl></div>
 </div></section>`;
@@ -134,7 +134,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
   let besitz = liesJson("segel", [0]); if (!Array.isArray(besitz)) besitz = [0]; if (!besitz.includes(0)) besitz.push(0);
   let aktiv = Number(lies("segel-aktiv", 0)) || 0; if (!segel[aktiv] || !besitz.includes(aktiv)) aktiv = 0;
   let schau = aktiv, qualitaet = lies("qualitaet", "auto"); if (!["auto", "schoen", "sparsam"].includes(qualitaet)) qualitaet = "auto";
-  let einfuehrung = lies("einfuehrung", "") === "fertig" ? 3 : 0;
+  let einfuehrung = lies("einfuehrung", "") === "fertig2" ? 3 : 0;
   ton.stumm(stumm);
 
   // ---------- Tagesziele ----------
@@ -239,13 +239,8 @@ export function baueOberflaeche(sp, tun, segel = []) {
 
   // ---------- Einführung: jeder Hinweis erst, wenn er gebraucht wird ----------
   let tipp = 0, tippZeit = 0, tippTropfen = 0, lenkZeit = 0, tippDa = false;
-  function tippWeiter() { tipp++; tippZeit = 0; tippDa = false; el.hinweis.classList.remove("da"); if (tipp >= 3) { einfuehrung = 3; merke("einfuehrung", "fertig"); } }
+  function tippWeiter() { tipp++; tippZeit = 0; tippDa = false; el.hinweis.classList.remove("da"); if (tipp >= 3) { einfuehrung = 3; merke("einfuehrung", "fertig2"); } }
   function zeigeTipp(t) { if (!tippDa) { tippDa = true; tippZeit = 0; } setze(hinweisText, t); el.hinweis.classList.add("da"); }
-  function kuppeVoraus(sp) { // Entfernung bis zur nächsten Kuppe in Flugrichtung, sonst 99
-    const x = sp.pos.x, z = sp.pos.z; let steigt = hoehe(x, z - 2) > hoehe(x, z);
-    for (let d = 2; d < 34; d += 2) { const s = hoehe(x, z - d - 2) > hoehe(x, z - d); if (steigt && !s) return d; steigt = s; }
-    return 99;
-  }
   function fuehre(dt, sp) {
     if (einfuehrung >= 3 || tipp >= 3) return;
     tippZeit += dt;
@@ -254,11 +249,8 @@ export function baueOberflaeche(sp, tun, segel = []) {
       if (Math.abs(sp.lenkung) > .25) lenkZeit += dt;
       if (tippDa && tippZeit > 1.6 && (lenkZeit > .5 || tippZeit > 7)) tippWeiter();
     } else if (tipp === 1) {
-      if (!tippDa && (tippZeit < 1 || !sp.amBoden)) return;
-      const k = sp.amBoden ? kuppeVoraus(sp) : 99;
-      if (!sp.amBoden) return;
-      if (k < 9) zeigeTipp("Jetzt loslassen"); else if (k < 34 || tippDa) zeigeTipp(finger ? "Schwung: Finger bergab still halten" : "Schwung: Leertaste bergab halten");
-      if (tippDa && tippZeit > 22) tippWeiter();
+      if (!tippDa) { if (tippZeit < 1 || sp.amBoden || sp.luftZeit < .25) return; zeigeTipp(finger ? "In der Luft kurz tippen: Sturzflug" : "In der Luft Leertaste: Sturzflug"); }
+      if ((!sp.amBoden && sp.halten && tippZeit > .5) || tippZeit > 7) tippWeiter();
     } else {
       if (!tippDa) { if (tippZeit < 1.2) return; let nah = sp.kraft < 65; for (const d of sp.dinge || []) if (d.an && d.art === "tropfen" && sp.pos.z - d.z > 4 && sp.pos.z - d.z < 45) { nah = true; break; } if (nah) { tippTropfen = 0; zeigeTipp("Tropfen halten die Farbe am Leben"); } }
       else if (tippZeit > 2.4 && (tippTropfen >= 2 || tippZeit > 7)) tippWeiter();
