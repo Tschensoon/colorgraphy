@@ -47,8 +47,8 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=61"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=18"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./detektiv-figuren.js?v=5"), import("./lauf-pfeile.js?v=3"), import("./lauf-pulli.js?v=2")])
-        .then(([m, w, t, f, e, bm, fm, pm, um]) => { THREE = m; T = t.ton(); aufbauen(w, f, e, bm, fm, pm, um); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=62"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=19"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./lauf-pfeile.js?v=4"), import("./lauf-pulli.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+        .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); aufbauen(w, f, e, bm, pm, um); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
     }
     return bereit;
   }
@@ -116,12 +116,12 @@ if (rahmen) {
   const R = { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false };    // Werte dieser Runde für Aufgaben, Ergebnis und Bestenliste
   const tipps = new Set();
 
-  const richtung = (h) => h === 0 ? [0, -1] : [h, 0];           // Norden = -z, Osten = +x, Westen = -x
-  const rechts = (h) => { const [dx, dz] = richtung(h); return [-dz, dx]; };
-  const punkt = (ab, s, x) => {
-    const [dx, dz] = richtung(ab.h), [rx, rz] = rechts(ab.h);
-    return [ab.ax + dx * s + rx * x, ab.az + dz * s + rz * x];
-  };
+  // Abgerollte Strecke: alle Abschnitte liegen hintereinander in Richtung -z, der Weg schwingt an den Ecken (rennt/kern.js).
+  // ab.az = Anfang des Abschnitts, ab.h = Seite, auf der er liegt (-1, 0, 1), ab.dreh = Abbiegerichtung.
+  let LK = null, LWM = null, LEM = null, LGM = null, LSM, LFM = null;           // Module aus rennt/: Kern, Welt, Effekte, Gabelung, Farbspur
+  const punkt = (ab, s, x) => { const z = ab.az - s; return [LK.mitteFest(z) + x, z]; };
+  const wegYaw = (ab, s) => LK.richtungBei(ab.az - s);   // Laufrichtung (rotation.y) an der Stelle s
+  const wegY = (z) => LK.wegHoehe(z);                    // Höhe des Wegs
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];
   // Wettrennen: beide Geräte bauen dieselbe Strecke. Alles, was das Spiel bestimmt (Länge, Abbiegen, Hindernisse, Sterne, Booster),
@@ -139,25 +139,27 @@ if (rahmen) {
   let W, sonne, himmelKugel, wolkenGruppe, ferneGruppe, sonnenBild, laterneLicht, aktZone = 0;
   let teilchen = [], staubTakt = 0;               // kleine Partikel (Funken, Staub)
   let NB = null, himmelLicht, fuellLicht, schattenF, schattenA;
-  function aufbauen(weltModul, flugModul, fxModul, bueroModul, figurModul, pfeilModul, pulliModul) {
+  function aufbauen(weltModul, flugModul, fxModul, bueroModul, pfeilModul, pulliModul) {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = .8;   // weiche eigene Tonkurve, siehe stil-kern.js
+    { const sm = renderer.shadowMap, zeichne = sm.render; sm.render = (l, s, k) => { k.layers.enable(1); zeichne.call(sm, l, s, k); k.layers.disable(1); }; }   // Ebene 1: grobe Schattenformen, nur für die Schattenkarte
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = handy ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     huelle.prepend(renderer.domElement);
     W = weltModul.welt(THREE, handy);
-    szene = new THREE.Scene();
+    szene = new THREE.Scene(); altKulisse = new THREE.Group(); szene.add(altKulisse);   // bisherige Kulisse, nur noch für Flug und Sonderlevel
+    for (const u of ["uNebel", "uSonne", "uSun", "uDichte", "uAbfall", "uBasis"]) W.stil.U[u] = LK.U[u];
     szene.fog = new THREE.Fog("#dcedf6", 45, 120);
-    himmelKugel = W.himmel(); szene.add(himmelKugel);
-    wolkenGruppe = W.wolken(); szene.add(wolkenGruppe);
-    ferneGruppe = W.ferne(); szene.add(ferneGruppe);
-    sonnenBild = W.sonnenScheibe(); szene.add(sonnenBild);
+    himmelKugel = W.himmel(); altKulisse.add(himmelKugel);
+    wolkenGruppe = W.wolken(); altKulisse.add(wolkenGruppe);
+    ferneGruppe = W.ferne(); altKulisse.add(ferneGruppe);
+    sonnenBild = W.sonnenScheibe(); altKulisse.add(sonnenBild);
     {                                                    // Sternenhimmel für die Nacht: Punkte knapp vor der Himmelskuppel
       const n = handy ? 220 : 380, p = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { const w = Math.random() * Math.PI * 2, h = .08 + Math.random() * .9, r = Math.sqrt(1 - h * h) * 160; p.set([Math.cos(w) * r, h * 160, Math.sin(w) * r], i * 3); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(p, 3));
       nachtSterne = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#ffffff", size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-      nachtSterne.renderOrder = -.5; nachtSterne.frustumCulled = false; nachtSterne.visible = false; szene.add(nachtSterne);
+      nachtSterne.renderOrder = -.5; nachtSterne.frustumCulled = false; nachtSterne.visible = false; altKulisse.add(nachtSterne);
     }
     // Spiegelungen für Sterne, Ball und Pfützen kommen aus einem Abbild des Himmels
     const pmrem = new THREE.PMREMGenerator(renderer), himmelSzene = new THREE.Scene();
@@ -176,7 +178,8 @@ if (rahmen) {
     // Laternenlicht über Fröbelinchen: bleibt immer in der Szene (sonst müssten alle Materialien neu übersetzt werden), leuchtet nur nachts
     laterneLicht = new THREE.PointLight("#ffb45e", 0, 13, 1.3); szene.add(laterneLicht);
     uhr = new THREE.Clock();
-    boden = W.bodenFlaeche(); szene.add(boden, W.luft);
+    boden = W.bodenFlaeche(); altKulisse.add(boden, W.luft);
+    landschaftAufbauen();
     W.verbinden({ szene, himmelMat: himmelKugel.material, sonne });
     spieler = W.figurBauen(figur); szene.add(spieler.gruppe);
     W.ausstattungSetzen(spieler, konto.an);
@@ -191,7 +194,7 @@ if (rahmen) {
     schattenF = W.kontaktSchatten(1.1, 2.1); schattenA = W.kontaktSchatten(.9, .9); szene.add(schattenF, schattenA);
     duellAufbauen();
     folieAufbauen();
-    bueroAufbauen(bueroModul, figurModul);
+    bueroAufbauen(bueroModul);
     pfeileAufbauen(pfeilModul);
     pulliAufbauen(pulliModul);
     qualitaetSetzen(qualitaet);
@@ -206,6 +209,8 @@ if (rahmen) {
     if (!w || !h) return;
     renderer.setSize(w, h, false); kamera.aspect = w / h;
     if (NB) NB.groesse();
+    if (LS.fx) LS.fx.groesse(w, h, renderer.getPixelRatio());
+    if (LS.welt) LS.welt.groesse(h * renderer.getPixelRatio());
     kamera.fov = w / h < .8 ? 64 : 56; kamera.updateProjectionMatrix();
   }
 
@@ -221,6 +226,7 @@ if (rahmen) {
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     }
     W.luft.visible = stufe < 3 && !FL.an; W.sparen(stufe);
+    if (LS.welt) { LS.welt.setDeko([1, .7, .4, .3][Math.min(3, stufe)]); LS.fx.setBloom(!!NB && stufe < 2); }
     if (kamera) groesse();
   }
   let messZeit = 0, messBilder = 0, messTakt = 0, messLangsam = 0, messSperre = 2;
@@ -243,6 +249,35 @@ if (rahmen) {
     qualitaetSetzen(qualitaet + 1, true); schreib("froebelinchen-rennt-qualitaet", qualitaet);
   }
 
+  // ---------- Landschaft (rennt/) ----------
+  // LS.sp ist die Schnittstelle zu rennt/: Ort der Figur, Landschaft = Zone, Zustand
+  const LS = { an: false, welt: null, fx: null, sp: null, a: 0, b: 0, t: 1, blickY: 0, u: 0, quer: 0, seite: 1, stufe: 1e9, gabel: null, spur: null };
+  let altKulisse = null;
+  function landschaftAufbauen() {
+    LS.sp = { pos: new THREE.Vector3(), landschaft: 0, zustand: "spiel" };
+    LK.setzeLandschaft(0); LS.maske = new LK.Farbmaske();
+    LS.welt = LWM.baueWelt(szene, { deko: 1, handy, weihnachten: W.weihnachten, tafeln: [W.froebelTafel("logo"), W.froebelSchild("ohren"), W.froebelTafel("kitas"), W.froebelSchild("kitas")] }); LS.fx = LEM.baueEffekte(renderer, szene, kamera); LS.welt.gruppe.visible = false;
+    LS.gabel = LGM.baueGabelungen(LS.welt.gruppe); LS.spur = LSM.baueSpur(LS.welt.gruppe); LS.flug = LFM.baueFlug(LS.welt);
+  }
+  function streckeNeu(liste, sofort) { LS.sp.strecke = liste; LK.streckeSetzen(liste, sofort); LS.gabel.setzen(liste); }
+  function landschaftAn(an) { if (LS.an === an) return; LS.an = an; LS.welt.gruppe.visible = an; altKulisse.visible = !an; }
+  // Fahrten: gleiche Landschaft, eigene Flächen (rennt/flug.js). Der Himmel ist der der Welt, aus der sie kommt (unter Wasser: der vom See).
+  const flugHimmel = () => aktZone === 7 ? 2 : aktZone;
+  function flugLandschaft(dt, px, py, pz, sofort) {
+    const sp = LS.sp; sp.pos.set(px, py, pz); sp.landschaft = LS.fahrt; sp.sofort = sofort; sp.basis = LS.flug.basis(); sp.fahrt = true;
+    if (sofort) { LS.a = LS.b = LS.fahrt; LS.t = 1; LK.setzeLandschaft(LS.fahrt); }
+    LS.flug.strecke(pz); LS.welt.update(dt, sp, kamera); LS.flug.schritt(pz, kamera); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate); sp.sofort = false;
+  }
+  function flugLandschaftAn(art) { LS.sp.strecke = null; LS.gabel.gruppe.visible = LS.spur.netz.visible = false; LS.fahrt = LS.flug.an(art, flugHimmel()); }
+  function flugLandschaftAus() { LS.flug.an(null); LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.basis = null; LS.sp.fahrt = false; }
+  function landschaftSchritt(dt, px, py, pz, sofort) {
+    LS.sp.pos.set(px, py, pz); LS.sp.landschaft = aktZone;
+    if (sofort) { LS.a = LS.b = aktZone; LS.t = 1; LK.setzeLandschaft(aktZone); }
+    else if (LS.b !== aktZone) { LS.a = LS.b; LS.b = aktZone; LS.t = -.4; LK.bus.sende("farbwelt"); }   // Farbpinsel: erst verblasst die alte Welt, dann breitet sich die neue Farbe von der Figur her aus (rennt/effekte.js)
+    if (LS.t < 1) { LS.t = Math.min(1, LS.t + dt / .9); const t = Math.max(0, LS.t); LK.setzeLandschaft(LS.a, LS.b, t * t * (3 - 2 * t)); }
+    LK.streckeSchritt(dt); LS.gabel.schritt(dt, pz); LS.welt.update(dt, LS.sp, kamera); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate);
+  }
+
   // ---------- Weg erzeugen ----------
   function abschnittNeu() {
     const vor = abschnitte[abschnitte.length - 1];
@@ -253,51 +288,14 @@ if (rahmen) {
     const erster = !vor && !RN.ab, L = erster ? 55 : Math.round(zufallS(34, 58));
     const dreh = h === 0 ? (RZ() < .5 ? -1 : 1) : -h;   // nie nach Süden
     const ab = { nr, erster, ax, az, h, L, dreh, zone: W.zoneFuer(nr), gruppe: new THREE.Group() };
-    abschnitte.push(ab); szene.add(ab.gruppe);
-    const yaw = -h * Math.PI / 2;
+    abschnitte.push(ab); szene.add(ab.gruppe); streckeNeu(abschnitte, abschnitte.length <= 4 && !kamPos);
     // Objekt an Wegposition s (entlang) / x (quer) setzen und in Laufrichtung drehen
     const setze = (obj, s, x, y = 0, extra = 0) => {
-      const [px, pz] = punkt(ab, s, x); obj.position.set(px, y, pz); obj.rotation.y = yaw + extra; ab.gruppe.add(obj); return obj;
+      const [px, pz] = punkt(ab, s, x); obj.position.set(px, y + wegY(pz), pz); obj.rotation.y = wegYaw(ab, s) + extra; ab.gruppe.add(obj); return obj;
     };
 
-    // Pflasterweg inkl. Eckfeld, Randsteine
-    const von = erster ? -6 : H;   // das Eckfeld gehört schon zum vorigen Abschnitt, sonst liegen zwei Böden übereinander und flimmern
-    const Z = W.zonen[ab.zone];        // im Dschungel: Feldweg ohne Randsteine, Pflanzenwand statt Hecke
-    setze(W.wegFuer(L + H - von, 2 * H, ab.zone), (von + L + H) / 2, 0);
-    if (!Z.weg) for (const seite of [-1, 1]) {       // Randsteine wie die Hecken: an der Abbiege-Seite offen
-      const bis = seite === ab.dreh ? L - H : L + H, anf = erster ? -6 : H;
-      setze(W.kante(bis - anf, ab.zone), (anf + bis) / 2, seite * (H - .09), .05);
-    }
-    // Hecken links und rechts; auf der Abbiege-Seite endet die Hecke vor der Ecke
-    for (const seite of [-1, 1]) {
-      const bis = seite === ab.dreh ? L - H : L + H, anf = erster ? -6 : H;
-      setze(W.randFuer(bis - anf, ab.zone, undefined, undefined, -seite), (anf + bis) / 2, seite * (H + .55), 0);
-      setze(W.blumenFuer(bis - anf - .6, ab.zone), (anf + bis) / 2, seite * (H + .07), 0);
-    }
-    // Grasbüschel im Wind hinter den Hecken; am See nur ein schmaler Streifen, sonst stünden sie im Wasser
-    const grasBreite = ab.zone === 2 ? 1 : 6;
-    for (const seite of [-1, 1]) {
-      const anf = erster ? -5 : H + 1, bis = seite === ab.dreh ? L - H - 1.5 : L + H;
-      if (bis - anf > 2) { setze(W.grasBueschel(bis - anf, ab.zone, grasBreite), (anf + bis) / 2, seite * (H + 1.05 + grasBreite / 2), 0); setze(W.wiesenBlumen(bis - anf, ab.zone, grasBreite), (anf + bis) / 2, seite * (H + 1.05 + grasBreite / 2), 0); }
-    }
-    // Hecke quer am Ende, davor ein Pfeilschild und leuchtende Pfeile auf dem Weg: hier geht es ab
-    setze(W.randFuer(2 * H + 2, ab.zone, 1.5, .9), L + H + .55, 0, 0, Math.PI / 2);   // etwas dicker und höher als die Seitenhecken: keine deckungsgleichen Flächen
-    setze(W.pfeilSchild(ab.dreh), L + H - .1, 0);
-    for (const d of [11, 7.5, 4]) setze(W.bodenPfeil(ab.dreh), L - d, 0);
-    if (erster) setze(W.randFuer(2 * H + 2, ab.zone, 1.5, .9), -6.55, 0, 0, -Math.PI / 2);   // andersherum: das Dickicht dahinter zeigt vom Weg weg
-
+    // Weg, Wiese, Bäume und Berge kommen aus rennt/welt.js, Wegweiser, Pfeile und falscher Ast der Gabelung aus rennt/gabelung.js
     hindernisseVerteilen(ab, setze);
-    // Fröbel: in jeder Kurve eine Tafel an der Hecke (dort schaut man ohnehin hin), dazu Tafeln und Schilder am Wegrand
-    setze(W.froebelHeckenTafel(["ohren", "kitas", "logo"][nr % 3]), L + H + .06, 0, .72);   // mittig unter dem Pfeilschild
-    if (!erster && Math.random() < .5) {
-      const seite = wahl([-1, 1]);
-      setze(W.froebelTafel(wahl(["logo", "logo", "ohren", "kitas"])), zufall(14, L - 16), seite * (H + zufall(4, 6.5)), 0, -seite * .45);
-    }
-    if (!erster && Math.random() < .55) {
-      const seite = wahl([-1, 1]);
-      setze(W.froebelSchild(wahl(["ohren", "kitas"])), zufall(10, L - 14), seite * (H + 1.3), 0, -seite * .6);
-    }
-
     // Ab und zu ein Booster an einer freien Stelle
     RZ = RN.an ? zufallsFolge(RN.seed + nr * 7919 + 4001) : Math.random;   // eigene Folge, unabhängig davon, wie viele Hindernisse davor gewürfelt wurden
     if (!erster && RZ() < .5) {
@@ -311,19 +309,6 @@ if (rahmen) {
         booster.push({ nr, s: bs, spur: sp, typ, mesh: setze(W.booster(typ), bs, sp * SPUR, 1.05), weg: false });
       }
     }
-    // Landschaft neben dem Weg
-    const belegt = [];                                   // große Dinge halten die Baumreihe an der Hecke frei
-    for (let d = 9; d < L - 9; d += Z.dicht ? zufall(3, 5.5) : zufall(6, 10)) {   // im Dschungel stehen die Pflanzen viel dichter
-      for (const seite of [-1, 1]) {
-        if (Math.random() < (Z.dicht ? .08 : .35)) continue;
-        const obj = W.dekoFuer(ab.zone), abst = Math.max(Z.dicht ? zufall(2.6, 11) : zufall(4.5, 12), obj.userData.abstand || 0);
-        const eck = H + (obj.userData.abstand || 2.5) + .6;   // Teiche und Häuser ragen nicht in den Weg hinter der Ecke
-        if (eck > L - eck) continue;
-        const s = Math.min(L - eck, Math.max(eck, d + zufall(-2, 2))); setze(obj, s, seite * (H + abst), 0, Math.floor(Math.random() * 4) * Math.PI / 2);
-        if (abst < 9) belegt.push({ s, seite, r: Math.max(1.6, (obj.userData.abstand || 2.5) - .6) });
-      }
-    }
-    if (Z.reihe) setze(Z.reihe(L, H, belegt), 0, 0);     // Bäume und Büsche dicht an der Hecke, ein Netz je Art
   }
 
   // Hindernisse mit fairen Abständen: der Abstand richtet sich nach dem Tempo, das man dort ungefähr haben wird,
@@ -435,7 +420,7 @@ if (rahmen) {
     RN.ab = null;
     if (RN.an) { FL.ab = Infinity; R.frauBei = Infinity; }   // Wettrennen: nur die Laufstrecke
     while (abschnitte.length < 4) abschnittNeu();
-    kamYaw = 0; kamPos = null;
+    kamYaw = 0; kamPos = null; streckeNeu(abschnitte, true);
     hudZeigen();
   }
 
@@ -1049,7 +1034,7 @@ if (rahmen) {
     abschnitte = []; hindernisse = []; sterne = []; booster = [];
     startNr = von; RN.ab = von > 0 ? ab : null;
     while (abschnitte.length < 4) abschnittNeu();
-    kamPos = null;
+    kamPos = null; streckeNeu(abschnitte, true);
   }
   function zuschauenAus(zeigen) {
     if (!RN.zuschauen) return;
@@ -1117,7 +1102,12 @@ if (rahmen) {
     f.gruppe.visible = !!ab;
     if (!ab) return;
     const [px, pz] = punkt(ab, Math.min(GEIST.s, ab.L + H - 1), GEIST.x);
-    f.gruppe.position.set(px, GEIST.y, pz); f.gruppe.rotation.y = -ab.h * Math.PI / 2;
+    f.gruppe.position.set(px, GEIST.y + wegY(pz), pz); f.gruppe.rotation.y = LK.richtungBei(pz);
+    if (GEIST.schild) GEIST.schild.visible = RN.zuschauen || pz < spieler.gruppe.position.z + 1.5;   // dicht hinter ihr hinge das Namensschild groß vor der Kamera
+    if (GEIST.fest !== RN.zuschauen || GEIST.festF !== f) {   // beim Zuschauen ist der Gegner die Hauptfigur: undurchsichtig
+      GEIST.fest = RN.zuschauen; GEIST.festF = f;
+      f.gruppe.traverse(k => { if (k.material && k.material.userData.geist) { k.material.opacity = GEIST.fest ? 1 : .5; k.material.depthWrite = GEIST.fest; } });
+    }
     GEIST.lauf += dt * GEIST.v * 1.1;
     const oben = GEIST.y > .05, steht = GEIST.v < .5;
     if (zweiBeine(f)) {
@@ -1256,7 +1246,7 @@ if (rahmen) {
     const f = W.frauBauen(), blase = W.sprechblase(["Ich suche meine", "Autoschlüssel!"]);
     blase.position.set(0, 2.95, 0); f.gruppe.add(blase); f.blase = blase;
     const [x, z] = punkt(zab, s, sp * SPUR);
-    f.gruppe.position.set(x, 0, z); f.gruppe.rotation.y = -zab.h * Math.PI / 2 + Math.PI;   // schaut Fröbelinchen an
+    f.gruppe.position.set(x, wegY(z), z); f.gruppe.rotation.y = wegYaw(zab, s) + Math.PI;   // schaut Fröbelinchen an
     zab.gruppe.add(f.gruppe);
     hindernisse.push({ nr: zab.nr, ab: zab, s, typ: "frau", art: "frau", hoehe: 9, tiefe: .5, spuren: [sp], mesh: f.gruppe, frau: f,
       bew: { vs: 4.5, weg: 0, max: 70 }, getroffen: false });
@@ -1268,7 +1258,7 @@ if (rahmen) {
     if (s > ab.L - 1) { zab = abschnitte.find(a => a.nr === S.idx + 1); s = Math.max(3, s - ab.L); }
     if (!zab || s > zab.L - 1) return;
     const f = W.rekordFahne(rekord), [x, z] = punkt(zab, s, H - .15);
-    f.position.set(x, 0, z); f.rotation.y = -zab.h * Math.PI / 2;   // Tuch weht nach außen über die Hecke, lesbar für die Läuferin
+    f.position.set(x, wegY(z), z); f.rotation.y = wegYaw(zab, s);   // Tuch weht nach außen über die Hecke, lesbar für die Läuferin
     zab.gruppe.add(f); fahne = f; fahneOrt = { nr: zab.nr, s };
   }
   let fahne = null, fahneOrt = null;
@@ -1299,7 +1289,7 @@ if (rahmen) {
       const b = teilchenHolen("blitz", farbe); b.position.copy(wo); b.scale.setScalar(.25); szene.add(b);
       teilchen.push({ k: b, v: new THREE.Vector3(), t: 0, dauer: .36, wachsen: 3.4, alpha: .95 });
     }
-    if (qualitaet < 2) n = Math.round(n * 1.5);
+    if (LS.an) n = Math.min(n, 6); else if (qualitaet < 2) n = Math.round(n * 1.5);   // jeder Funke ist ein eigener Zeichenaufruf
     for (let i = 0; i < n; i++) {
       const f = teilchenHolen("funke", farbe); f.position.copy(wo); f.scale.setScalar(zufall(.15, .3)); szene.add(f);
       const w = Math.random() * Math.PI * 2, h = zufall(1.5, 4);
@@ -1321,7 +1311,7 @@ if (rahmen) {
     if (RN.konter) t += " · 🪃";
     if (hud.textContent !== t) {                        // Zahl groß, Werte klein darunter; der Text bleibt derselbe
       if (!hudZahl) { hud.innerHTML = '<b></b><span class="hud-wort"> Punkte · </span><span class="hud-werte"></span>'; hudZahl = hud.firstChild; }
-      hudZahl.textContent = Math.floor(punkte); hud.lastChild.textContent = t.slice(t.indexOf("★"));
+      hudZahl.textContent = Math.floor(punkte); hud.classList.toggle("lang", punkte >= 1e5); hud.lastChild.textContent = t.slice(t.indexOf("★"));
     }
   }
 
@@ -1390,12 +1380,12 @@ if (rahmen) {
    
     let ab = abschnitte.find(a => a.nr === S.idx);
     if (FL.abflug && !S.abbiegen && ab.L - S.s < ECKE) S.abbiegen = ab.dreh;   // während der Blende biegt sie von selbst ab
-    if (B.schild > 0 && !S.abbiegen && S.s >= ab.L - .2) S.abbiegen = ab.dreh;   // mit Schutzschild biegt sie an der Ecke von selbst ab, statt in die Hecke zu laufen
+    if (B.schild > 0 && !S.abbiegen && S.s >= ab.L - .2) S.abbiegen = ab.dreh;   // mit Schutzschild biegt sie an der Ecke von selbst ab, statt ins Gebüsch zu laufen
     if (S.abbiegen && S.s >= ab.L - .2) {             // an der Ecke: in den nächsten Abschnitt wechseln
       const weiter = abschnitte.find(a => a.nr === S.idx + 1);
       S.s = Math.max(0, S.s - ab.L); S.idx++; S.abbiegen = 0; ab = weiter;
     } else if (S.s > ab.L + H - .9) {
-      verlieren("Autsch, die Hecke! Achte auf die Pfeile.", "hecke"); return;
+      verlieren(S.spur === -ab.dreh ? "Sackgasse! Achte auf den Wegweiser." : "Autsch, das Gebüsch! Achte auf den Wegweiser.", "hecke"); LS.gabel.ruetteln(...punkt(ab, S.s, 0)); return;
     }
     // Abschnitte nachladen und alte entfernen (inklusive Grafikspeicher)
     while (abschnitte[abschnitte.length - 1].nr < S.idx + 3) abschnittNeu();
@@ -1429,10 +1419,10 @@ if (rahmen) {
         const vor = h.typ === "enten" ? .4 : .3, hinter = h.typ === "enten" ? 1.15 : .3, r = Math.sign(h.bew.vx);
         h.bew.von = Math.min(h.bew.x + r * vor, h.bew.x - r * hinter); h.bew.bis = Math.max(h.bew.x + r * vor, h.bew.x - r * hinter);
         h.spuren = [...new Set([Math.round(h.bew.von / SPUR), Math.round(h.bew.bis / SPUR)])].filter(x => x >= -1 && x <= 1);
-        h.mesh.rotation.y = -h.ab.h * Math.PI / 2 + (h.bew.vx > 0 ? -Math.PI / 2 : Math.PI / 2);
+        h.mesh.rotation.y = wegYaw(h.ab, h.s) + (h.bew.vx > 0 ? -Math.PI / 2 : Math.PI / 2);
       }
       const [hx, hz] = punkt(h.ab, h.s, h.bew.vx ? h.bew.x : h.spuren[0] * SPUR);
-      h.mesh.position.x = hx; h.mesh.position.z = hz;
+      h.mesh.position.set(hx, wegY(hz), hz);
     }
 
     // Zusammenstöße
@@ -1478,7 +1468,7 @@ if (rahmen) {
     }
     for (const bo of booster) {
       if (bo.weg || bo.nr !== S.idx || Math.abs(bo.s - S.s) > .9 || Math.round(S.x / SPUR) !== bo.spur) continue;
-      bo.weg = true; bo.mesh.visible = false; boosterNehmen(bo.typ);
+      bo.weg = true; bo.mesh.visible = false; boosterNehmen(bo.typ); LK.bus.sende("rausch", { an: true });
       funkeln(bo.mesh.position, BOOSTER_FUNKEN[bo.typ], 18);
     }
 
@@ -1534,7 +1524,7 @@ if (rahmen) {
     zustand = "laeuft"; schlussSzene = null; uhr.getDelta();
     B.schild = Math.max(B.schild, WEITER_SCHUTZ); A.nah = false; A.zeit = 0; A.abstand = FL.an ? 22 : 18; A.bis = 12;
     spieler.koerper.rotation.set(0, 0, 0); FL.trudeln = 0; wackeln = 0;
-    if (sz.art === "hecke") S.abbiegen = abschnitte.find(a => a.nr === S.idx).dreh;   // sonst stünde sie gleich wieder vor der Hecke
+    if (sz.art === "hecke") S.abbiegen = abschnitte.find(a => a.nr === S.idx).dreh;   // sonst stünde sie gleich wieder vor dem Gebüsch
     if (sz.art === "duell") { DU.ende = .6; DU.sieg = false; }                       // die Kissenschlacht ist damit vorbei, es geht zurück in die Laufwelt
     T.musik(FL.an ? flugMusik() : zoneMusik()); hudZeigen();
     meldung("Weiter geht's!", `${WEITER_SCHUTZ} Sekunden geschützt · noch ${(konto.sterne + sternZahl).toLocaleString("de-DE")} ★`);
@@ -1553,16 +1543,16 @@ if (rahmen) {
     W.stil.welt.set(-sin + cos * q, SONNE.hoehe, -cos - sin * q).normalize();
   }
   // Schattenlicht mit dem Spieler mitführen, aber nur in ganzen Schatten-Pixeln: so bleiben Schattenkanten ruhig
-  function schattenNachfuehren(px, pz) {
+  function schattenNachfuehren(px, pz, py = 0) {
     if (!SONNE.d) for (const n of ["d", "r", "o", "p"]) SONNE[n] = new THREE.Vector3();
     const { d, r, o, p } = SONNE, sin = Math.sin(SONNE.yaw), cos = Math.cos(SONNE.yaw);
     d.set(-sin + cos * .5, 1.25, -cos - sin * .5).normalize(); r.set(0, 1, 0).cross(d).normalize(); o.copy(d).cross(r).normalize();
     const cam = sonne.shadow.camera, texel = (cam.right - cam.left) / sonne.shadow.mapSize.x;
-    p.set(px - sin * 8, 0, pz - cos * 8);   // Mitte etwas voraus: hinter der Kamera braucht es keine Schatten
+    p.set(px - sin * 8, py, pz - cos * 8);   // Mitte etwas voraus: hinter der Kamera braucht es keine Schatten
     const a = Math.round(p.dot(r) / texel) * texel, b = Math.round(p.dot(o) / texel) * texel, tiefe = p.dot(d);
     sonne.target.position.set(0, 0, 0).addScaledVector(r, a).addScaledVector(o, b).addScaledVector(d, tiefe);
     sonne.position.copy(sonne.target.position).addScaledVector(d, 34);
-    fuellLicht.target.position.set(px, 0, pz); fuellLicht.position.set(px + sin * 6 - cos * 3, 5, pz + cos * 6 + sin * 3); fuellLicht.intensity = himmelLicht.intensity * W.stil.fuell;
+    fuellLicht.target.position.set(px, py, pz); fuellLicht.position.set(px + sin * 6 - cos * 3, py + 5, pz + cos * 6 + sin * 3); fuellLicht.intensity = himmelLicht.intensity * W.stil.fuell;
   }
   // Sonnenscheibe genau dort, wo auch Lichthof und Dunst ihre hellste Stelle haben
   function sonneZeigen() { sonnenBild.position.copy(kamera.position).addScaledVector(W.stil.welt, 150); }
@@ -1579,6 +1569,7 @@ if (rahmen) {
     if (RE.schutz > 0) RE.schutz = Math.max(0, RE.schutz - dt);
     if (zustand === "laeuft") { schritt(dt); leistungMessen(echt); }
     else if (zustand === "fang") schlussSchritt(dt);
+    if (DU.an || FO.an || BU.an || PF.an || PU.an) landschaftAn(false); else if (FL.an) landschaftAn(true);
     if (DU.an) { duellBild(dt); return; }
     if (FO.an) { folieBild(dt); return; }
     if (BU.an) { bueroBild(dt); return; }
@@ -1587,12 +1578,17 @@ if (rahmen) {
     if (FL.an) { flugBild(dt); return; }
     if (RN.zuschauen) zuschauSchritt();
     const ab = abschnitte.find(a => a.nr === S.idx);
-    const [px, pz] = punkt(ab, S.s, S.x), yaw = -ab.h * Math.PI / 2;
+    landschaftAn(true);
+    // Gabelung (nur fürs Auge, gerechnet wird mit S.s und S.x): ohne Abbiegen läuft sie geradeaus auf das Gebüsch zu, mit falschem Wisch in den falschen Ast
+    const pech = schlussSzene && schlussSzene.art === "hecke", irrt = !RN.zuschauen && zustand !== "start" && !S.abbiegen && S.s > ab.L - 8 && (pech || !(B.schild > 0 || FL.abflug)), falsch = S.spur === -ab.dreh;
+    const pz = ab.az - S.s - (pech ? (falsch ? 4.5 : .7) * (1 - (1 - Math.min(1, schlussSzene.t / .55)) ** 2) : 0), astX = (z) => falsch ? LK.falscherAst(ab, z) : LK.geradeaus(ab, z);
+    { const soll = irrt ? astX(pz) - LK.mitteFest(pz) : 0; LS.quer = kamPos ? LS.quer + (soll - LS.quer) * Math.min(1, dt * (irrt ? 14 : 9)) : 0; }
+    const px = LK.mitteFest(pz) + S.x + LS.quer, yaw = irrt ? Math.atan2(astX(pz + 1.5) - astX(pz - 1.5), 3) : wegYaw(ab, S.s), py = wegY(pz);
     const lauft = zustand === "laeuft", fang = zustand === "fang" && schlussSzene && schlussSzene.art === "anja";
 
     // Fröbelinchen
     const g = spieler.gruppe;
-    const ziel = new THREE.Vector3(px, S.y, pz);
+    const ziel = new THREE.Vector3(px, S.y + py, pz);
     if (!kamPos) g.position.copy(ziel); else g.position.lerp(ziel, Math.min(1, dt * 18));
     // beim Schubser dreht sie sich kurz um (zu Anja nach hinten) und wieder zurück
     const umdrehen = B.schubs ? Math.max(0, Math.sin(Math.min(1, Math.max(0, (B.schubs.t - .45) / 1.1)) * Math.PI)) : 0;
@@ -1631,7 +1627,7 @@ if (rahmen) {
     g.scale.x = g.scale.z = 1 + feder * .5;
     // Fang-Szene: Anja hebt Fröbelinchen hoch
     const hebe = fang && schlussSzene.t > .6 ? Math.min(1, (schlussSzene.t - .6) / .5) : 0;
-    if (hebe) { g.position.y = hebe * .9; spieler.beine.forEach((b, i) => { b.oben.rotation.x = Math.sin(schlussSzene.t * 9 + i) * .35; b.unten.rotation.x = -.3; }); }
+    if (hebe) { g.position.y = py + hebe * .9; spieler.beine.forEach((b, i) => { b.oben.rotation.x = Math.sin(schlussSzene.t * 9 + i) * .35; b.unten.rotation.x = -.3; }); }
     spieler.schwanz.rotation.z = Math.sin(S.lauf * .5) * .3; spieler.schwanz.rotation.x = .25 + Math.sin(S.lauf) * .15;
     spieler.hals.rotation.x += GE.freude * .4;           // Kopf kurz hoch vor Freude
     if (GE.jubel > 0 && lauft) {                         // Rekord: Arme hoch und ein paar Freudenhüpfer
@@ -1664,10 +1660,13 @@ if (rahmen) {
     // Anja läuft hinter Fröbelinchen auf demselben Weg
     let aab = ab, as = S.s - A.abstand;
     if (as < 0) { const vor = abschnitte.find(a => a.nr === S.idx - 1); if (vor) { aab = vor; as += vor.L; } else as = Math.max(as, -5); }
-    const versatz = fang ? S.x : (S.x > .8 ? S.x - 1.1 : S.x + 1.1);   // sonst leicht versetzt, damit sie die Sicht nicht verdeckt
-    const [ax, az] = punkt(aab, as, versatz);
+    LS.seite += ((S.x > .8 ? -1 : 1) - LS.seite) * Math.min(1, dt * 5);   // auf dieser Seite läuft sie, damit sie die Sicht nicht verdeckt
+    let [ax, az] = punkt(aab, as, fang ? S.x : S.x + 1.1 * LS.seite);
+    if (!fang && kamPos && az > pz && az < kamPos.z) {   // auch in der Kurve seitlich der Blicklinie von der Kamera zur Figur bleiben
+      const linie = px + (kamPos.x - px) * (az - pz) / (kamPos.z - pz), sei = LS.seite < 0 ? -1 : 1; ax = linie + sei * Math.max((ax - linie) * sei, 1.35 * Math.abs(LS.seite));
+    }
     anja.gruppe.visible = A.abstand < 15;
-    anja.gruppe.position.set(ax, 0, az); anja.gruppe.rotation.y = -aab.h * Math.PI / 2;
+    anja.gruppe.position.set(ax, wegY(az), az); anja.gruppe.rotation.y = wegYaw(aab, as);
     if (lauft || fang) A.lauf += dt * (fang ? 6 : 11);
     anja.beine.forEach((b, i) => {
       const ph = A.lauf + i * Math.PI;
@@ -1686,19 +1685,19 @@ if (rahmen) {
       st.visible = fall > .5;
       if (!st.visible) return;
       const w = performance.now() / 300 + i * Math.PI * 2 / 3, kopf = new THREE.Vector3(0, 1.75, .8).applyEuler(anja.gruppe.rotation).add(anja.gruppe.position);
-      st.position.set(kopf.x + Math.cos(w) * .35, .5 + Math.sin(w * 2) * .05, kopf.z + Math.sin(w) * .35); st.rotation.y = w * 2;
+      st.position.set(kopf.x + Math.cos(w) * .35, anja.gruppe.position.y + .5 + Math.sin(w * 2) * .05, kopf.z + Math.sin(w) * .35); st.rotation.y = w * 2;
     });
     anja.zopf.rotation.x = .2 + Math.sin(A.lauf * 2) * .3;
     if (leerlauf || RN.zuschauen) anja.gruppe.visible = false;
     // weiche Schatten direkt unter den Füßen; beim Springen kleiner und heller
-    schattenF.visible = true; schattenF.position.set(g.position.x, .035, g.position.z); schattenF.rotation.y = g.rotation.y;
+    schattenF.visible = true; schattenF.position.set(g.position.x, wegY(g.position.z) + .06, g.position.z); schattenF.rotation.y = g.rotation.y;
     schattenF.scale.setScalar(1 / (1 + S.y * .5)); schattenF.material.opacity = 1 / (1 + S.y * .8);
-    schattenA.visible = anja.gruppe.visible && !fall; schattenA.position.set(ax, .035, az);
+    schattenA.visible = anja.gruppe.visible && !fall; schattenA.position.set(ax, wegY(az) + .06, az);
 
     const tz0 = performance.now() / 1000;
     for (const st of sterne) {
       st.mesh.rotation.y += dt * 3;
-      if (!st.zieht) st.mesh.position.y = st.h + Math.sin(tz0 * 4 + st.s) * .09;   // Törtchen schweben auf und ab, Bälle liegen am Boden
+      if (!st.zieht) st.mesh.position.y = wegY(st.mesh.position.z) + st.h + Math.sin(tz0 * 4 + st.s) * .09;   // Törtchen schweben auf und ab, Bälle liegen am Boden
       if (st.zieht && !st.weg) st.mesh.position.lerp(new THREE.Vector3(g.position.x, g.position.y + 1, g.position.z), Math.min(1, dt * 9));
     }
     const tz = performance.now() / 1000;
@@ -1729,10 +1728,9 @@ if (rahmen) {
         u.arm.rotation.x = -2.6 + Math.min(1, w * 2.5) * 2.4;
       }
     }
-    for (const bo of booster) { bo.mesh.userData.innen.rotation.y += dt * 3; bo.mesh.position.y = 1.05 + Math.sin(performance.now() / 300 + bo.s) * .1; }
+    for (const bo of booster) { bo.mesh.userData.innen.rotation.y += dt * 3; bo.mesh.position.y = wegY(bo.mesh.position.z) + 1.05 + Math.sin(performance.now() / 300 + bo.s) * .1; }
     const tempoRun = zustand === "laeuft" ? .12 + (tempoFaktor() - 1) / .2 * .68 : 0; tempoZiel = tempoRun;
     kamera.fov += (((kamera.aspect < .8 ? 64 : 56) + tempoRun * 6) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
-    W.bodenFolgen(px, pz);   // Bodenmuster bleibt am Ort, obwohl die Fläche mitwandert
     // neue Welt erreicht: Boden, Farben, Wetter und Musik wechseln, Namen einblenden
     if (ab.zone !== aktZone) {
       aktZone = ab.zone; W.zoneWechsel(aktZone); stimmungSetzen(); R.welt = Math.max(R.welt, Math.floor(S.idx / 3));
@@ -1742,25 +1740,29 @@ if (rahmen) {
     const zeit = performance.now() / 1000;
     if (zustand === "laeuft") tagUhr += dt;
     W.zoneSchritt(dt); W.animieren(zeit); lichtSchritt(dt);
-    sonneDrehen(yaw, dt, !kamPos); schattenNachfuehren(px, pz);
+    SONNE.yaw = 0; SONNE.da = true; W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(px, pz, py);
 
     // Kamera schräg hinter Fröbelinchen, dreht beim Abbiegen weich mit; bei der Fang-Szene langsam herum
-    if (fang) kamYaw += dt * .9;
-    else kamYaw = kamPos ? winkel(kamYaw, yaw, Math.min(1, dt * 6)) : yaw;
+    const hoch = kamera.aspect < .8, neuKam = !kamPos;   // Handy hochkant
+    if (fang) kamYaw += dt * .9; else kamYaw = kamPos ? winkel(kamYaw, yaw, Math.min(1, dt * 6)) : yaw;
     const sin = Math.sin(kamYaw), cos = Math.cos(kamYaw);
-    const hoch = kamera.aspect < .8;   // Handy hochkant: höher und steiler, sonst ist oben nur Himmel
-    const kurve = fang ? 0 : Math.min(1, Math.abs(Math.atan2(Math.sin(yaw - kamYaw), Math.cos(yaw - kamYaw))) / (Math.PI / 2));
-    const abst = (hoch ? 6.2 : 6.4) - kurve * 2.4, kh = (hoch ? 4.4 : 3.7) + kurve * 1.9;   // in Kurven näher und höher: nicht durch die Hecke
-    let ziel2 = new THREE.Vector3(px + sin * abst, kh, pz + cos * abst);
+    // Wie in Farbenwind: tief hinter ihr, Blick weit voraus ins Tal. Kamera und Blickpunkt folgen der Mittellinie, dadurch schwenkt das Bild durch den Bogen.
+    const abst = hoch ? 6.9 : 6.6, weit = 13, kz = pz + abst, vz = pz - weit;
+    LS.u = neuKam ? S.x : LS.u + (S.x - LS.u) * Math.min(1, dt * 7);
+    let kx = LK.mitte(kz) + LS.u * .9, vx = LK.mitte(vz) + LS.u * .9;
+    { const luecke = px - (kx + (vx - kx) * abst / (abst + weit)), rand = .6 * Math.max(1, kamera.aspect * 1.6), schub = luecke - LK.klemme(luecke, -rand, rand); kx += schub; vx += schub; }   // sie bleibt nahe der Bildmitte
+    let ziel2 = new THREE.Vector3(kx, wegY(kz) * .5 + py * .5 + (hoch ? 3.75 : 3.3), kz);
+    const vy = wegY(vz) * .55 + py * .45 + (hoch ? 1.15 : 1.25); LS.blickY = neuKam ? vy : LS.blickY + (vy - LS.blickY) * Math.min(1, dt * 6);
+    if (fang) ziel2.set(px + sin * abst * .8, py + 2.6, pz + cos * abst * .8);
     if (leerlauf) {                                     // langsamer Schwenk vor ihr hin und her
-      const w = yaw + Math.sin(performance.now() / 4000) * .45, r = hoch ? 5.6 : 4.6;   // vor ihr, innerhalb der Hecken
+      const w = yaw + Math.sin(performance.now() / 4000) * .45, r = hoch ? 5.6 : 4.6;
       const kl = spieler.blick < 1;                       // Leo ist kleiner: Kamera näher und tiefer
-      ziel2 = new THREE.Vector3(px - Math.sin(w) * r * (kl ? .8 : 1), (hoch ? 2.4 : 2) * (kl ? .7 : 1), pz - Math.cos(w) * r * (kl ? .8 : 1));
+      ziel2.set(px - Math.sin(w) * r * (kl ? .8 : 1), py + (hoch ? 2.4 : 2) * (kl ? .7 : 1), pz - Math.cos(w) * r * (kl ? .8 : 1));
     }
-    if (!kamPos) kamPos = ziel2.clone(); else kamPos.lerp(ziel2, Math.min(1, dt * (leerlauf ? 2.5 : 8)));
-    kamera.position.copy(kamPos);
+    if (neuKam) kamPos = ziel2.clone(); else { const f = Math.min(1, dt * (leerlauf ? 2.5 : 8)); kamPos.x += (ziel2.x - kamPos.x) * f; kamPos.y += (ziel2.y - kamPos.y) * f; kamPos.z = leerlauf || fang || Math.abs(ziel2.z - kamPos.z) > 3 ? kamPos.z + (ziel2.z - kamPos.z) * f : ziel2.z; }
+    kamera.position.copy(kamPos); kamera.position.y = Math.max(kamera.position.y, LK.hoehe(kamPos.x, kamPos.z) + 1);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
-    if (leerlauf) kamera.lookAt(px, spieler.blick, pz);
+    if (leerlauf) kamera.lookAt(px, py + spieler.blick, pz); else if (fang) kamera.lookAt(px, py + 1.1, pz);
     // Karte rechts (breit) bzw. unten (hochkant): Bildausschnitt so verschieben, dass die Figur daneben bzw. darüber steht
     const karteDa = leerlauf && !ueber.hidden, breit = kamera.aspect > 1.25;
     bildVersatz.x += ((karteDa && breit ? 23 : 0) - bildVersatz.x) * Math.min(1, dt * 5);
@@ -1768,7 +1770,11 @@ if (rahmen) {
     const bw = huelle.clientWidth || 1, bh = huelle.clientHeight || 1;   // volle Bildgröße angeben, sonst verstellt three.js das Seitenverhältnis
     if (Math.abs(bildVersatz.x) + Math.abs(bildVersatz.y) > .05) kamera.setViewOffset(bw, bh, bildVersatz.x * bw / 100, bildVersatz.y * bh / 100, bw, bh);
     else if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
-    else kamera.lookAt(px - sin * 10, hoch ? -.05 : .7, pz - cos * 10);   // Horizont im oberen Drittel, Figur gut ein Fünftel der Bildhöhe
+    if (!leerlauf && !fang) kamera.lookAt(vx, LS.blickY, vz);
+    if (Math.abs(pz - LS.stufe) > 1.5 || neuKam) { LS.stufe = pz; for (const a of abschnitte) W.stufen(a.gruppe, px, pz); W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe); }   // ferne Dinge mit weniger Dreiecken
+    W.dingeFolgen(px, pz);
+    LS.spur.schritt(dt, g.position.x, g.position.y + .1, g.position.z, g.rotation.y - umdrehen * Math.PI, lauft && !leerlauf, B.doppelt > 0 || B.magnet > 0 ? 1 : tempoRun);
+    landschaftSchritt(dt, px, S.y + py, pz, neuKam);
     himmelKugel.position.copy(kamera.position); wolkenGruppe.position.set(kamera.position.x, 0, kamera.position.z);
     ferneGruppe.position.set(kamera.position.x, 0, kamera.position.z);
     { const v = zustand === "laeuft" ? tempo * tempoFaktor() : 0; W.wetterSchritt(dt, kamera.position, zeit, -sin * v, -cos * v); }
@@ -1777,7 +1783,7 @@ if (rahmen) {
     // Staubwölkchen unter den Hufen beim Laufen (nicht bei niedrigster Qualität)
     if (lauft && S.y === 0 && qualitaet < 3 && (staubTakt -= dt) <= 0) {
       staubTakt = .11;
-      const st = teilchenHolen("staub"); st.position.set(g.position.x + (Math.random() - .5) * .4, .12, g.position.z + (Math.random() - .5) * .4);
+      const st = teilchenHolen("staub"); st.position.set(g.position.x + (Math.random() - .5) * .4, g.position.y + .12, g.position.z + (Math.random() - .5) * .4);
       st.scale.setScalar(.2); szene.add(st); teilchen.push({ k: st, v: new THREE.Vector3(0, .3, 0), t: 0, dauer: .42, wachsen: .7 });
     }
     teilchenSchritt(dt);
@@ -1786,12 +1792,8 @@ if (rahmen) {
   // Einmal alles zeigen, was später vorkommt (Deko aller Welten, Hindernisse, Booster, Tafeln, Luftwelt):
   // so werden Shader und Texturen beim Laden vorbereitet und nicht mitten im Lauf, wo es kurz hängen würde
   function vorwaermen() {
+    W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe);
     const g = new THREE.Group(), dazu = (o) => { o.position.set((g.children.length % 8 - 4) * 2, 0, -6 - Math.floor(g.children.length / 8) * 2); g.add(o); };
-    W.zonen.forEach((z, i) => {
-      z.deko.forEach(f => dazu(f()));
-      dazu(W.randFuer(3, i)); dazu(W.wegFuer(3, 2, i)); dazu(W.blumenFuer(3, i)); dazu(W.grasBueschel(3, i, 2)); dazu(W.wiesenBlumen(3, i, 2));
-      renderer.initTexture(z.boden);
-    });
     ["kloetze", "ball", "balken", "pfuetze", "stange"].forEach(t => dazu(W.hindernis(t, 2 * H - (t === "balken" ? .3 : t === "stange" ? .2 : 0))));
     ["heuballen", "huhn", "enten", "laub", "schneeball", "eis", "laternen", "gans", "liane", "qualle", "krabbe"].forEach(t => dazu(W.weltHindernis(t, 2 * H - (["laternen", "liane", "qualle"].includes(t) ? .2 : 0))));
     ["schild", "schubs", "magnet", "doppelt"].forEach(t => dazu(W.booster(t)));
@@ -1800,18 +1802,19 @@ if (rahmen) {
     dazu(W.toertchen()); dazu(FW.pylone()); dazu(FW.boje()); for (const f of FIGUR_LISTE) if (f.id !== figur) dazu(W.figurBauen(f.id).gruppe);
     dazu(W.rekordFahne(1));
     { const f = W.frauBauen(); f.gruppe.add(W.sprechblase(["Ich suche meine", "Autoschlüssel!"])); dazu(f.gruppe); }
-    [FW.ring(), FW.heissluftballon(), FW.gewitter(), FW.voegel(), FW.insel(), FW.insel(true), FW.regenbogen(), FW.wolkenBallen(), W.froebelBanner(2, .5)].forEach(dazu);
+    [FW.ring(), FW.heissluftballon(), FW.gewitter(), FW.voegel(), FW.regenbogen(), FW.wolkenBallen(), W.froebelBanner(2, .5)].forEach(dazu);
     for (const art of ["staub", "funke", "dampf", "blitz"]) { const k = teilchenHolen(art); dazu(k); }
-    [FW.tor(true, 4), FW.tor(false, 4), FW.tanne(), FW.buckel(), W.schneemann()].forEach(dazu);
-    const versteckt = [...(tempoL ? [tempoL.gruppe] : []), ...alleSpuren.map(sp => sp.mesh), buehne, meer, flieger.gruppe, anjaFlieger.gruppe, strahlen, boot.gruppe, anjaBoot.gruppe, wasser, schlitten.gruppe, anjaSchlitten.gruppe, bBuehne, anja.gruppe, blase, schattenA, ...sternchen];   // auch was gerade unsichtbar ist
+    [FW.tor(true, 4), FW.tor(false, 4), W.schneemann()].forEach(dazu);
+    const versteckt = [...(tempoL ? [tempoL.gruppe] : []), ...alleSpuren.map(sp => sp.mesh), buehne, flieger.gruppe, anjaFlieger.gruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe, bBuehne, anja.gruppe, blase, schattenA, ...sternchen];   // auch was gerade unsichtbar ist
     const sichtbar = versteckt.map(o => o.visible);
     for (const o of versteckt) o.visible = true;
     szene.add(g); FW.sammeln(g, flieger.gruppe, anjaFlieger.gruppe); FW.schwarm.visible = true;
     try {                                               // für beide Wege übersetzen: mit Nachbearbeitung (Zwischenbild) und direkt
       if (NB) { renderer.setRenderTarget(NB.bild); renderer.compile(szene, kamera); }
       renderer.setRenderTarget(null); renderer.compile(szene, kamera);
-      zeichnen();
-    } catch (e) {}
+      const war = LS.an; landschaftAn(true); LS.gabel.alles(true); LS.flug.alles(true); LS.fx.vorwaermen(); LS.flug.alles(false); landschaftAn(war);   // dasselbe für die Landschaft (eigenes Zwischenbild)
+      LS.gabel.alles(false); zeichnen();
+    } catch (e) { console.error("vorwaermen", e); }
     szene.remove(g);
     versteckt.forEach((o, i) => { o.visible = sichtbar[i]; }); FW.schwarm.visible = false;
     for (const k of [...g.children]) if (k.isSprite && k.userData.art) { g.remove(k); teilchenLager[k.userData.art].push(k); }
@@ -1822,16 +1825,17 @@ if (rahmen) {
   function zeichnen() {
     W.stil.kamera(kamera, performance.now() / 1000);
     if (tempoL) { const jetzt = performance.now() / 1000, d = Math.min(.1, jetzt - tempoZeit); tempoZeit = jetzt; tempoL.schritt(d, kamera, qualitaet < 3 ? tempoZiel : 0); tempoZiel = 0; }
+    W.stil.U.sAusgabe.value = !LS.an ? 0 : LS.fx.ok && NB && qualitaet < 2 ? 1 : 2;
+    if (LS.an) { LS.fx.zeichne(1 / 60, LS.sp); return; }
     if (NB && qualitaet < 2) NB.zeichnen(szene, kamera);
     else { renderer.setRenderTarget(null); renderer.render(szene, kamera); }
   }
   // Licht und Bildstimmung der aktuellen Welt (bzw. Sonnenuntergang in der Luftwelt), weich überblendet
   const HALLE_STIMMUNG = { farbe: "#fff6ec", saett: 1.12, kontrast: 1.07, glanz: .32, licht: 1.5, himmel: .8 };   // Kissenschlacht und Einpacken
-  const LUFT_STIMMUNG = { farbe: "#fff1e4", saett: 1.2, kontrast: 1.05, glanz: .8, licht: 2.7, himmel: .9 };
   const lichtZiel = { sonne: 2.8, himmel: .85, laterne: 0, scheibe: null };
   function stimmungSetzen(sofort) {
-    const st = BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? (FL.art === "wasser" ? W.zonen[2].stimmung : FL.art === "schlitten" ? W.zonen[WINTER()].stimmung : LUFT_STIMMUNG) : W.zonen[aktZone].stimmung;
-    W.regie.level(BU.an ? "buero" : PF.an ? "pfeile" : PU.an ? "pulli" : DU.an || FO.an ? "halle" : FL.an ? (FL.art === "wasser" || FL.art === "schlitten" ? FL.art : "luft") : null, sofort);   // Farben des Sonderlevels, null = Welt
+    const st = BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? W.zonen[FL.art === "schlitten" ? WINTER() : flugHimmel()].stimmung : W.zonen[aktZone].stimmung;
+    W.regie.level(BU.an ? "buero" : PF.an ? "pfeile" : PU.an ? "pulli" : DU.an || FO.an ? "halle" : FL.an ? (FL.art === "schlitten" ? FL.art : aktZone === 7 ? "wasser" : null) : null, sofort);   // Farben des Sonderlevels, null = Welt
     lichtZiel.st = st; lichtZiel.sonne = st.licht; lichtZiel.himmel = st.himmel; lichtZiel.laterne = st.laterne || 0; (lichtZiel.scheibe = lichtZiel.scheibe || new THREE.Color()).set(st.scheibe || "#ffffff");
     if (NB) { NB.stimmung(st); if (sofort) NB.schritt(0, true); }
     if (sofort) { sonne.intensity = st.licht; himmelLicht.intensity = st.himmel; laterneLicht.intensity = lichtZiel.laterne; sonnenBild.material.color.copy(lichtZiel.scheibe); }
@@ -1842,13 +1846,13 @@ if (rahmen) {
   const weich = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const tagFarbe = { farbe: null, saett: 1, kontrast: 1, glanz: 1 }, MOND = { c: null };
   function tagWerte() {
-    if (FL.an || DU.an || FO.an || BU.an || PF.an || PU.an) return [0, 0];
+    if (DU.an || FO.an || BU.an || PF.an || PU.an) return [0, 0];
     const u = tagUhr % 240;
     return [weich(68, 90, u) * (1 - weich(150, 174, u)), weich(52, 70, u) * (1 - weich(80, 96, u)) + weich(146, 160, u) * (1 - weich(166, 182, u))];
   }
   function lichtSchritt(dt) {
     const k = Math.min(1, dt * .8), [nacht, rot] = tagWerte();
-    W.tageszeit(nacht, rot);
+    W.tageszeit(nacht, rot); LK.tageszeit(nacht, rot);
     const zielSonne = Math.max(Math.min(lichtZiel.sonne, .95), lichtZiel.sonne * (1 - .68 * nacht)), zielHimmel = lichtZiel.himmel * (1 - .42 * nacht);
     sonne.intensity += (zielSonne - sonne.intensity) * k; himmelLicht.intensity += (zielHimmel - himmelLicht.intensity) * k;
     laterneLicht.intensity += (Math.max(lichtZiel.laterne, nacht * 3.6) - laterneLicht.intensity) * k;
@@ -2333,9 +2337,9 @@ if (rahmen) {
   const BUERO_STIMMUNG = { farbe: "#fffaf0", saett: 1.12, kontrast: 1.06, glanz: .3, licht: 1.4, himmel: .8 };
   const BU = { an: false, runde: 0, zeit: 0, dauer: 20, intro: 0, ende: 0, ausblenden: 0, zwischen: 0, falsch: 0, wahl: 0, kichern: 0, wackeln: 0, schritt: 0,
     erwischt: false, tasten: false, tuer: 0, pop: 0, versteck: null, gefunden: null, breite: 2, kamX: 0, blitz: 0, sieg: false };
-  let BW = null, werkstatt = null, bBuehne = null, bRaum, bMoebel, bGiraffe, bOhr, bueroUI, anke = null, verstecke = [], bStrahl = null;
-  function bueroAufbauen(bm, fm) {
-    BW = bm.bueroWelt(THREE, W); werkstatt = fm.figurenWerkstatt(THREE, handy);
+  let BW = null, bBuehne = null, bRaum, bMoebel, bGiraffe, bOhr, bueroUI, anke = null, verstecke = [], bStrahl = null;
+  function bueroAufbauen(bm) {
+    BW = bm.bueroWelt(THREE, W);
     bBuehne = new THREE.Group(); bBuehne.visible = false; szene.add(bBuehne);
     bRaum = BW.raum(); bBuehne.add(bRaum.gruppe);
     if (W.weihnachten) { const kranz = W.adventskranz(); kranz.position.set(-3.0, .76, -.5); bRaum.gruppe.add(kranz); }   // Adventskranz auf Ankes Schreibtisch
@@ -3246,7 +3250,7 @@ if (rahmen) {
   const FL = { art: "folie", naechsteArt: "folie", phaseNr: 0, an: false, abflug: 0, x: 0, y: 7, z: 0, zx: 0, zy: 7, v: 18, neig: 0, nick: 0, naechst: 0, strecke: 0, trudeln: 0,
     regenbogen: 0, objekte: [], tasten: { x: 0, y: 0 }, ax: 0, ay: 7, ab: 3000, zeit: 0, landung: 0, rueck: 0, gewarnt: false };
   let bootSpur, schlittenSpuren = [], alleSpuren = [], spurPunkt = null;
-  let FW, flieger, anjaFlieger, meer, flugGruppe, blende, strahlen, boot, anjaBoot, wasser, schlitten, anjaSchlitten, berge, hang;
+  let FW, flieger, anjaFlieger, flugGruppe, blende, boot, anjaBoot, schlitten, anjaSchlitten;
   const fahrzeug = () => FL.art === "wasser" ? boot : FL.art === "schlitten" ? schlitten : flieger;
   const anjaFahrzeug = () => FL.art === "wasser" ? anjaBoot : FL.art === "schlitten" ? anjaSchlitten : anjaFlieger;
   const WINTER = () => W.zonen.findIndex(z => z.hecke === "schnee");
@@ -3256,16 +3260,14 @@ if (rahmen) {
   const cockpitOrt = () => FL.art === "luft" && W.weihnachten ? "schlitten" : FL.art;   // Weihnachten: im Flug sitzt man im Rentierschlitten
   function flugAufbauen(modul) {
     FW = modul.flugWelt(THREE, W);
-    flieger = FW.flieger(false); anjaFlieger = FW.flieger(true); meer = FW.wolkenMeer(); flugGruppe = new THREE.Group();
+    flieger = FW.flieger(false); anjaFlieger = FW.flieger(true); flugGruppe = new THREE.Group();
     anjaFlieger.gruppe.scale.setScalar(.8);
-    meer.position.y = -1.5;
-    strahlen = FW.strahlen(); strahlen.visible = false; szene.add(strahlen);
     bootSpur = FW.kielwasser(); schlittenSpuren = FW.kufenspuren(); alleSpuren = [bootSpur, ...schlittenSpuren]; spurPunkt = new THREE.Vector3();
     for (const sp of alleSpuren) szene.add(sp.mesh);
     szene.add(FW.schwarm); FW.schwarm.visible = false;
-    boot = FW.boot(false); anjaBoot = FW.boot(true); anjaBoot.gruppe.scale.setScalar(.85); wasser = FW.wasserFlaeche();
-    schlitten = FW.schlitten(false); anjaSchlitten = FW.schlitten(true); anjaSchlitten.gruppe.scale.setScalar(.9); berge = new THREE.Group(); hang = FW.schneehang(); hang.position.y = -.11; berge.add(FW.bergkette(), hang);
-    for (const o of [flieger.gruppe, anjaFlieger.gruppe, meer, flugGruppe, boot.gruppe, anjaBoot.gruppe, wasser, schlitten.gruppe, anjaSchlitten.gruppe, berge]) { o.visible = false; szene.add(o); }
+    boot = FW.boot(false); anjaBoot = FW.boot(true); anjaBoot.gruppe.scale.setScalar(.85);
+    schlitten = FW.schlitten(false); anjaSchlitten = FW.schlitten(true); anjaSchlitten.gruppe.scale.setScalar(.9);
+    for (const o of [flieger.gruppe, anjaFlieger.gruppe, flugGruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe]) { o.visible = false; szene.add(o); }
     blende = document.createElement("div");
     blende.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none";
     renderer.domElement.after(blende);                  // direkt über dem Bild, Anzeigen und Meldungen bleiben darüber sichtbar
@@ -3278,7 +3280,8 @@ if (rahmen) {
       : (nass ? R.boote : R.fluege) === 1 ? FLUG_ERSTER : FLUG_WEITERE;   // die erste Phase jeder Art eine Minute, danach 30 s
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of ski ? [boden, ferneGruppe] : W.weihnachten ? [boden, ferneGruppe] : [boden, ferneGruppe, W.luft]) o.visible = false;   // Weihnachten: auch beim Fliegen schneit es   // auf dem Schlitten bleiben Schneeboden und Schneefall
-    for (const o of [fahrzeug().gruppe, anjaFahrzeug().gruppe, flugGruppe, ...(ski ? [berge] : [nass ? wasser : meer])]) o.visible = true;
+    for (const o of [fahrzeug().gruppe, anjaFahrzeug().gruppe, flugGruppe]) o.visible = true;
+    flugLandschaftAn(FL.art);
     for (const sp of alleSpuren) { sp.reset(); sp.mesh.visible = sp === bootSpur ? nass : ski; }
     const y0 = ski ? SCHLITTEN_Y : nass ? WASSER_Y : 7;
     Object.assign(FL, { torX: 0, torZ: null, torSeite: 1, torNr: 0, serie: 0 });
@@ -3295,7 +3298,7 @@ if (rahmen) {
     sternchen.forEach(st => { st.visible = false; });
     B.schubs = null; Object.assign(A, { nah: false, zeit: 0, abstand: 18, bis: 8 });
     szene.fog.near = 55; szene.fog.far = 165;
-    stimmungSetzen(); schattenF.visible = schattenA.visible = false; strahlen.visible = !unten;
+    stimmungSetzen(); schattenF.visible = schattenA.visible = false;
     while (FL.naechst > -170) reiheNeu();
     FW.schwarm.visible = true; kamPos = null; wackeln = 0;
     T.welt(); T.musik(flugMusik());
@@ -3306,6 +3309,7 @@ if (rahmen) {
   function flugAus() {
     if (!FW) return;
     if (FL.an) {
+      flugLandschaftAus();
       szene.add(spieler.gruppe, anja.gruppe); FW.ausCockpit(spieler); FW.ausCockpit(anja);
       spieler.gruppe.position.set(0, 0, 0); spieler.gruppe.rotation.set(0, 0, 0); spieler.beine.forEach(b => { b.oben.visible = true; });
       anja.gruppe.position.set(0, 0, 0); anja.gruppe.rotation.set(0, 0, 0); anja.beine.forEach(b => { b.oben.visible = true; });
@@ -3315,7 +3319,7 @@ if (rahmen) {
       szene.fog.near = 45; szene.fog.far = 120;
     }
     for (const o of FL.objekte) { flugGruppe.remove(o.mesh); W.entsorgen(o.mesh); }
-    for (const o of [flieger.gruppe, anjaFlieger.gruppe, meer, flugGruppe, strahlen, boot.gruppe, anjaBoot.gruppe, wasser, schlitten.gruppe, anjaSchlitten.gruppe, berge]) o.visible = false;
+    for (const o of [flieger.gruppe, anjaFlieger.gruppe, flugGruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe]) o.visible = false;
     for (const sp of alleSpuren) sp.mesh.visible = false;
     FL.objekte = []; FL.an = false; FW.schwarm.visible = false; FL.abflug = 0; FL.landung = 0; blende.style.opacity = 0;
   }
@@ -3327,6 +3331,7 @@ if (rahmen) {
     startNr = S.idx + 1;
     Object.assign(S, { idx: startNr, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
     while (abschnitte.length < 4) abschnittNeu();
+    streckeNeu(abschnitte, true);
     aktZone = abschnitte[0].zone; W.zoneWechsel(aktZone, true); stimmungSetzen();
     Object.assign(A, { nah: false, zeit: 0, abstand: 18, bis: 8 });
     kamYaw = 0; kamPos = null;
@@ -3345,7 +3350,7 @@ if (rahmen) {
 
   // Eine „Reihe“ im Himmel: Ring mit Sternenspur, Sternenbogen oder Hindernisse; dazu Inseln und Wolken am Rand
   function flugObjekt(typ, mesh, x, y, z, mehr = {}) {
-    mesh.position.set(x, y, z); flugGruppe.add(mesh);
+    mesh.position.set(x, y + LS.flug.hoeheBei(x, z), z); flugGruppe.add(mesh);   // am Schlittenhang auf dem Schnee, gerechnet wird mit y
     const o = { typ, mesh, x, y, z, y0: y, ph: Math.random() * 6, weg: false, getroffen: false, ...mehr };
     FL.objekte.push(o); return o;
   }
@@ -3378,7 +3383,6 @@ if (rahmen) {
       flugObjekt("booster", m, rx(), Y + .2, z - 9, { art: typ });
     }
     for (const seite of [-1, 1]) {
-      if (Math.random() < .4) flugObjekt("deko", FW.insel(true), seite * zufall(14, 34), -.12, z + zufall(-8, 8));
       if (Math.random() < .5) flugObjekt("deko", FW.boje(), seite * zufall(FX + 2.5, FX + 8), 0, z + zufall(-8, 8), { boje: true });
     }
     if (-z > FL.regenbogen) { FL.regenbogen += 1600; flugObjekt("deko", FW.regenbogen(), 0, -2, z - 60); }
@@ -3401,13 +3405,8 @@ if (rahmen) {
       const typ = flugBooster(), m = W.booster(typ); m.scale.setScalar(1.5);
       flugObjekt("booster", m, (vorX + x) / 2, Y + .2, (vorZ + z) / 2 - 3, { art: typ });
     }
-    for (const seite of [-1, 1]) {                     // Tannenwald am Pistenrand
-      for (let i = 0; i < 2; i++) if (Math.random() < .75) flugObjekt("deko", FW.tanne(), seite * zufall(FX + 2.5, FX + 18), 0, z + zufall(-10, 10));
+    for (const seite of [-1, 1]) {
       if (Math.random() < .08) flugObjekt("deko", W.schneemann(), seite * zufall(FX + 2, FX + 6), 0, z + zufall(-8, 8));
-    }
-    for (let i = 0; i < 4; i++) {
-      const bx = zufall(-FX - 12, FX + 12);
-      if (Math.abs(bx) > 2.5 || Math.random() < .3) flugObjekt("deko", FW.buckel(), bx, -.1, z + zufall(-10, 10));
     }
     FL.torX = x; FL.torZ = z;
     FL.naechst -= Math.max(18, FL.v * 1.2) + zufall(0, 4) * (1.2 - schwer);
@@ -3417,7 +3416,7 @@ if (rahmen) {
     if (dx < o.b / 2 - .3) {                            // sauber durchs Tor: Punkte und mehr Tempo
       R.tore++; FL.serie++; FL.v = Math.min(SCHLITTEN_MAX, FL.v + 1.6);
       const p = (15 + 5 * Math.min(FL.serie, 5)) * faktor; punkte += p;
-      T.ring(); funkeln(new THREE.Vector3(o.x, 1.2, o.z), o.blau ? "#7ab8ff" : "#ff8a80", 12); o.puls = .4;
+      T.ring(); funkeln(new THREE.Vector3(o.x, 1.2 + LS.flug.hoeheBei(o.x, o.z), o.z), o.blau ? "#7ab8ff" : "#ff8a80", 12); o.puls = .4;
       if (FL.serie % 5 === 0) meldung(`${FL.serie} Tore am Stück!`, `+${p} Punkte · Tempo ${tempoKmh()} km/h`);
     } else if (dx < o.b / 2 + .45 && !unverwundbar) {   // Fahne gestreift
       FL.serie = 0; FL.v = Math.max(SCHLITTEN_MIN, FL.v - 3); flugTreffer({ typ: "fahne" });
@@ -3454,15 +3453,6 @@ if (rahmen) {
     if (Math.random() < .14) {                           // Booster (kein Schubser in der Luft)
       const typ = flugBooster(), m = W.booster(typ); m.scale.setScalar(1.5);
       flugObjekt("booster", m, rx(), ry(), z - 9, { art: typ });
-    }
-    // Deko: schwebende Inseln und Wolken am Rand, ab und zu ein Regenbogen
-    for (const seite of [-1, 1]) {
-      if (Math.random() < .45) flugObjekt("deko", FW.insel(), seite * zufall(13, 34), zufall(-5, 3), z + zufall(-8, 8));
-      if (Math.random() < .55) {
-        const w = new THREE.Sprite(W.mat.wolke); w.geometry.userData.geteilt = true;
-        const b = zufall(10, 22); w.scale.set(b, b / 2, 1);
-        flugObjekt("deko", w, seite * zufall(10 + b / 2, 40), zufall(b / 4, 18), z + zufall(-10, 10));   // ganz über dem Wolkenmeer, sonst schneidet es die Wolke ab
-      }
     }
     if (Math.random() < .09) {                         // Fröbel-Banner zwischen zwei Heißluftballons, am Rand
       const g = new THREE.Group(), seite = wahl([-1, 1]);
@@ -3539,7 +3529,7 @@ if (rahmen) {
       const amFahrzeug = (r) => abst < r || (FL.art === "luft" && ((dx < 2.8 && dy > -.8 && dy < .7) || (dx < .9 && dy > -.2 && dy < 2.4)));
       if (o.typ === "stern") {
         if (o.zieht) {                                   // vom Magnet angezogen: zählt, sobald er ankommt, auch wenn der Magnet schon aus ist
-          const m = o.mesh.position; if (Math.hypot(m.x - FL.x, m.y - FL.y, m.z - FL.z) < 1.6) einsammeln(o);
+          const m = o.mesh.position; if (Math.hypot(m.x - FL.x, m.y - FL.y - LS.flug.hoeheBei(FL.x, FL.z), m.z - FL.z) < 1.6) einsammeln(o);
           continue;
         }
         if (B.magnet > 0 && dz > -12 && dz < 1) { if (dz > -1.5) einsammeln(o); else o.zieht = true; continue; }
@@ -3577,11 +3567,11 @@ if (rahmen) {
 
   function flugBild(dt) {
     const fang = zustand === "fang" && schlussSzene && schlussSzene.art === "anja", t = performance.now() / 1000;
-    const ski = FL.art === "schlitten", nass = FL.art === "wasser" || ski, fzg = fahrzeug(), afz = anjaFahrzeug(), fg = fzg.gruppe;
+    const ski = FL.art === "schlitten", nass = FL.art === "wasser" || ski, fzg = fahrzeug(), afz = anjaFahrzeug(), fg = fzg.gruppe, hb = LS.flug.hoeheBei(FL.x, FL.z);   // hb: Höhe des Schlittenhangs
     const wackel = FL.trudeln > 0 ? Math.sin(FL.trudeln * 22) * (nass ? .25 : .45) : 0;
     if (ski) {                                          // Schlitten: rumpelt leicht über den Schnee und legt sich in die Kurve
-      fg.position.set(FL.x, FL.y + Math.abs(Math.sin(t * 9)) * .025, FL.z);
-      fg.rotation.set(-.04, FL.neig * .5, FL.neig * .35 + wackel);
+      fg.position.set(FL.x, hb + FL.y + Math.abs(Math.sin(t * 9)) * .025, FL.z);
+      fg.rotation.set(-.04 + LS.flug.neigung(FL.z), FL.neig * .5, FL.neig * .35 + wackel);
     } else if (nass) {                                  // Boot: schaukelt auf den Wellen und legt sich leicht in die Kurve
       fg.position.set(FL.x, FL.y + Math.sin(t * 3) * .05, FL.z);
       fg.rotation.set(Math.sin(t * 2.1) * .04 - .03, 0, FL.neig * .45 + Math.sin(t * 1.7) * .03 + wackel);
@@ -3599,8 +3589,8 @@ if (rahmen) {
     const ag = afz.gruppe;
     const hinten = nass ? .6 + A.abstand * .25 : (afz.schlitten ? 9.5 : 1.8) + A.abstand * .45;   // Rentierschlitten: Anjas Gespann ist lang, sie bleibt weiter hinten   // gestaucht, damit ihr Fahrzeug nie direkt vor der Kamera hängt
     ag.visible = hinten < (nass ? 4.2 : afz.schlitten ? 16 : 8.5);
-    ag.position.set(FL.ax, FL.ay + Math.sin(t * 2.3) * .1, FL.z + hinten);
-    ag.rotation.set(0, 0, (FL.x - FL.ax) * -.08);
+    ag.position.set(FL.ax, FL.ay + Math.sin(t * 2.3) * (ski ? .02 : .1) + LS.flug.hoeheBei(FL.ax, FL.z + hinten), FL.z + hinten);
+    ag.rotation.set(LS.flug.neigung(FL.z + hinten), 0, (FL.x - FL.ax) * -.08);
     afz.propeller.rotation.z += dt * 40; if (afz.animiere) afz.animiere(t + 1.3, dt, 0, 0);
     anja.arme.forEach((a, i) => {                       // ein Arm winkt drohend, beim Fangen beide Arme hoch
       const winkt = fang || i === 0;
@@ -3621,26 +3611,23 @@ if (rahmen) {
         if (o.puls) { o.puls = Math.max(0, o.puls - dt); o.mesh.scale.setScalar(1 + Math.sin(o.puls / .4 * Math.PI) * .15); }
       }
     }
-    // Wolkenmeer bzw. Wasser und Himmel wandern mit, das Muster bleibt am Ort
-    if (ski) { berge.children[0].position.set(FL.x * .6, -34, FL.z - 215); hang.position.set(FL.x, -.11, FL.z); }
-    else if (FL.art === "wasser") wasser.position.set(FL.x, 0, FL.z);
-    else { const q = meer.userData.raster; FW.luftSchritt(t); meer.position.set(Math.round(FL.x / q) * q, -1.5, Math.round(FL.z / q) * q); }
-    sonneDrehen(0, dt); schattenNachfuehren(FL.x, FL.z);
+    if (FL.art === "luft") FW.luftSchritt(t);
+    sonneDrehen(0, dt); schattenNachfuehren(FL.x, FL.z, hb);
 
     // Kamera hinter dem Flugzeug, etwas erhöht; beim Fangen langsam herum
     if (fang) kamYaw += dt * .9; else kamYaw = 0;
     const sin = Math.sin(kamYaw), cos = Math.cos(kamYaw), hoch = kamera.aspect < .8;
     const boden2 = ski || nass, rad = fang ? 12 : hoch ? (boden2 ? 7.4 : 11) : boden2 ? 7 : 9.5;
     const anh = fzg.schlitten && FL.art === "luft" ? 4 : 0;   // Rentierschlitten: die Kamera bleibt hinter dem Schlitten, der hinter dem Gespann hängt
-    const ziel = new THREE.Vector3(FL.x * .88 + sin * (rad + anh), FL.y + (boden2 ? (hoch ? 3.3 : 2.6) : hoch ? 3.2 : 2.6) + anh * .15, FL.z + cos * (rad + anh));
+    const ziel = new THREE.Vector3(FL.x * .88 + sin * (rad + anh), hb + FL.y + (boden2 ? (hoch ? 3.3 : 2.6) : hoch ? 3.2 : 2.6) + anh * .15, FL.z + cos * (rad + anh));
+    const neuKam = !kamPos;
     if (!kamPos) kamPos = ziel.clone(); else kamPos.lerp(ziel, Math.min(1, dt * 6));
     kamera.position.copy(kamPos);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
-    kamera.lookAt(FL.x * .9 - sin * 10, FL.y + (ski ? .1 : nass ? .5 : .7), FL.z - cos * 10);   // am Hang geht der Blick bergab
+    kamera.lookAt(FL.x * .9 - sin * 10, hb - (ski ? .9 : 0) + FL.y + (ski ? .1 : nass ? .5 : .7), FL.z - cos * 10);   // am Hang geht der Blick bergab
     const tempoFahrt = zustand !== "laeuft" ? 0 : Math.max(0, Math.min(1, ski ? (FL.v - 14) / 18 : nass ? (FL.v - 13) / 20 : (FL.v - 16) / 22)); tempoZiel = tempoFahrt;
     kamera.fov += (((hoch ? (boden2 ? 66 : 70) : 60) + tempoFahrt * 6) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
-    himmelKugel.position.copy(kamera.position); wolkenGruppe.position.set(kamera.position.x, 0, kamera.position.z);
-    sonneZeigen(); strahlen.position.copy(sonnenBild.position);
+    sonneZeigen(); flugLandschaft(dt, FL.x, FL.y + hb, FL.z, neuKam);
     // Kondensstreifen an den Flügelspitzen
     if ((FL.dampfTakt = (FL.dampfTakt || 0) - dt) <= 0 && zustand === "laeuft" && qualitaet < 3) {
       FL.dampfTakt = nass ? .07 : .035;
@@ -3652,7 +3639,7 @@ if (rahmen) {
           continue;
         }
         const d = teilchenHolen("dampf"); d.position.copy(fg.localToWorld(new THREE.Vector3(sx, nass ? 0 : -.15, nass ? 1.6 : .4)));
-        if (nass) d.position.y = .12;
+        if (nass) d.position.y = hb + .12;
         d.scale.setScalar(.3); szene.add(d);
         teilchen.push({ k: d, v: new THREE.Vector3(nass ? sx * 1.2 : 0, 0, 0), t: 0, dauer: nass ? .32 : .7, wachsen: nass ? .9 : .9, alpha: nass ? .4 : .55 });
       }
@@ -3660,7 +3647,6 @@ if (rahmen) {
     if (FL.art === "wasser") FW.bojenBlinken(t);
     if (FL.art === "wasser") bootSpur.schritt(fg.localToWorld(spurPunkt.set(0, 0, 1.75)));
     else if (ski) schlittenSpuren.forEach((sp, i) => sp.schritt(fg.localToWorld(spurPunkt.set(i ? .46 : -.46, 0, 1.3))));
-    if (ski || W.weihnachten) { const vz = zustand === "laeuft" ? FL.v * tempoFaktor() : 0; W.wetterSchritt(dt, kamera.position, t, -sin * vz, -cos * vz); }
     FW.sammeln(flugGruppe, fg, ag);
     gesicht(dt, .4);
     W.animieren(t); lichtSchritt(dt);

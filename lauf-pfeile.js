@@ -18,8 +18,8 @@ export function pfeilWelt(T, W, handy) {
     const wiese = new T.PlaneGeometry(120, 120, 60, 60).rotateX(-Math.PI / 2), bo = new Bau().add(wiese, "#4fa65c", { ao: 0, fn: (f, o) => {
       const t = .5 + .5 * Math.sin(o.x * .9 + Math.sin(o.z * .7) * 1.6), w = Math.max(0, Math.min(1, (-o.z - 9) / 30)); f.lerp(new T.Color("#8ccc62"), t * .55 + w * .4); } }).netz(M.matt, false); g.add(bo);
     // Hecke aus runden Büschen, dahinter Bäume und das Häuschen
-    for (let i = 0; i < 23; i++) { const x = -12 + i * 1.09, s = Math.sin(i * 2.7) * .5 + .5; b.add(SO.busch(.92, i * 1.7, 3, .15), "#1f7a62", { x, y: .72 + s * .12, z: -11 + s * .3, sy: .98 + s * .14, oben: s > .5 ? "#a4d868" : "#8ccf74", ao: .45 }); }
-    for (const [x, z, s, u, o] of [[4.6, -14.5, 1.45, "#2f8f72", "#d4ec84"], [-6.6, -15, 1.7, "#2f8a6a", "#b4e07c"], [2.4, -19, 1.5, "#4a9c8a", "#c4e8a0"], [8.6, -17, 1.9, "#38957a", "#c8e88a"], [-10.5, -18, 1.8, "#3f9a86", "#bce498"], [-1.6, -21, 1.35, "#58a894", "#c8e8b0"]]) SO.baum(b, x, z, s, u, o, "#8a5a6a", x);
+    for (let i = 0; i < 23; i++) { const x = -12 + i * 1.09, s = Math.sin(i * 2.7) * .5 + .5; b.add(SO.busch(.92, i * 1.7, 2, .15), "#1f7a62", { x, y: .72 + s * .12, z: -11 + s * .3, sy: .98 + s * .14, oben: s > .5 ? "#a4d868" : "#8ccf74", ao: .45 }); }
+    for (const [x, z, s, u, o] of [[4.6, -14.5, 1.45, "#b8506e", "#ffb0bc"], [-6.6, -15, 1.7, "#2a8460", "#a4dc5c"], [2.4, -19, 1.5, "#3f9474", "#b4e07c"], [8.6, -17, 1.9, "#2f8a62", "#9ad850"], [-10.5, -18, 1.8, "#c0647e", "#ffc4cc"], [-1.6, -21, 1.35, "#c8788c", "#ffdadc"]]) SO.baum(b, x, z, s, u, o, "#8a5a6a", x);
     const hm = SO.matrix(-3.6, 0, -16.5, .22, 1.15);   // Kita-Häuschen mit rundem Dach
     b.add(rbox(3.6, 2.6, 2.6, .25, 3), "#ffcf9a", { in: hm, y: 1.3, oben: "#fff0cc" });
     { const d = new T.Shape(); d.moveTo(-2.2, 0); d.quadraticCurveTo(-1.3, .5, 0, 1.9); d.quadraticCurveTo(1.3, .5, 2.2, 0); d.quadraticCurveTo(0, -.14, -2.2, 0); b.add(new T.ExtrudeGeometry(d, { depth: 2.9, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -1.45), "#e0586a", { in: hm, y: 2.5, oben: "#ff9f86", ao: .15 }); }
@@ -32,7 +32,7 @@ export function pfeilWelt(T, W, handy) {
     for (const s of [-1, 1]) {
       const m = SO.matrix(s * sx, 0, -9, -s * .25, handy ? .82 : 1);
       for (const q of [-1, 1]) b.add(rzyl(.035, .045, 1.95, .015, 9), "#d98a5a", { in: m, x: q * .38, y: .94, z: -.13, rz: q * .12, rx: .1, oben: "#ffc890" });
-      ["#fff4e2", "#f2604e", "#fff4e2", "#f2604e", "#ffc23e"].forEach((f, i) => gl.add(rzyl(.57 - i * .115, .57 - i * .115, .07, .03, 32), f, { in: m, y: 1.45, z: i * .013, rx: Math.PI / 2, ao: .05 }));
+      ["#fff4e2", "#f2604e", "#fff4e2", "#f2604e", "#ffc23e"].forEach((f, i) => gl.add(rzyl(.57 - i * .115, .57 - i * .115, .07, .03, 24), f, { in: m, y: 1.45, z: i * .013, rx: Math.PI / 2, ao: .05 }));
       for (let i = 0; i < 3; i++) pfeilBau(gl, new T.Matrix4().multiplyMatrices(m, new T.Matrix4().compose(new T.Vector3(zufall(-.3, .3), 1.45 + zufall(-.3, .3), .24), new T.Quaternion().setFromEuler(new T.Euler(zufall(-.2, .2), Math.PI + zufall(-.2, .2), 0)), new T.Vector3(1.5, 1.5, 1.5))));
     }
     // Kartonburgen: unten ein großer, oben ein kleinerer Karton, leicht verdreht; Maße = Deckung
@@ -58,8 +58,8 @@ export function pfeilWelt(T, W, handy) {
     // Gras und Blumen, unter den Kartons frei
     const frei = (x, z) => deckungen.some(d => Math.abs(x - d.x) < d.b / 2 + .12 && Math.abs(z - DZ) < .5);
     const bx = handy ? 5.4 : 10;
-    g.add(SO.gras(handy ? 1500 : 2600, [-bx, bx, -10.4, 1.6], { unten: "#3f9a58", oben: "#c4e872", hoch: .27, frei }));
-    g.add(SO.blumen(handy ? 190 : 320, [-bx, bx, -10.2, .4], undefined, { hoch: .24, gross: .062, frei: (x, z) => frei(x, z) || Math.abs(z - AZ) < .3 }));
+    g.add(SO.gras((handy ? 1200 : 2400) * (W.weihnachten ? .7 : 1) | 0, [-bx, bx, -10.4, 1.6], { unten: "#2a8a5a", oben: "#b4e25c", hoch: .28, halme: 7, frei }));
+    g.add(SO.blumen(handy ? 150 : 300, [-bx, bx, -10.2, .4], undefined, { hoch: .24, gross: .062, frei: (x, z) => frei(x, z) || Math.abs(z - AZ) < .3 }));
     // Wimpelkette
     const hoehe = (u) => ph - .08 - .62 * (1 - Math.pow(u * 2 - 1, 2)), nW = handy ? 15 : 27, kp = []; for (let i = 0; i <= 20; i++) kp.push([-px + i / 20 * px * 2, hoehe(i / 20), pz]);
     g.add(new Bau().add(SO.rohr(kp, .016, 50, 5), "#fff0d4", { ao: 0 }).netz(M.matt, false));

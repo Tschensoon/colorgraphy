@@ -149,12 +149,13 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-rahmen .pill.small { font-size: .95rem; }
 
 /* ---------- Im Lauf: Punkte groß und zart, Zeichen ohne Kästen ---------- */
-.lauf-hud { position: absolute; top: calc(var(--so) + 6px); left: 0; right: 0; z-index: 2; margin: 0 auto; width: calc(100% - 214px); min-width: 11rem; display: grid; justify-items: center; pointer-events: none;
+.lauf-hud { position: absolute; top: calc(var(--so) + 6px); left: 0; right: 0; z-index: 2; margin: 0 auto; width: calc(100% - 214px); min-width: 11rem; display: grid; justify-content: center; justify-items: center; pointer-events: none;
   color: #fff; text-align: center; text-shadow: var(--hof); font-variant-numeric: tabular-nums; line-height: 1.25; }
 .lauf-hud:empty { display: none; }
 .lauf-hud b { font-weight: 400; font-size: clamp(2.3rem, 11.5cqw, 3.1rem); line-height: 1; letter-spacing: -.02em; }
+@container (max-width: 480px) { .lauf-hud.lang b { font-size: 8.6cqw; line-height: 1.25; } }   /* ab 100.000 Punkten */
 .hud-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.hud-werte { font-weight: 600; font-size: .95rem; }
+.hud-werte { font-weight: 600; font-size: clamp(.8rem, 4cqw, .95rem); white-space: nowrap; }
 .lauf-hud.hupf .hud-werte { animation: hud-hupf .25s ease-out; }
 @keyframes hud-hupf { 50% { transform: scale(1.12); } }
 .lauf-hud.kombo b { animation: hud-kombo .5s ease-out; }
@@ -223,6 +224,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-anleitung kbd { display: inline-block; min-width: 1.7rem; margin: 0 .1rem; padding: .1rem .35rem; border: 1px solid rgb(var(--tinte-rgb) / .3); border-radius: 7px; font-family: inherit; font-size: .95rem; font-weight: 500; line-height: 1.3; }
 .lauf-tipp { margin: 0; font-size: .88rem; color: var(--leise); text-wrap: balance; }
 .lauf-overlay.ergebnis .lauf-anleitung, .lauf-overlay.ergebnis .lauf-tipp { display: none; }
+@container (max-width: 480px) and (max-height: 760px) { .lauf-tipp { display: none; } }   /* kleine Handys: sonst halb abgeschnitten */
 .lauf-abschnitt { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 600; font-size: .95rem; text-align: left; }
 .lauf-abschnitt .fig-sterne { color: var(--stern); font-variant-numeric: tabular-nums; }
 
@@ -283,7 +285,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .le-meldung.fehler { color: var(--schlecht); }
 .le-meldung:empty { display: none; }
 .le-werte { order: 3; list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: .5rem; }
-.le-werte li { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.le-werte li { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .le-werte b { font-weight: 500; font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .le-werte span { font-size: .82rem; color: var(--leise); }
 
@@ -434,7 +436,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 @keyframes konter-glimmen { from { box-shadow: 0 0 0 4px rgb(255 197 92 / .6); } to { box-shadow: 0 0 0 8px rgb(255 197 92 / .25); } }
 .lauf-angriffe i { position: absolute; top: -.35rem; right: -.45rem; min-width: 1.35rem; padding: .1rem .25rem; border-radius: 999px; background: var(--papier); color: var(--tinte); font-style: normal; font-size: .72rem; font-weight: 700; line-height: 1.1; }
 @keyframes angriff-neu { 0% { transform: scale(.3); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
-.lauf-zuschauen { position: absolute; left: 50%; bottom: calc(var(--su) + 14px); z-index: 2; transform: translateX(-50%); display: flex; gap: .4rem; align-items: center; max-width: calc(100% - 110px); padding: .2rem .4rem .2rem 1.1rem; border-radius: 999px; background: rgb(var(--papier-rgb) / .94); font-size: .95rem; font-weight: 500; }
+.lauf-zuschauen { position: absolute; left: 50%; width: max-content; bottom: calc(var(--su) + 14px); z-index: 2; transform: translateX(-50%); display: flex; gap: .4rem; align-items: center; max-width: calc(100% - 110px); padding: .2rem .4rem .2rem 1.1rem; border-radius: 999px; background: rgb(var(--papier-rgb) / .94); font-size: .95rem; font-weight: 500; }
 
 /* ---------- Sonderlevel: Balken als Pinselstrich, Zeit groß und zart ---------- */
 .duell, .folie { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -521,3 +523,7 @@ body.spiel-offen .seiten-schnee { display: none; }
   .lauf-rahmen *, .lauf-rahmen *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
   .lauf-rahmen .lauf-warnung.an { animation-duration: 3s !important; }
 }
+
+/* Meldungen: weiche Textschatten und ein zarter Verlauf über die ganze Breite, lesbar vor hellem und dunklem Himmel */
+.lauf-warnung { text-shadow: 0 1px 1px rgb(42 36 72 / .7), 0 0 5px rgb(42 36 72 / .55), 0 1px 14px rgb(42 36 72 / .5), 0 2px 30px rgb(42 36 72 / .4); }
+.lauf-warnung::before { content: ""; position: absolute; inset: -4rem -50cqw; z-index: -1; background: linear-gradient(rgb(42 36 72 / 0), rgb(42 36 72 / .1) 32%, rgb(42 36 72 / .13) 50%, rgb(42 36 72 / .1) 68%, rgb(42 36 72 / 0)); }

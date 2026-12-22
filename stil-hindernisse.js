@@ -118,7 +118,7 @@ export function stilHindernisse(T, H) {
       vec3 film = .62 + .38 * cos( s + vec3( 0.0, 2.1, 4.2 ) );
       vec3 c = mix( vec3( .55, .86, 1.0 ), film, .42 );
       float glanz = pow( max( dot( reflect( - v, n ), normalize( sHoch * .9 + vec3( - .75, .2, .35 ) ) ), 0.0 ), 160.0 );
-      float a = .035 + .62 * pow( k, 2.6 ) + .06 * film.r * k + glanz * .5;
+      float a = .02 + .72 * pow( k, 3.0 ) + .10 * film.r * k * k + glanz * .5;
       gl_FragColor = vec4( c * a + glanz * .45 + sLicht * .35 * pow( k, 4.0 ), a * .75 );
       #ifdef TONE_MAPPING   // ohne Nachbearbeitung wird vor dem Mischen nach sRGB gewandelt: Schein sonst zu grell
         gl_FragColor.rgb = pow( max( gl_FragColor.rgb, 0.0 ), vec3( 2.2 ) );
@@ -189,6 +189,45 @@ export function stilHindernisse(T, H) {
   const lager = {};
   const einmal = (name, f) => lager[name] || (lager[name] = f());
   const netz = (g, m = farbe) => { const k = new T.Mesh(g, m); k.castShadow = k.receiveShadow = m === farbe; return k; };
+
+  // Sparsame Form für die Ferne: Punkte im 7-cm-Raster zusammenlegen, zusammengefallene Dreiecke weglassen
+  function fernForm(g, raster = .07, ab = 700) {
+    if (g.userData.fern !== undefined) return g.userData.fern; const n0 = g.index ? g.index.count / 3 : 0;
+    if (n0 < ab || !g.attributes.art) return g.userData.fern = null;
+    const a = g.attributes, platz = new Map(), neu = [], summe = [], P = a.position, N = a.normal, C = a.color, A = a.art;
+    for (let i = 0; i < P.count; i++) {
+      const s = [Math.round(P.getX(i) / raster), Math.round(P.getY(i) / raster), Math.round(P.getZ(i) / raster)].join(); let k = platz.get(s);
+      if (k === undefined) { k = summe.length; platz.set(s, k); summe.push(new Float64Array(14)); } neu.push(k); const q = summe[k];
+      [P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), C.getX(i), C.getY(i), C.getZ(i), A.getX(i), A.getY(i), A.getZ(i), A.getW(i), 1].forEach((v, j) => { q[j] += v; });
+    }
+    const ix = [], da = new Set(), I = g.index.array;
+    for (let i = 0; i < I.length; i += 3) { const x = neu[I[i]], y = neu[I[i + 1]], z = neu[I[i + 2]]; if (x === y || y === z || x === z) continue; const s = [x, y, z].sort((p, q) => p - q).join(); if (da.has(s)) continue; da.add(s); ix.push(x, y, z); }
+    const f = new T.BufferGeometry(), teil = (von, b) => new T.Float32BufferAttribute(summe.flatMap(q => { const r = []; for (let j = 0; j < b; j++) r.push(q[von + j] / q[13]); return r; }), b);
+    f.setAttribute("position", teil(0, 3)); f.setAttribute("normal", teil(3, 3)); f.setAttribute("color", teil(6, 3)); f.setAttribute("art", teil(9, 4)); f.setIndex(ix); f.computeBoundingSphere();
+    f.userData.geteilt = true; f.userData.nah = g; f.userData.fern = f; return g.userData.fern = f;
+  }
+  // Schlagschatten feiner Figuren: die Schattenkarte bekommt eine grobe Form (nur Punkte im 6-cm-Raster), im Bild bleibt sie unsichtbar (Ebene 1, siehe aufbauen in lauf.js)
+  const matSchatten = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false });
+  function schattenForm(g, raster = .06) {
+    if (g.userData.schatten) return g.userData.schatten;
+    const P = g.attributes.position, platz = new Map(), neu = [], pos = [], ix = [];
+    for (let i = 0; i < P.count; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v / raster) * raster), s = q.join(); let k = platz.get(s); if (k === undefined) { k = pos.length / 3; platz.set(s, k); pos.push(...q); } neu.push(k); }
+    const I = g.index ? g.index.array : null, n = I ? I.length : P.count, da = new Set();
+    for (let i = 0; i < n; i += 3) { const [x, y, z] = [0, 1, 2].map(j => neu[I ? I[i + j] : i + j]); if (x === y || y === z || x === z) continue; const s = [x, y, z].sort((p, q) => p - q).join(); if (!da.has(s)) { da.add(s); ix.push(x, y, z); } }
+    const f = new T.BufferGeometry(); f.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); f.setIndex(ix); f.computeBoundingSphere(); f.userData.geteilt = true; f.userData.schatten = f; return g.userData.schatten = f;
+  }
+  function schattenSparen(gruppe) {
+    const liste = []; gruppe.traverse(k => { if (k.isMesh && k.castShadow && !k.isSkinnedMesh && !k.isInstancedMesh && k.material !== matSchatten && !Array.isArray(k.material) && (k.geometry.index ? k.geometry.index.count : k.geometry.attributes.position.count) > 1500) liste.push(k); });
+    for (const k of liste) { const s = new T.Mesh(schattenForm(k.geometry), matSchatten); s.castShadow = true; s.name = "schatten"; s.layers.set(1); k.castShadow = false; k.add(s); }
+  }
+  // tauscht in einer Gruppe die Formen: nah genau, ab 10 m sparsam, ab 95 m (im Dunst) gar nicht
+  function stufen(gruppe, x, z) {
+    for (const o of gruppe.children) {
+      const d = hypot(o.position.x - x, o.position.z - z), fern = d > 10;
+      if (o.userData.weit !== (d > 95)) { o.userData.weit = d > 95; for (const k of o.children) k.visible = d <= 95; }
+      if (o.userData.fern !== fern) { o.userData.fern = fern; o.traverse(k => { if (k.isMesh) { const g = k.geometry, w = fern ? fernForm(g) : g.userData.nah; if (w) k.geometry = w; } }); }
+    }
+  }
 
   // ---------- Grundformen ----------
   const kugel = (a = 20, b = 14) => einmal(`kugel${a},${b}`, () => new T.SphereGeometry(1, a, b));
@@ -573,14 +612,14 @@ export function stilHindernisse(T, H) {
     }
     return b.fertig();
   }
-  const VORRAT = 120, WEIT = 55, NAH = 15, sammel = [];
+  const VORRAT = 120, WEIT = 42, NAH = 7, sammel = [];
   const vForm = weihnachten ? plaetzchenForm : toertchenForm;
-  const vNetz = new T.InstancedMesh(vForm(false), farbe, VORRAT), vFern = new T.InstancedMesh(vForm(true), farbe, VORRAT), vSchein = new T.InstancedMesh(scheinForm([[0, .05, 0, .72, weihnachten ? "#ffc85a" : "#ffb44a"]]), schein, VORRAT);
-  vNetz.castShadow = true; vSchein.renderOrder = 3;
-  for (const k of [vNetz, vFern, vSchein]) { k.frustumCulled = false; k.count = 0; k.instanceMatrix.setUsage(T.DynamicDrawUsage); k.name = "toertchen-vorrat"; }
+  const vNetz = new T.InstancedMesh(vForm(false), farbe, VORRAT), vFern = new T.InstancedMesh(fernForm(vForm(true), .03, 60), farbe, VORRAT), vSchein = new T.InstancedMesh(scheinForm([[0, .05, 0, .72, weihnachten ? "#ffc85a" : "#ffb44a"]]), schein, VORRAT);
+  const vSchatten = new T.InstancedMesh(schattenForm(vForm(true), .04), matSchatten, VORRAT); vSchatten.instanceMatrix = vNetz.instanceMatrix; vSchatten.castShadow = true; vSchatten.layers.set(1); vSchein.renderOrder = 3;   // Schatten nur von den nahen, mit der groben Form
+  for (const k of [vNetz, vFern, vSchein, vSchatten]) { k.frustumCulled = false; k.count = 0; k.instanceMatrix.setUsage(T.DynamicDrawUsage); k.name = "toertchen-vorrat"; }
   function toertchen() { const o = new T.Object3D(); o.userData.neu = true; sammel.push(o); return o; }   // Platzhalter: lauf.js bewegt ihn, gezeichnet wird der Vorrat
   let szene = null;
-  function verbinden(s) { szene = s; s.add(vNetz, vFern, vSchein); }
+  function verbinden(s) { szene = s; s.add(vNetz, vFern, vSchein, vSchatten); }
   // je Bild: sichtbare Platzhalter in den Vorrat schreiben, entfernte vergessen
   function schritt() {
     if (!szene) return;
@@ -592,12 +631,13 @@ export function stilHindernisse(T, H) {
       o.userData.neu = false; sammel[w++] = o;
       if (!da || n >= VORRAT) continue;
       o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements;
-      const weg = mitte ? hypot(e[12] - mitte.x, e[14] - mitte.z) : 0; if (weg > WEIT) continue;
+      const weg = mitte ? hypot(e[12] - mitte.x, e[14] - mitte.z) : 0; if (weg > WEIT || (mitte && e[14] > mitte.z + 9)) continue;
       if (weg < NAH) vNetz.setMatrixAt(nah++, o.matrixWorld); else vFern.setMatrixAt(fern++, o.matrixWorld);
       vSchein.setMatrixAt(n, o.matrixWorld); n++;
     }
     sammel.length = w;
     for (const [k, m] of [[vNetz, nah], [vFern, fern], [vSchein, n]]) { k.count = m; k.instanceMatrix.needsUpdate = m > 0; }
+    vSchatten.count = nah;
   }
   let mitte = null;
   const folgen = (x, z) => { (mitte || (mitte = { x: 0, z: 0 })).x = x; mitte.z = z; };
@@ -704,8 +744,8 @@ export function stilHindernisse(T, H) {
     for (const t of ["heuballen", "schneeball", "huhn", "enten", "gans", "krabbe", "eis"]) weltHindernis(t, b);
     for (const t of ["laternen", "liane", "qualle"]) weltHindernis(t, b - .2);
     for (const t in BF) booster(t);
-    for (const s of [-1, 1]) { pfeilSchild(s); bodenPfeil(s); }
+    for (const n in lager) if (lager[n].isBufferGeometry) fernForm(lager[n]);
   }
 
-  return { vorbauen, hindernis, weltHindernis, toertchen, stern, booster, blase, pfeilSchild, bodenPfeil, heckenTafel, werbeTafel, kleinesSchild, banner, wehen, fahne, verbinden, schritt, folgen, farbe, schein, lager };
+  return { stufen, schattenSparen, vorbauen, hindernis, weltHindernis, toertchen, stern, booster, blase, pfeilSchild, bodenPfeil, heckenTafel, werbeTafel, kleinesSchild, banner, wehen, fahne, verbinden, schritt, folgen, farbe, schein, lager };
 }

@@ -45,7 +45,7 @@ export function farbregie(T, STIL, weihnachten) {
   const ab = {}, na = {}; for (const k of ["oben", "mitte", "hor", "licht", "sonne", "schatten"]) { ab[k] = f(ABEND[k]); na[k] = f(NACHT[k]); }
   const ist = fest(WELTEN[0]), soll = fest(WELTEN[0]); let grund = P[0], extra = null, sprung = true, zuletzt = 0, nacht = 0, rot = 0;
   function rechnen() {
-    const g = extra ? X[extra] : grund, n = extra ? 0 : nacht * (1 - g.nacht), r = extra ? 0 : rot * (1 - g.nacht);
+    const g = extra ? X[extra] : grund, drin = extra && extra !== "schlitten" && extra !== "wasser", n = drin ? 0 : nacht * (1 - g.nacht), r = drin ? 0 : rot * (1 - g.nacht);
     for (const k of FARBEN) soll[k].copy(g[k]); for (const k of ZAHLEN) soll[k] = g[k];
     for (const k in ab) soll[k].lerp(ab[k], r * .82).lerp(na[k], n * .86);
     for (const k of ["hof", "rand", "tiefe"]) { soll[k] += (ABEND[k] - soll[k]) * r; soll[k] += (NACHT[k] - soll[k]) * n; }

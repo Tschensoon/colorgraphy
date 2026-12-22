@@ -115,73 +115,6 @@ export function flugStil(T, W, std) {
   }
   const an = (g, k, x = 0, y = 0, z = 0, s = 1) => { k.position.set(x, y, z); k.scale.setScalar(s); g.add(k); return k; };
 
-  const KRONEN = [["#c2447c", "#ff9ab0"], ["#d8743a", "#ffd078"], ["#2f8a7a", "#a6dc78"], ["#6c4cb8", "#c8a2f0"]];
-  function baum(i, winter) {
-    const g = new T.Group(), [u, o] = winter ? ["#8f9ce0", "#ffffff"] : KRONEN[i % 4];
-    an(g, netz(verlauf(new T.CylinderGeometry(.1, .19, 1.3, 9, 3).translate(0, .6, 0), "#5a3550", "#a8705e", 0, 1.2)));
-    an(g, netz(ballen([[0, 1.75, 0, .82, .76], [.55, 1.5, .1, .55], [-.55, 1.45, -.05, .58], [.1, 1.4, .5, .5], [-.1, 1.5, -.5, .52], [.12, 2.25, 0, .5]], u, o)));
-    return g;
-  }
-  function felsInsel(i) {
-    const g = new T.Group(), r = 4.5, sa = i * 2.3 + .7, oben = F("#f0b48e"), mitte = F("#b9749a"), tief = F("#5b3f94");
-    const fels = drehform([[.02, -6.4], [.5, -5.6], [1.35, -4.2], [2.3, -2.7], [3.5, -1.3], [4.35, -.3], [4.3, .12]], .13, sa);
-    an(g, netz(faerbe(fels, (x, y, z, c, nx, ny) => { const t = Math.min(1, -y / 6.2); t < .35 ? c.copy(oben).lerp(mitte, t / .35) : c.copy(mitte).lerp(tief, (t - .35) / .65); c.multiplyScalar(.9 + .22 * Math.sin(y * 3.1 + Math.sin(x * 1.2 + z) * .8)); })));
-    // Wiese als weiches Kissen, das über die Kante hängt
-    const gras = drehform([[4.15, -.75], [4.62, -.42], [4.6, .05], [4.1, .42], [2.6, .72], [1.2, .86], [.01, .9]], .13, sa);
-    an(g, netz(verlauf(gras, "#2f8f7c", "#b6e070", -.7, .8)));
-    for (let k = 0; k < 4; k++) { const w = k / 4 * PI2 + sa, q = r * (.32 + .3 * ((k * .37 + i * .21) % 1)); an(g, baum(k + i), Math.cos(w) * q, .55, Math.sin(w) * q, .85 + .5 * ((k * .61 + i * .3) % 1)).rotation.y = w * 3; }
-    an(g, netz(ballen([[0, 0, 0, .6, .42], [.55, -.1, .2, .4, .3], [-.4, -.1, .3, .36, .26]], "#7a5aa0", "#f0c8b8")), 2.3, .62, 1.9);
-    blumen(g, r * .82, .74, sa);
-    if (i !== 1) { const fall = netz(fallGeo, fallMat, false); an(g, fall, .5, .3, 4.32); fall.renderOrder = 1; }
-    return g;
-  }
-  const blumenKoepfe = new T.SphereGeometry(.13, 5, 4);
-  function blumen(g, r, y, sa) {
-    const f = ["#ff6b8a", "#ffd052", "#ffffff", "#7fe0d0"];
-    for (let k = 0; k < 16; k++) { const w = k * 2.4 + sa, q = r * Math.sqrt((k + .5) / 16); const m = netz(verlauf(blumenKoepfe.clone(), f[k % 4], f[k % 4], 0, 1), matt, false); an(g, m, Math.cos(w) * q, y + .2 - q * q * .028, Math.sin(w) * q); }
-  }
-  // Wasserfall: weiches Band, das unten in Dunst ausläuft
-  const fallGeo = (() => { const g = new T.PlaneGeometry(1.5, 7, 4, 14).translate(0, -3.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = -p.getY(i); p.setZ(i, .35 * Math.sin(Math.min(1, y / .9) * 1.57) + .02 * y); p.setX(i, p.getX(i) * (1 + y * .09)); } g.computeVertexNormals(); return g; })();
-  const fallMat = new T.ShaderMaterial({ uniforms: { ...STIL.U }, transparent: true, depthWrite: false, side: T.DoubleSide,
-    vertexShader: `varying vec2 u; void main() { u = uv; vec4 p = vec4(position, 1.);
-      #ifdef USE_INSTANCING
-        p = instanceMatrix * p;
-      #endif
-      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
-    fragmentShader: `varying vec2 u;\n${STIL.KOPF}\nvoid main() { float y = 1. - u.y, s = .5 + .5 * sin(u.x * 26. + sin(y * 9. - sZeit * 3.) * .8) * sin(y * 14. - sZeit * 7. + u.x * 9.);
-      float a = smoothstep(0., .16, u.x) * smoothstep(1., .84, u.x) * (1. - smoothstep(.45, 1., y)) * .9;
-      gl_FragColor = vec4(mix(sMitte, vec3(1.), .55 + .45 * s) + sLicht * .08, a);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` });
-
-  function meerInsel(i) {
-    const g = new T.Group(), sa = i * 1.9 + .3;
-    an(g, netz(verlauf(drehform([[5.1, -.5], [4.9, .02], [4.2, .3], [3, .48], [.01, .55]], .1, sa), "#e0a878", "#fff0cc", -.1, .4)));
-    an(g, netz(verlauf(drehform([[3.6, .25], [3.75, .55], [3.2, .95], [1.8, 1.3], [.01, 1.4]], .13, sa + 1), "#25907e", "#b4e27a", .3, 1.3)));
-    for (let k = 0; k < 4; k++) { const w = k / 4 * PI2 + sa, q = 1.1 + 1.3 * ((k * .37 + i * .3) % 1); an(g, i === 1 ? palme(k) : baum(k + i), Math.cos(w) * q, 1, Math.sin(w) * q, .95 + .4 * ((k * .61) % 1)).rotation.y = w * 2; }
-    an(g, netz(ballen([[0, 0, 0, .7, .5], [.6, -.1, .2, .45, .35]], "#5a62a8", "#f0d8c8")), -3.6, .3, 2.2);
-    blumen(g, 3, 1.28, sa);
-    if (i === 2) {                                       // Leuchtturm
-      const turm = new T.Group(); an(g, turm, 1.6, 1.1, -1);
-      const rot = F("#ff6b6b"), weiss = F("#fff6ea");
-      const t = new T.CylinderGeometry(.42, .7, 4.2, 22, 24).translate(0, 2.1, 0);
-      an(turm, netz(faerbe(t, (x, y, z, c) => c.copy(Math.floor(y / .84) % 2 ? rot : weiss))));
-      an(turm, netz(verlauf(new T.TorusGeometry(.5, .09, 8, 24).rotateX(Math.PI / 2), "#7a4a8a", "#7a4a8a", 0, 1)), 0, 4.2); an(turm, netz(new T.SphereGeometry(.34, 16, 12), lampe, false), 0, 4.55);
-      an(turm, netz(verlauf(new T.SphereGeometry(.46, 18, 8, 0, PI2, 0, Math.PI / 2), "#e0485e", "#ff8a7a", 0, .4)), 0, 4.72);
-    }
-    an(g, netz(schaumGeo, schaumMat, false), 0, .16, 0, 5.4);
-    return g;
-  }
-  function palme(k) {
-    const g = new T.Group(), pfad = new T.QuadraticBezierCurve3(new T.Vector3(), new T.Vector3(.1, 1.3, 0), new T.Vector3(.7, 2.5, .1));
-    an(g, netz(verlauf(new T.TubeGeometry(pfad, 10, .12, 8), "#8a5a5a", "#d8a078", 0, 2.4)));
-    for (let i = 0; i < 7; i++) {
-      const b = new T.SphereGeometry(1, 10, 6), p = b.attributes.position; for (let j = 0; j < p.count; j++) { const x = (p.getX(j) + 1) * .8; p.setXYZ(j, x, p.getY(j) * .07 + .35 * x - .42 * x * x, p.getZ(j) * .26 * (1 - x * .3)); } b.computeVertexNormals();
-      const m = netz(verlauf(b, "#1f8a70", "#9fe07a", -.5, .1)); an(g, m, .7, 2.5, .1); m.rotation.y = i / 7 * PI2 + k;
-    }
-    return g;
-  }
   const lampe = std({ color: "#fff2c4", emissive: "#ffcf6b", emissiveIntensity: 2.2 });
 
   // ---------- Hindernisse und Ringe ----------
@@ -295,60 +228,6 @@ export function flugStil(T, W, std) {
   });
   const bojenBlinken = (t) => { bojeLicht.emissiveIntensity = (t % 1.4) < .35 ? 3.4 : .35; };
 
-  // ---------- Schlittenhang ----------
-  const tanne = () => platz("tanne", 3, 90, (i) => {
-    const g = new T.Group(), n = 4 + (i === 1 ? 1 : 0), schnee = F("#e6e8fb"), gruen = F("#1f7a78"), tief = F("#2c3a8c");
-    an(g, netz(verlauf(new T.CylinderGeometry(.13, .2, .8, 8).translate(0, .4, 0), "#5a3a6a", "#9a6a78", 0, .8)));
-    for (let k = 0; k < n; k++) {                        // hängende, gewellte Etagen mit Schnee obenauf
-      const f = 1 - k / (n + .6), r = 1.35 * f, y = .55 + k * .72, h = 1.25 * (.6 + .4 * f), geo = new T.LatheGeometry([[r * .55, .1], [r, 0], [r * .97, .1], [r * .62, h * .42], [r * .25, h * .82], [.01, h]].map(([a, b]) => new T.Vector2(a, b)), 28), p = geo.attributes.position;
-      for (let j = 0; j < p.count; j++) { const x = p.getX(j), z = p.getZ(j), q = Math.hypot(x, z) / r, w = Math.atan2(z, x), s = Math.sin(w * 7 + k * 1.7 + i) * q * q; p.setXYZ(j, x * (1 + s * .07), p.getY(j) - Math.max(0, s) * .16, z * (1 + s * .07)); }
-      geo.computeVertexNormals();
-      an(g, netz(faerbe(geo, (x, yy, z, c, nx, ny) => { const q = Math.hypot(x, z) / r, w = Math.atan2(z, x), d = ny > .12 ? Math.min(1, .12 + q * .75 + .2 * Math.sin(w * 7 + k * 1.7 + i)) : 0; c.copy(tief).lerp(gruen, Math.min(1, yy / h + .45)).lerp(schnee, d); })), 0, y);
-    }
-    return g;
-  });
-  const buckel = () => { const o = platz("buckel", 2, 90, (i) => { const g = new T.Group(), k = netz(verlauf(drehform([[1, -.05], [.9, .1], [.62, .26], [.3, .33], [.01, .345]], .1, i * 2, 26), "#c4ccf4", "#ffffff", 0, .3), matt, false); g.add(k); return g; }); o.scale.set(Z(.6, 1.5), Z(.6, 1.2), Z(.6, 1.3)); o.rotation.y = Z(0, 6); return o; };
-  // Bergzug in Schichten: weiche Kämme mit Schnee, Lichtkante zur Sonne und Dunst am Fuß
-  function bergkette() {
-    const g = new T.Group();
-    [[0, 62, 0, .04], [-26, 92, 2.3, .24], [-50, 124, 4.9, .46]].forEach(([z, h, sa, fern], nr) => {
-      const N = 220, pos = [], hh = [], idx = [];
-      for (let i = 0; i <= N; i++) { const x = (i / N - .5) * 640, k = x * .021 + sa, sp = 1 - Math.abs(Math.sin(k)), y = h * (.36 + .42 * sp * sp + .16 * (1 - Math.abs(Math.sin(k * 2.3 + sa))) + .05 * Math.sin(k * 5.1)); for (const [yy, q] of [[-4, 0], [y * .5, .5], [y, 1]]) { pos.push(x, yy, z); hh.push(q); } }
-      for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
-      const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setAttribute("q", new T.Float32BufferAttribute(hh, 1)); geo.setIndex(idx); geo.userData.geteilt = true;
-      const m = new T.ShaderMaterial({ uniforms: { ...STIL.U, uFern: { value: fern } }, side: T.DoubleSide,
-        vertexShader: "attribute float q; varying float h; varying vec3 v, l; void main() { h = q; l = position; vec4 p = modelViewMatrix * vec4(position, 1.); v = p.xyz; gl_Position = projectionMatrix * p; }",
-        fragmentShader: `uniform float uFern; varying float h; varying vec3 v, l;\n${STIL.KOPF}\nvoid main() { vec3 d = normalize(v), himmel = sHimmel(d);
-          float falte = .5 + .5 * sin(l.x * .16 + sin(l.y * .13 + l.x * .05) * 1.6 + l.y * .1), schnee = smoothstep(.45, .7, h + .12 * sin(l.x * .21) + .1 * falte);
-          vec3 c = mix(sSchatten * .62 + sOben * .2, mix(sMitte, vec3(1.), .5), schnee); c = mix(mix(c, sSchatten, .5), c, smoothstep(.25, .75, falte));
-          c += sLicht * (.3 * smoothstep(.86, 1., h) + .22 * pow(sGegen(d), 3.));
-          gl_FragColor = vec4(mix(c, himmel, clamp(uFern + .5 * (1. - smoothstep(.2, .7, h)), 0., 1.)), 1.);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }` });
-      const k = new T.Mesh(geo, m); k.renderOrder = -.2 - nr * .01; g.add(k);
-    });
-    return g;
-  }
-
-  // Schneehang: weiche Wehen mit bläulichen Mulden, Pistenrillen und Glitzer; die Fläche bleibt eben, nur Licht und Farbe sind gewellt
-  function schneehang() {
-    const m = std({ color: "#ffffff", roughness: .95 }); m.userData.eigen = true; m.customProgramCacheKey = () => "flug-schnee";
-    m.onBeforeCompile = (s) => { STIL.haken(s);
-      s.vertexShader = "varying vec2 vOrt;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vOrt = (modelMatrix * vec4(position, 1.)).xz;");
-      s.fragmentShader = `varying vec2 vOrt;
-        float wehe(vec2 p) { return .5 * sin(p.x * .23 + 1.6 * sin(p.y * .11)) + .32 * sin(p.y * .31 + 1.3 * sin(p.x * .17 + 2.)) + .18 * sin(p.x * .52 - p.y * .43); }
-        float korn(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        ` + s.fragmentShader.replace("#include <color_fragment>", `
-        float w0 = wehe(vOrt), wx = wehe(vOrt + vec2(.5, 0.)) - w0, wz = wehe(vOrt + vec2(0., .5)) - w0, weit = length(vViewPosition);
-        float hang = clamp(.55 + wz * 3. - wx * 1.8, 0., 1.), piste = 1. - smoothstep(6.8, 8.4, abs(vOrt.x) + .5 * sin(vOrt.y * .3));
-        vec3 schnee = mix(mix(sSchatten, sMitte, .3) * .52, vec3(.55, .53, .6), smoothstep(.15, .85, hang));
-        schnee *= 1. - .16 * piste * smoothstep(.3, .9, sin(vOrt.x * 15.)) * exp(-weit * .05) - .04 * piste;
-        vec2 z = floor(vOrt * 9.); float g = korn(z); schnee += sLicht * 1.1 * step(.985, g) * smoothstep(.35, .05, length(fract(vOrt * 9.) - .5)) * (.5 + .5 * sin(sZeit * 3. + g * 900.)) * exp(-weit * .06);
-        diffuseColor.rgb = schnee;`); };
-    const k = new T.Mesh(new T.PlaneGeometry(420, 420).rotateX(-Math.PI / 2), m); k.receiveShadow = true; return k;
-  }
-
   // ---------- Regenbogen ----------
   const bogenGeo = new T.RingGeometry(22.5, 31, 72, 1, 0, Math.PI); bogenGeo.userData.geteilt = true;
   const bogenMat = new T.ShaderMaterial({ uniforms: { ...STIL.U }, transparent: true, depthWrite: false, side: T.DoubleSide,
@@ -359,74 +238,7 @@ export function flugStil(T, W, std) {
       #include <colorspace_fragment>
     }` });
   const regenbogen = () => { const g = new T.Group(); g.add(new T.Mesh(bogenGeo, bogenMat)); return g; };
-
-  // ---------- Wolkenmeer: dicht an dicht liegende Wolkenkuppen aus einer vorgerechneten Höhenkarte ----------
-  const KACHEL = 64;
-  function wolkenHoehe() {
-    const N = 256, h = new Float32Array(N * N), punkte = [];
-    for (const [n, r, st] of [[46, 8.5, 1], [170, 4.4, .8], [520, 2.2, .52], [900, 1.2, .3]]) for (let i = 0; i < n; i++) punkte.push([Z(0, KACHEL), Z(0, KACHEL), r * Z(.75, 1.15), st * Z(.75, 1.1)]);
-    const z = KACHEL / N, k = 5;
-    for (const [px, py, r, st] of punkte) { const R = Math.ceil(r / z), cx = Math.floor(px / z), cy = Math.floor(py / z);
-      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i * z, j * z) / r; if (d >= 1) continue; const q = ((cy + j) & 255) * N + ((cx + i) & 255), v = Math.sqrt(1 - d * d) * st, a = h[q], m = Math.max(0, .16 - Math.abs(a - v)) / .16; h[q] = Math.max(a, v) + m * m * .16 * .25; } }
-    const d = new Uint8Array(N * N * 4), H = (i, j) => h[(j & 255) * N + (i & 255)];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const nx = (H(i - 1, j) - H(i + 1, j)) * k, nz = (H(i, j - 1) - H(i, j + 1)) * k, l = Math.hypot(nx, 2 * z, nz); let ao = 0; for (const [a, b] of [[6, 0], [-6, 0], [0, 6], [0, -6], [12, 5], [-12, -5]]) ao += Math.max(0, H(i + a, j + b) - H(i, j));
-      d.set([Math.min(255, h[j * N + i] * 210), (nx / l * .5 + .5) * 255, (nz / l * .5 + .5) * 255, 255 * Math.max(0, 1 - ao * .55)], (j * N + i) * 4);
-    }
-    const t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-  }
-  function wolkenMeer() {
-    const RASTER = 2, geo = new T.PlaneGeometry(260, 210, 260 / RASTER, 210 / RASTER).rotateX(-Math.PI / 2).translate(0, 0, -83);
-    const m = new T.ShaderMaterial({ uniforms: { ...STIL.U, uHoehe: { value: wolkenHoehe() } },
-      vertexShader: `uniform sampler2D uHoehe; varying vec3 w, v; varying float h; void main() { vec4 p = modelMatrix * vec4(position, 1.); h = texture2D(uHoehe, p.xz / ${KACHEL}.).r; p.y += (h - .85) * 5.2 + .5 * sin(p.x * .05 + p.z * .031); w = p.xyz; p = viewMatrix * p; v = p.xyz; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: `uniform sampler2D uHoehe; varying vec3 w, v; varying float h; uniform vec3 sDunkel, sHell;\n${STIL.KOPF}\nvoid main() {
-        vec4 t = texture2D(uHoehe, w.xz / ${KACHEL}.); vec2 q = t.gb * 2. - 1.; vec3 n = normalize(vec3(q.x, sqrt(max(.05, 1. - dot(q, q))), q.y)), nb = normalize((viewMatrix * vec4(n, 0.)).xyz), d = normalize(v);
-        float l = clamp(dot(nb, sSonne) * .62 + dot(nb, sHoch) * .3 + .22, 0., 1.), tief = smoothstep(.15, .85, t.r) * (.45 + .55 * t.a);
-        vec3 schatten = mix(sSchatten, sOben, .25) * .95 + sHorizont * .1, licht = mix(sHell, vec3(1.), .6);
-        vec3 c = mix(schatten, mix(sHorizont, licht, .6), smoothstep(.08, .78, l) * (.35 + .65 * tief)); c = mix(c * .86, c, tief);
-        float k = 1. - max(dot(nb, -d), 0.); c += sLicht * (k * k * .42 * smoothstep(-.1, .6, dot(nb, sSonne) + .25) + .18 * pow(sGegen(d), 5.));
-        float f = 1. - exp(-pow(length(v) / 120., 2.1)); vec3 fern = sHorizont + sLicht * sHof * .45 * pow(sGegen(d), 6.);
-        gl_FragColor = vec4(mix(c, fern, clamp(f, 0., 1.)), 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }` });
-    const k = new T.Mesh(geo, m); k.frustumCulled = false; k.userData.raster = RASTER; return k;
-  }
-
-  // ---------- Wasserfläche: weiche Wellen, helle Netze im Flachen, Glitzerbahn zur Sonne ----------
-  function wasserFlaeche() {
-    const m = new T.ShaderMaterial({ uniforms: { ...STIL.U },
-      vertexShader: "varying vec3 w, v, o; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; o = modelMatrix[3].xyz; p = viewMatrix * p; v = p.xyz; gl_Position = projectionMatrix * p; }",
-      fragmentShader: `varying vec3 w, v, o;\n${STIL.KOPF}
-      vec2 dreh(vec2 p, float a) { float s = sin(a), c = cos(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
-      // Lichtnetz: gefaltete Sinuswellen
-      float netz(vec2 p, float t) { float s = 0.; vec2 q = p; for (int i = 0; i < 3; i++) { q = dreh(q, .9) + vec2(sin(q.y * 1.1 + t), cos(q.x * 1.2 - t * .8)) * .6; s += abs(sin(q.x) * cos(q.y * .9)); } return s / 3.; }
-      void main() {
-        float weit = length(v), ruhe = exp(-weit * .016); vec3 d = v / weit; vec2 p = w.xz;
-        vec2 g = vec2(0.); float t = sZeit;
-        g += .10 * vec2(.8, .6) * cos(dot(p, vec2(.8, .6)) * .55 + t * 1.1); g += .09 * vec2(-.5, .86) * cos(dot(p, vec2(-.5, .86)) * .9 + t * 1.5);
-        g += .10 * vec2(.95, -.3) * cos(dot(p, vec2(.95, -.3)) * 1.9 + sin(p.y * .7) + t * 2.1) * ruhe; g += .08 * vec2(.2, .98) * cos(dot(p, vec2(.2, .98)) * 3.1 + sin(p.x * 1.3 + t) + t * 2.6) * ruhe;
-        vec3 n = normalize(vec3(-g.x, 1., -g.y)), nb = normalize((viewMatrix * vec4(n, 0.)).xyz);
-        float fr = pow(1. - max(dot(nb, -d), 0.), 4.) * .8 + .04;
-        vec3 spiegel = reflect(d, nb); spiegel -= sHoch * min(0., dot(spiegel, sHoch)) * 2.;
-        float flach = .5 + .5 * sin(p.x * .05 + sin(p.y * .037) * 1.7) * sin(p.y * .043 + 1.);
-        vec3 tief = mix(sOben * .62, sMitte * .55, .2), hell = mix(vec3(.03, .56, .55), sMitte, .22), c = mix(tief, hell, .3 + .5 * flach + dot(g, vec2(.9, .5)) * 1.6);
-        float s = netz(p * .55, t * .5); c += (vec3(.5, .95, .85) * .5 + sLicht * .2) * smoothstep(.2, .03, s) * ruhe * (.25 + .5 * flach);
-        c = mix(c, min(sHimmel(normalize(spiegel)), vec3(.95)), clamp(fr * .8, 0., 1.));
-        float gl = max(dot(normalize(spiegel), sSonne), 0.); c += sLicht * (pow(gl, 120.) * 1.3 + pow(gl, 14.) * .1);
-        // weicher Schatten unter dem Boot
-        vec2 b = (p - o.xz - vec2(-.25, .5)) * vec2(.62, .3); c *= 1. - .42 * exp(-dot(b, b) * 1.6);
-        float f = 1. - exp(-pow(weit / 125., 2.)); vec3 fern = sHorizont + sLicht * sHof * .45 * pow(sGegen(d), 6.);
-        gl_FragColor = vec4(mix(c, fern, clamp(f, 0., 1.)), 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }` });
-    return new T.Mesh(new T.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), m);
-  }
-
   // Brennerflammen flackern
   const luftSchritt = (t) => { flammeMat.emissiveIntensity = 2.4 + Math.sin(t * 17) * .5 + Math.sin(t * 41) * .4; };
-  const felsig = () => platz("insel", 3, 24, felsInsel), imMeer = () => platz("meerInsel", 3, 24, meerInsel);
-  const insel = (meer = false) => { const o = meer ? imMeer() : felsig(); o.scale.setScalar(Z(.7, 1.3)); o.rotation.y = meer ? Z(0, 6) : Z(-.5, .5); return o; };
-  return { luftSchritt, bugMat, kielMat, backen, platz, sammeln, schwarm, ring, heissluftballon, gewitter, voegel, insel, regenbogen, wolkenMeer, wasserFlaeche, pylone, boje, bojenBlinken, tanne, buckel, bergkette, schneehang };
+  return { luftSchritt, bugMat, kielMat, backen, platz, sammeln, schwarm, ring, heissluftballon, gewitter, voegel, regenbogen, pylone, boje, bojenBlinken };
 }

@@ -1,15 +1,15 @@
 // Aussehen für „Fröbelinchen rennt“: Oberflächen (im Browser gemalt), Figuren, Kita-Welt und Hindernisse.
 // Alles wird hier aus Code erzeugt, es gibt keine fremden Bilder oder Modelle. Maße in Metern, Figuren schauen nach -z.
-import { stil } from "./stil-kern.js?v=1";
+import { stil } from "./stil-kern.js?v=2";
 import { wildnis } from "./stil-wildnis.js?v=1";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
-import { sonder } from "./stil-sonder.js?v=1";
+import { sonder } from "./stil-sonder.js?v=2";
 import { luftwerk } from "./stil-luft.js?v=1";
 import { figuren } from "./stil-figuren.js?v=1";
-import { farbregie } from "./stil-farben.js?v=1";
+import { farbregie } from "./stil-farben.js?v=2";
 import { landschaft } from "./stil-landschaft.js?v=1";
 import { saisonDeko } from "./stil-saison.js?v=1";
-import { stilHindernisse } from "./stil-hindernisse.js?v=1";
+import { stilHindernisse } from "./stil-hindernisse.js?v=2";
 export function welt(T, handy) {
   const STIL = stil(T);
   let spar = 1;   // Deko-Dichte, siehe sparen()
@@ -725,6 +725,6 @@ export function welt(T, handy) {
     for (let i = 0; i < 8; i++) { const w = (i + .5) / 8 * Math.PI * 2; teil(X.geo.kugel, X.kugel, g, Math.cos(w) * .26, .07, Math.sin(w) * .26).scale.setScalar(.03); }
     return g;
   }
-  return { stil: STIL, person, wild: WILD, tag: TAG, sonder: SO, regie: REGIE, saison: SAISON, weihnachtsbaum, geschenke, sternFlug, tageszeit, sparen, adventskranz, weihnachten, blitz, perle, wiesenBlumen, wegFuer, randFuer, tanne, schneemann, stuhl, STUHL_SITZ, folienRolle, folieStoff, marlenaBauen, kissen, duellBuehne, wasserNormal: wellen, rekordFahne, figurBauen, FIGUREN, leoBauen, FIGUR_INFO, toertchen, frauBauen, sprechblase, froebelBanner, froebelHeckenTafel, froebelTafel, froebelSchild, kontaktSchatten, grasBueschel, dampf, weltHindernis, entsorgen, pfeilSchild, bodenPfeil, AUSSTATTUNG, ausstattungSetzen, zonen: ZONEN, zoneFuer, dekoFuer, heckeFuer, blumenFuer, bodenFlaeche, bodenFolgen, verbinden, zoneWechsel, zoneSchritt,
+  return { dingeFolgen: DINGE.folgen, stufen: DINGE.stufen, schattenSparen: DINGE.schattenSparen, stil: STIL, person, wild: WILD, tag: TAG, sonder: SO, regie: REGIE, saison: SAISON, weihnachtsbaum, geschenke, sternFlug, tageszeit, sparen, adventskranz, weihnachten, blitz, perle, wiesenBlumen, wegFuer, randFuer, tanne, schneemann, stuhl, STUHL_SITZ, folienRolle, folieStoff, marlenaBauen, kissen, duellBuehne, wasserNormal: wellen, rekordFahne, figurBauen, FIGUREN, leoBauen, FIGUR_INFO, toertchen, frauBauen, sprechblase, froebelBanner, froebelHeckenTafel, froebelTafel, froebelSchild, kontaktSchatten, grasBueschel, dampf, weltHindernis, entsorgen, pfeilSchild, bodenPfeil, AUSSTATTUNG, ausstattungSetzen, zonen: ZONEN, zoneFuer, dekoFuer, heckeFuer, blumenFuer, bodenFlaeche, bodenFolgen, verbinden, zoneWechsel, zoneSchritt,
     animieren, wetterSchritt, voegelSchritt, luft, mat, geo, giraffeBauen, anjaBauen, land: LAND, heckenStueck: (l, h, d) => heckeFuer(l, 0, h, d), ferne, sonnenScheibe, funke, staub, kante, hindernis, stern, booster, blase, himmel, wolken, gras };
 }

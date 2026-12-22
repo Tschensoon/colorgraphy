@@ -1,6 +1,6 @@
 // Level 2 von „Fröbelinchen rennt“: die Luftwelt. Hier stehen die Bausteine (Flugzeuge, Wolkenmeer, Inseln,
 // Ringe, Heißluftballons, Gewitterwolken, Vogelschwärme). Geflogen wird entlang -z, die Spiellogik steht in lauf.js.
-import { flugStil } from "./stil-flug.js?v=1";
+import { flugStil } from "./stil-flug.js?v=2";
 export function flugWelt(T, W) {
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];
@@ -319,21 +319,6 @@ export function flugWelt(T, W) {
     return g;
   }
   // Lichtstrahlen, die von der tief stehenden Sonne durch den Dunst fallen
-  const strahlBild = leinwand(32, 256, (g, w, h) => {
-    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(255,236,200,.9)"); v.addColorStop(1, "rgba(255,236,200,0)");
-    g.fillStyle = v; g.fillRect(0, 0, w, h);
-    const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, "rgba(0,0,0,1)"); q.addColorStop(.5, "rgba(0,0,0,0)"); q.addColorStop(1, "rgba(0,0,0,1)");
-    g.globalCompositeOperation = "destination-out"; g.fillStyle = q; g.fillRect(0, 0, w, h);
-  });
-  function strahlen() {
-    const g = new T.Group();
-    for (let i = 0; i < 6; i++) {
-      const m = new T.SpriteMaterial({ map: strahlBild, transparent: true, opacity: zufall(.1, .2), depthWrite: false, fog: false, blending: T.AdditiveBlending });
-      m.rotation = -.32 + i * .13 + zufall(-.04, .04);     // fächerförmig, oben an der Sonne
-      const s = new T.Sprite(m); s.scale.set(zufall(5, 11), 150, 1); s.position.set(Math.sin(m.rotation) * 75, -Math.cos(m.rotation) * 75, 0); g.add(s);
-    }
-    return g;
-  }
   // Level 3: Rennboot (Fröbelinchen gelb mit roten Streifen, Anja rosa mit weißen), „sitz“ wie beim Flugzeug
   const BOOT_FARBEN = [
     { rumpf: "#ffc61a", unten: "#123a5e", streifen: "#e53935", linie: "#ffffff", holz: "#8a4a24", holzHell: "#a9642f", fuge: "rgba(250,240,220,.85)", polster: "#e53935", motor: "#e53935", stern: "#e53935" },
@@ -478,16 +463,16 @@ export function flugWelt(T, W) {
       if (d >= abstand) {
         nx = (z - lz) / d; nz = -(x - lx) / d; s += d;
         const p = ring.length >= punkte - 1 ? ring.pop() : {};
-        p.x = x; p.z = z; p.nx = nx; p.nz = nz; p.s = s; ring.unshift(p);
+        p.x = x; p.y = y ?? q.y + .05; p.z = z; p.nx = nx; p.nz = nz; p.s = s; ring.unshift(p);
         lx = x; lz = z; d = 0;
       }
-      kopf.x = x; kopf.z = z; kopf.nx = nx; kopf.nz = nz; kopf.s = s + d;
+      kopf.x = x; kopf.y = y ?? q.y + .05; kopf.z = z; kopf.nx = nx; kopf.nz = nz; kopf.s = s + d;
       for (let i = 0; i < punkte; i++) {
         const p = i === 0 ? kopf : ring[i - 1], v = i * 2;
         if (!p) { F[v * 4 + 3] = F[v * 4 + 7] = 0; continue; }
         const a = kopf.s - p.s, b = breite(a), al = i === ring.length ? 0 : alpha(a) * Math.min(1, a / 1.2 + .15);
-        P[v * 3] = p.x - p.nx * b; P[v * 3 + 1] = y; P[v * 3 + 2] = p.z - p.nz * b;
-        P[v * 3 + 3] = p.x + p.nx * b; P[v * 3 + 4] = y; P[v * 3 + 5] = p.z + p.nz * b;
+        P[v * 3] = p.x - p.nx * b; P[v * 3 + 1] = p.y; P[v * 3 + 2] = p.z - p.nz * b;
+        P[v * 3 + 3] = p.x + p.nx * b; P[v * 3 + 4] = p.y; P[v * 3 + 5] = p.z + p.nz * b;
         U[v * 2] = 0; U[v * 2 + 1] = p.s * .09; U[v * 2 + 2] = 1; U[v * 2 + 3] = p.s * .09;
         F[v * 4 + 3] = F[v * 4 + 7] = al;
       }
@@ -501,7 +486,7 @@ export function flugWelt(T, W) {
   }
   function kufenspuren() {
     const material = new T.MeshBasicMaterial({ color: "#7f8fd6", transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide });
-    return [0, 1].map(() => spurBauen({ punkte: 60, abstand: .9, y: .02, breite: () => .06, alpha: (a) => Math.max(0, 1 - a / 50) * .62, material }));
+    return [0, 1].map(() => spurBauen({ punkte: 60, abstand: .9, y: null, breite: () => .06, alpha: (a) => Math.max(0, 1 - a / 50) * .62, material }));
   }
   // Schlittenfahrt im Winterland: Holzschlitten mit Metallkufen und Slalomtore mit Fahnen
   const SM = {
@@ -649,6 +634,6 @@ export function flugWelt(T, W) {
     g.userData.fahnen = fahnen;
     return g;
   }
-  const { schneehang, sammeln, schwarm, luftSchritt, bojenBlinken, buckel, bergkette, tanne, pylone, boje, wasserFlaeche, heissluftballon, gewitter, voegel, insel, regenbogen, wolkenMeer } = FS;
-  return { schneehang, sammeln, schwarm, luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, buckel, bergkette, tanne, schlitten, tor, boot, pylone, boje, wasserFlaeche, flieger, ring, heissluftballon, gewitter, voegel, insel, regenbogen, wolkenMeer, wolkenBallen, strahlen };
+  const { sammeln, schwarm, luftSchritt, bojenBlinken, pylone, boje, heissluftballon, gewitter, voegel, regenbogen } = FS;
+  return { sammeln, schwarm, luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, schlitten, tor, boot, pylone, boje, flieger, ring, heissluftballon, gewitter, voegel, regenbogen, wolkenBallen };
 }

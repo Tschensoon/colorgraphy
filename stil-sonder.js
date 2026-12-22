@@ -160,8 +160,8 @@ export function sonder(T, STIL) {
   }
   const AUSSICHT = {
     abend: { oben: "#7b5aa6", mitte: "#f09a8c", horizont: "#ffd39a", sonne: "#ffcf8a", nah: "#6b4c9c", fern: "#e79a90", ort: [-.1, .19] },
-    tag: { oben: "#2f8fd0", mitte: "#86cdea", horizont: "#fdf1cf", sonne: "#ffeab0", nah: "#3f9c84", fern: "#b9d9c4", ort: [.17, .26] },
-    morgen: { oben: "#4a9fdc", mitte: "#a8dcee", horizont: "#ffeecb", sonne: "#ffe2a6", nah: "#58a583", fern: "#c5dfc6", ort: [.12, .2] },
+    tag: { oben: "#2a7fd0", mitte: "#8cc0de", horizont: "#ffdfb4", sonne: "#ffedb8", nah: "#5aa880", fern: "#cbe2d4", ort: [.17, .26] },
+    morgen: { oben: "#2a7fd0", mitte: "#94c6e0", horizont: "#ffdfb4", sonne: "#ffedb8", nah: "#62ae80", fern: "#cbe2d4", ort: [.12, .2] },
     winter: { oben: "#232a78", mitte: "#8a5cb0", horizont: "#ffa88c", sonne: "#ffc69a", nah: "#8f9ae6", fern: "#e6a8c4", ort: [.12, .2], nacht: .8 },
     schneetag: { oben: "#5a8fd6", mitte: "#b4d2f2", horizont: "#ffe6cf", sonne: "#ffe0b4", nah: "#a9b9ee", fern: "#e6dcea", ort: [.12, .2] },
     schneeabend: { oben: "#6f5cb0", mitte: "#ee9fa4", horizont: "#ffd6a8", sonne: "#ffd094", nah: "#a096e2", fern: "#eab4b8", ort: [-.1, .19] },
@@ -274,8 +274,8 @@ export function sonder(T, STIL) {
   // Blumen mit fünf runden Blütenblättern, je Büschel verschieden gefärbt
   function blumen(anzahl, [x0, x1, z0, z1], farben = ["#ffffff", "#ffd34a", "#ff7a9c", "#7a6cf0", "#ff9a4a"], { hoch = .3, gross = .075, frei } = {}) {
     const bau = new Bau();
-    for (let i = 0; i < 5; i++) { const w = i / 5 * Math.PI * 2; bau.add(new T.SphereGeometry(1, 8, 5), "#ffffff", { x: Math.cos(w) * .62, z: Math.sin(w) * .62, y: .06, sx: .46, sy: .12, sz: .46, ao: 0 }); }
-    const geo = bau.geo(), n = geo.attributes.position.count, mitte = new Bau().add(new T.SphereGeometry(.3, 8, 6), "#ffc93a", { y: .14, sy: .6, ao: 0 });
+    for (let i = 0; i < 5; i++) { const w = i / 5 * Math.PI * 2; bau.add(new T.SphereGeometry(1, 5, 3), "#ffffff", { x: Math.cos(w) * .62, z: Math.sin(w) * .62, y: .06, sx: .46, sy: .12, sz: .46, ao: 0 }); }
+    const geo = bau.geo(), n = geo.attributes.position.count, mitte = new Bau().add(new T.SphereGeometry(.3, 6, 3), "#ffc93a", { y: .14, sy: .6, ao: 0 });
     const alle = new Bau(); alle.p.push(...geo.attributes.position.array, ...mitte.p); alle.n.push(...geo.attributes.normal.array, ...mitte.n); alle.c.push(...geo.attributes.color.array, ...mitte.c); alle.i.push(...geo.index.array, ...mitte.i.map(k => k + n));
     const g = alle.geo(), m = new T.InstancedMesh(g, M.blume ||= (() => {   // nur die weißen Blätter nehmen die Instanzfarbe an
       const b = std({ vertexColors: true, roughness: .9 }); b.onBeforeCompile = (sh) => { STIL.haken(sh); sh.vertexShader = sh.vertexShader.replace("#include <color_vertex>", "vColor = color; if (color.b > .5) vColor.rgb *= instanceColor.rgb;"); }; b.customProgramCacheKey = () => "sonder-blume"; return b; })(), anzahl);

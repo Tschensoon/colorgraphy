@@ -14,6 +14,7 @@ export function stil(T) {
     sRand: { value: .8 }, sSchattenKraft: { value: .7 }, sFuell: { value: .3 }, sHof: { value: .5 }, sNacht: { value: 0 }, sZeit: { value: 0 },
     sBodenDunst: { value: .25 }, // zusätzlicher Dunst dicht über dem Boden in der Ferne
     // Endabstufung (setzt lauf-effekte.js je Welt): Farbton, Sättigung, Helligkeit; wirkt auch ohne Nachbearbeitung
+    sAusgabe: { value: 0 },      // 0 bisheriger Weg, 1 neue Landschaft (rennt/): Farben gleich als Bildwerte und Dunst wie dort, 2 dasselbe ohne Nachbearbeitung
     sTon: { value: new T.Color(1, 1, 1) }, sSatt: { value: 1.16 }, sHelligkeit: { value: 1.12 },
   };
   const KOPF = `
@@ -31,9 +32,23 @@ export function stil(T) {
   // Dunst: Blickraum-Position weiterreichen, Nebelfarbe = Himmel knapp über dem Horizont, zur Sonne hin wärmer
   C.fog_pars_vertex = "#ifdef USE_FOG\n varying vec3 vStil;\n#endif";
   C.fog_vertex = "#ifdef USE_FOG\n vStil = mvPosition.xyz;\n#endif";
-  C.fog_pars_fragment = "#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vStil; uniform float fogNear, fogFar;\n#endif\n" + KOPF;
+  C.fog_pars_fragment = "#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vStil; uniform float fogNear, fogFar;\n uniform vec3 uNebel, uSonne, uSun; uniform float uDichte, uAbfall, uBasis;\n#endif\n" + KOPF;
+  C.colorspace_pars_fragment += "\nuniform float sAusgabe, sZusatz;\n";
+  C.colorspace_fragment += `
+  if ( sAusgabe > .5 && sAusgabe < 1.5 && sZusatz < .5 ) {
+    vec3 sC = max( gl_FragColor.rgb, 0.0 ) * .95; sC = max( mix( vec3( dot( sC, vec3( .2126, .7152, .0722 ) ) ), sC, 1.16 ), 0.0 );
+    vec3 sH = max( sC - .6, 0.0 ); sC = min( sC, vec3( .6 ) ) + .5 * ( 1.0 - exp( - sH / .5 ) );
+    gl_FragColor.rgb = mix( pow( sC, vec3( .41666 ) ) * 1.055 - .055, sC * 12.92, vec3( lessThanEqual( sC, vec3( .0031308 ) ) ) );
+  }`;
   C.fog_fragment = `
   #ifdef USE_FOG
+  if ( sAusgabe > .5 ) {   // Dunst der neuen Landschaft, gleiche Rechnung wie nebel() in rennt/kern.js
+    vec3 nR = ( vec4( vStil, 0.0 ) * viewMatrix ).xyz; float nT = max( length( nR ), 1e-3 ); vec3 nD = nR / nT;
+    float nK = nD.y * uAbfall; nK = abs( nK ) < 1e-4 ? 1e-4 : nK;
+    float nA = uDichte * exp( - max( cameraPosition.y - uBasis, 0.0 ) * uAbfall ) * ( 1.0 - exp( clamp( - nK * nT, -20.0, 20.0 ) ) ) / nK;
+    float nF = 1.0 - exp( - min( max( nA, 0.0 ), 8.0 ) - nT * nT * .00004 );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( uNebel, uSonne, .6 * pow( max( dot( nD, uSun ), 0.0 ), 8.0 ) ), nF );
+  } else {
     float sWeit = length( vStil ); vec3 sBlick = vStil / max( sWeit, 1e-4 );
     float sHoehe = sKamY + dot( vStil, sHoch );
     float sF = 1.0 - exp( - pow( max( sWeit - fogNear * .5, 0.0 ) / ( fogFar * .62 ), 1.8 ) );
@@ -41,6 +56,7 @@ export function stil(T) {
     sF = clamp( sF + sBodenDunst * smoothstep( 22.0, 80.0, sWeit ) * exp( - max( sHoehe, 0.0 ) * .35 ) * ( 1.0 - sF ), 0.0, 1.0 );
     vec3 sDunst = fogColor + sLicht * sHof * .28 * pow( sGegen( sBlick ), 8.0 );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, sDunst, sF );
+  }
   #endif`;
 
   // Weiche Schattierung: Licht greift um die Rundung herum
@@ -76,7 +92,7 @@ export function stil(T) {
     }`);
 
   // Jedes Material bekommt die gemeinsamen Uniforms. Eigene onBeforeCompile-Haken müssen zuerst S.haken(shader) aufrufen.
-  const haken = (shader) => { for (const k in U) shader.uniforms[k] = U[k]; };
+  const haken = function (shader) { for (const k in U) shader.uniforms[k] = U[k]; shader.uniforms.sZusatz = { value: this && ( this.blending === T.AdditiveBlending || ( this.blending === T.CustomBlending && this.blendSrc === T.OneFactor ) ) ? 1 : 0 }; };   // sZusatz: Leuchten, das addiert wird (auch Schein und Schutzblase): nicht aufhellen
   T.Material.prototype.onBeforeCompile = haken;
 
   const M = new T.Matrix3(), q = new T.Vector3(), welt = new T.Vector3(.35, .2, -1).normalize();
