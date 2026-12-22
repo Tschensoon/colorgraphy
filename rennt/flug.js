@@ -1,15 +1,16 @@
 // „Fröbelinchen rennt“ – Landschaft der Fahrten: Wolkenmeer, offenes Meer, Schlittenhang. Himmel, Sonne, Dunst und Berge sind die der Laufwelt.
-// Hang: das echte Tal (Zone 8, Weg ohne Ecken). Luft und Wasser: ebene Fläche bei y = 0 mit Inseln (Zonen 9 und 10), der Talboden ist dann aus.
+// Hang: das echte Tal (Zone 8, Weg ohne Ecken) als Skigebiet, siehe ski.js. Luft und Wasser: ebene Fläche bei y = 0 mit Inseln (Zonen 9 und 10), der Talboden ist dann aus.
 import { T, U, LANDSCHAFTEN, farbe, hoehe, wegHoehe, streckeSetzen } from "./kern.js";
 import { ARTEN, BESATZ, Form } from "./welt-formen.js";
 import { mat, dingMat, WELT } from "./welt.js";
+import { baueSki, sperre } from "./ski.js";
 
 const PI = Math.PI, { sin, cos } = Math, rnd = Math.random, C = (h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 export const HANG = 8, LUFT = 9, MEER = 10;
-LANDSCHAFTEN[HANG] = { ...LANDSCHAFTEN[5], name: "Hang", menge: [0, .7, 0, 1], huegel: [1, 1], eis: 0, frei: 4.4 };
+LANDSCHAFTEN[HANG] = { ...LANDSCHAFTEN[5], name: "Skigebiet", menge: [0, .7, 0, 1], berge: [0, 0, 0, 1.5], huegel: [.3, .75], eis: 0, frei: [10.5, 5.5], sperre };
 LANDSCHAFTEN[LUFT] = { ...LANDSCHAFTEN[0], name: "Luft", menge: [0, 0, 0, 0], berge: [0, .3, 0, .75], huegel: [1, 1], wetter: [0, 0, 0, 0] };
 LANDSCHAFTEN[MEER] = { ...LANDSCHAFTEN[2], name: "Meer", menge: [0, 0, 0, 0], berge: [.1, 0, .9, 0], fern: [1, 0], huegel: [1, 1], wetter: [0, 0, 0, 0] };
-BESATZ[HANG] = { ...BESATZ[5], baum: [["tanne", 9, .7, 1.4], ["frostbirke", 1, .75, 1]], busch: [["schneebusch", 3, .7, 1.2], ["schneemann", 1, .9, 1.15], ["tanne", 2, .3, .5]] };
+BESATZ[HANG] = { ...BESATZ[5], baum: [["tanne", 1, .7, 1.35]], busch: [["schneebusch", 3, .7, 1.2], ["schneemann", 1, .9, 1.15], ["tanne", 2, .3, .5]] };
 BESATZ[LUFT] = {}; BESATZ[MEER] = {};
 
 // ---------- Inseln: Pflanzen der Laufwelt mit in eine Form verschmolzen ----------
@@ -85,6 +86,7 @@ export function baueFlug(welt) {
     ort.setUsage(T.DynamicDrawUsage); sorte.setUsage(T.DynamicDrawUsage); g.setAttribute("ort", ort); g.setAttribute("sorte", sorte); g.instanceCount = 0;
     const me = new T.Mesh(g, m); me.frustumCulled = false; me.visible = false; me.renderOrder = 3; gruppe.add(me); return { me, g, ort, sorte, n: 0 };
   }));
+  const ski = baueSki(welt);
   const LANG = 210, ZAHL = 12, inseln = Array.from({ length: ZAHL }, (_, i) => ({ i, x: 0, y: 0, z: 0, g: 1, d: 0, a: 0 })), fr = new T.Frustum(), pm = new T.Matrix4(), ku = new T.Sphere();
   let art = null, frisch = false, stand = 1e9;
   function stelle(b, z) {
@@ -93,19 +95,20 @@ export function baueFlug(welt) {
   }
   // zone: Welt, aus der sie kommt; ihr Himmel bleibt über der Fahrt stehen
   function an(neu, zone = 0) {
-    art = neu; frisch = true; stand = 1e9; gruppe.visible = art === "luft" || art === "wasser"; for (const k in flaeche) flaeche[k].visible = k === art;
+    art = neu; ski.an(art === "schlitten"); frisch = true; stand = 1e9; gruppe.visible = art === "luft" || art === "wasser"; for (const k in flaeche) flaeche[k].visible = k === art;
     const Q = LANDSCHAFTEN[zone], L = LANDSCHAFTEN[art === "luft" ? LUFT : MEER];
     if (gruppe.visible) {
       for (const k of ["oben", "hor", "nebel", "sonne", "hell", "dunkel", "a1", "a3", "weg", "hoehe", "nacht"]) L[k] = Q[k];
       L.a2 = art === "wasser" ? farbe(zone === 4 ? "1C4E8C" : "12A5B0") : Q.a2; if (art === "wasser") L.dunkel = farbe(zone === 4 ? "14205C" : "14707A");
       L.dichte = art === "luft" ? .0075 : .0085; L.menge = [0, 0, 0, Q.menge[3] ? .62 : 0]; L.wetter = [0, Q.wetter[1], 0, 0];
     }
-    welt.setBoden(!art || art === "schlitten"); if (art) strecke(0); return art === "schlitten" ? HANG : art === "luft" ? LUFT : MEER;
+    welt.setBoden(!art || art === "schlitten", art === "schlitten"); if (art) strecke(0); return art === "schlitten" ? HANG : art === "luft" ? LUFT : MEER;
   }
-  const hoeheBei = (x, z) => art === "schlitten" ? hoehe(x, z) : 0, basis = () => art === "luft" ? -6 : art === "wasser" ? -3 : null;
+  const hoeheBei = (x, z) => art === "schlitten" ? hoehe(x, z) : 0, basis = (z) => art === "luft" ? -6 : art === "wasser" ? -3 : art === "schlitten" ? wegHoehe(z - 90) - 4 : null;
   // vor welt.update aufrufen: hält die ausgelesene Strecke um die Fahrt herum gültig (der Ring ist 512 m lang)
   function strecke(z) { if (Math.abs(z - stand) > 60) { stand = z; streckeSetzen([{ ax: 0, az: z, t0: z, L: 1e6, h: 0, dreh: 0 }], true); } }
-  function schritt(z, k) {
+  function schritt(z, k, dt) {
+    ski.schritt(dt, k);
     if (!gruppe.visible) return;
     if (frisch) { frisch = false; inseln.forEach((b, i) => stelle(b, z - 22 - (i + rnd() * .7) * LANG / ZAHL)); }
     flaeche[art].material.uniforms.uRast.value.set(Math.round(k.position.x / 3) * 3, Math.round(k.position.z / 3) * 3, 1);
@@ -120,6 +123,6 @@ export function baueFlug(welt) {
     for (const s of satz) for (const e of s) { e.me.visible = e.n > 0; e.g.instanceCount = e.n; if (e.n) e.ort.needsUpdate = e.sorte.needsUpdate = true; }
   }
   // zum Übersetzen der Shader alles kurz sichtbar machen
-  function alles(ein) { gruppe.visible = ein; flaeche.luft.visible = flaeche.wasser.visible = ein; for (const k in saetze) for (const s of saetze[k]) s[0].me.visible = ein; }
-  return { an, strecke, schritt, alles, hoeheBei, basis, neigung: (z) => art === "schlitten" ? Math.atan((wegHoehe(z + 1) - wegHoehe(z - 1)) / 2) : 0 };
+  function alles(ein) { ski.alles(ein); gruppe.visible = ein; flaeche.luft.visible = flaeche.wasser.visible = ein; for (const k in saetze) for (const s of saetze[k]) s[0].me.visible = ein; }
+  return { an, strecke, schritt, alles, hoeheBei, basis, staub: ski.staub, neigung: (z) => art === "schlitten" ? Math.atan((wegHoehe(z + 1) - wegHoehe(z - 1)) / 2) : 0 };
 }

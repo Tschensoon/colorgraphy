@@ -46,6 +46,17 @@ vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
  vec3 sand=wegFarbe(l*.5+.42+(b.r-.5)*.5+(w1.r-.5)*.5,wa,b,w2);
  c=mix(c,mix(uDunkel,c,.6),.5*smoothstep(4.3,3.2,wa)*(1.-weg));
  sand=mix(sand,schnee,min(sn,.7)*(.18+.6*smoothstep(1.7,2.9,wa+fr*1.4)));
+ if(uPiste>.5){                                             // Skipiste: gewalzter Schnee mit feinen Rillen, Walzbahnen und Carvingspuren
+  float x=p.x,rand=8.8+(fr*.9)+.5*sin(p.y*.09),in1=1.-smoothstep(rand-.35,rand+.25,abs(x)),t=length(p-cameraPosition.xz);
+  float li=clamp(.30+dot(N*vec3(1.6,.3,1.),uSun)*1.0+(a.r-.5)*.9+(b.g-.5)*.14,0.,1.);
+  vec3 blau=mix(vec3(.55,.69,.97),uDunkel,.12)*uTon,hell=mix(vec3(.97,.98,1.),uSonne,.12)*uTon;
+  float rille=sin(x*22.)*smoothstep(26.,5.,t),bahn=fract((x+.2*sin(p.y*.05))/4.4),naht=smoothstep(.035,.0,min(bahn,1.-bahn));
+  vec3 pis=mix(blau,hell,clamp(li*.78+.12+rille*.12-naht*.22+(step(1.,mod((x+.2*sin(p.y*.05))/4.4+20.,2.))-.5)*.07,0.,1.));
+  float cs=0.;for(int i=0;i<4;i++){float f=float(i),cx=(f-1.5)*4.1+(1.5+.3*f)*sin(p.y*(.16+.023*f)+f*2.3);cs+=smoothstep(.10+t*.002,.03,abs(abs(x-cx)-.16))*(.6+.4*sin(p.y*.05+f));}
+  pis=mix(pis,blau*.93,min(cs,1.)*.5*smoothstep(75.,30.,t));
+  vec3 tief=mix(blau,hell,clamp(li*.9+.12+(b.r-.5)*.5+(w2.g-.5)*.25,0.,1.));
+  c=mix(tief,pis,in1);c=mix(c,blau*.9,.45*smoothstep(.5,.0,abs(abs(x)-rand-.1)));
+  c+=vec3(1.,.97,.9)*step(.86,texture2D(uRausch,p*5.3).g*.6+texture2D(uRausch,p*7.7+.4).r*.5)*.3*smoothstep(16.,5.,t);return c;}
  return mix(c,sand,weg);}
 float amWeg(vec2 p){return smoothstep(2.95,3.75,wegAbstand(p));} // 0 auf dem Weg: keine Pflanzen
 float amWegRand(vec2 p){return 1.-smoothstep(2.6,4.,wegAbstand(p));}
@@ -193,7 +204,7 @@ float schlag(vec3 p){if(uSchAn<.5)return 0.;vec4 q=uSchMat*vec4(p,1.);q.xyz/=q.w
 void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;
  vec4 L=land(w.xz);vec3 bunt=bodenBunt(w.xz,N,L);
  vec4 f=texture2D(uRausch,w.xz*.31);float nah=1.-smoothstep(8.,46.,t);
- bunt*=1.+(f.g-.5)*.34*nah;float wiese=amWeg(w.xz);bunt=mix(bunt,uDunkel,.16*nah*(1.-L.z)*wiese);
+ bunt*=1.+(f.g-.5)*(.34-.26*uPiste)*nah;float wiese=amWeg(w.xz);bunt=mix(bunt,uDunkel,.16*nah*(1.-L.z)*wiese*(1.-uPiste));
  bunt+=uSonne*.22*pow(1.-max(dot(N,V),0.),4.);
  if(uFern.y>.01){vec2 kp=w.xz*.13+(f.rg-.5)*.12;float ka=1.-abs(texture2D(uRausch,kp+uUhr*.011).r-texture2D(uRausch,kp*1.17-uUhr*.009+.4).g)*5.;bunt+=uSonne*uFern.y*pow(max(ka,0.),3.)*.30*nah;}
  bunt=mix(bunt,bunt*mix(vec3(.62,.45,.66),uDunkel,.25),schlag(w)*.8);
@@ -541,8 +552,8 @@ export function baueWelt(szene, q = {}) {
     else if (b.gr === "wasser") { if (!see) return; seite = see; b.w = A.r > 2.5 ? 26 + rnd() * 45 : 11 + rnd() * 12; }
     else if (b.gr === "schwebt") { b.w = 5 + 20 * rnd(); }
     else b.w = 0;
-    b.w += L.frei || 0;                                     // Schlittenhang: breite Bahn
-    b.w *= seite; b.seite = seite; b.hoch = A.schwebt ? 5.5 + 9 * rnd() : rnd() * 6; b.deko = b.gr === "gross" || b.gr === "tor" ? 0 : rnd(); b.name = e[0];
+    if (L.frei) b.w += L.frei[seite < 0 ? 0 : 1];           // Skigebiet: breite Piste, links daneben die Gondelbahn
+    b.w *= seite; if (L.sperre && L.sperre(b.w, t)) return; b.seite = seite; b.hoch = A.schwebt ? 5.5 + 9 * rnd() : rnd() * 6; b.deko = b.gr === "gross" || b.gr === "tor" ? 0 : rnd(); b.name = e[0];
     b.dreh0 = VORN.has(e[0]) ? seite * (.2 + .45 * rnd()) : GERADE.has(e[0]) ? (seite > 0 ? PI : 0) : A.zumWeg ? (seite > 0 ? PI - .75 : .75) : A.steg ? (seite > 0 ? 0 : PI) : rnd() * 6.283;
     const F = A.toene; b.ton = F ? F[Math.floor(rnd() * F.length)] : EINS;
   }
@@ -563,11 +574,11 @@ export function baueWelt(szene, q = {}) {
     if (b.gr !== "tor" && b.gr !== "weg" && !A.schwebt && !A.wasser && !A.steg && ns < MAX && d < 90) { const f = sch.userData.ort.array, j = ns++ * 4; f[j] = b.x; f[j + 1] = b.z; f[j + 2] = R; f[j + 3] = A.h * b.g; }
   }
   function kachel(m, breite, tiefe, vor, k) { if (Math.abs(ri3.x) > .707) [breite, tiefe] = [tiefe, breite]; m.material.uniforms.uKachel.value.set(breite, tiefe); m.material.uniforms.uMittel.value.set(k.position.x + ri3.x * vor, k.position.z + ri3.z * vor); }
-  let mitBoden = true;
+  let mitBoden = true, ohneGras = false;
   function setDeko(d) {
     deko = Math.min(1, Math.max(0, d)); const f = .35 + .65 * deko;
     for (const m of [grasNah, grasMitte, grasFern, bl, ri]) m.geometry.instanceCount = Math.round(m.userData.voll * f);
-    tl.geometry.setDrawRange(0, Math.round(tl.userData.voll * f)); vg.visible = mitBoden && deko > .3; sch.visible = mitBoden && deko > .2; fa.geometry.instanceCount = deko > .5 ? 7 : 3; fi.geometry.instanceCount = deko > .5 ? 44 : 24;
+    tl.geometry.setDrawRange(0, Math.round(tl.userData.voll * f)); vg.visible = mitBoden && !ohneGras && deko > .3; sch.visible = mitBoden && deko > .2; fa.geometry.instanceCount = deko > .5 ? 7 : 3; fi.geometry.instanceCount = deko > .5 ? 44 : 24;
   }
   setDeko(q.deko ?? 1);
 
@@ -616,7 +627,8 @@ export function baueWelt(szene, q = {}) {
   // Schattenkarte des Sonnenlichts von three.js für den Boden übernehmen
   // Luft und Wasser (flug.js): Talboden samt Pflanzen aus, Himmel, Berge und Wetter bleiben
   const talDinge = [bod, grasNah, grasMitte, grasFern, bl, ri];
-  function setBoden(an) { mitBoden = an; for (const o of talDinge) o.visible = an; vg.visible = an && deko > .3; sch.visible = an && deko > .2; }
+  function setBoden(an, kahl) { mitBoden = an; ohneGras = !!kahl; for (const o of talDinge) o.visible = an && (o === bod || !kahl); vg.visible = an && !kahl && deko > .3;   // kahl: Skipiste ohne Gras und Blumen
+    sch.visible = an && deko > .2; }
   function schattenVon(licht, an) {
     const k = licht.shadow && licht.shadow.map; SCHATTEN.uSchAn.value = an && k ? 1 : 0;
     if (k) { SCHATTEN.uSchBild.value = k.texture; SCHATTEN.uSchMat.value = licht.shadow.matrix; SCHATTEN.uSchPx.value.set(1 / k.width, 1 / k.height); }

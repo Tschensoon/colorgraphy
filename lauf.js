@@ -263,9 +263,9 @@ if (rahmen) {
   // Fahrten: gleiche Landschaft, eigene Flächen (rennt/flug.js). Der Himmel ist der der Welt, aus der sie kommt (unter Wasser: der vom See).
   const flugHimmel = () => aktZone === 7 ? 2 : aktZone;
   function flugLandschaft(dt, px, py, pz, sofort) {
-    const sp = LS.sp; sp.pos.set(px, py, pz); sp.t = pz; sp.h = sp.yaw = 0; LK.sonne(0); sp.landschaft = LS.fahrt; sp.sofort = sofort; sp.basis = LS.flug.basis(); sp.fahrt = true;
+    const sp = LS.sp; sp.pos.set(px, py, pz); sp.t = pz; sp.h = sp.yaw = 0; LK.sonne(0); sp.landschaft = LS.fahrt; sp.sofort = sofort; sp.basis = LS.flug.basis(pz); sp.fahrt = true;
     if (sofort) { LS.a = LS.b = LS.fahrt; LS.t = 1; LK.setzeLandschaft(LS.fahrt); }
-    LS.flug.strecke(pz); LS.welt.update(dt, sp, kamera); LS.flug.schritt(pz, kamera); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate); sp.sofort = false;
+    LS.flug.strecke(pz); LS.welt.update(dt, sp, kamera); LS.flug.schritt(pz, kamera, dt); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate); sp.sofort = false;
   }
   function flugLandschaftAn(art) { LS.sp.strecke = null; LS.gabel.gruppe.visible = LS.spur.netz.visible = false; LS.fahrt = LS.flug.an(art, flugHimmel()); }
   function flugLandschaftAus() { LS.flug.an(null); LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.basis = null; LS.sp.fahrt = false; }
@@ -3420,9 +3420,6 @@ if (rahmen) {
       const typ = flugBooster(), m = W.booster(typ); m.scale.setScalar(1.5);
       flugObjekt("booster", m, (vorX + x) / 2, Y + .2, (vorZ + z) / 2 - 3, { art: typ });
     }
-    for (const seite of [-1, 1]) {
-      if (Math.random() < .08) flugObjekt("deko", W.schneemann(), seite * zufall(FX + 2, FX + 6), 0, z + zufall(-8, 8));
-    }
     FL.torX = x; FL.torZ = z;
     FL.naechst -= Math.max(18, FL.v * 1.2) + zufall(0, 4) * (1.2 - schwer);
   }
@@ -3586,7 +3583,7 @@ if (rahmen) {
     const wackel = FL.trudeln > 0 ? Math.sin(FL.trudeln * 22) * (nass ? .25 : .45) : 0;
     if (ski) {                                          // Schlitten: rumpelt leicht über den Schnee und legt sich in die Kurve
       fg.position.set(FL.x, hb + FL.y + Math.abs(Math.sin(t * 9)) * .025, FL.z);
-      fg.rotation.set(-.04 + LS.flug.neigung(FL.z), FL.neig * .5, FL.neig * .35 + wackel);
+      fg.rotation.set(-LS.flug.neigung(FL.z), FL.neig * .5, FL.neig * .35 + wackel);
     } else if (nass) {                                  // Boot: schaukelt auf den Wellen und legt sich leicht in die Kurve
       fg.position.set(FL.x, FL.y + Math.sin(t * 3) * .05, FL.z);
       fg.rotation.set(Math.sin(t * 2.1) * .04 - .03, 0, FL.neig * .45 + Math.sin(t * 1.7) * .03 + wackel);
@@ -3605,7 +3602,7 @@ if (rahmen) {
     const hinten = nass ? .6 + A.abstand * .25 : (afz.schlitten ? 9.5 : 1.8) + A.abstand * .45;   // Rentierschlitten: Anjas Gespann ist lang, sie bleibt weiter hinten   // gestaucht, damit ihr Fahrzeug nie direkt vor der Kamera hängt
     ag.visible = hinten < (nass ? 4.2 : afz.schlitten ? 16 : 8.5);
     ag.position.set(FL.ax, FL.ay + Math.sin(t * 2.3) * (ski ? .02 : .1) + LS.flug.hoeheBei(FL.ax, FL.z + hinten), FL.z + hinten);
-    ag.rotation.set(LS.flug.neigung(FL.z + hinten), 0, (FL.x - FL.ax) * -.08);
+    ag.rotation.set(-LS.flug.neigung(FL.z + hinten), 0, (FL.x - FL.ax) * -.08);
     afz.propeller.rotation.z += dt * 40; if (afz.animiere) afz.animiere(t + 1.3, dt, 0, 0);
     anja.arme.forEach((a, i) => {                       // ein Arm winkt drohend, beim Fangen beide Arme hoch
       const winkt = fang || i === 0;
@@ -3636,15 +3633,18 @@ if (rahmen) {
     const anh = fzg.schlitten && FL.art === "luft" ? 4 : 0;   // Rentierschlitten: die Kamera bleibt hinter dem Schlitten, der hinter dem Gespann hängt
     const ziel = new THREE.Vector3(FL.x * .88 + sin * (rad + anh), hb + FL.y + (boden2 ? (hoch ? 3.3 : 2.6) : hoch ? 3.2 : 2.6) + anh * .15, FL.z + cos * (rad + anh));
     const neuKam = !kamPos;
-    if (!kamPos) kamPos = ziel.clone(); else kamPos.lerp(ziel, Math.min(1, dt * 6));
+    if (ski) { const n = LS.flug.neigung(FL.z - 3); FL.hang = neuKam ? n : FL.hang + (n - FL.hang) * Math.min(1, dt * 2.5); ziel.y = hb + Math.tan(FL.hang) * cos * rad + (hoch ? 3.1 : 2.6); }   // Piste: Kamera folgt dem Gefälle
+    if (!kamPos) kamPos = ziel.clone(); else { const y = kamPos.y; kamPos.lerp(ziel, Math.min(1, dt * 6)); if (ski) kamPos.y = y + (ziel.y - y) * Math.min(1, dt * 14); }
     kamera.position.copy(kamPos);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
-    kamera.lookAt(FL.x * .9 - sin * 10, hb - (ski ? .9 : 0) + FL.y + (ski ? .1 : nass ? .5 : .7), FL.z - cos * 10);   // am Hang geht der Blick bergab
+    if (ski && !fang) kamera.lookAt(FL.x * .9, kamera.position.y - Math.tan(FL.hang + (hoch ? .15 : .12)) * (rad + 10), FL.z - 10);
+    else kamera.lookAt(FL.x * .9 - sin * 10, hb - (ski ? .9 : 0) + FL.y + (ski ? .1 : nass ? .5 : .7), FL.z - cos * 10);   // am Hang geht der Blick bergab
     const tempoFahrt = zustand !== "laeuft" ? 0 : Math.max(0, Math.min(1, ski ? (FL.v - 14) / 18 : nass ? (FL.v - 13) / 20 : (FL.v - 16) / 22)); tempoZiel = tempoFahrt;
     kamera.fov += (((hoch ? (boden2 ? 66 : 70) : 60) + tempoFahrt * 6) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
     sonneZeigen(); flugLandschaft(dt, FL.x, FL.y + hb, FL.z, neuKam);
     // Kondensstreifen an den Flügelspitzen
-    if ((FL.dampfTakt = (FL.dampfTakt || 0) - dt) <= 0 && zustand === "laeuft" && qualitaet < 3) {
+    if (ski) LS.flug.staub(dt, FL.x, hb, FL.z, FL.v, -FL.neig / .09, zustand === "laeuft" && qualitaet < 3);
+    if (!ski && (FL.dampfTakt = (FL.dampfTakt || 0) - dt) <= 0 && zustand === "laeuft" && qualitaet < 3) {
       FL.dampfTakt = nass ? .07 : .035;
       for (const sx of nass || fzg.schlitten ? [-.55, .55] : [-2.5, 2.5]) {       // in der Luft Kondensstreifen (beim Rentierschlitten hinter den Kufen), auf dem Wasser Gischt hinter dem Boot
         if (fzg.schlitten && !nass) {                    // Rentierschlitten: goldener Sternenstaub hinter den Kufen

@@ -39,6 +39,7 @@ export const U = {
   uVorn: { value: new T.Vector2(0, -1) }, uWegT: { value: 0 },   // Laufrichtung (weich) und Lage der Kamera entlang der Strecke
   uWeg: { value: farbe("F0BE7C") },   // helle Wegfarbe der Welt
   uSpieler: { value: new T.Vector3() },
+  uPiste: { value: 0 },          // 1: Skipiste der Schlittenfahrt (steiler Hang, gewalzter Schnee), sonst 0
   uTon: { value: new T.Color(1, 1, 1) },       // Tageszeit auf fest gemalten Farben (Bäume, Schnee)
   uGrenze: { value: -1e6 }, uGrR: { value: new T.Vector2(0, 1) }, uGel: { value: new T.Vector4(1, 1, 1, 1) },   // Lage des Weltwechsels; Hanghöhe links/rechts davor und dahinter
 };
@@ -101,13 +102,13 @@ export function wegAbstand(x, z) { lage(x, z); return Q; }
 export function gabelNah(x, z) { for (let i = 1; i < seg.length; i++) if (Math.hypot(x - seg[i].ax, z - seg[i].az) < 11.5) return true; return false; }
 
 // ---------- Gelände. JS und GLSL müssen gleich bleiben. Der Weg selbst ist fast eben, er neigt sich höchstens um 7 %. ----------
-export const wegHoehe = (z) => z * .035 + .5 * s(z * .047) + .6 * s(z * .021 + 2.1);
+export const wegHoehe = (z) => z * .035 + .5 * s(z * .047) + .6 * s(z * .021 + 2.1) + U.uPiste.value * (z * .27 + 2.1 * s(z * .037));   // Piste: rund 17 Grad mit Kanten
 // Hanghöhe g > 0: Hügel, g < 0: das Ufer fällt nach gut 5 m ins Wasser ab
 export const wasserHoehe = (z) => z * .035 - 2.4;
 export const hang = (seite, x, z) => { const g = U.uGel.value, r = U.uGrR.value; let t = klemme((x * r.x + z * r.y - U.uGrenze.value + 22) / 44, 0, 1); t = t * t * (3 - 2 * t); const u = seite * .5 + .5, n = g.z + (g.w - g.z) * u; return n + (g.x + (g.y - g.x) * u - n) * t; };
 const huegel = (d, g, u) => (g > 0 ? 24 * g * (1 - Math.exp(-d * d * .0011)) : 7 * g * (1 - Math.exp(-u * u * .03)));
 export function hoehe(x, z) {
-  lage(x, z); const q = Q, d = Math.max(q - TAL, 0); let r = klemme((q - 3.6) / 8, 0, 1); r = r * r * (3 - 2 * r); const g = q > 5.5 ? hang(SEITE, x, z) : 0;
+  lage(x, z); const q = Q, d = Math.max(q - TAL, 0); const P = U.uPiste.value; let r = klemme((q - 3.6 - 5.4 * P) / (8 - 2 * P), 0, 1); r = r * r * (3 - 2 * r); const g = q > 5.5 ? hang(SEITE, x, z) : 0;
   return wegHoehe(z) + r * (.8 * s(x * .16 + z * .05) + .9 * s(z * .085 + x * .06) + .35) + (q > 5.5 ? huegel(d, g, q - 5.5) + d * .12 * s(z * .06 + x * .05) * klemme(g, .15, 1) : 0);
 }
 export function normale(x, z, ziel) {
@@ -118,7 +119,7 @@ export function normale(x, z, ziel) {
 // ---------- GLSL-Vorspann für alle Shader ----------
 export const GLSL = /* glsl */`
 uniform vec3 uOben,uHor,uNebel,uSonne,uHell,uDunkel,uA1,uA2,uA3,uSun,uSpieler,uWeg,uTon;
-uniform float uNacht,uZeit,uKraft,uDichte,uAbfall,uBasis,uVoll,uGrenze;uniform vec4 uGel;uniform vec2 uGrR,uVorn;uniform float uWegT;uniform vec4 uSeg[6];uniform float uVor[6];uniform sampler2D uMaske;
+uniform float uPiste,uNacht,uZeit,uKraft,uDichte,uAbfall,uBasis,uVoll,uGrenze;uniform vec4 uGel;uniform vec2 uGrR,uVorn;uniform float uWegT;uniform vec4 uSeg[6];uniform float uVor[6];uniform sampler2D uMaske;
 // x Abstand zum nächsten Stück Weg (samt falschem Ast), y Abstand quer zur Strecke mit Vorzeichen (rechts +), zw Richtung nach rechts
 vec4 lage(vec2 p){float q=1e12,b=1e12;vec4 r=vec4(0.,0.,1.,0.);
  for(int i=0;i<6;i++){vec4 g=uSeg[i];vec2 o=p-g.xy;float k=abs(g.z),al=g.z*o.x-(1.-k)*o.y,qu=(1.-k)*o.x+g.z*o.y,vo=max(al-g.w,0.),d=max(-uVor[i]-al,vo),e=i==0?d:max(-al,vo);
@@ -138,7 +139,7 @@ vec3 wegFarbe(float l,float wa,vec4 a,vec4 b){
  return mix(c,mix(uNebel,c,.55),.4*uNacht);}
 float hoehe(vec2 p){vec4 g=lage(p);float q=g.x,d=max(q-12.,0.);
  vec2 hg=mix(uGel.zw,uGel.xy,smoothstep(-22.,22.,grenzLage(p)));float h=seite(g,hg);
- return p.y*.035+.5*sin(p.y*.047)+.6*sin(p.y*.021+2.1)+smoothstep(3.6,11.6,q)*(.8*sin(p.x*.16+p.y*.05)+.9*sin(p.y*.085+p.x*.06)+.35)+(h>0.?24.*h*(1.-exp(-d*d*.0011)):7.*h*(1.-exp(-pow(max(q-5.5,0.),2.)*.03)))+d*.12*sin(p.y*.06+p.x*.05)*clamp(h,.15,1.);}
+ return p.y*.035+.5*sin(p.y*.047)+.6*sin(p.y*.021+2.1)+uPiste*(p.y*.27+2.1*sin(p.y*.037))+smoothstep(3.6+5.4*uPiste,11.6+3.4*uPiste,q)*(.8*sin(p.x*.16+p.y*.05)+.9*sin(p.y*.085+p.x*.06)+.35)+(h>0.?24.*h*(1.-exp(-d*d*.0011)):7.*h*(1.-exp(-pow(max(q-5.5,0.),2.)*.03)))+d*.12*sin(p.y*.06+p.x*.05)*clamp(h,.15,1.);}
 vec3 normale(vec2 p){vec2 e=vec2(.3,0.);return normalize(vec3(hoehe(p-e.xy)-hoehe(p+e.xy),.6,hoehe(p-e.yx)-hoehe(p+e.yx)));}
 float maske(vec2 p){return texture2D(uMaske,p/192.).r;}
 vec3 farblos(vec3 c){float l=dot(c,vec3(.299,.587,.114));return mix(vec3(.27,.29,.40),vec3(.98,.95,.90),smoothstep(.1,.95,l));}
