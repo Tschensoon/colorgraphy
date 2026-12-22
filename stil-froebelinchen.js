@@ -3,20 +3,20 @@
 import { T as T3, U, farbe, klemme } from "./rennt/kern.js";
 const T = T3, { sin, cos, abs, min, max, sqrt, exp, hypot, PI } = Math;
 
-const ell = (cx, cy, cz, rx, ry, rz) => (x, y, z) => {
+export const ell = (cx, cy, cz, rx, ry, rz) => (x, y, z) => {
   const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz, k0 = sqrt(a * a + b * b + c * c), d = a / rx, e = b / ry, f = c / rz, k1 = sqrt(d * d + e * e + f * f);
   return k1 < 1e-6 ? -min(rx, ry, rz) : k0 * (k0 - 1) / k1;
 };
-const kap = (ax, ay, az, bx, by, bz, r1, r2 = r1) => {
+export const kap = (ax, ay, az, bx, by, bz, r1, r2 = r1) => {
   const dx = bx - ax, dy = by - ay, dz = bz - az, q = dx * dx + dy * dy + dz * dz;
   return (x, y, z) => {
     const t = klemme(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / q, 0, 1), a = x - ax - dx * t, b = y - ay - dy * t, c = z - az - dz * t;
     return sqrt(a * a + b * b + c * c) - (r1 + (r2 - r1) * t);
   };
 };
-const weichMin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
-const weichMax = (a, b, k) => -weichMin(-a, -b, k);
-const glatt = (a, b, x) => { x = klemme((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+export const weichMin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
+export const weichMax = (a, b, k) => -weichMin(-a, -b, k);
+export const glatt = (a, b, x) => { x = klemme((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 // Gelenke: Elternteil und Drehpunkt
 const GELENKE = {
@@ -30,7 +30,7 @@ const GELENKE = {
 const NAMEN = Object.keys(GELENKE), NR = Object.fromEntries(NAMEN.map((n, i) => [n, i]));
 
 // Einzelteile des Körpers, jedes hängt an einem Gelenk
-const TEILE = [
+export const TEILE = [
   ["huefte", ell(0, .62, 0, .345, .22, .31), .1],
   ["brust", ell(0, .87, .03, .43, .4, .4), .1],
   ["brust", kap(0, 1, 0, 0, 1.16, 0, .31, .27), .12],
@@ -50,7 +50,7 @@ for (const [s, m] of [["L", 1], ["R", -1]]) TEILE.push(
 const koerperForm = (x, y, z) => { let d = 9; for (const t of TEILE) { const e = t[1](x, y, z); d = d > 8 ? e : weichMin(d, e, t[2]); } return d; };
 const rumpf = (x, y, z) => weichMin(weichMin(TEILE[0][1](x, y, z), TEILE[1][1](x, y, z), .1), TEILE[2][1](x, y, z), .14);
 const armKap = kap(.2, 1.17, 0, .56, 1.15, 0, .135, .112);
-const pulli = (x, y, z) => {
+export const pulli = (x, y, z) => {
   const r = rumpf(x, y, z) - .035, ar = armKap(abs(x), y, z) - .012;
   let d = weichMax(r, .64 - y, .05); d = weichMin(d, weichMax(ar, abs(x) - .535, .03), .09);
   d = weichMin(d, hypot(r + .012, y - .665) - .046, .02);
@@ -77,7 +77,7 @@ const auge = ell(.142, 2.145, .27, .14, .155, .125);
 const alles = (x, y, z) => min(koerperForm(x, y, z), pulli(x, y, z), maul(x, y, z), schal(x, y, z), auge(abs(x), y, z));
 
 // ---------- Netz aus Abstandsfunktion (Surface Nets), Punkte danach auf die Fläche gezogen ----------
-function netz(f, lo, hi, h) {
+export function netz(f, lo, hi, h) {
   const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1;
   const w = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), P = [], I = [], N = [];
   const K = (i, j, k) => i + nx * (j + ny * k);
@@ -167,7 +167,7 @@ function baueNetz() {
 }
 
 
-const LICHT = /* glsl */`uniform vec3 fOben,fHor,fDunkel,fSonne,fSun;uniform float fNacht,fZeit;
+export const LICHT = /* glsl */`uniform vec3 fOben,fHor,fDunkel,fSonne,fSun;uniform float fNacht,fZeit;
 // Tageslicht der Landschaft, aber so gemischt, dass die Figur immer farbig und gut lesbar bleibt
 vec3 licht(vec3 alb,vec3 N,vec3 V,float ao,float flaum){
  vec3 himmel=mix(vec3(1.),mix(fHor,fOben,.35)*1.25,.38),boden=mix(vec3(.62,.56,.66),fDunkel*1.3,.35);
@@ -291,7 +291,7 @@ void main(){float s=vP.x;if(s>.92&&abs(fract(vP.y*3.5)-.5)>.34)discard;
  }}`;
 
 const MASS = .82, HY = 1.107;
-const LICHTWERTE = { fOben: U.uOben, fHor: U.uHor, fDunkel: U.uDunkel, fSonne: U.uSonne, fSun: U.uSun, fNacht: U.uNacht, fZeit: U.uZeit };
+export const LICHTWERTE = { fOben: U.uOben, fHor: U.uHor, fDunkel: U.uDunkel, fSonne: U.uSonne, fSun: U.uSun, fNacht: U.uNacht, fZeit: U.uZeit };
 const FARBEN = { uSchal: { value: farbe("EF3E5B") }, uSchal2: { value: farbe("FFD27A") } };
 // Gelenke des Laufspiels: [Eltern, x, y, z, Drehung z]. R liegt bei x < 0 (Blick nach -z).
 const GEL = { koerper: [null, 0, 0, 0], hals: ["koerper", 0, HY, 0], halsAnker: ["hals", 0, -.14, -.02], kopf: ["hals", 0, 1.625 - HY, .01], gesicht: ["hals", 0, 2.145 * MASS - HY - .08, -.108], schwanz: ["koerper", 0, .7 * MASS, .33 * MASS] };

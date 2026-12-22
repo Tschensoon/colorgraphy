@@ -278,6 +278,7 @@ export function flugWelt(T, W) {
     if (eltern) eltern.remove(g);                // ausmessen ohne das Flugzeug, sonst zählen dessen Neigung und Größe mit
     g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.updateMatrixWorld(true);
     halsBox.setFromObject(hals).getSize(halsMass);
+    if (g.children.some(k => k.isSkinnedMesh)) { hals.getWorldPosition(halsPunkt); halsBox.min.y = halsPunkt.y; halsMass.x = .56; }   // das Netz hängt an der Gruppe, am Hals sitzt höchstens eine Mütze
     hals.getWorldPosition(halsPunkt); (f.kopf || hals).getWorldPosition(kopfPunkt);
     const langerHals = kopfPunkt.distanceTo(halsPunkt) > .6, skala = Math.min(langerHals ? 1 : KOPF_MAX, KOPF_BREITE / Math.max(halsMass.x, .01));
     g.scale.setScalar(skala);

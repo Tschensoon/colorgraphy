@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=63"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=19"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./lauf-pfeile.js?v=4"), import("./lauf-pulli.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=64"), import("./lauf-ton.js?v=13"), import("./lauf-flug.js?v=20"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./lauf-pfeile.js?v=4"), import("./lauf-pulli.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
         .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); aufbauen(w, f, e, bm, pm, um); T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; });
     }
     return bereit;
@@ -1802,7 +1802,7 @@ if (rahmen) {
     ["schild", "schubs", "magnet", "doppelt"].forEach(t => dazu(W.booster(t)));
     ["logo", "ohren", "kitas"].forEach(t => { dazu(W.froebelHeckenTafel(t)); dazu(W.froebelTafel(t)); });
     ["ohren", "kitas"].forEach(t => dazu(W.froebelSchild(t)));
-    dazu(W.toertchen()); dazu(FW.pylone()); dazu(FW.boje()); for (const f of FIGUR_LISTE) if (f.id !== figur) dazu(W.figurBauen(f.id).gruppe);
+    dazu(W.toertchen()); dazu(FW.pylone()); dazu(FW.boje()); dazu(W.figurBauen(figur === "giraffe" ? "hase" : "giraffe").gruppe);   // alle übrigen Figuren teilen sich ein Shaderprogramm
     dazu(W.rekordFahne(1));
     { const f = W.frauBauen(); f.gruppe.add(W.sprechblase(["Ich suche meine", "Autoschlüssel!"])); dazu(f.gruppe); }
     [FW.ring(), FW.heissluftballon(), FW.gewitter(), FW.voegel(), FW.regenbogen(), FW.wolkenBallen(), W.froebelBanner(2, .5)].forEach(dazu);
@@ -2161,15 +2161,26 @@ if (rahmen) {
     fBuehne.add(g); g.position.set(0, 0, 0); g.rotation.set(0, Math.PI + .28, 0); g.scale.setScalar(1);
     FO.f.koerper.position.set(0, 0, 0); FO.f.koerper.rotation.set(0, 0, 0); FO.f.hals.rotation.set(0, 0, 0);
     g.updateMatrixWorld(true);
+    // Punkte des Netzes, das auf den Gelenken sitzt (hängt an der Gruppe, nicht am Körper), ohne die Beine
+    const netzPunkte = (fn, weite) => g.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const amBein = o.skeleton.bones.map(k => { for (let p = k; p; p = p.parent) if (FO.f.beine.some(b => b.oben === p)) return true; return false; });
+      const { skinIndex: si, skinWeight: sw, position } = o.geometry.attributes, p = new THREE.Vector3();
+      for (let i = 0; i < position.count; i += weite) {
+        let b = 0; for (let k = 1; k < 4; k++) if (sw.getComponent(i, k) > sw.getComponent(i, b)) b = k;
+        if (!amBein[si.getComponent(i, b)]) fn(o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld));
+      }
+    });
     const box = new THREE.Box3(), h = new THREE.Box3();
-    ohneBeine(o => box.union(h.setFromObject(o)));
+    const messen = () => { box.makeEmpty(); ohneBeine(o => box.union(h.setFromObject(o))); netzPunkte(p => box.expandByPoint(p), 5); };
+    messen();
     const groesse = box.getSize(new THREE.Vector3());
     const lang = Math.max(groesse.x, groesse.z) > groesse.y * .7 && !FO.f.mensch && FO.f.rueckenY >= -.1;
     FO.f.koerper.rotation.x = lang ? 1 : 0;
     FO.hals = lang ? -1 : 0; FO.f.hals.rotation.x = FO.hals;
     FO.f.beine.forEach(b => { const hinten = b.oben.position.z > 0.05; b.oben.rotation.set(lang ? (hinten ? .55 : -.95) : 1.35, 0, 0); b.unten.rotation.set(lang && !hinten ? 0 : -1.3, 0, 0); });
     g.updateMatrixWorld(true);
-    box.makeEmpty(); ohneBeine(o => box.union(h.setFromObject(o)));
+    messen();
     g.position.y = W.STUHL_SITZ - box.min.y + .02;
     const mitte = box.getCenter(new THREE.Vector3());
     g.position.x -= mitte.x; g.position.z -= mitte.z - .05;
@@ -2187,6 +2198,7 @@ if (rahmen) {
         punkteListe.push(v.x, v.y, v.z); unten = Math.min(unten, v.y); oben = Math.max(oben, v.y);
       }
     });
+    netzPunkte(p => { punkteListe.push(p.x, p.y, p.z); unten = Math.min(unten, p.y); oben = Math.max(oben, p.y); }, 3);
     FO.unten = unten; FO.oben = oben + .04;
     const schritt = (FO.oben - FO.unten) / FOLIE_LAGEN;
     const scheiben = Array.from({ length: FOLIE_LAGEN }, () => ({ x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }));
@@ -2386,7 +2398,7 @@ if (rahmen) {
     bBuehne.visible = true;
     if (!anke) {
       anke = W.person("anke");
-      anke.gruppe.scale.set(1.14, .91, 1.14);           // Anke ist kleiner und kräftiger als Anja
+      // Anke ist von Haus aus kleiner und kräftiger (stil-freunde.js)
       anke.gruppe.traverse(o => { if (o.isMesh) o.castShadow = true; }); bBuehne.add(anke.gruppe);
     }
     anke.gruppe.position.set(5.0, 0, -.35); anke.gruppe.rotation.set(0, Math.PI + .45, 0);   // steht im Raum vor der Tür und schaut zur Schrankwand anke.gruppe.visible = true;
@@ -2767,7 +2779,7 @@ if (rahmen) {
         const k = (alt.z - (pGarten.AZ + .1)) / (alt.z - pos.z), x = alt.x + (pos.x - alt.x) * k, y = alt.y + (pos.y - alt.y) * k;
         pAylin.kopf.getWorldPosition(pfKopf); pfKopf.y += .15;
         const unten = PF.tief * -1;   // Aylin steckt um „tief“ im Boden (hinter der Deckung)
-        if (Math.hypot(x - pfKopf.x, y - pfKopf.y) < .2) { pos.set(x, y, pGarten.AZ + .12); pAylin.kopf.attach(p.mesh); p.fliegt = false; pfeilKopf(); continue; }
+        if (Math.hypot(x - pfKopf.x, y - pfKopf.y) < .25) { pos.set(x, y, pGarten.AZ + .12); pAylin.kopf.attach(p.mesh); p.fliegt = false; pfeilKopf(); continue; }
         if (Math.abs(x - PF.ax) < .25 && y > .85 + unten && y < 1.5 + unten) { pos.set(x, y, pGarten.AZ + .1); p.fliegt = false; p.liegt = .6; pfeilKoerper(); continue; }
       }
       if (pos.y < .03 || pos.z < -14) { pos.y = Math.max(.03, pos.y); p.fliegt = false; p.liegt = 2; if (pos.z > pGarten.AZ) pfeilDaneben(); }
@@ -2832,7 +2844,7 @@ if (rahmen) {
       if (ay.kopf) ay.kopf.rotation.set(PF.plan === "au" ? .25 : 0, PF.plan === "zeigen" ? Math.sin(t * 4) * .35 : 0, 0);
     }
     // Anja zielt: ganzer Körper dreht zum Ziel, der Arm hebt sich
-    const az = pGarten.AZ, wo = pAnja.gruppe.position, zx = PF.zielX, zy = PF.tasten ? 1.72 - PF.tief : PF.zielY;   // mit Tasten zielt man auf Kopfhöhe
+    const az = pGarten.AZ, wo = pAnja.gruppe.position, zx = PF.zielX, zy = PF.tasten ? 1.56 - PF.tief : PF.zielY;   // mit Tasten zielt man auf Kopfhöhe
     if (PF.tasten) PF.zielY = zy;
     const dx = zx - wo.x, dz = az - wo.z, dy = zy - 1.4;
     pAnja.gruppe.rotation.y += (Math.atan2(-dx, -dz) - pAnja.gruppe.rotation.y) * Math.min(1, dt * 12);
