@@ -2,7 +2,7 @@
 // alle Figuren teilen sich ein einziges Material (Muster, Augen, Strick und Verschattung stecken in Attributen je Punkt).
 // Maße in Metern, Figuren schauen nach -z. Gelenke und Rückgabewerte wie bisher (siehe lauf.js).
 import { froebelinchen } from "./stil-froebelinchen.js?v=2";
-import { freund, STOFFE } from "./stil-freunde.js?v=1";
+import { freund, STOFFE } from "./stil-freunde.js?v=2";
 
 export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   const { sin, cos, abs, min, max, sqrt, hypot, PI } = Math;
@@ -256,8 +256,8 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   // ---------- Alle übrigen Tiere und Menschen (stil-freunde.js) ----------
   const k01 = (v) => klemme(v);
   function tierBauen(id) {
-    const G = freund(id, STIL, fellU());
-    return { ...zweiBeiner(G), koerper: G.koerper, hals: G.hals, halsAnker: G.halsAnker, kopf: G.kopf, gesichtAnker: G.gesicht, schwanz: G.schwanz, augen: G.augen, ohren: ohrenVon(G), schal: G.schal, zweibeiner: true, ...FIGUR_INFO[id] };
+    const G = freund(id, STIL, fellU()), g = G.gross, I = FIGUR_INFO[id], [ax, ay, az] = I.rueckenAnker;   // Shop-Teile wachsen mit der Figur
+    return { ...zweiBeiner(G), koerper: G.koerper, hals: G.hals, halsAnker: G.halsAnker, kopf: G.kopf, gesichtAnker: G.gesicht, schwanz: G.schwanz, augen: G.augen, ohren: ohrenVon(G), schal: G.schal, zweibeiner: true, ...I, kopfSkala: I.kopfSkala * g, halsSkala: I.halsSkala * g, rueckenS: I.rueckenS * g, rueckenAnker: [ax * g, ay * g, (az + (G.tief - 1) * .3 + .02) * g] };
   }
   function personBauen(wer) { const G = freund(wer, STIL, fellU()); return { ...zweiBeiner(G), k: G.koerper, zopf: G.zopf, kopf: G.kopf, gesicht: G.gesicht, augen: G.augen, G }; }
   // Person mit Halsgelenk am Kopf, für die Sonderlevel. Arme und Beine: erst +x, dann -x. zone(treffer) sagt, was ein Wurf getroffen hat.

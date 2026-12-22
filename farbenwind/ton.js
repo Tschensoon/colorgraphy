@@ -182,6 +182,8 @@ export function bauKlang(ctx) {
       tropfen({ nr = 0 }) { const n = nr < 10 ? nr : 7 + nr % 3; zupfe(ctx.currentTime, akkord.leiter[n % 5] + 12 * (1 + Math.floor(n / 5)), .27 - n * .008, klang, ((n % 5) - 2) * .12); },
       kette() { const t = ctx.currentTime; akkord.leiter.forEach((m, n) => zupfe(t + .06 + n * .035, m + 24, .13, klang, (n - 2) * .25)); },
       ring() { const t = ctx.currentTime; hauch(t, 600, 3800, .17, .16, .6, { q: 1.4 }); [0, 2, 4, 5, 7].forEach((i, n) => zupfe(t + n * .06, akkord.leiter[i % 5] + 12 * (1 + Math.floor(i / 5)), .2, klang, (n - 2) * .25)); },
+      bonus({ sorte }) { const t = ctx.currentTime; hauch(t, 500, 3000, .14, .1, .5); [[0, 4, 7], [4, 2, 4], [0, 2, 7]][sorte].forEach((i, n) => zupfe(t + n * .08, akkord.leiter[i % 5] + 12 * (2 + Math.floor(i / 5)), .24, klang, (n - 1) * .3)); },
+      blaseweg() { const t = ctx.currentTime; schwinge(t, 520, .3, .003, .22, { nach: 160, ziel: klang }); hauch(t, 2400, 500, .2, .004, .3); },
       beinahe() { hauch(ctx.currentTime, 2600, 700, .17, .05, .26, { q: 2 }); },
       fels() {
         const t = ctx.currentTime; gedaempft = t + .9; tief.frequency.setTargetAtTime(420, t, .03);
@@ -236,7 +238,7 @@ export const ton = {
 };
 // Der Startklang darf vor dem Aufwachen geplant werden, er erklingt dann mit dem ersten Ton
 function klingt(name, daten) { if (ctx && will && !stummAn && (ctx.state === "running" || name === "start")) K.spiele[name](daten); }
-for (const n of ["start", "absprung", "landung", "tropfen", "kette", "ring", "beinahe", "fels", "graunebel", "kombo", "rausch", "verblasst", "ende"]) bus.hoere(n, (d) => klingt(n, d));
+for (const n of ["start", "absprung", "landung", "tropfen", "kette", "ring", "bonus", "blaseweg", "beinahe", "fels", "graunebel", "kombo", "rausch", "verblasst", "ende"]) bus.hoere(n, (d) => klingt(n, d));
 // Im Hintergrund schweigen; beim Zurückkehren oder bei der nächsten Berührung weiter
 document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else wecke(); });
 for (const e of ["pointerup", "touchend", "keydown"]) document.addEventListener(e, () => { if (ctx && ctx.state !== "running") wecke(); }, { passive: true });

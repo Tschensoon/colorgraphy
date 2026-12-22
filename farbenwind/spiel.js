@@ -66,8 +66,8 @@ function setQualitaet(w) {
 }
 
 // ---------- Eingabe ----------
-const daumen = new Daumen(), tasten = { links: false, rechts: false, sinken: false };
-let fingerId = null, tastenTempo = 0, fingerRest = 0, sprung = false;
+const daumen = new Daumen(), tasten = { links: false, rechts: false };
+let fingerId = null, tastenTempo = 0, fingerRest = 0;
 const LENKUNG = { sanft: .024, normal: .032, flink: .043 }; let lenkKraft = LENKUNG[lies("lenkung")] || LENKUNG.normal;   // Meter je Pixel Fingerweg
 const imFlug = () => sp.zustand === "spiel" || sp.zustand === "verblasst";
 const beruehrt = matchMedia("(pointer:coarse)").matches;
@@ -77,24 +77,24 @@ addEventListener("resize", lageSetzen);
 leinwand.addEventListener("pointerdown", (e) => {
   if (!imFlug() || fingerId !== null || e.button > 0) return;
   fingerId = e.pointerId; try { leinwand.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ }
-  daumen.runter(e.clientX, e.clientY, e.timeStamp / 1000); e.preventDefault();
+  daumen.runter(e.clientX, e.timeStamp / 1000); e.preventDefault();
 });
-leinwand.addEventListener("pointermove", (e) => { if (e.pointerId === fingerId) for (const p of e.getCoalescedEvents?.() || []) daumen.bewege(p.clientX, p.clientY, p.timeStamp / 1000);
-  if (e.pointerId === fingerId) daumen.bewege(e.clientX, e.clientY, e.timeStamp / 1000); });
+leinwand.addEventListener("pointermove", (e) => { if (e.pointerId === fingerId) for (const p of e.getCoalescedEvents?.() || []) daumen.bewege(p.clientX, p.timeStamp / 1000);
+  if (e.pointerId === fingerId) daumen.bewege(e.clientX, e.timeStamp / 1000); });
 const los = (e) => { if (e.pointerId === fingerId) { fingerId = null; daumen.hoch(e.timeStamp / 1000); } };
 for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) leinwand.addEventListener(n, los);
 leinwand.addEventListener("contextmenu", (e) => e.preventDefault());
 for (const n of ["touchstart", "touchmove"]) leinwand.addEventListener(n, (e) => e.preventDefault(), { passive: false });   // iOS: kein Scrollen, keine Lupe
 document.addEventListener("gesturestart", (e) => e.preventDefault());
-const TASTE = { ArrowLeft: "links", KeyA: "links", ArrowRight: "rechts", KeyD: "rechts", Space: "sprung", ArrowUp: "sprung", KeyW: "sprung", ArrowDown: "sinken", KeyS: "sinken" };
+const TASTE = { ArrowLeft: "links", KeyA: "links", ArrowRight: "rechts", KeyD: "rechts" };
 addEventListener("keydown", (e) => {
   if (sp.zustand === "menue" || sp.zustand === "ende" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input,select,textarea")) return;
   if (e.code === "Escape" || e.code === "KeyP") { if (!e.repeat) sp.zustand === "pause" ? tun.weiter() : tun.pause(); return; }
   if (sp.zustand === "pause" || e.target.closest?.("button")) return;
-  const t = TASTE[e.code]; if (t) { if (t !== "sprung") tasten[t] = true; else if (!e.repeat) sprung = true; e.preventDefault(); }
+  const t = TASTE[e.code]; if (t) { tasten[t] = true; e.preventDefault(); } else if (e.code === "Space") e.preventDefault();
 });
-addEventListener("keyup", (e) => { const t = TASTE[e.code]; if (t && t !== "sprung") tasten[t] = false; });
-function loslassen() { fingerId = null; daumen.weg(); fingerRest = 0; sprung = tasten.links = tasten.rechts = tasten.sinken = false; tastenTempo = 0; }
+addEventListener("keyup", (e) => { const t = TASTE[e.code]; if (t) tasten[t] = false; });
+function loslassen() { fingerId = null; daumen.weg(); fingerRest = 0; tasten.links = tasten.rechts = false; tastenTempo = 0; }
 addEventListener("blur", loslassen);
 
 // ---------- Ablaufsteuerung ----------
@@ -189,8 +189,7 @@ function schritt(dt) {
     tastenTempo += (richtung * 10 - tastenTempo) * (1 - Math.exp(-echt * 14));
     // Fingerweg über gut zwei Bilder verteilen: Handys melden ihn in Stößen
     fingerRest += daumen.nimm() * lenkKraft; const teil = fingerRest * (1 - Math.exp(-echt * 45)); fingerRest -= teil;
-    if (daumen.nimmAuf()) sprung = true;
-    ablauf.schritt(d, teil + (Math.abs(tastenTempo) > .02 ? tastenTempo * d : 0), sprung, tasten.sinken); sprung = false;
+    ablauf.schritt(d, teil + (Math.abs(tastenTempo) > .02 ? tastenTempo * d : 0));
     U.uZeit.value += d;
     // Himmel und Ferne folgen der Farbkraft
     const ziel = sp.zustand === "verblasst" || sp.zustand === "ende" ? .04 : sp.rausch > 0 ? 1 : sp.zustand === "menue" ? .92 : .15 + .85 * Math.min(1, sp.kraft / 75);
@@ -225,7 +224,7 @@ new ResizeObserver(() => groesse()).observe(leinwand); addEventListener("orienta
 // Vorwärmen: jedes Ding einmal sichtbar zeichnen, damit im Spiel kein Shader mehr übersetzt wird
 function vorwaermen() {
   // Menübild vorbereiten: ein Stück fahren, damit das Tal um die Figur schon blüht
-  for (let i = 0; i < 90; i++) ablauf.schritt(.05, 0, false, false);
+  for (let i = 0; i < 90; i++) ablauf.schritt(.05, 0);
   maske.update(2, sp.pos.z); kameraSetzen(); for (let i = 0; i < 40; i++) kameraFuehren(.05);
   const probe = {}; for (const d of sp.dinge) if (!probe[d.art]) { probe[d.art] = d; d.an = true; d.r = 1; d.x = sp.pos.x + 1; d.z = sp.pos.z + 2; d.y = sp.pos.y + 1; }
   welt.update(.016, sp, kamera); figur.update(.016, sp); dinge.update(.016, sp);

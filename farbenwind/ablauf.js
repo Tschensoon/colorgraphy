@@ -12,9 +12,11 @@ export const W = {
   rand: 14.2,
   zehrSanft: 3.5, zehr0: 6.4, zehrPlus: .11, zehrMax: 30, // Farbkraft je Sekunde: Schonzeit, danach Sockel + Zunahme je Spielsekunde
   tropfen: 5, landung: 12, ring: 10, fels: 35, nebel: 25,
+  sog: 8, regenbogen: 7, bonusAb: 9, bonusPause: 13,     // Boni in Sekunden: Magnet, Regenbogen, erster Bonus, Mindestabstand
   rausch: 6, rauschPause: 10, komboZeit: 3, schutz: 1.2, rest: 4, rettung: 16,
 };
-const VORRAT = { tropfen: 80, fels: 36, ring: 4, graunebel: 4 };
+const VORRAT = { tropfen: 80, fels: 36, ring: 4, graunebel: 4, bonus: 3 };
+export const BONI = ["Magnet", "Schutzblase", "Regenbogen"];
 
 export function neuerZustand() {
   const dinge = [];
@@ -22,7 +24,7 @@ export function neuerZustand() {
     dinge.push({ art, x: 0, y: -999, z: 0, r: 1, an: false, saat: (i * .618) % 1, farbe: i % 3, u: 0, kette: -1, nah: false });
   return {
     zustand: "menue", zeit: 0, pos: new T.Vector3(), vel: new T.Vector3(), tempo: 0, amBoden: true, luftZeit: 0, halten: false,
-    lenkung: 0, drehung: 0, schutz: 0, kraft: 100, kombo: 1, rausch: 0, punkte: 0, strecke: 0, tropfen: 0, landschaft: 0, rest: W.rest, extra: 0,
+    lenkung: 0, drehung: 0, schutz: 0, kraft: 100, kombo: 1, rausch: 0, punkte: 0, strecke: 0, tropfen: 0, landschaft: 0, rest: W.rest, sog: 0, blase: false,
     maxKombo: 1, luft: 0, dinge,
   };
 }
@@ -40,7 +42,7 @@ export function hangSchritt(o, dt, schwer, vz) {
     o.v += (-st * (schwer && st < 0 ? W.gSchwer : W.gLeicht) - (o.v - vz) * W.zug) * dt;
     o.v = klemme(o.v, vz * W.unten, vz * W.oben);
     const z = o.z - o.v * dt, b = hoeheU(o.u, z), frei = o.vy - g * dt;
-    // Aktiver Absprung mit dem Knopf
+    // Absprung an der Kuppe
     const aktiv = !schwer && o.los > 0 && (o.tipp || st > -.1);
     o.z = z;
     if (aktiv || (!schwer && o.y + frei * dt > b + 1.5 * dt * dt)) {
@@ -65,23 +67,18 @@ export function hangSchritt(o, dt, schwer, vz) {
 
 // ---------- Lenkdaumen ----------
 // Ein Finger, überall auf dem Bild: Die Figur geht so weit zur Seite, wie der Finger zieht, und bleibt dort. Beim Loslassen gleitet
-// sie ein Stück nach. Ein schneller Wisch nach oben ist der Zusatzsprung. Zeiten in Sekunden, Wege in Pixeln.
-const WISCH = 46, WISCHZEIT = .2;
+// sie ein Stück nach. Mehr gibt es nicht zu bedienen. Zeiten in Sekunden, Wege in Pixeln.
 export class Daumen {
-  constructor() { this.unten = false; this.x = this.zug = this.tempo = this.zeit = 0; this.auf = false; this.spur = []; }
-  runter(x, y, t) { this.unten = true; this.x = x; this.zeit = t; this.tempo = 0; this.spur = [[x, y, t]]; }
-  bewege(x, y, t) {
+  constructor() { this.unten = false; this.x = this.zug = this.tempo = this.zeit = 0; }
+  runter(x, t) { this.unten = true; this.x = x; this.zeit = t; this.tempo = 0; }
+  bewege(x, t) {
     if (!this.unten) return;
     const d = x - this.x, dt = Math.max(.004, t - this.zeit); this.zug += d; this.x = x; this.zeit = t;
     this.tempo += (klemme(d / dt, -1400, 1400) - this.tempo) * Math.min(1, dt * 25);
-    this.spur.push([x, y, t]); while (this.spur.length > 1 && t - this.spur[0][2] > WISCHZEIT) this.spur.shift();
-    const a = this.spur[0], hoch = a[1] - y;
-    if (hoch > WISCH && hoch > 1.6 * Math.abs(x - a[0])) { this.auf = true; this.spur = [[x, y, t]]; }
   }
   hoch(t) { if (this.unten && t - this.zeit < .06) this.zug += this.tempo * .07; this.unten = false; this.tempo = 0; }   // Nachgleiten
-  weg() { this.unten = this.auf = false; this.zug = this.tempo = 0; }
+  weg() { this.unten = false; this.zug = this.tempo = 0; }
   nimm() { const z = this.zug; this.zug = 0; return z; }
-  nimmAuf() { const a = this.auf; this.auf = false; return a; }
 }
 
 export class Ablauf {
@@ -89,16 +86,16 @@ export class Ablauf {
     this.maske = maske; this.zufall = zufall; this.sp = neuerZustand();
     this.o = { u: 0, z: 0, y: hoeheU(0, 0), v: 6, vy: 0, boden: true, los: 0, winkel: 0, luft: 0 };
     this.p = { u: 0, z: 0, y: 0, v: 0, vy: 0, boden: true, los: 0, winkel: 0, luft: 0 };  // Probeflug für Tropfenbögen
-    this.vu = 0; this.ziel = 0; this.zv = 0; this.puffer = 0; this.fluegel = true; this.anstoss = 0;
+    this.vu = 0; this.ziel = 0; this.zv = 0; this.anstoss = 0;
     this.ketten = Array.from({ length: 24 }, () => ({ n: 0, hat: 0 })); this.ketteNr = 0;
     this.vorrat = {}; for (const a in VORRAT) this.vorrat[a] = this.sp.dinge.filter((d) => d.art === a);
-    this.zahl = { fels: 0, landung: 0, gut: 0, absprung: 0, ring: 0, kette: 0, beinahe: 0, rausch: 0 };
+    this.zahl = { fels: 0, landung: 0, gut: 0, absprung: 0, ring: 0, kette: 0, beinahe: 0, rausch: 0, bonus: 0 };
     this.zurueck(); this.uebertragen();
   }
   zurueck() {
     const s = this.sp;
-    s.zeit = s.punkte = s.strecke = s.tropfen = s.rausch = s.luft = s.extra = s.luftZeit = s.schutz = s.drehung = 0;
-    s.kombo = s.maxKombo = 1; s.rest = W.rest;
+    s.zeit = s.punkte = s.strecke = s.tropfen = s.rausch = s.luft = s.sog = s.luftZeit = s.schutz = s.drehung = 0;
+    s.kombo = s.maxKombo = 1; s.rest = W.rest; s.blase = false; this.bonusUhr = W.bonusAb; this.bonusAlt = -1;
     for (const d of s.dinge) { d.an = false; d.y = -999; }
     for (const k in this.zahl) this.zahl[k] = 0;
     this.komboUhr = 0; this.rauschSperre = 0; this.imNebel = false; this.trick = 0;
@@ -107,7 +104,7 @@ export class Ablauf {
   // Zurück an den Taleingang, Welt wieder farblos
   eingang() {
     const o = this.o; o.u = o.z = o.vy = o.los = this.vu = this.zv = this.ziel = 0; o.y = hoeheU(0, 0); o.v = 11; o.boden = true;
-    this.puffer = 0; this.fluegel = true; o.tipp = false; this.maske.leeren(0); this.uebertragen();
+    o.tipp = false; this.maske.leeren(0); this.uebertragen();
   }
   start() {
     const s = this.sp;
@@ -122,18 +119,17 @@ export class Ablauf {
     return (W.tempo0 + (W.tempo1 - W.tempo0) * Math.min(1, s.zeit / W.tempoZeit)) * (s.rausch > 0 ? 1.1 : 1);
   }
 
-  // zug = Verschiebung des Ziels in Metern, sprung = Zusatzsprung ausgelöst, sinken = Taste gehalten (nur Tastatur)
-  schritt(dt, zug, sprung, sinken) {
+  // zug = Verschiebung des Ziels in Metern
+  schritt(dt, zug) {
     const s = this.sp;
     if (s.zustand === "pause") return;
-    if (sprung) this.puffer = .2;                                  // kurz vor der Landung gedrückt zählt auch
     const n = Math.max(1, Math.ceil(dt / .0168)), h = dt / n;
-    for (let i = 0; i < n; i++) this.teil(h, zug / n, sinken);
+    for (let i = 0; i < n; i++) this.teil(h, zug / n);
     this.uebertragen();
   }
-  teil(dt, zug, sinken) {
+  teil(dt, zug) {
     const s = this.sp, o = this.o, laeuft = s.zustand === "spiel" || s.zustand === "verblasst";
-    if (!laeuft) { zug = 0; sinken = false; this.puffer = 0; }
+    if (!laeuft) zug = 0;
     // Lenken: Ziel verschieben, am Rand weich zurückführen
     const vorher = this.ziel; this.ziel += zug;
     const r = Math.abs(this.ziel) - W.rand;
@@ -147,17 +143,9 @@ export class Ablauf {
     o.u += this.vu * dt;
     s.lenkung += (klemme(this.vu / 17, -1, 1) - s.lenkung) * Math.min(1, dt * 14);
     // Schwung bergab und Abheben kommen von selbst: 3 m vor der Kuppe, genau dort, wo auch die Tropfenbögen beginnen.
-    // Zusatzsprung: vom Boden, in der Luft einmal je Flug.
     if (laeuft && o.boden && s.luftZeit === 0 && steigung(o.u, o.z) > 0 && steigung(o.u, o.z - 3) <= .02) { o.los = .1; o.tipp = true; }
     if (o.los > 0 && (o.los -= dt) <= 0) o.tipp = false;
-    if (o.boden) this.fluegel = true;
-    if (this.puffer > 0) {
-      if (o.boden) { o.los = .1; o.tipp = true; this.puffer = 0; if (laeuft) s.extra++; }
-      else if (this.fluegel && s.luftZeit > .12) { const f = (this.vziel() / 20) ** 2; o.vy = Math.max(o.vy, 0) + W.sprung * 1.15 * f; o.luft = 0; this.fluegel = false; this.puffer = 0; s.extra++; if (laeuft) bus.sende("absprung"); }
-      else this.puffer -= dt;
-    }
-    s.fluegel = this.fluegel;
-    s.halten = laeuft && (o.boden ? steigung(o.u, o.z) < -.06 && !o.tipp : !!sinken);
+    s.halten = laeuft && o.boden && steigung(o.u, o.z) < -.06 && !o.tipp;
     if (s.zustand === "ende") o.v *= 1 - Math.min(1, dt * .9);
     const f = s.zustand === "ende" ? this.ausrollen(dt) : hangSchritt(o, dt, s.halten, this.vziel());
     if (f === 1) { s.luftZeit = 0; this.zahl.absprung++; this.gemeldet = false; }
@@ -172,10 +160,11 @@ export class Ablauf {
     // Uhren
     s.zeit += dt; s.strecke += o.v * dt;
     if (s.schutz > 0) s.schutz = Math.max(0, s.schutz - dt);
+    if (s.sog > 0) s.sog = Math.max(0, s.sog - dt);
     if (this.rauschSperre > 0) this.rauschSperre -= dt;
     if (s.rausch > 0) {
       s.rausch -= dt;
-      if (s.rausch <= 0) { s.rausch = 0; this.rauschSperre = W.rauschPause; bus.sende("rausch", { an: false }); this.setzeKombo(3); }
+      if (s.rausch <= 0) { s.rausch = 0; this.rauschSperre = W.rauschPause; bus.sende("rausch", { an: false }); this.setzeKombo(Math.min(s.kombo, 3)); }
     } else if (s.kombo > 1 && (this.komboUhr -= dt) <= 0) this.setzeKombo(s.kombo - 1);
     // Farbkraft
     const zehr = (W.zehrSanft + (Math.min(W.zehrMax, W.zehr0 + s.zeit * W.zehrPlus) - W.zehrSanft) * klemme((s.zeit - 12) / 18, 0, 1)) * (s.rausch > 0 ? .5 : 1);
@@ -234,8 +223,12 @@ export class Ablauf {
       if (!d.an) continue;
       const dz = d.z - o.z;
       if (dz > 14) { d.an = false; continue; }
+      if (s.sog > 0 && d.art === "tropfen" && dz > -30 && dz < 2) {             // Magnet: Tropfen rücken quer zur Bahn heran, je näher, desto schneller
+        const k = 1 - Math.exp(-dt * (2 + 90 / (4 - dz)) * .55); d.x += (x - d.x) * k; d.y += (y + 1.2 - d.y) * k;
+      }
       if (dz < -9 || dz > 9) continue;
       const dx = x - d.x;
+      if (d.art === "bonus") { const w = 2.5, dy = (y + 1.2 - d.y) * .5; if (dx * dx + dy * dy + dz * dz * .5 < w * w) this.bonus(d); continue; }
       if (d.art === "tropfen") {
         const w = d.r * 1.5 + .75, dy = (y + 1.2 - d.y) * .62;
         if (dx * dx + dy * dy + dz * dz < w * w) this.tropfen(d);
@@ -267,8 +260,17 @@ export class Ablauf {
     bus.sende("tropfen", { x: d.x, y: d.y, z: d.z, farbe: d.farbe, nr: k.hat });
     if (k.hat === k.n) { this.zahl.kette++; s.punkte += 80 * s.kombo; this.kombiniere(); bus.sende("kette"); }
   }
+  bonus(d) {
+    const s = this.sp; d.an = false; this.zahl.bonus++; s.punkte += 50 * s.kombo;
+    if (s.zustand === "verblasst") { s.zustand = "spiel"; s.kraft = W.rettung; s.rest = W.rest; bus.sende("verblasst", { an: false }); }
+    if (d.farbe === 0) s.sog = W.sog;
+    else if (d.farbe === 1) s.blase = true;
+    else { const neu = s.rausch <= 0; s.kraft = 100; s.rausch = Math.max(s.rausch, W.regenbogen); if (neu) { this.zahl.rausch++; bus.sende("rausch", { an: true, bonus: true }); } }
+    bus.sende("bonus", { sorte: d.farbe, name: BONI[d.farbe], x: d.x, y: d.y, z: d.z });
+  }
   felsen(d) {
     const s = this.sp, o = this.o;
+    if (s.blase) { s.blase = false; s.schutz = W.schutz * 1.4; d.nah = true; bus.sende("blaseweg", { x: d.x, y: d.y, z: d.z }); return; }
     this.zahl.fels++; s.schutz = W.schutz; d.nah = true; o.v *= .62; this.anstoss = 1;
     this.ziel = klemme(o.u + (mitte(o.z) + o.u >= d.x ? 2.6 : -2.6), -W.rand, W.rand);
     if (s.zustand === "spiel") s.kraft = Math.max(0, s.kraft - W.fels);
@@ -304,6 +306,10 @@ export class Ablauf {
       }
       this.weg = klemme(this.weg + (Z() * 2 - 1) * Math.min(9, L / v * 4), -10, 10);
       const farbe = i % 3;
+      if (t > this.bonusUhr) {                                                   // Bonus im Gegenhang, etwas neben der Bahn: dafür muss man lenken
+        let n = Math.floor(Z() * 3); if (n === this.bonusAlt) n = (n + 1) % 3; this.bonusAlt = n;
+        this.neu("bonus", klemme(this.weg + (this.weg > 0 ? -1 : 1) * (2.5 + Z() * 3), -10, 10), a - L * .34, 1.7, 1.25, -1, n); this.bonusUhr = t + W.bonusPause + Z() * 6;
+      }
       if (Z() < .72) this.bogen(a, this.weg, v, farbe, t > 8 && Z() < .42);
       else if (Z() < 1.2 - t / 100) this.schlange(a - L * .1, 7, farbe, v, Z() * 6);   // Tropfen werden seltener
       if (t < 20) { if (Z() < .6) this.schlange(a - L * .55, 7, (farbe + 1) % 3, v, Z() * 6); continue; }

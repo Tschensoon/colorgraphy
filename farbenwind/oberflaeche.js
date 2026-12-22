@@ -86,6 +86,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
   <div id="stand"><div id="punkte" aria-label="Punkte">0</div>
     <div id="kraft" role="meter" aria-label="Farbkraft" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 200 18"><path class="grund" d="${LEISTE}"/></svg><svg viewBox="0 0 200 18" id="kraftvoll"><path d="${LEISTE}" fill="url(#kraftfarbe)"/></svg><span id="mal"></span></div></div>
   <button type="button" id="pauseknopf" aria-label="Pause">${BILD.pause}</button>
+  <div id="boni" aria-hidden="true"></div>
   <div id="kombo" aria-hidden="true"><b></b><span></span></div>
   <div id="ort" role="status"></div>
   <div id="warnung" role="status"><div><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="grund" cx="32" cy="32" r="28"/><circle id="restring" cx="32" cy="32" r="28" pathLength="100"/></svg><b></b></div><span></span></div>
@@ -98,7 +99,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
     <p id="segelzeile"><span id="segelname"></span><span id="guthaben"></span></p>
     <div id="segelwahl" role="radiogroup" aria-label="Segel"></div>
     ${knopf("los", "Losfliegen")}
-    <button type="button" class="leise" id="voll" data-blatt="vollbild" hidden>Im Vollbild spielen</button>
+    <button type="button" class="leise" id="voll" data-blatt="vollbild" hidden>Ohne Browserleisten spielen</button>
     <nav><button type="button" data-blatt="ziele">${BILD.ziele}<span>Tagesziele</span></button><button type="button" data-blatt="regler">${BILD.regler}<span>Einstellungen</span></button><button type="button" data-blatt="hilfe">${BILD.hilfe}<span>Hilfe</span></button></nav>
     <p class="links"><a href="index.html">Colorgraphy</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></p>
   </div>
@@ -119,18 +120,20 @@ export function baueOberflaeche(sp, tun, segel = []) {
     <fieldset><legend>Grafik</legend><div class="wahl">${[["auto", "Automatisch"], ["schoen", "Schön"], ["sparsam", "Sparsam"]].map(([w, t]) => `<label><input type="radio" name="qualitaet" value="${w}"><span>${t}</span></label>`).join("")}</div><p class="klein">Sparsam schont den Akku und hilft, wenn es ruckelt.</p></fieldset>
     <fieldset><legend>Lenkung</legend><div class="wahl">${[["sanft", "Sanft"], ["normal", "Normal"], ["flink", "Flink"]].map(([w, t]) => `<label><input type="radio" name="lenkung" value="${w}"><span>${t}</span></label>`).join("")}</div></fieldset>
     <button type="button" class="leise" id="einfneu">Einführung noch einmal zeigen</button></div>
-  <div data-teil="vollbild"><p>Auf dem iPhone verschwinden die Leisten des Browsers nur, wenn das Spiel auf dem Home-Bildschirm liegt.</p>
+  <div data-teil="vollbild"><p>Das iPhone blendet die Leisten oben und unten nur aus, wenn das Spiel auf dem Home-Bildschirm liegt. Das dauert eine halbe Minute und gilt dann für immer.</p>
     <ol class="schritte"><li>Öffne diese Seite in Safari. Aus einer anderen App kommst du über den Kompass unten rechts dorthin.</li><li>Tipp auf Teilen, das Quadrat mit dem Pfeil nach oben. Siehst du es nicht, steckt es hinter den drei Punkten.</li><li>Wähl „Zum Home-Bildschirm“ und lass „Als Web-App öffnen“ eingeschaltet.</li><li>Starte Farbenwind über das neue Symbol.</li></ol>
-    <p class="klein">Rekord und Tropfen aus dem Browser kommen nicht mit, dort fängst du neu an.</p></div>
+    <p class="klein">Rekord und Tropfen aus dem Browser kommen nicht mit, dort fängst du neu an.</p>
+    ${knopf("ohnevoll", "Jetzt im Browser spielen")}</div>
   <div data-teil="hilfe"><dl class="hilfe">
     <dt>Lenken</dt><dd>${finger ? "Leg einen Daumen irgendwo aufs Bild und zieh ihn zur Seite. Fröbelinchen geht mit und bleibt dort, wo du aufhörst." : "Pfeiltasten links und rechts oder A und D, mit der Maus ziehen."}</dd>
-    <dt>Fliegen</dt><dd>An jeder Kuppe hebst du von selbst ab. ${finger ? "Ein schneller Wisch nach oben" : "Leertaste oder Pfeil nach oben"} gibt einen Extrasprung, in der Luft einmal je Flug.${finger ? "" : " Mit dem Pfeil nach unten landest du schneller."}</dd>
+    <dt>Fliegen</dt><dd>Geht von selbst: An jeder Kuppe hebst du ab.</dd>
+    <dt>Boni</dt><dd>Sie stecken in großen Blasen. Der Magnet zieht acht Sekunden lang Tropfen an, die Schutzblase fängt einen Felsen ab, der Regenbogen lässt das ganze Tal blühen.</dd>
     <dt>Schwung</dt><dd>Kommt bergab von selbst. Landest du im Hang, der bergab führt, zählt die Landung als sauber.</dd>
     <dt>Farbkraft</dt><dd>Sie sinkt ständig. Tropfen, Windringe und saubere Landungen füllen sie auf. Felsen und Graunebel kosten Farbe.</dd>
     <dt>Kombo</dt><dd>Saubere Landungen, ganze Tropfenketten, Windringe und knappes Vorbeifliegen erhöhen sie. Ab ×5 blüht das ganze Tal.</dd></dl></div>
 </div></section>`;
   const $ = (id) => ui.querySelector("#" + id), setze = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  const el = Object.fromEntries(["hud", "punkte", "kraft", "kraftvoll", "mal", "kombo", "ort", "warnung", "restring", "hinweis", "meldung", "menue", "pause", "ende", "blatt", "segelwahl", "segelname", "guthaben", "rekordzeile", "endpunkte", "neurekord"].map((n) => [n, $(n)]));
+  const el = Object.fromEntries(["hud", "punkte", "kraft", "kraftvoll", "mal", "kombo", "ort", "warnung", "boni", "restring", "hinweis", "meldung", "menue", "pause", "ende", "blatt", "segelwahl", "segelname", "guthaben", "rekordzeile", "endpunkte", "neurekord"].map((n) => [n, $(n)]));
   const komboZahl = el.kombo.children[0], komboWort = el.kombo.children[1], restZahl = el.warnung.querySelector("b"), restWort = el.warnung.querySelector("span"), hinweisText = el.hinweis.firstElementChild;
   const klick = (id, fn) => $(id).addEventListener("click", fn);
 
@@ -139,7 +142,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
   let besitz = liesJson("segel", [0]); if (!Array.isArray(besitz)) besitz = [0]; if (!besitz.includes(0)) besitz.push(0);
   let aktiv = Number(lies("segel-aktiv", 0)) || 0; if (!segel[aktiv] || !besitz.includes(aktiv)) aktiv = 0;
   let schau = aktiv, qualitaet = lies("qualitaet", "auto"); if (!["auto", "schoen", "sparsam"].includes(qualitaet)) qualitaet = "auto";
-  let einfuehrung = lies("einfuehrung", "") === "fertig4" ? 3 : 0;
+  let einfuehrung = lies("einfuehrung", "") === "fertig5" ? 3 : 0;
   ton.stumm(stumm);
 
   // ---------- Tagesziele ----------
@@ -191,7 +194,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
 
   // ---------- Ansichten ----------
   let sicht = "", offen = "", zurueck = null;
-  const TITEL = { ziele: "Tagesziele", regler: "Einstellungen", hilfe: "So fliegst du", vollbild: "Im Vollbild spielen" };
+  const TITEL = { ziele: "Tagesziele", regler: "Einstellungen", hilfe: "So fliegst du", vollbild: "So wird es Vollbild" };
   function zeige(name) {
     sicht = name;
     for (const n of ["menue", "pause", "ende"]) { const an = n === name; el[n].classList.toggle("da", an); el[n].inert = !an || !!offen; }
@@ -206,7 +209,10 @@ export function baueOberflaeche(sp, tun, segel = []) {
   ui.querySelectorAll("[data-blatt]").forEach((b) => b.addEventListener("click", () => { ton.tipp(); oeffne(b.dataset.blatt); }));
   klick("blattzu", schliesse); el.blatt.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); schliesse(); } });
   const los = (fn) => () => { ton.an(); eigenesSegel(); document.activeElement?.blur(); fn(); };
-  klick("los", los(() => { tun.tonAn(); vollbild().then(() => tun.start()); })); klick("nochmal", los(() => tun.neu())); klick("neustart", los(() => { sichern(); tun.neu(); })); klick("weiter", los(() => tun.weiter()));
+  const abflug = los(() => { tun.tonAn(); vollbild().then(() => tun.start()); });
+  // Auf dem iPhone kommt vor dem allerersten Flug die Anleitung fürs Vollbild
+  klick("los", () => { if (!$("voll").hidden && lies("vollbild", "") !== "gezeigt") { merke("vollbild", "gezeigt"); ton.an(); ton.tipp(); oeffne("vollbild"); } else abflug(); });
+  klick("ohnevoll", () => { schliesse(); abflug(); }); klick("nochmal", los(() => tun.neu())); klick("neustart", los(() => { sichern(); tun.neu(); })); klick("weiter", los(() => tun.weiter()));
   klick("pauseknopf", () => tun.pause()); klick("pmenue", () => { sichern(); tun.menue(); }); klick("emenue", () => tun.menue());
   for (const id of ["ptton", "bton"]) klick(id, () => { stumm = !stumm; merke("ton", stumm ? "aus" : "an"); ton.stumm(stumm); if (!stumm) { ton.an(); ton.tipp(); } zeigeRegler(); });
   function zeigeRegler() { for (const id of ["ptton", "bton"]) $(id).setAttribute("aria-checked", !stumm); ui.querySelectorAll('[name="qualitaet"]').forEach((r) => { r.checked = r.value === qualitaet; }); }
@@ -239,7 +245,9 @@ export function baueOberflaeche(sp, tun, segel = []) {
   auf("beinahe", () => { grund = "Knapp vorbei"; });
   auf("fels", () => { felsBei = sp.strecke; });
   auf("kombo", (d) => { if (d.hoch) komboNeu = d.wert; maxKombo = Math.max(maxKombo, d.wert); zielwert("kombo", d.wert); });
-  auf("rausch", (d) => { ui.classList.toggle("rausch", !!d.an); if (d.an) grund = "Farbrausch"; });
+  auf("rausch", (d) => { ui.classList.toggle("rausch", !!d.an); if (d.an && !d.bonus) grund = "Farbrausch"; });
+  auf("bonus", (d) => nenneOrt(["Magnet: Tropfen fliegen zu dir", "Schutzblase: hält einen Felsen ab", "Regenbogen: Das Tal blüht"][d.sorte]));
+  auf("blaseweg", () => nenneOrt("Die Blase hat dich geschützt"));
   auf("landschaft", (d) => { faerbe(d.index); if (sicht === "spiel") nenneOrt(d.name || LANDSCHAFTEN[d.index]?.name); });
   auf("ende", (d) => {
     if (abgerechnet) return; abgerechnet = true;
@@ -253,8 +261,8 @@ export function baueOberflaeche(sp, tun, segel = []) {
   function nenneOrt(name) { if (!name) return; setze(el.ort, name); el.ort.classList.add("da"); ortZeit = 2.8; }
 
   // ---------- Einführung: jeder Hinweis erst, wenn er gebraucht wird ----------
-  let tipp = 0, tippZeit = 0, tippTropfen = 0, lenkZeit = 0, tippDa = false, extraBei = 0;
-  function tippWeiter() { tipp++; tippZeit = 0; tippDa = false; el.hinweis.classList.remove("da"); if (tipp >= 3) { einfuehrung = 3; merke("einfuehrung", "fertig4"); } }
+  let tipp = 0, tippZeit = 0, tippTropfen = 0, lenkZeit = 0, tippDa = false;
+  function tippWeiter() { tipp++; tippZeit = 0; tippDa = false; el.hinweis.classList.remove("da"); if (tipp >= 3) { einfuehrung = 3; merke("einfuehrung", "fertig5"); } }
   function zeigeTipp(t) { if (!tippDa) { tippDa = true; tippZeit = 0; } setze(hinweisText, t); el.hinweis.classList.add("da"); }
   function fuehre(dt, sp) {
     if (einfuehrung >= 3 || tipp >= 3) return;
@@ -264,12 +272,10 @@ export function baueOberflaeche(sp, tun, segel = []) {
       if (Math.abs(sp.lenkung) > .25) lenkZeit += dt;
       if (tippDa && tippZeit > 1.6 && (lenkZeit > .5 || tippZeit > 7)) tippWeiter();
     } else if (tipp === 1) {
-      if (!tippDa) { if (tippZeit < 1 || sp.zeit < 6) return; extraBei = sp.extra; zeigeTipp(finger ? "Schnell nach oben wischen: Extrasprung" : "Leertaste: Extrasprung"); }
-      if ((sp.extra > extraBei && tippZeit > .5) || tippZeit > 7) tippWeiter();
-    } else {
       if (!tippDa) { if (tippZeit < 1.2) return; let nah = sp.kraft < 65; for (const d of sp.dinge || []) if (d.an && d.art === "tropfen" && sp.pos.z - d.z > 4 && sp.pos.z - d.z < 45) { nah = true; break; } if (nah) { tippTropfen = 0; zeigeTipp("Tropfen halten die Farbe am Leben"); } }
       else if (tippZeit > 2.4 && (tippTropfen >= 2 || tippZeit > 7)) tippWeiter();
-    }
+    } else if (!tippDa) { for (const d of sp.dinge || []) if (d.an && d.art === "bonus" && sp.pos.z - d.z > 4 && sp.pos.z - d.z < 60) { zeigeTipp("Flieg durch die Blase, darin steckt ein Bonus"); break; } }
+    else if (tippZeit > 3.5) tippWeiter();
   }
 
   // ---------- Farben der Schrift: hell oder dunkel, je nach Himmel dahinter ----------
@@ -283,7 +289,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
   }
 
   // ---------- Bild für Bild ----------
-  let bereit = false, zustand = "", kraftIst = 100, kraftZuletzt = -1, malZuletzt = 0, anzeige = -1, punkteZeit = 0, zielZeit = 0, restAlt = -1;
+  let bereit = false, zustand = "", kraftIst = 100, kraftZuletzt = -1, malZuletzt = 0, anzeige = -1, punkteZeit = 0, zielZeit = 0, restAlt = -1, boniAlt = "";
   function wechsle(z) {
     const vorher = zustand; zustand = z; pruefZeit = 0;
     if (z === "menue") {
@@ -312,6 +318,7 @@ export function baueOberflaeche(sp, tun, segel = []) {
         el.kraft.classList.toggle("wenig", x < 25); el.kraft.setAttribute("aria-valuenow", Math.round(x));
       }
       if (sp.kombo !== malZuletzt) { malZuletzt = sp.kombo; el.mal.textContent = sp.kombo > 1 ? "×" + sp.kombo : ""; }
+      const b = (sp.sog > 0 ? "Magnet " + Math.ceil(sp.sog) : "") + (sp.sog > 0 && sp.blase ? " · " : "") + (sp.blase ? "Schutzblase" : ""); if (b !== boniAlt) { boniAlt = b; el.boni.textContent = b; }
       if (komboNeu || grund === "Farbrausch") {
         komboZahl.textContent = "×" + (komboNeu || sp.kombo); komboWort.textContent = grund; komboNeu = 0; komboZeit = 1.1;
         el.kombo.classList.remove("da"); void el.kombo.offsetWidth; el.kombo.classList.add("da");

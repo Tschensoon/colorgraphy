@@ -33,6 +33,7 @@ a{color:inherit}
 #pauseknopf{position:absolute;top:calc(var(--o) - .3rem);right:calc(var(--r) - .8rem);display:grid;place-items:center;pointer-events:auto}
 #hud:not(.da) #pauseknopf{pointer-events:none}
 #pauseknopf .zeichen{width:28px;height:28px;stroke-width:2}
+#boni{position:absolute;top:calc(var(--o) + 4.9rem);left:0;right:0;text-align:center;font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums;text-shadow:0 0 12px var(--hof),0 0 4px var(--hof)}
 #kombo{position:absolute;left:66%;top:40%;opacity:0;display:grid;line-height:1.05;text-shadow:0 0 14px var(--hof),0 0 4px var(--hof)}
 #kombo b{font-weight:300;font-size:2.9rem;letter-spacing:-.03em}
 #kombo span{font-weight:600;font-size:.95rem;max-width:7rem}
@@ -47,6 +48,7 @@ a{color:inherit}
 #warnung .grund{stroke:currentColor;opacity:.2}
 #restring{stroke:var(--k1);stroke-dasharray:100}
 #warnung b{font-weight:300;font-size:2.5rem;line-height:1;font-variant-numeric:tabular-nums}
+#hud:has(#hinweis.da) #ort{opacity:0}
 #hinweis{position:absolute;left:var(--l);right:var(--r);top:calc(var(--o) + 6.6rem);text-align:center;opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s}
 #hinweis.da{opacity:1;transform:none}
 .blass #hinweis{opacity:0}

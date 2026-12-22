@@ -2,7 +2,7 @@
 // Sieben Zeichenaufrufe, feste Vorräte, keine Allokation pro Bild.
 import { T, U, GLSL, bus, hoehe, mitte, klemme } from "./kern.js";
 
-const MAX = { tropfen: 96, fels: 48, ring: 12, graunebel: 12 }, TEILE = 384, SPUR = 30, SPURABSTAND = .36;
+const MAX = { tropfen: 96, fels: 48, ring: 12, graunebel: 12, bonus: 4 }, TEILE = 384, SPUR = 30, SPURABSTAND = .36;
 
 // Vormultipliziertes Mischen: a=0 leuchtet dazu, a=1 deckt
 const VORMAL = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation };
@@ -69,7 +69,7 @@ export function baueDinge(szene, q = { deko: 1, handy: true }) {
   const netz = (g, m, ordnung) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = ordnung; szene.add(o); return o; };
 
   // ---------- Bodenflecken: Schatten der Felsen, Saum des Graunebels, Lichtpunkt der Tropfen ----------
-  const gFleck = vorrat(new T.PlaneGeometry(2, 2, 7, 7), MAX.tropfen + MAX.fels + MAX.graunebel, ["ort"]);
+  const gFleck = vorrat(new T.PlaneGeometry(2, 2, 7, 7), MAX.tropfen + MAX.fels + MAX.graunebel + MAX.bonus, ["ort"]);
   netz(gFleck, mat(`attribute vec4 ort;varying vec2 p;varying vec3 w;varying float art,sicht;
   void main(){p=position.xy;art=floor(ort.w);w=vec3(ort.x,0.,ort.y);w.xz+=vec2(p.x,-p.y)*ort.z;w.y=hoehe(w.xz)+.07+length(w.xz-cameraPosition.xz)*.004;sicht=nah(w);
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
@@ -166,6 +166,25 @@ export function baueDinge(szene, q = { deko: 1, handy: true }) {
    aus=mix(aus,c,deck);al=mix(al,1.,deck);}
   vec3 n=nebel(aus/max(al,.001),w);aus=mix(aus,n*al,.55);gl_FragColor=vec4(aus,al)*sicht;}`, VORMAL), 5);
 
+  // ---------- Boni: Seifenblasen mit Zeichen (art.y: 0 Magnet, 1 Schild, 2 Regenbogen, 3 leere Blase um die Figur) ----------
+  const gBonus = vorrat(viereck(), MAX.bonus, ["ort", "art"]);
+  netz(gBonus, mat(`attribute vec4 ort,art;varying vec2 p;varying vec3 w;varying float so,sicht,ph;
+  void main(){so=art.y;ph=art.x*6.283+uT*2.;p=position.xy*1.25;vec3 m=ort.xyz;if(so<2.5)m.y+=.16*sin(ph);
+  vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+  float g=ort.w*(1.+.03*sin(ph*1.7));w=m+(X*p.x*(1.+.02*sin(ph*2.3))+Y*p.y)*g;sicht=nah(m)*(so>2.5?1.:smoothstep(1.,3.,length(m-cameraPosition)));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+  `varying vec2 p;varying vec3 w;varying float so,sicht,ph;
+  float fl(float d){return clamp(.5-d/max(fwidth(d),1e-4),0.,1.);}
+  void main(){float r=length(p),innen=fl(r-1.);vec3 s=.5+.5*cos(6.283*(r*1.1+p.y*.35+uT*.12+vec3(0.,.33,.67)));
+  float rand=smoothstep(.55,1.,r)*innen;vec3 c=mix(vec3(1.),s,.6);float a=innen*(so>2.5?.05:.20)+rand*(so>2.5?.42:.6);
+  float hof=(1.-innen)*exp(-(r-1.)*9.)*(so>2.5?.0:.45);vec3 aus=c*a+mix(uSonne,vec3(1.),.4)*hof;a+=hof*.6;
+  vec2 g=(p-vec2(-.5,.55))*mat2(.76,-.65,.65,.76);float glanz=(1.-smoothstep(.6,1.,length(g/vec2(.09,.24))))*innen;
+  if(so<2.5){vec2 q=p/.66;float z=0.,ra=0.;vec3 f=vec3(1.);
+   if(so<.5){float ax=abs(q.x),d=q.y<-.05?abs(length(q-vec2(0.,-.05))-.52)-.21:max(abs(ax-.52)-.21,q.y-.72);z=fl(d);ra=fl(d-.09);f=q.y>.36?vec3(.97,.97,1.):vec3(.94,.24,.34);f*=.9+.2*smoothstep(-.8,.7,q.y-q.x*.4);}
+   else if(so<1.5){float b=q.y>-.05?.68:.68*sqrt(max(0.,1.-pow((-.05-q.y)/.8,2.)));float d=max(abs(q.x)-b,q.y-.72+.12*abs(q.x));z=fl(d*.8);ra=fl(d*.8-.09);f=q.x<0.?vec3(.32,.66,.98):vec3(.17,.46,.88);}
+   else{vec2 e=q-vec2(0.,-.42);float l=length(e),d=max(max(l-1.,.34-l),-e.y);z=fl(d);ra=fl(d-.08);f=l>.835?vec3(.97,.33,.40):l>.67?vec3(1.,.74,.22):l>.505?vec3(.32,.78,.46):vec3(.30,.56,.96);}
+   aus=mix(aus,vec3(1.),ra*.92);a=mix(a,1.,ra);aus=mix(aus,f,z);}
+  aus+=glanz*.8;a=max(a,glanz*.8);gl_FragColor=vec4(nebel(aus/max(a,.001),w)*a,a)*sicht;}`, VORMAL), 5);
+
   // ---------- Farbspur: Fußband und zwei Bänder an den Segelspitzen ----------
   const spurOrt = new Float32Array(3 * SPUR * 2 * 3), spurDaten = new Float32Array(3 * SPUR * 2 * 3), spurIdx = [];
   for (let b = 0; b < 3; b++) for (let i = 0; i < SPUR; i++) for (let s = 0; s < 2; s++) {
@@ -241,6 +260,8 @@ export function baueDinge(szene, q = { deko: 1, handy: true }) {
   }
   bus.hoere("landung", (e) => { if (S) bluetenStoss(e.gut ? 26 : 9, e.gut ? 3.6 : 2); });
   bus.hoere("ring", () => { if (S) { funkenKranz(26, 1.5, 1.3); bluetenStoss(10, 3); } });
+  bus.hoere("bonus", () => { if (S) { funkenKranz(30, 1.4, 1.3); bluetenStoss(14, 3.2); } });
+  bus.hoere("blaseweg", () => { if (S) funkenKranz(34, 2, 1.3); });
   bus.hoere("kette", () => { if (S) funkenKranz(16, .8, 1.3); });
   bus.hoere("beinahe", (e) => { if (S) for (let i = menge(8); i--;) teil(2, ((e.x ?? S.pos.x) + S.pos.x) / 2, S.pos.y + .4 + Z() * 1.4, S.pos.z - .5, S.vel.x + (Z() - .5) * 5, S.vel.y + 2 + Z() * 3, S.vel.z * 1.1, .45 + Z() * .3, .05, 3); });
   bus.hoere("fels", (e) => {
@@ -291,7 +312,7 @@ export function baueDinge(szene, q = { deko: 1, handy: true }) {
     const imRausch = rausch || sp.rausch > 0;
     eigen.uGlut.value += ((imRausch ? 1 : 0) - eigen.uGlut.value) * Math.min(1, dt * 5);
 
-    let t = 0, f = 0, r = 0, g = 0, b = 0;
+    let t = 0, f = 0, r = 0, g = 0, b = 0, o = 0;
     const D = sp.dinge;
     if (D) for (let i = 0; i < D.length; i++) {
       const d = D[i]; if (!d.an || d.z > p.z + 14 || d.z < p.z - 165) continue;
@@ -300,13 +321,16 @@ export function baueDinge(szene, q = { deko: 1, handy: true }) {
         const h = d.y - hoehe(d.x, d.z); if (h < 6 && d.z > p.z - 70) vier(gFleck, "ort", b++, d.x, d.z, .75 + h * .12, 2 + d.farbe + .01);
       } else if (d.art === "fels" && f < MAX.fels) {
         vier(gFels, "ort", f, d.x, d.y, d.z, d.r); vier(gFels, "art", f, d.saat, 0, 0, 0); f++; vier(gFleck, "ort", b++, d.x, d.z, d.r * 1.9, .01);
+      } else if (d.art === "bonus" && o < MAX.bonus - 1) {
+        vier(gBonus, "ort", o, d.x, d.y, d.z, d.r); vier(gBonus, "art", o, d.saat, d.farbe, 0, 0); o++; vier(gFleck, "ort", b++, d.x, d.z, 1.7, 2.01 + d.farbe);
       } else if (d.art === "ring" && r < MAX.ring) {
         vier(gRing, "ort", r, d.x, d.y, d.z, d.r); vier(gRing, "art", r, d.saat, Math.atan(mitte(d.z + 1) - mitte(d.z - 1)) * .5, 0, 0); r++;
       } else if (d.art === "graunebel" && g < MAX.graunebel * BALLEN.length) {
         for (let k = 0; k < BALLEN.length; k++, g++) { const B = BALLEN[k], l = Math.hypot(B[0], B[1]) + .01; vier(gNebel, "ort", g, d.x + B[0] * d.r, d.y + B[1] * 2.6, d.z + B[2] * d.r, d.r * B[3]); vier(gNebel, "art", g, (d.saat + k * .137) % 1, B[0] / l, B[1] / l, 0); } vier(gFleck, "ort", b++, d.x, d.z, d.r * 1.16, 1.01);
       }
     }
-    fertig(gTropfen, t); fertig(gFels, f); fertig(gRing, r); fertig(gNebel, g); fertig(gFleck, b);
+    if (sp.blase && sp.zustand !== "ende") { vier(gBonus, "ort", o, p.x, p.y + 1.35, p.z, 2.05); vier(gBonus, "art", o++, 0, 3, 0, 0); }
+    fertig(gBonus, o); fertig(gTropfen, t); fertig(gFels, f); fertig(gRing, r); fertig(gNebel, g); fertig(gFleck, b);
 
     const laeuft = sp.zustand === "spiel" || sp.zustand === "verblasst", v = sp.vel, tempo = sp.tempo || 0;
     if (laeuft) {

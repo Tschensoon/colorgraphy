@@ -452,6 +452,7 @@ export function baueFigur(szene, q = {}) {
   bus.hoere("rausch", (e) => { if (e.an) { jubel = 1.8; puls = 1; } });
   bus.hoere("ring", () => { puls = 1; jubel = max(jubel, .6); });
   bus.hoere("tropfen", () => { puls = max(puls, .45); });
+  bus.hoere("bonus", () => { puls = 1; jubel = max(jubel, 1); });
   bus.hoere("kette", () => { jubel = max(jubel, .8); });
 
   function setSegel(i) {
