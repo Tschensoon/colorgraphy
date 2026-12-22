@@ -55,26 +55,6 @@ a{color:inherit}
 #meldung{position:absolute;z-index:9;left:50%;bottom:calc(var(--u) + 1rem);transform:translate(-50%,12px);width:max-content;max-width:calc(100% - 2rem);padding:.55rem 1.1rem;opacity:0;transition:opacity .35s,transform .35s;box-shadow:0 4px 24px rgb(var(--tinte-rgb)/.14)}
 #meldung.da{opacity:1;transform:translate(-50%,0)}
 
-/* Lenkknüppel und Knöpfe, nur am Touchgerät */
-.tast,#knueppel{display:none}
-@media (pointer:coarse){
-  .tast{position:absolute;display:grid;place-items:center;align-content:center;width:88px;height:88px;border-radius:50%;color:var(--tinte);background:rgb(var(--papier-rgb)/.72);box-shadow:0 2px 18px rgb(var(--tinte-rgb)/.16);touch-action:none;transition:transform .08s,background .08s,opacity .2s}
-  .tast svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;margin-top:-4px}
-  .tast span{font-size:.82rem;font-weight:600;line-height:1}
-  .tast.an{transform:scale(.92);background:rgb(var(--papier-rgb)/.98)}
-  .tast.leer{opacity:.5}
-  #hud.da .tast{pointer-events:auto}
-  #springen{right:var(--r);bottom:calc(var(--u) + 104px)}
-  #sinken{right:calc(var(--r) + 74px);bottom:calc(var(--u) + 14px)}
-  #knueppel{display:block;position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .15s}
-  #knueppel.an{opacity:1}
-  #knueppel::before{content:"";position:absolute;left:-88px;top:-26px;width:176px;height:52px;border-radius:52px;background:rgb(var(--papier-rgb)/.3);box-shadow:inset 0 0 0 2px rgb(var(--papier-rgb)/.65)}
-  #knueppel i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:rgb(var(--papier-rgb)/.92);box-shadow:0 2px 12px rgb(var(--tinte-rgb)/.2)}
-}
-#drehen{position:absolute;z-index:8;inset:0;display:grid;place-content:center;justify-items:center;gap:1.4rem;background:var(--papier);color:var(--tinte);font-size:1.4rem;font-weight:500;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
-#drehen.da{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s}
-#drehen svg{width:120px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;animation:drehen 1.8s ease-in-out infinite}
-@keyframes drehen{0%,20%{transform:none}65%,100%{transform:rotate(-90deg)}}
 
 /* ---------- Ansichten ---------- */
 .ansicht{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .28s;padding:var(--o) var(--r) var(--u) var(--l)}
@@ -121,6 +101,9 @@ h1{font-weight:300;font-size:clamp(3rem,16.5vw,4.6rem);line-height:1;letter-spac
 .links a{padding:.75rem .6rem;text-decoration:none}
 .links a:hover{text-decoration:underline}
 #los{margin:.35rem 0}
+#voll{justify-self:center;min-height:44px}
+.schritte{margin:0;padding-left:1.3rem;display:grid;gap:.7rem}
+.schritte li{padding-left:.2rem}
 
 /* ---------- Ziele, Einstellungen, Hilfe ---------- */
 #blattzu{position:fixed;z-index:1;top:calc(var(--o) - .3rem);right:calc(var(--r) - .8rem);display:grid;place-items:center}
@@ -186,7 +169,7 @@ legend{padding:0;font-weight:500;font-size:1.06rem}
   #menue nav button{min-height:50px}
   .links a{padding:.5rem .6rem}
 }
-/* Quer am Handy: Klasse setzt spiel.js, auch bei gedrehter Darstellung */
+/* Quer am Handy: Klasse setzt spiel.js */
 #ui.liegt #punkte{font-size:2.3rem}
 #ui.liegt #ort,#ui.liegt #warnung{top:calc(var(--o) + 4.6rem)}
 #ui.liegt #warnung>div{width:3.8rem;height:3.8rem}
@@ -219,8 +202,6 @@ legend{padding:0;font-weight:500;font-size:1.06rem}
 #ui.liegt #weiter{grid-column:2;grid-row:2}
 #ui.liegt #pause .reihe{grid-column:2;grid-row:3}
 #ui.liegt #ptton{grid-column:2;grid-row:4}
-html.gedreht{--l:max(1.4rem,env(safe-area-inset-top));--r:max(1.4rem,env(safe-area-inset-bottom));--o:max(.9rem,env(safe-area-inset-right));--u:max(.9rem,env(safe-area-inset-left))}
-html.gedreht #bild,html.gedreht #ui{inset:auto;top:0;left:var(--kurz);width:var(--lang);height:var(--kurz);transform-origin:0 0;transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01s!important}
   #kombo.da{animation:none;opacity:1}

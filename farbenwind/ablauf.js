@@ -8,9 +8,9 @@ export const W = {
   gLeicht: 11, gSchwer: 27, zug: .38,           // Hangabtrieb, Rückzug zum Zieltempo je Sekunde
   gLuft: 8, sinken: 3.8, zunahme: 2.6, gSturz: 36, sturz: 24, // Segeln und Stürzen bei 20 m/s, wächst mit dem Tempo
   sprung: 4, hopser: 1.2,                     // Zusatz beim Loslassen, beim freien Abheben
-  winkelGut: .34, luftMin: .4,                  // saubere Landung: Winkel in rad, kürzere Hüpfer zählen nicht
+  winkelGut: .42, luftMin: .4,                  // saubere Landung: Winkel in rad, kürzere Hüpfer zählen nicht
   rand: 14.2,
-  zehrSanft: 3.5, zehr0: 7.5, zehrPlus: .11, zehrMax: 30, // Farbkraft je Sekunde: Schonzeit, danach Sockel + Zunahme je Spielsekunde
+  zehrSanft: 3.5, zehr0: 6.4, zehrPlus: .11, zehrMax: 30, // Farbkraft je Sekunde: Schonzeit, danach Sockel + Zunahme je Spielsekunde
   tropfen: 5, landung: 12, ring: 10, fels: 35, nebel: 25,
   rausch: 6, rauschPause: 10, komboZeit: 3, schutz: 1.2, rest: 4, rettung: 16,
 };
@@ -22,11 +22,12 @@ export function neuerZustand() {
     dinge.push({ art, x: 0, y: -999, z: 0, r: 1, an: false, saat: (i * .618) % 1, farbe: i % 3, u: 0, kette: -1, nah: false });
   return {
     zustand: "menue", zeit: 0, pos: new T.Vector3(), vel: new T.Vector3(), tempo: 0, amBoden: true, luftZeit: 0, halten: false,
-    lenkung: 0, drehung: 0, schutz: 0, kraft: 100, kombo: 1, rausch: 0, punkte: 0, strecke: 0, tropfen: 0, landschaft: 0, rest: W.rest,
+    lenkung: 0, drehung: 0, schutz: 0, kraft: 100, kombo: 1, rausch: 0, punkte: 0, strecke: 0, tropfen: 0, landschaft: 0, rest: W.rest, extra: 0,
     maxKombo: 1, luft: 0, dinge,
   };
 }
 
+const VORLAUF = 4.5, QUER = 17;                 // höchster Abstand des Ziels in m und höchstes Tempo zur Seite in m/s
 const E = .7;
 // Steigung in Fahrtrichtung (bergab negativ) auf dem Weg mit festem Abstand u zur Talmitte
 const hoeheU = (u, z) => hoehe(mitte(z) + u, z);
@@ -63,15 +64,24 @@ export function hangSchritt(o, dt, schwer, vz) {
 }
 
 // ---------- Lenkdaumen ----------
-// Ein Steuerknüppel, der dort entsteht, wo der Daumen aufsetzt: je weiter gezogen, desto schneller geht es zur Seite, losgelassen
-// geradeaus. Eine feste Übersetzung von Fingerweg in Meter war am Handy viel zu empfindlich.
-export const HEBEL = 62;                                          // Fingerweg bis zum vollen Ausschlag in Pixeln
+// Ein Finger, überall auf dem Bild: Die Figur geht so weit zur Seite, wie der Finger zieht, und bleibt dort. Beim Loslassen gleitet
+// sie ein Stück nach. Ein schneller Wisch nach oben ist der Zusatzsprung. Zeiten in Sekunden, Wege in Pixeln.
+const WISCH = 46, WISCHZEIT = .2;
 export class Daumen {
-  constructor() { this.unten = false; this.x0 = this.y0 = this.x = 0; }
-  runter(x, y) { this.unten = true; this.x0 = this.x = x; this.y0 = y; }
-  bewege(x) { if (!this.unten) return; this.x = x; if (Math.abs(x - this.x0) > HEBEL) this.x0 = x - Math.sign(x - this.x0) * HEBEL; }   // zieht den Mittelpunkt mit, damit die Gegenrichtung sofort greift
-  hoch() { this.unten = false; this.x = this.x0; }
-  wert() { const d = (this.x - this.x0) / HEBEL, b = Math.max(0, Math.abs(d) - .07) / .93; return Math.sign(d) * (.35 * b + .65 * b * b); }   // -1..1, um die Mitte fein
+  constructor() { this.unten = false; this.x = this.zug = this.tempo = this.zeit = 0; this.auf = false; this.spur = []; }
+  runter(x, y, t) { this.unten = true; this.x = x; this.zeit = t; this.tempo = 0; this.spur = [[x, y, t]]; }
+  bewege(x, y, t) {
+    if (!this.unten) return;
+    const d = x - this.x, dt = Math.max(.004, t - this.zeit); this.zug += d; this.x = x; this.zeit = t;
+    this.tempo += (klemme(d / dt, -1400, 1400) - this.tempo) * Math.min(1, dt * 25);
+    this.spur.push([x, y, t]); while (this.spur.length > 1 && t - this.spur[0][2] > WISCHZEIT) this.spur.shift();
+    const a = this.spur[0], hoch = a[1] - y;
+    if (hoch > WISCH && hoch > 1.6 * Math.abs(x - a[0])) { this.auf = true; this.spur = [[x, y, t]]; }
+  }
+  hoch(t) { if (this.unten && t - this.zeit < .06) this.zug += this.tempo * .07; this.unten = false; this.tempo = 0; }   // Nachgleiten
+  weg() { this.unten = this.auf = false; this.zug = this.tempo = 0; }
+  nimm() { const z = this.zug; this.zug = 0; return z; }
+  nimmAuf() { const a = this.auf; this.auf = false; return a; }
 }
 
 export class Ablauf {
@@ -87,7 +97,7 @@ export class Ablauf {
   }
   zurueck() {
     const s = this.sp;
-    s.zeit = s.punkte = s.strecke = s.tropfen = s.rausch = s.luft = s.luftZeit = s.schutz = s.drehung = 0;
+    s.zeit = s.punkte = s.strecke = s.tropfen = s.rausch = s.luft = s.extra = s.luftZeit = s.schutz = s.drehung = 0;
     s.kombo = s.maxKombo = 1; s.rest = W.rest;
     for (const d of s.dinge) { d.an = false; d.y = -999; }
     for (const k in this.zahl) this.zahl[k] = 0;
@@ -112,7 +122,7 @@ export class Ablauf {
     return (W.tempo0 + (W.tempo1 - W.tempo0) * Math.min(1, s.zeit / W.tempoZeit)) * (s.rausch > 0 ? 1.1 : 1);
   }
 
-  // zug = Verschiebung des Ziels in Metern, sprung = Knopf gerade gedrückt, sinken = Knopf gehalten
+  // zug = Verschiebung des Ziels in Metern, sprung = Zusatzsprung ausgelöst, sinken = Taste gehalten (nur Tastatur)
   schritt(dt, zug, sprung, sinken) {
     const s = this.sp;
     if (s.zustand === "pause") return;
@@ -128,20 +138,22 @@ export class Ablauf {
     const vorher = this.ziel; this.ziel += zug;
     const r = Math.abs(this.ziel) - W.rand;
     if (r > 0) this.ziel -= Math.sign(this.ziel) * Math.min(r, (r * 9 + 1) * dt);
-    this.ziel = klemme(this.ziel, -TAL + .8, TAL - .8);
+    this.ziel = klemme(klemme(this.ziel, o.u - VORLAUF, o.u + VORLAUF), -TAL + .8, TAL - .8);
     if (s.zustand === "menue") this.ziel += (Math.sin(o.z * .02) * 3 - this.ziel) * dt;
     // Die Feder kennt auch das Tempo des Fingers (zv). So läuft die Figur beim Ziehen mit, statt hinterherzuhängen.
     this.zv += (klemme((this.ziel - vorher) / dt, -30, 30) - this.zv) * Math.min(1, dt * 30);
     const w = o.boden ? 14 : 11.5;
-    this.vu += ((this.ziel - o.u) * w * w + (this.zv * .85 - this.vu) * 2 * w) * dt; this.vu = klemme(this.vu, -28, 28);
+    this.vu += ((this.ziel - o.u) * w * w + (this.zv * .85 - this.vu) * 2 * w) * dt; this.vu = klemme(this.vu, -QUER, QUER);
     o.u += this.vu * dt;
-    s.lenkung += (klemme(this.vu / 11, -1, 1) - s.lenkung) * Math.min(1, dt * 14);
-    // Schwung bergab kommt von selbst. Springen: vom Boden, in der Luft einmal je Flug nachlegen. Sinken: solange gehalten.
+    s.lenkung += (klemme(this.vu / 17, -1, 1) - s.lenkung) * Math.min(1, dt * 14);
+    // Schwung bergab und Abheben kommen von selbst: 3 m vor der Kuppe, genau dort, wo auch die Tropfenbögen beginnen.
+    // Zusatzsprung: vom Boden, in der Luft einmal je Flug.
+    if (laeuft && o.boden && s.luftZeit === 0 && steigung(o.u, o.z) > 0 && steigung(o.u, o.z - 3) <= .02) { o.los = .1; o.tipp = true; }
     if (o.los > 0 && (o.los -= dt) <= 0) o.tipp = false;
     if (o.boden) this.fluegel = true;
     if (this.puffer > 0) {
-      if (o.boden) { o.los = .1; o.tipp = true; this.puffer = 0; }
-      else if (this.fluegel && s.luftZeit > .12) { const f = (this.vziel() / 20) ** 2; o.vy = Math.max(o.vy, 0) + W.sprung * 1.15 * f; o.luft = 0; this.fluegel = false; this.puffer = 0; if (laeuft) bus.sende("absprung"); }
+      if (o.boden) { o.los = .1; o.tipp = true; this.puffer = 0; if (laeuft) s.extra++; }
+      else if (this.fluegel && s.luftZeit > .12) { const f = (this.vziel() / 20) ** 2; o.vy = Math.max(o.vy, 0) + W.sprung * 1.15 * f; o.luft = 0; this.fluegel = false; this.puffer = 0; s.extra++; if (laeuft) bus.sende("absprung"); }
       else this.puffer -= dt;
     }
     s.fluegel = this.fluegel;

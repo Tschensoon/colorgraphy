@@ -1,6 +1,6 @@
 // Farbenwind – Einstieg: Renderer, Eingabe, Kamera, Qualität, Schleife. Regeln und Physik stehen in ablauf.js.
 import { T, U, bus, klemme, mitte, hoehe, setzeLandschaft, Farbmaske, LANDSCHAFTEN } from "./kern.js";
-import { Ablauf, Daumen, HEBEL, steigung } from "./ablauf.js";
+import { Ablauf, Daumen, steigung } from "./ablauf.js";
 import { baueWelt } from "./welt.js";
 import { baueFigur } from "./figur.js";
 import { baueDinge } from "./dinge.js";
@@ -67,27 +67,21 @@ function setQualitaet(w) {
 
 // ---------- Eingabe ----------
 const daumen = new Daumen(), tasten = { links: false, rechts: false, sinken: false };
-let fingerId = null, lenkTempo = 0, sprung = false, sinkKnopf = false;
-const LENKUNG = { sanft: 7.5, normal: 10, flink: 13.5 }; let lenkKraft = LENKUNG[lies("lenkung")] || LENKUNG.normal;   // Meter je Sekunde bei vollem Ausschlag
+let fingerId = null, tastenTempo = 0, fingerRest = 0, sprung = false;
+const LENKUNG = { sanft: .024, normal: .032, flink: .043 }; let lenkKraft = LENKUNG[lies("lenkung")] || LENKUNG.normal;   // Meter je Pixel Fingerweg
 const imFlug = () => sp.zustand === "spiel" || sp.zustand === "verblasst";
-// Gedrehte Darstellung: Wer das Handy hochkant hat (oder die Drehsperre an), bekommt das Spiel um 90 Grad gedreht.
-// Safari auf dem iPhone kann eine Seite nicht ins Querformat zwingen.
-let gedreht = false;
-const spielX = (e) => gedreht ? e.clientY : e.clientX, spielY = (e) => gedreht ? innerWidth - e.clientX : e.clientY;
 const beruehrt = matchMedia("(pointer:coarse)").matches;
-function lageSetzen() {
-  const hochkant = innerHeight > innerWidth, w = document.documentElement; gedreht = beruehrt && hochkant && sp.zustand !== "menue";
-  w.style.setProperty("--lang", innerHeight + "px"); w.style.setProperty("--kurz", innerWidth + "px"); w.classList.toggle("gedreht", gedreht);
-  document.getElementById("ui")?.classList.toggle("liegt", gedreht || (!hochkant && innerHeight <= 560)); groesse();
-}
+// Gespielt wird im Hochformat. Wer das Handy quer hält, bekommt die flache Anordnung.
+function lageSetzen() { document.getElementById("ui")?.classList.toggle("liegt", beruehrt && innerWidth > innerHeight && innerHeight <= 560); groesse(); }
 addEventListener("resize", lageSetzen);
 leinwand.addEventListener("pointerdown", (e) => {
   if (!imFlug() || fingerId !== null || e.button > 0) return;
   fingerId = e.pointerId; try { leinwand.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ }
-  daumen.runter(spielX(e), spielY(e)); e.preventDefault();
+  daumen.runter(e.clientX, e.clientY, e.timeStamp / 1000); e.preventDefault();
 });
-leinwand.addEventListener("pointermove", (e) => { if (e.pointerId === fingerId) daumen.bewege(spielX(e)); });
-const los = (e) => { if (e.pointerId === fingerId) { fingerId = null; daumen.hoch(); } };
+leinwand.addEventListener("pointermove", (e) => { if (e.pointerId === fingerId) for (const p of e.getCoalescedEvents?.() || []) daumen.bewege(p.clientX, p.clientY, p.timeStamp / 1000);
+  if (e.pointerId === fingerId) daumen.bewege(e.clientX, e.clientY, e.timeStamp / 1000); });
+const los = (e) => { if (e.pointerId === fingerId) { fingerId = null; daumen.hoch(e.timeStamp / 1000); } };
 for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) leinwand.addEventListener(n, los);
 leinwand.addEventListener("contextmenu", (e) => e.preventDefault());
 for (const n of ["touchstart", "touchmove"]) leinwand.addEventListener(n, (e) => e.preventDefault(), { passive: false });   // iOS: kein Scrollen, keine Lupe
@@ -100,7 +94,7 @@ addEventListener("keydown", (e) => {
   const t = TASTE[e.code]; if (t) { if (t !== "sprung") tasten[t] = true; else if (!e.repeat) sprung = true; e.preventDefault(); }
 });
 addEventListener("keyup", (e) => { const t = TASTE[e.code]; if (t && t !== "sprung") tasten[t] = false; });
-function loslassen() { fingerId = null; daumen.hoch(); sprung = sinkKnopf = tasten.links = tasten.rechts = tasten.sinken = false; lenkTempo = 0; }
+function loslassen() { fingerId = null; daumen.weg(); fingerRest = 0; sprung = tasten.links = tasten.rechts = tasten.sinken = false; tastenTempo = 0; }
 addEventListener("blur", loslassen);
 
 // ---------- Ablaufsteuerung ----------
@@ -110,12 +104,11 @@ const tun = {
   neu() { loslassen(); ton.an(); anlauf = 1; zumEingang(); ablauf.start(); },
   pause() { if (!imFlug()) return; vorPause = sp.zustand; sp.zustand = "pause"; loslassen(); bus.sende("pause"); },
   weiter() { if (sp.zustand !== "pause") return; ton.an(); sp.zustand = vorPause; anlauf = 0; bus.sende("weiter"); },
-  menue() { loslassen(); zumEingang(); ablauf.menue(); menueFaerben(); landA = landB = 0; },
+  menue() { try { screen.orientation?.unlock?.(); } catch { /* egal */ } loslassen(); zumEingang(); ablauf.menue(); menueFaerben(); landA = landB = 0; },
   setSegel(i) { figur.setSegel(i); },
   setQualitaet,
-  springen() { if (imFlug()) sprung = true; }, sinken(an) { sinkKnopf = an; },
   setLenkung(w) { lenkKraft = LENKUNG[w] || LENKUNG.normal; },
-  tonAn() { ton.an(); }, hochkant: () => beruehrt && innerHeight > innerWidth, daumen, HEBEL,
+  tonAn() { ton.an(); },
 };
 // Zurück an den Taleingang, damit Runde und Menü immer in der ersten Landschaft beginnen. Die Endkarte verdeckt den Schnitt.
 function zumEingang() { ablauf.eingang(); kameraSetzen(); landA = landB = 0; landT = -1; }
@@ -153,14 +146,14 @@ function kameraFuehren(dt) {
   // Höhe folgt gefedert: Der Flug bleibt als Höhenunterschied sichtbar
   const wy = 7; kam.yv += ((sp.pos.y - kam.y) * wy * wy - 2 * wy * (kam.yv - sp.vel.y * .72)) * dt; kam.y += kam.yv * dt;
   kam.y = klemme(kam.y, sp.pos.y - 2.2, sp.pos.y + 2.2);
-  kam.u += (o.u - kam.u) * (1 - Math.exp(-dt * 7));
+  kam.u += (o.u - kam.u) * (1 - Math.exp(-dt * 3.6));                 // folgt gemächlich: Man sieht die Figur mit dem Finger gehen
   kam.quer += (sp.vel.x - kam.quer) * (1 - Math.exp(-dt * 9));
   const eile = klemme((sp.tempo - 14) / 24, 0, 1), rausch = sp.rausch > 0 ? 1 : 0;
   const abstand = 7.9 + eile * .5 + vorn * 1.7, sinus = Math.sin(kam.phi), cosinus = Math.cos(kam.phi);
   const kz = sp.pos.z + cosinus * abstand, vz = sp.pos.z - 13;
   let kx = mitte(kz) + kam.u * .92 + sinus * abstand, vx = mitte(vz) + kam.u * .95 + kam.quer * .04;
-  // Das Hochformat ist schmal: Kamera und Blick so nachziehen, dass die Figur nie weiter als gut 1 m aus der Bildmitte rutscht
-  const luecke = sp.pos.x - (kx + (vx - kx) * abstand / (abstand + 13)), rand = .65 * Math.max(1, kamera.aspect * 1.6), schub = (luecke - rand * Math.tanh(luecke / rand)) * (1 - fest);   // weich, ohne Anschlag
+  // Das Hochformat ist schmal: Kamera und Blick so nachziehen, dass die Figur gut sichtbar zur Seite geht, aber im Bild bleibt
+  const luecke = sp.pos.x - (kx + (vx - kx) * abstand / (abstand + 13)), rand = Math.max(1, kamera.aspect * 1.6), schub = (luecke - rand * Math.tanh(luecke / rand)) * (1 - fest);   // weich, ohne Anschlag
   kx += schub; vx += schub;
   kam.steil += (klemme(steigung(o.u, sp.pos.z - 4), 0, .3) - kam.steil) * (1 - Math.exp(-dt * 3));
   const unten = hoehe(kx, kz);
@@ -179,8 +172,8 @@ function kameraFuehren(dt) {
     kam.wackel *= Math.exp(-dt * 6);
   }
   kamera.lookAt(blick);
-  kam.rolle += ((ruhig ? 0 : -sp.lenkung * .075) * (1 - vorn) - kam.rolle) * (1 - Math.exp(-dt * 6)); kamera.rotateZ(kam.rolle);
-  const fov = 62 - vorn * 6 + (ruhig ? 0 : eile * 9 + rausch * 3); kam.fov += (fov - kam.fov) * (1 - Math.exp(-dt * 3.5));
+  kam.rolle += ((ruhig ? 0 : -sp.lenkung * .035) * (1 - vorn) - kam.rolle) * (1 - Math.exp(-dt * 6)); kamera.rotateZ(kam.rolle);
+  const fov = 62 + (kamera.aspect < .7 ? 6 * (1 - vorn) : 0) - vorn * 6 + (ruhig ? 0 : eile * 9 + rausch * 3); kam.fov += (fov - kam.fov) * (1 - Math.exp(-dt * 3.5));
   if (Math.abs(kamera.fov - kam.fov) > .01) { kamera.fov = kam.fov; kamera.updateProjectionMatrix(); }
   kamera.updateMatrixWorld();
 }
@@ -192,9 +185,12 @@ function schritt(dt) {
   const echt = dt; if (sp.zustand !== lageFuer) { lageFuer = sp.zustand; lageSetzen(); } anlauf = Math.min(1, anlauf + echt / .7);      // nach der Pause sanft anlaufen
   const ruht = sp.zustand === "pause", d = ruht ? 0 : dt * anlauf;
   if (!ruht) {
-    const richtung = klemme((tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0) + daumen.wert(), -1, 1);
-    lenkTempo += (richtung * lenkKraft - lenkTempo) * (1 - Math.exp(-echt * 14));
-    ablauf.schritt(d, Math.abs(lenkTempo) > .02 ? lenkTempo * d : 0, sprung, sinkKnopf || tasten.sinken); sprung = false;
+    const richtung = (tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0);
+    tastenTempo += (richtung * 10 - tastenTempo) * (1 - Math.exp(-echt * 14));
+    // Fingerweg über gut zwei Bilder verteilen: Handys melden ihn in Stößen
+    fingerRest += daumen.nimm() * lenkKraft; const teil = fingerRest * (1 - Math.exp(-echt * 45)); fingerRest -= teil;
+    if (daumen.nimmAuf()) sprung = true;
+    ablauf.schritt(d, teil + (Math.abs(tastenTempo) > .02 ? tastenTempo * d : 0), sprung, tasten.sinken); sprung = false;
     U.uZeit.value += d;
     // Himmel und Ferne folgen der Farbkraft
     const ziel = sp.zustand === "verblasst" || sp.zustand === "ende" ? .04 : sp.rausch > 0 ? 1 : sp.zustand === "menue" ? .92 : .15 + .85 * Math.min(1, sp.kraft / 75);

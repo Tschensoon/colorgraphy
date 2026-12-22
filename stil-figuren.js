@@ -1,6 +1,8 @@
 // Alle Figuren von „Fröbelinchen rennt“ im Farbenwind-Look: Plüsch aus weichen Abstandsformen, je Gelenk ein Netz,
 // alle Figuren teilen sich ein einziges Material (Muster, Augen, Strick und Verschattung stecken in Attributen je Punkt).
 // Maße in Metern, Figuren schauen nach -z. Gelenke und Rückgabewerte wie bisher (siehe lauf.js).
+import { froebelinchen } from "./stil-froebelinchen.js?v=1";
+
 export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   const { sin, cos, abs, min, max, sqrt, hypot, PI } = Math;
   const klemme = (v, a = 0, b = 1) => min(b, max(a, v)), glatt = (a, b, x) => { x = klemme((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -108,6 +110,7 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   }
 
   // ---------- Gemeinsames Material ----------
+  let FU = null; const fellU = () => FU ||= { value: fellTextur() };
   function fellTextur() {                                        // R: Abstand zur Fleckengrenze, G: Faserrauschen
     const n = 64, z = 8, saat = new Float32Array(z * z * z * 3), d = new Uint8Array(n * n * n * 2);
     let s = 7, o = 0; const zu = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -138,7 +141,7 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   let PL = null;
   function pluesch() {
     if (PL) return PL;
-    const sFell = { value: fellTextur() }, sPulli = { value: pulliBild() };
+    const sFell = fellU(), sPulli = { value: pulliBild() };
     PL = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92 });
     const ur = PL.clone;
     PL.onBeforeCompile = (sh) => {
@@ -242,55 +245,11 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
 
   // ---------- Fröbelinchen ----------
   const m = .82, W3 = (a) => a.map((v) => v * m);
-  function giraffePlan() {
-    const e = (x, y, z, a, b, c, d) => E(x * m, y * m, -z * m, a * m, b * m, c * m, d), s = (a, b, r, q) => S([a[0] * m, a[1] * m, -a[2] * m], [b[0] * m, b[1] * m, -b[2] * m], r * m, q * m);
-    const HY = 1.35 * m, EY = 2.145 * m - HY, BRAUN = "#a24a1c", PFOTE = "#8f431b", SAND = "#dfa35a", ROT = "#d42f3b";
-    const kern = V(.09, e(0, .62, 0, .345, .22, .31), e(0, .87, .03, .43, .4, .4), s([0, 1, 0], [0, 1.16, 0], .31, .27));
-    const rumpf = V(.08, kern, s([.175, .56, 0], [.18, .46, 0], .15, .14), s([-.175, .56, 0], [-.18, .46, 0], .15, .14));
-    const pulli = form([-.42, .5, -.42], [.42, 1.12, .4], (x, y, z) => -weichMin(-(kern.f(x, y, z) - .03), y - .525, .04));
-    const saum = form([-.43, .48, -.43], [.43, .62, .41], (x, y, z) => hypot(kern.f(x, y, z) - .018, y - .548) - .04);
-    const halsS = S([0, .98, 0], [0, 1.38, -.01], .164, .185), kragen = form([-.3, .98, -.32], [.3, 1.2, .3], (x, y, z) => { const n = halsS.f(x, y, z); return weichMin(hypot(n - .045, y - 1.065 + z * .06) - .06, hypot(n - .03, y - 1.14 + z * .06) - .046, .025); });
-    // Kopf im Hals-Gelenk: gleiche Formen wie in Farbenwind, um die Halshöhe versetzt
-    const k = (p) => form([p.lo[0], p.lo[1] - HY, p.lo[2]], [p.hi[0], p.hi[1] - HY, p.hi[2]], (x, y, z) => p.f(x, y + HY, z));
-    const kopf = k(V(.115, s([0, 1.2, 0], [0, 1.68, .01], .2, .225), e(0, 1.96, .01, .345, .33, .335)));
-    const bogen = (p, b) => form([p.lo[0], p.lo[1], p.lo[2]], [p.hi[0], p.hi[1] + .06, p.hi[2]], (x, y, z) => p.f(x, y - b * x * x, z));
-    const nase = e(0, 1.875, .44, .325, .18, .265), kiefer = bogen(e(0, 1.632, .35, .225, .085, .205), 1.9);
-    const loecher = form([-1, 0, -1], [1, 3, 1], (x, y, z) => hypot(abs(x) - .072, (y - 1.64) * .9, z + .515) - .025);
-    const maul = k(ohne(V(.02, nase, kiefer), loecher, .028)), zunge = k(bogen(e(0, 1.695, .37, .225, .05, .225), 1.9));
-    const teile = [
-      ["koerper", rumpf, { art: "giraffe", farbe: BRAUN, weg: [pulli] }], ["koerper", pulli, { art: "pulli", flaum: .6, weg: [kragen] }],
-      ["koerper", saum, { art: "strick", farbe: ROT, flaum: .6 }], ["koerper", kragen, { art: "strick", farbe: ROT, flaum: .6 }],
-      ["hals", kopf, { art: "giraffe", farbe: BRAUN, fein: 1.1, weg: [maul] }],
-      ["hals", maul, { fein: .95, flaum: .8, weg: [kopf], farbe: (x, y, z) => { const o = (y + HY) / m + .13 * abs(x) * abs(x), l = hypot(abs(x) - .072, (y + HY - 1.64) * .9, z + .52);
-        const c = mix(mix("#fdf3e2", "#ff9d8e", .6 * (1 - glatt(.02, .085, hypot(abs(x) - .215, y + HY - 1.537, (z + .434) * .6)))), "#e8b066", glatt(1.935, 1.975, o)); return mix("#5b2610", c, glatt(.024, .036, l)); } }],
-      ["hals", zunge, { farbe: (x, y) => mix("#cf4a66", "#ff9cab", glatt(1.70 * m - HY, 1.77 * m - HY, y)), flaum: .1, weg: [maul] }],
-      ...augen("hals", .142 * m, EY, -.262 * m, .118, "#b0561c", "#c4763a", { wimpern: true }),
-      ["schwanz", V(.03, S([0, 0, 0], [0, -.10, .12], .036, .028), E(0, -.135, .155, .058, .078, .058)), { farbe: (x, y, z) => mix(BRAUN, PFOTE, glatt(.09, .11, z)) }],
-    ];
-    const g = { koerper: [null, 0, 0, 0], hals: ["koerper", 0, HY, 0], halsAnker: ["hals", 0, -.14, -.02], kopf: ["hals", 0, 1.625 - HY, .01], gesicht: ["hals", 0, EY - .08, -.09], lid: ["hals", 0, EY, -.262 * m], schwanz: ["koerper", 0, .57, .25] };
-    for (const q of [-1, 1]) {
-      const n = q < 0 ? "R" : "L";
-      teile.push(["hals", k(V(.03, s([.128 * q, 2.2, -.01], [.15 * q, 2.42, -.02], .052, .042), e(.155 * q, 2.475, -.02, .092, .09, .09))), { fein: .95, farbe: (x, y) => mix(SAND, PFOTE, glatt(1.945, 1.975, y + HY)), weg: [kopf] }]);
-      g["ohr" + n] = ["hals", q * .25, 2.08 * m - HY, .015];
-      const aussen = E(q * .118, .04, 0, .156, .092, .04, q * .3), mulde = E(q * .134, .042, -.058, .12, .066, .06, q * .3);
-      teile.push(["ohr" + n, ohne(aussen, mulde, .02), { fein: .6, farbe: (x, y, z) => mix(SAND, mix("#ff9f98", "#fff0e2", glatt(.03, .1, hypot(x - q * .13, (y - .04) * 1.5))), glatt(.008, -.006, z) * glatt(.008, -.004, mulde.f(x, y, z))) }]);
-      g["arm" + n] = ["koerper", q * .275, .965, 0]; g["neig" + n] = ["arm" + n, 0, 0, 0, q * .5]; g["hand" + n] = ["neig" + n, 0, -.2, 0];
-      teile.push(["neig" + n, S([0, .02, 0], [0, -.13, 0], .112, .096), { farbe: (x, y) => mix("#fbf4e6", "#2a8a52", .0), art: "strick", flaum: .6 }],
-        ["neig" + n, form([-.14, -.2, -.14], [.14, -.11, .14], (x, y, z) => hypot(hypot(x, z) - .085, y + .155) - .03), { art: "strick", farbe: ROT, flaum: .6 }],
-        ["neig" + n, S([0, -.05, 0], [0, -.2, 0], .078, .076), { art: "giraffe", farbe: BRAUN }],
-        ["hand" + n, S([0, 0, 0], [0, -.13, 0], .076, .075), { art: "giraffe", farbe: BRAUN }],
-        ["hand" + n, V(.05, E(0, -.18, -.008, .106, .106, .102), E(-q * .07, -.135, -.05, .042, .05, .042)), { farbe: PFOTE }]);
-      g["bein" + n] = ["koerper", q * .148, .43, 0]; g["knie" + n] = ["bein" + n, 0, -.165, 0];
-      teile.push(["bein" + n, S([0, .01, 0], [0, -.165, 0], .125, .106), { art: "giraffe", farbe: BRAUN }], ["knie" + n, S([0, 0, 0], [0, -.14, 0], .106, .1), { art: "giraffe", farbe: BRAUN }],
-        ["knie" + n, E(q * .004, -.18, -.045, .124, .086, .17), { farbe: PFOTE }]);
-    }
-    return { gelenke: g, teile, lid: 1.0 };
-  }
   const zweiBeiner = (G) => ({ gruppe: G.gruppe, beine: [{ oben: G.beinR, unten: G.knieR }, { oben: G.beinL, unten: G.knieL }], arme: [{ oben: G.armR, unten: G.handR }, { oben: G.armL, unten: G.handL }] });
   const ohrenVon = (G, basis = 0, extra = {}) => [[G.ohrR, -1], [G.ohrL, 1]].map(([o, s]) => { Object.assign(o.userData, { s, basis: s * basis }, extra); return o; });
   function giraffeBauen() {
-    const G = aufstellen("giraffe", giraffePlan);
-    return { ...zweiBeiner(G), koerper: G.koerper, hals: G.hals, halsAnker: G.halsAnker, kopf: G.kopf, gesichtAnker: G.gesicht, schwanz: G.schwanz, augen: G.augen, ohren: ohrenVon(G), zweibeiner: true, ...FIGUR_INFO.giraffe };
+    const G = froebelinchen(T, STIL, fellU());                     // Figur aus Farbenwind (stil-froebelinchen.js)
+    return { ...zweiBeiner(G), koerper: G.koerper, hals: G.hals, halsAnker: G.halsAnker, kopf: G.kopf, gesichtAnker: G.gesicht, schwanz: G.schwanz, augen: G.augen, ohren: ohrenVon(G), schal: G.schal, zweibeiner: true, ...FIGUR_INFO.giraffe };
   }
 
   // ---------- Vierbeiner: gemeinsames Gerüst ----------
@@ -643,6 +602,7 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
 
   function ausstattungSetzen(sp, ids) {
     for (const ort of [sp.kopf, sp.hals, sp.halsAnker, sp.gesichtAnker, sp.koerper]) if (ort) for (const k of [...ort.children]) if (k.userData.ausstattung) ort.remove(k);
+    if (sp.schal) sp.schal(!ids.some((id) => AUSSTATTUNG[id] && AUSSTATTUNG[id].platz === "hals"));   // eigener Schal weicht Halsteilen aus dem Shop
     for (const id of ids) {
       const a = AUSSTATTUNG[id]; if (!a) continue;
       const teilG = a.bauen(); teilG.userData.ausstattung = true;
