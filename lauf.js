@@ -3344,15 +3344,15 @@ if (rahmen) {
   // ---------- Fröbeldorf: Gebäude, Bewohner und Bedienung stehen in lauf-dorf.js, hier nur Betreten, Licht und Bild ----------
   const DO = { an: false, m: null, laedt: false, neu: false }, dorfKnopf = $(".lauf-dorf-knopf");
   // Je Gebäudestufe 2 % mehr Sterne am Rundenende (BONUS in lauf-dorf.js); geht auch, ohne dass das Dorf geladen ist
-  function dorfBonus() { const h = (konto.dorf && konto.dorf.h) || {}; return ["garten", "spielplatz", "cafe", "baumhaus"].reduce((n, k) => n + Math.max(0, Math.min(3, h[k] | 0)), 0) * .02; }
+  function dorfBonus() { const h = (konto.dorf && konto.dorf.h) || {}; return ["garten", "spielplatz", "teich", "cafe", "werkstatt", "baumhaus", "musik", "tiere", "ballon", "sternwarte"].reduce((n, k) => n + Math.max(0, Math.min(3, h[k] | 0)), 0) * .02; }
   async function dorfAuf() {
     if (DO.an || DO.laedt || (zustand !== "start" && zustand !== "aus")) return;
     DO.laedt = true;
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=1");
-        DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id),
+        const m = await import("./lauf-dorf.js?v=2");
+        DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id),
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken });
       }
       if (zustand !== "start" && zustand !== "aus") return;   // während des Ladens wurde schon losgelaufen
@@ -3388,7 +3388,7 @@ if (rahmen) {
     landschaftSchritt(dt, p.x, p.y, p.z, erst); LS.sp.sofort = false;
     W.wetterSchritt(dt, kamera.position, zeit, 0, 0); teilchenSchritt(dt); zeichnen(); m.nachBild(dt, kamera);
   }
-  if (dorfKnopf) { dorfKnopf.hidden = !/[?&]dorf=1/.test(location.search); dorfKnopf.addEventListener("click", dorfAuf); }   // bis zur Freigabe nur mit ?dorf=1 sichtbar
+  if (dorfKnopf) { dorfKnopf.hidden = false; dorfKnopf.addEventListener("click", dorfAuf); }
 
   // ---------- Level 2: Luftwelt ----------
   // Ab 3000 Punkten fliegt Fröbelinchen eine Minute lang in ihrem Spielzeug-Flugzeug nach Norden (-z). Finger ziehen bzw. Pfeiltasten lenken
