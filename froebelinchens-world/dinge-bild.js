@@ -214,7 +214,17 @@ export function baueDingeBild(szene, R) {
     bus.hoere("benutzt", ({ ding }) => { const z = ding && alle.get(ding.id); if (z && z.stoss > (z.art === "wunschglas" ? 6 : .5)) { z.stoss = 0; if (!PFLUECK[z.art]) puff(z, 10, 1.1); } }),
     bus.hoere("treffer", ({ an }) => { if (!an) return; for (const z of alle.values()) if (z.d.art === "puppe" && (an.id === z.d.id || hypot(an.x - z.x, an.z - z.z) < .8)) z.stoss = 0; }),
     bus.hoere("klang", ({ id, leise }) => leuchte(id, leise)),
+    ...(ZWEI ? [bus.hoere("szenenbild", ({ was }) => szenenbild(was))] : []),
   ];
+
+  // Szenen von Überberg: Der Deckel springt erst, wenn die Kamera hinsieht. Schon eingesteckte Gläser stehen für die Szene noch einmal da.
+  const BUEHNE = { "glas-pulst": "u-glas-abend", "blaetter-tanzen": "u-glas-abend", "etikett-hagebuttental": "u-glas-hagebutte" };
+  function szenenbild(was) {
+    const G = alle.get("u-altes-glas"), H = alle.get("u-glas-oeffnen"), los = (z) => { if (z && (z.halt || z.stoss > .3)) { z.stoss = 0; z.phase = 0; } if (z) z.halt = 0; };
+    if (was === "tafel-leuchtet" && G) G.halt = 1; else if (was === "altes-glas-offen") los(G); else if (was === "deckel-springt") los(H); else if (!was) for (const z of [G, H]) if (z) z.halt = 0;
+    if (was?.startsWith("bildglas-")) for (const nr of was === "bildglas-schuerze" ? [2] : [1, 3]) { const z = alle.get("u-bildglas-" + nr); if (z) z.stoss = 0; }
+    for (const id of ["u-glas-abend", "u-glas-hagebutte"]) { const z = alle.get(id); if (!z) continue; z.buehne = BUEHNE[was] === id; if (z.buehne) { z.voll = 1; z.klang = 0; z.laut = 1; takt = 0; } }
+  }
 
   // ---------- Auswahl: was nah ist und vor der Kamera liegt ----------
   const blick = new T.Vector3(), nahListe = [];
@@ -222,7 +232,7 @@ export function baueDingeBild(szene, R) {
     marke++; ziel = R.quests?.ziel?.() || null; for (const d of R.dinge || []) { let z = alle.get(d.id); if (!z || z.art !== artVon(d)) alle.set(d.id, z = neu(d)); z.d = d; z.marke = marke; z.soll = bedarf(d); }
     for (const [id, z] of alle) if (z.marke !== marke && (z.idx < 0 || z.voll < .01)) alle.delete(id);
     kamera.getWorldDirection(blick); const l = hypot(blick.x, blick.z) || 1, bx = blick.x / l, bz = blick.z / l, q = Math.tan(kamera.fov * PI / 360) * kamera.aspect * 1.3, kx = kamera.position.x, kz = kamera.position.z;
-    nahListe.length = 0; const nimm = (z) => { const dx = z.d.x - kx, dz = z.d.z - kz, vor = dx * bx + dz * bz, quer = abs(dx * bz - dz * bx); if (vor < -2 || quer > max(0, vor) * q + 5 || vor > z.a.nah + 4 || z.voll < .01 && z.d.da === false) return; z.d2 = dx * dx + dz * dz; nahListe.push(z); };
+    nahListe.length = 0; const nimm = (z) => { const dx = z.d.x - kx, dz = z.d.z - kz, vor = dx * bx + dz * bz, quer = abs(dx * bz - dz * bx); if (vor < -2 || quer > max(0, vor) * q + 5 || vor > z.a.nah + 4 || z.voll < .01 && z.d.da === false && !z.buehne) return; z.d2 = dx * dx + dz * dz; nahListe.push(z); };
     for (const z of alle.values()) nimm(z); if (tier.voll > .01) { tier.d2 = 0; nahListe.push(tier); }
     nahListe.sort((a, b) => a.d2 - b.d2);
     let i = 0, p = 0, t = 0, n = 0; for (const z of nahListe) { if (z.v) { if (p + z.v.nP > PUNKTE || i + z.v.nI > DREIECKE * 3 || t + z.P.length > TEILE) continue; p += z.v.nP; i += z.v.nI; t += z.P.length; } nahListe[n++] = z; } nahListe.length = n;
@@ -311,7 +321,7 @@ export function baueDingeBild(szene, R) {
       const d = z.d, a = z.a, P = z.P, pf = PFLUECK[z.art];
       if (z !== tier) {
         if (a.lauf) laufen(z, d.x, d.z, dt); else { z.x = d.x; z.z = d.z; } const y = hoch(z, d); z.y = a.lauf && z.basis ? z.y + (y - z.y) * min(1, dt * 12) : y; z.basis = 1;
-        const da = z.marke === marke && (d.da !== false || d.art === "hagebutte") && !(pf && d.benutzt);
+        const da = z.buehne || z.marke === marke && (d.da !== false || d.art === "hagebutte") && !(pf && d.benutzt);
         if (z.da && !da) { z.flug = pf && (d.benutzt || z.marke !== marke) ? 0 : 9; z.aus = z.marke !== marke ? .7 : pf ? d.benutzt ? 2.5 : 0 : z.art === "wunschglas" ? 6 : z.war || d.benutzt ? 2.5 : .3; if (!z.flug) puff(z); } if (da && !z.da) z.reif = 0; z.da = da; z.reif = min(1, z.reif + dt * 1.2);
         if (d.benutzt && !z.war && z.stoss > (z.art === "wunschglas" ? 6 : .5)) { z.stoss = 0; if (!pf) puff(z, 10, 1.1); } z.war = !!d.benutzt;
         if (d.art !== "angelplatz") z.an = klemme(z.an + (d.benutzt ? 1 : -1) * dt * (d.art === "tor" ? .45 : 1.6), 0, 1);

@@ -1,6 +1,7 @@
 // Einstieg: Bild, Schleife, Eingabe, Szenen, Qualität. Die Regeln stehen in regeln.js, alles Sichtbare in den Bildmodulen.
 import { T, U, bus, farbe, Farbmaske, stimmung, klemme } from "./kern.js";
 import { boden, gegend, begehbar, schiebe, weg } from "./karte.js";
+import "./fassung.js";
 import { GEBIET, ZWEI, FERTIG2, merke } from "./gebiet.js";
 import { baueOrte } from "./orte.js";
 import { baueWelt } from "./welt.js";
@@ -106,7 +107,7 @@ function redeAn(id) {
     const vx = nx * s - dx / d * r, vz = nz * s - dz / d * r + .2, l = hypot(vx, vz) || 1; let zu = g; for (let t = 1; t > .3; t -= .1) { PROBE.x = mx + vx / l * w * t; PROBE.z = mz + vz / l * w * t; if (schiebe(PROBE, .45)) zu += t > .85 ? 2 : 1; }
     if (zu < best) { best = zu; kx = mx + vx / l * w; kz = mz + vz / l * w; }
   }
-  kam.schau({ x: kx, y: max(y + 2.1, boden(kx, kz) + 1.2), z: kz }, { x: mx, y: y + .55, z: mz }, .55);
+  kam.schau({ x: kx, y: max(y + 2.1, boden(kx, kz) + 1.2), z: kz }, { x: mx, y: y + .55, z: mz }, .55); document.getElementById("ui").classList.toggle("vonrechts", (p.z - mz) * (mx - kx) - (p.x - mx) * (mz - kz) > 0);   // Zipfel der Blase zeigt zur sprechenden Person
 }
 function redeAus() { if (!rede) return; leute.rede(rede, false); rede = null; kam.frei(); }
 // Fahrzeuge der Ortsmodule: { sitz, reise(nach, dauer) → Sekunden oder 0 }. Das erste, das die Strecke kennt, fährt.
@@ -225,7 +226,7 @@ let wachtAb = 0; const wache = () => { try { if (!history.state?.fw) history.pus
 addEventListener("popstate", () => { if (history.state?.fw) return; if (!R) return; sichere(); daumen.los(); wachtAb = performance.now() + 3000; bus.sende("meldung", { text: "Gesichert. Noch mal zurück verlässt das Spiel.", symbol: "funke" }); });
 addEventListener("pointerup", () => { if (R && performance.now() > wachtAb) wache(); }, { capture: true, passive: true });   // neu setzen nur bei Berührung, sonst überspringt Safari den Eintrag
 // Überberg im Hintergrund für unterwegs merken, sobald es gebraucht wird
-const merkeZwei = () => { if (ZWEI || FERTIG2 && R?.quests.status(40) === "fertig") navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("ueberberg")).catch(() => {}); };
+const merkeZwei = () => { if (ZWEI || FERTIG2 && R?.quests.status(40) === "fertig") navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ hole: "ueberberg", v: document.querySelector('meta[name="fassung"]')?.content })).catch(() => {}); };
 bus.hoere("quest", ({ nr }) => { if (+nr === 40) merkeZwei(); });
 addEventListener("pagehide", sichere); addEventListener("pageshow", () => { vorher = 0; });
 
@@ -274,8 +275,8 @@ function bild(jetzt) {
 // ---------- Los ----------
 const fortschritt = (v) => { const e = document.getElementById("ladebalken"); if (e) e.style.transform = `scaleX(${v})`; };
 async function los() {
-  groesse(true); fortschritt(.08); await atem(); let n = 0; orte = await baueOrte(szene, q, async () => { fortschritt(.08 + .11 * ++n); await atem(); });
-  welt = baueWelt(szene, q); for (const id in PERSONEN) { const p = PERSONEN[id]; if (p.x !== undefined) welt.raeume(p.x, p.z + .8, 3.6); } fortschritt(.8); await atem(); effekte = baueEffekte(renderer, szene, kamera); groesse(true);
+  groesse(true); fortschritt(.08); const nachher = ZWEI && Promise.all([import("./gegner2.js"), import("./bosse2.js")]); if (nachher) nachher.catch(() => {}); await atem(); let n = 0; orte = await baueOrte(szene, q, async () => { fortschritt(.08 + .11 * ++n); await atem(); });
+  await nachher; welt = baueWelt(szene, q); for (const id in PERSONEN) { const p = PERSONEN[id]; if (p.x !== undefined) welt.raeume(p.x, p.z + .8, 3.6); } fortschritt(.8); await atem(); effekte = baueEffekte(renderer, szene, kamera); groesse(true);
   const alle = Stand.plaetze(), zuletzt = alle.findIndex(Boolean); menueR = new Regeln((zuletzt >= 0 && Stand.lade(zuletzt)) || Stand.neu("giraffe")); maske.male(0, 92, 26);
   setzeGuete(lies("qualitaet") || "auto"); ui = baueOberflaeche(null, tun); await uebersetze(); fortschritt(1); schritt(.016);
   document.documentElement.classList.add("bereit"); requestAnimationFrame(bild); vorrat(); try { sessionStorage.removeItem(VOR + "neu"); } catch { /* egal */ }

@@ -1,4 +1,5 @@
 // Welches Gebiet läuft: 1 Hagebuttental, 2 Überberg. Steht beim Laden fest, ein Wechsel lädt die Seite neu. Ohne Importe, läuft auch in Node.
+import "./fassung.js";
 const VOR = "froebelinchens-world-", adr = new URLSearchParams(globalThis.location?.search || "");
 /** Ist Überberg freigegeben? Bis dahin endet das Spiel nach Quest 40. Zum Testen ?g2=1 in der Adresse, in Node globalThis.FW_G2 oder FW_GEBIET setzen. */
 const FREIGABE = false;

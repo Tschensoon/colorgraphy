@@ -29,7 +29,7 @@ function lies(buf) {
 // Dritte Stufe für die Ferne: gleiche Punkte, aber nur ein Vertreter je Zelle und Farbe. Teilt alle Felder, kostet nur einen kurzen Index
 const GROB = new WeakMap();
 export function grob(g, zelle = .1) {
-  let r = GROB.get(g); if (r) return r; const p = g.attributes.position, n = p.count, wer = new Map(), v = new Uint32Array(n), f = g.attributes.aFa, i0 = g.index.array, aus = [], da = new Set();
+  let r = GROB.get(g); if (r) return r; const p = g.attributes.position, n = p.count, wer = new Map(), v = new Uint32Array(n), f = g.attributes.aFa || g.attributes.farb, i0 = g.index.array, aus = [], da = new Set();
   for (let i = 0; i < n; i++) { const k = Math.round(p.getX(i) / zelle) + "," + Math.round(p.getY(i) / zelle) + "," + Math.round(p.getZ(i) / zelle) + (f ? "," + (f.getX(i) * 3 | 0) + (f.getY(i) * 3 | 0) + (f.getZ(i) * 3 | 0) : ""); let j = wer.get(k); if (j === undefined) wer.set(k, j = i); v[i] = j; }
   for (let i = 0; i < i0.length; i += 3) { const a = v[i0[i]], b = v[i0[i + 1]], c = v[i0[i + 2]]; if (a === b || b === c || a === c) continue; const s = [a, b, c].sort((x, y) => x - y).join(); if (da.has(s)) continue; da.add(s); aus.push(a, b, c); }
   r = new T.BufferGeometry(); for (const k in g.attributes) r.setAttribute(k, g.attributes[k]); r.setIndex(n < 65536 ? new T.BufferAttribute(new Uint16Array(aus), 1) : new T.BufferAttribute(new Uint32Array(aus), 1)); r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox; r.userData = { geteilt: true }; GROB.set(g, r); return r;

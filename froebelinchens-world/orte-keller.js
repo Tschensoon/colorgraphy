@@ -1,4 +1,5 @@
 // Der Große Keller: Treppe, Tür in der Klippe, drei Räume und das oberste Regal, das man schon vom Dorf aus sieht.
+import { grob } from "./netze.js";
 import { T, bus } from "./kern.js";
 import { hoehe, hindernis } from "./karte.js";
 import { mat } from "./welt.js";
@@ -50,7 +51,7 @@ const loeffel = (B, x, y, z, h, f, rz = 0) => B.hin(x, y, z, 0, 1, (B) => B.rad(
 
 export function baue(szene, q = {}) {
   const gruppe = new T.Group(); gruppe.name = "keller"; szene.add(gruppe);
-  roden([...[A, BB, C].map((r) => [r[0], r[1], 13.8]), [4, -139, 3], [6, -153.5, 3], [RX, RZ, 10, 3], [TOR[0], -116, 8]]);
+  roden([...[A, BB, C].map((r) => [r[0], r[1], 13.8]), [4, -139, 3], [6, -153.5, 3], [RX, RZ, 10, 3], [TOR[0], -116, 8], [-8, -83, 4]]);   // zuletzt: Tante Vorrat am Fuß der Treppe (Quest 75)
   const M = duckMat(), D = new Duck(), DG = new Glaeser(), DS = new Schein(), B = new Duck(), G = new Glaeser(), S = new Schein();   // D: immer zu sehen, B: nur aus der Nähe
 
   // ---------- Treppe und Fassade ----------
@@ -120,7 +121,7 @@ export function baue(szene, q = {}) {
 
   // ---------- Was nach den Quests 74, 75 und 76 dazukommt ----------
   const L = new Schein(); FE.forEach(([x, h, z, r, ry], i) => { const f = BUNT[i % 6], c = [sin(ry), cos(ry)]; L.hof(x + c[0], h + .3, z + c[1], r * 3.2, f, 0, i, .95).hof(x + c[0] * .8, h + .3, z + c[1] * .8, r * 1.3, "#ffe2a0", 0, i, .8); for (const k of [2.6, 4.6]) L.fleck(x + c[0] * k, hoehe(x + c[0] * k, z + c[1] * k) + .35, z + c[1] * k, r * 1.9, f, 4, 0, 1.1); });
-  const LI = new Schein(); for (let i = 0; i < 90; i++) { const a = i * 2.39996, r = 4 + 30 * ((i * .618) % 1); LI.hof(-4 + sin(a) * r, Y + 6 + 46 * ((i * .381) % 1), -146 + cos(a) * r, .5 + .35 * (i % 3), GLASFARBEN[i % 8], 3, i * .37, 1); } const lichter = LI.netz(), hebe = lichter.material.uniforms.uHebe = { value: 0 }; lichter.material.vertexShader = lichter.material.vertexShader.replace("vec3 p=position;", "vec3 p=position+vec3(0.,uHebe,0.);").replace("void main(){", "uniform float uHebe;void main(){"); lichter.visible = false;
+  const LI = new Schein(); for (let i = 0; i < 90; i++) { const a = i * 2.39996, r = 4 + 30 * ((i * .618) % 1); LI.hof(-4 + sin(a) * r, Y + 6 + 46 * ((i * .381) % 1), -146 + cos(a) * r, .5 + .35 * (i % 3), GLASFARBEN[i % 8], 3, i * .37, 2.2); } const lichter = LI.netz(), hebe = lichter.material.uniforms.uHebe = { value: 0 }; lichter.material.vertexShader = lichter.material.vertexShader.replace("vec3 p=position;", "vec3 p=position+vec3(0.,uHebe,0.);").replace("void main(){", "uniform float uHebe;void main(){"); lichter.visible = false;
   const F = new Duck(), FS = new Schein(), mast = (p, h) => F.rad(.1, .08, h, HOLZ2, { x: p[0], y: Y, z: p[1], n: 6, unten: false }).kugel(.22, GOLD, { x: p[0], y: Y + h + .1, z: p[1], n: 8, unten: false });
   const schnur = (a, b, n, tief) => { kette(F, a, b, n, tief, BUNT, .17); for (let i = 1; i < n; i++) { const t = i / n; FS.hof(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - tief * 4 * t * (1 - t) - .17, a[2] + (b[2] - a[2]) * t, .9, BUNT[i % 6], 0, i, .8); } };
   for (const [c, u, v] of [[A, -2.3, -1.2], [A, 2.9, 2.35], [BB, 1.3, 2.4], [BB, 2.5, 3.6], [C, -1.2, -2.2], [C, 1.9, 2.6]]) { const a = ort(c, u), b = ort(c, v), h = 5.4; mast(a, h); mast(b, h); schnur([a[0], Y + h, a[1]], [b[0], Y + h, b[1]], 7, .8); for (let i = 1; i < 11; i++) { const t = i / 11, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, w = atan2(-(b[1] - a[1]), b[0] - a[0]); F.flaeche((p, q) => [x + (p - .5) * .5 * (1 - q) * cos(w), Y + h - .5 - 2 * t * (1 - t) - q * .65, z - (p - .5) * .5 * (1 - q) * sin(w)], 1, 1, BUNT[i % 6], { art: 5, glut: .15, unten: false }); } }
@@ -128,19 +129,19 @@ export function baue(szene, q = {}) {
 
   // ---------- Szenen ----------
   const SZ = szenisch({ "alle-deckel-springen": 75, "funken-steigen": 75 }), QU = []; bretter.forEach((y, j) => { const n = [5, 6, 6][j]; for (let i = 0; i < n; i++) QU.push([RX + (i - (n - 1) / 2) * (RB - 1.6) / n, Y + y + [3.3, 2.9, 2.5][j], RZ + 1.9]); }); for (let i = 0; i < 10; i++) { const [x, z] = ort(C, PI - 1.35 + i * .3, 11.4); QU.push([x, Y + 1, z]); }
-  const wunschflug = aufstieg(QU, 6, { gr: .5, hoch: 7, weit: 2.4, streu: 1.6 }), tisch = aufstieg([[0, hoehe(0, 90.5) + 1.7, 90.5]], 80, { gr: .24, hoch: 5.5, weit: 2.8, streu: 2 });
+  const wunschflug = aufstieg(QU, 6, { gr: .5, hoch: 7, weit: 2.4, streu: 1.6 }), tisch = aufstieg([[0, hoehe(0, 90.5) + 1.7, 90.5]], 80, { gr: .24, hoch: 5.5, weit: 2.8, streu: 3 }), himmel = aufstieg(Array.from({ length: 40 }, (_, i) => { const a = i * 2.39996, d = 3 + 24 * ((i * .618) % 1); return [-2 + sin(a) * d, Y + 2, -146 + cos(a) * d]; }), 5, { gr: 1.15, hoch: 27, weit: 7, streu: 1.5 });
   const leer = new Glaeser().glas(-7, Y, -163, 1.1, "#bfeaff", { wunsch: 9, deckel: 0 }).netz(); leer.visible = false;
   const immer = new T.Group(), nah = new T.Group(), fest = new T.Group(), dg = DG.netz(), ds = DS.netz(), g = G.netz(), s = S.netz(), neu = L.netz(); dg.material.uniforms.uFern.value = .7; g.material.uniforms.uAn.value.set(1, 1, 1, 1);
-  neu.visible = false; immer.add(D.netz(M), dg, ds, neu, lichter, wunschflug.m, tisch.m); nah.add(leer); fest.add(F.netz(M), FS.netz()); fest.visible = false; nah.add(B.netz(M), boeden(), g, s, ...gitter, fest); gruppe.add(immer, nah);
+  neu.visible = false; const huelle = D.netz(M), voll = huelle.geometry, fern = grob(voll, .4); immer.add(huelle, dg, ds, neu, lichter, wunschflug.m, tisch.m, himmel.m); nah.add(leer); fest.add(F.netz(M), FS.netz()); fest.visible = false; nah.add(B.netz(M), boeden(), g, s, ...gitter, fest); gruppe.add(immer, nah);
   const kegel = (nr, v) => { s.material.uniforms.uKegel.value.setComponent(nr, v); g.material.uniforms.uAn.value.setComponent(nr, .15 + .85 * min(1, v)); };   // die Riesengläser gehen mit ihrem Lichtkegel an und aus
   let hand = null, weit = 84, frisch = true, quests = null; const tore = (n) => { hand = n; gitter[0].userData.soll = n > 1 ? 1 : 0; gitter[1].userData.soll = n > 2 ? 1 : 0; };
-  bus.hoere("szenenbild", ({ was }) => { if (was === "alle-deckel-springen") wunschflug.los(); if (was === "funken-steigen") { hebe.value = -60; wunschflug.los(); } if (was === "altes-glas-offen") tisch.los(); });
+  bus.hoere("szenenbild", ({ was }) => { if (was === "alle-deckel-springen") wunschflug.los(); if (was === "funken-steigen") { hebe.value = -60; himmel.los(); } if (was === "altes-glas-offen") tisch.los(); });
   // Bei „Licht aus“ brennen nur die Riesengläser, unter denen man sicher steht
-  const licht = [1, 1, 1, 1], ziel = [1, 1, 1, 1], schutz = (dt, felder) => { ziel.fill(1); if (felder) for (const f of felder) if (f.sicher?.length && f.sicher[0].nr !== undefined && hypot(f.x - BB[0], f.z - BB[1]) < 6) { ziel.fill(0); for (const o of f.sicher) ziel[o.nr] = 1.7; } for (let i = 0; i < 4; i++) if (abs(licht[i] - ziel[i]) > .004) { licht[i] += (ziel[i] - licht[i]) * min(1, dt * 7); kegel(i, licht[i]); } };
+  const licht = [1, 1, 1, 1], ziel = [1, 1, 1, 1], schutz = (dt, felder) => { ziel.fill(1); if (felder) for (const f of felder) if (f.sicher?.length && f.sicher[0].nr !== undefined && hypot(f.x - BB[0], f.z - BB[1]) < 6) { ziel.fill(0); for (const o of f.sicher) ziel[o.nr] = 1.25; } for (let i = 0; i < 4; i++) if (abs(licht[i] - ziel[i]) > .004) { licht[i] += (ziel[i] - licht[i]) * min(1, dt * 7); kegel(i, licht[i]); } };
   for (const n of ["quest", "speichern"]) bus.hoere(n, () => { frisch = true; });
   return { gruppe, x: 0, z: -146, r: 40, kegel, tore, deko(d) { weit = 62 + 22 * d; },
     update(dt, Rg, k) {
-      const x = k.position.x, z = k.position.z, weg = hypot(x, z + 146), da = weg < weit; nah.visible = da; const b = SZ.bild, w = b.was, RV = SZ.R(Rg, dt); ds.visible = weg < 175 || w === "kellertuer-leuchtet"; lichter.visible = RV?.stand?.quests?.[75]?.z === "fertig" && w !== "alle-deckel-springen"; hebe.value += -hebe.value * min(1, dt * .9); wunschflug.takt(dt); tisch.takt(dt);
+      const x = k.position.x, z = k.position.z, weg = hypot(x, z + 146), da = weg < weit; nah.visible = da; huelle.geometry = weg > 125 ? fern : voll; const b = SZ.bild, w = b.was, RV = SZ.R(Rg, dt); ds.visible = weg < 175 || w === "kellertuer-leuchtet"; lichter.visible = RV?.stand?.quests?.[75]?.z === "fertig" && w !== "alle-deckel-springen"; hebe.value += -hebe.value * min(1, dt * .9); wunschflug.takt(dt); tisch.takt(dt); himmel.takt(dt);
       ds.material.uniforms.uStark.value = w === "kellertuer-leuchtet" ? 1.5 + 4 * sin(min(1, b.t / 3) * PI) : w === "alle-deckel-springen" ? 1.8 : 1; dg.material.uniforms.uSprung.value = w === "alle-deckel-springen" ? b.t : -1; dg.material.uniforms.uBlitz.value = w === "keller-klirrt" ? .16 * abs(sin(b.t * 23)) : 0; leer.visible = w === "leeres-glas"; leer.material.uniforms.uSprung.value = b.t % 2.6;
       if (Rg?.quests?.status && (frisch || quests !== Rg.quests)) { frisch = false; quests = Rg.quests; const f = (n) => quests.status(n) === "fertig"; neu.visible = f(74); fest.visible = f(76); }
       // Fassade und Bogen ducken sich, sobald die Figur drinnen steht

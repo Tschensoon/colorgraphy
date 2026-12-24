@@ -178,7 +178,8 @@ class Vorrat {
   sofort() { if (this.jetzt >= this.fest) return -1; const i = this.jetzt++; this.schmutz(i); return i * 4; }
   ende(netz, zeit, immer) {
     for (let i = this.jetzt; i < this.vorher; i++) { this.b[i * 4 + this.lebt] = 0; this.schmutz(i); } this.vorher = this.jetzt;
-    const alles = zeit < this.bis; let n = max(1, this.jetzt); if (alles) { n = this.n; while (n > this.fest && this.endet[n - 1] <= zeit) n--; } else this.z = this.fest; this.g.instanceCount = n;   // nur bis zum letzten lebenden Platz netz.visible = immer || alles || this.jetzt > 0;
+    const alles = zeit < this.bis; let n = max(1, this.jetzt); if (alles) { n = this.n; while (n > this.fest && this.endet[n - 1] <= zeit) n--; } else this.z = this.fest; this.g.instanceCount = n;   // nur bis zum letzten lebenden Platz
+    netz.visible = immer || alles || this.jetzt > 0;                                 // leer: kein Aufruf. Übersetzt und vorgezeichnet wird trotzdem beim Start (vorzeichnen in spiel.js)
     if (this.hi >= this.lo) for (const x of this.at) { x.stueck.start = this.lo * 4; x.stueck.count = (this.hi - this.lo + 1) * 4; x.updateRanges.length = 0; x.updateRanges.push(x.stueck); x.needsUpdate = true; }
   }
 }

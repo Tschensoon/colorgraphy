@@ -8,6 +8,7 @@ import { froebelinchen } from "./figur-giraffe.js";
 import { fell } from "./fell.js";
 import { Bau } from "./bau.js";
 import { PERSONEN } from "./personen.js";
+import { schnitt } from "./regie.js";
 const { sin, cos, abs, min, max, hypot, exp, PI, atan2 } = Math;
 const SICHT = 45, NAH = 14, WEIT = 20, LADEN = 75, BEWEGT = 6; let NAHZAHL = 4;
 const wickel = (a) => a - PI * 2 * Math.round(a / (PI * 2));
@@ -198,6 +199,28 @@ const ART = {
   hase: { arme: [.5, .05, 1.5, .5, .05, 1.5], leer(z, t) { z.y += .06 * abs(sin(t * 5)); z.rax += .35 * sin(t * 5); z.lax -= .35 * sin(t * 5); z.ohr = .2 * sin(t * 5); z.ky += .3 * sin(t * .9); } },
 };
 const SONST = { arme: [.2, .1, .5, .2, .1, .5], leer(z, t) { z.kz += .08 * sin(t * 1.1); z.rz += .03 * sin(t * 1.1); } };
+// Haltungen in Szenen: a Auslenkung 0…1 (weich ein), t Uhr der Person, f Sekunden seit dem Schnitt, ph eigener Versatz. Rückgabe: wie weit der Mund offen steht.
+const zu = (z, k, w, a) => { z[k] += (w - z[k]) * a; };
+const klatscht = (z, t, a) => { const c = abs(sin(t)); zu(z, "rax", 1.25, a); zu(z, "lax", 1.25, a); zu(z, "rh", .75, a); zu(z, "lh", .75, a); zu(z, "raz", -.42 + .5 * c, a); zu(z, "laz", -.42 + .5 * c, a); };
+const oben = (z, t, a) => { zu(z, "rax", 2.5, a); zu(z, "lax", 2.5, a); zu(z, "rh", .2, a); zu(z, "lh", .2, a); zu(z, "raz", .25 + .25 * sin(t), a); zu(z, "laz", .25 - .25 * sin(t), a); };
+const SPIEL = {
+  tanzt(z, t, a, f, p) {                                                          // vier Tänze, jeder in seinem Takt
+    const w = t * (4.3 + (p.nr % 5) * .32) + p.ph * 2.3, s = abs(sin(w)), c = sin(w); z.froh += a * .8; z.lid += (1 - z.lid) * a; z.kx += .12 * a; const steht = p.art.beine && !p.fort ? 0 : a;
+    if (p.nr % 4 === 0) { z.y += .24 * s * steht; oben(z, w * 2, a * .85); z.kR = z.kL -= .5 * (1 - s) * steht; z.bR = z.bL += .4 * (1 - s) * steht; }
+    else if (p.nr % 4 === 1) { klatscht(z, w, a); z.rz += .1 * sin(w * .5) * a; z.kz -= .16 * sin(w * .5) * a; z.y += .07 * s * steht; }
+    else if (p.nr % 4 === 2) { z.rz += .15 * c * a; z.ry += .5 * sin(w * .5) * a; z.kz += .14 * c * a; zu(z, "rax", 1.5 + 1.0 * c, a); zu(z, "lax", 1.5 - 1.0 * c, a); zu(z, "raz", .3, a); zu(z, "laz", .3, a); z.bR += .45 * max(0, c) * steht; z.bL += .45 * max(0, -c) * steht; z.kR -= .8 * max(0, c) * steht; z.kL -= .8 * max(0, -c) * steht; z.y += .05 * abs(cos(w)) * steht; }
+    else { z.rz += .11 * c * a; zu(z, "raz", 1.15 + .2 * c, a); zu(z, "laz", 1.15 - .2 * c, a); zu(z, "rax", .35, a); zu(z, "lax", .35, a); z.ry += .75 * sin(w * .5) * a; z.y += .12 * s * steht; z.kz -= .12 * c * a; }
+    z.schw += .5 * c * a; z.ohr += .2 * s * a; return .35 + .25 * s;
+  },
+  staunt(z, t, a, f, p) { const o = stufe(p.nr % 5 * .12, .5 + p.nr % 5 * .12, f); z.kx += (.3 + .03 * sin(t * 1.3)) * a * o; z.lid += .22 * a * o; z.rx += .07 * a * o; z.froh += .4 * a; if (!p.art.fest && p.figur !== "anja") { zu(z, "lax", 1.75, a * o * .9); zu(z, "lh", 1.35, a * o * .9); zu(z, "laz", -.22, a * o * .9); } z.y += .05 * a * max(0, sin(klemme(f * 5 - p.nr % 5 * .6, 0, PI))); return .55 * o; },
+  winkt(z, t, a, f, p) { const r = p.figur === "anja"; zu(z, r ? "rax" : "lax", 2.7, a); zu(z, r ? "rh" : "lh", .2, a); zu(z, r ? "raz" : "laz", .3 + .36 * sin(t * 8.5 + p.ph), a); z.froh += .7 * a; z.lid += (1.05 - z.lid) * a; z.kx += (.1 - z.kx) * a; z.kz += .07 * sin(t * 4.2 + p.ph) * a; if (p.art.fest !== 1) z.y += .05 * abs(sin(t * 4.2 + p.ph)) * a; return .3; },
+  klatscht(z, t, a, f, p) { klatscht(z, t * (7 + p.nr % 4 * .6) + p.ph, a); z.froh += .8 * a; z.kx += .12 * a; z.kz += .08 * sin(t * 3.1 + p.ph) * a; if (p.art.fest !== 1) z.y += .09 * abs(sin(t * 4.6 + p.ph)) * a; return .35; },
+  lacht(z, t, a, f, p) { const s = sin(t * 12 + p.ph); z.froh += .9 * a; z.kx += (.2 + .06 * s) * a; z.rx += .06 * a; z.y += .025 * abs(s) * a; z.lid -= .55 * a; zu(z, "lax", 1.0, a); zu(z, "lh", 1.5, a); zu(z, "laz", -.3, a); return .55 + .35 * s; },
+  zeigt(z, t, a, f, p) { zu(z, "lax", 1.65 + .06 * sin(t * 6), a); zu(z, "lh", .05, a); zu(z, "laz", .1, a); z.froh += .5 * a; z.y += .1 * abs(sin(t * 6)) * a * (1 - stufe(.6, 1.2, f)); return .2; },
+  gaehnt(z, t, a, f) { const g = stufe(0, .35, f) * (1 - stufe(1.0, 1.35, f)); z.kx += (.38 * g) * a; z.lid += (.12 - z.lid) * g * a; zu(z, "lax", 2.6, g * a); zu(z, "laz", .35, g * a); zu(z, "lh", .5, g * a); z.rx += .1 * g * a; z.y += .03 * g * a; return g; },
+};
+// Mundmitte in Modelleinheiten der Figur; ohne Eintrag: Tiere KM − .255, Menschen 1.40. 0: Schnabel und Rüssel bleiben, wie sie sind
+const MUND = { baer: 1.55, panda: 1.55, koala: 1.525, katze: 1.56, affe: 1.54, igel: 1.535, dachs: 1.51, otter: 1.555, pinguin: -1, elefant: -2, pip: 0 };   // −1: Schnabel klappt, −2: Rüssel hebt sich
 const KANAL = ["y", "rx", "ry", "rz", "kx", "ky", "kz", "rax", "raz", "rh", "lax", "laz", "lh", "bR", "bL", "kR", "kL", "ohr", "schw", "zopf", "lid", "froh"], STEHT = [0, 0];
 const haltung = () => Object.fromEntries(KANAL.map((k) => [k, 0]));
 function grund(z, a) { for (const k of KANAL) z[k] = 0; const q = a.arme, b = a.beine || STEHT; z.rax = q[0]; z.raz = q[1]; z.rh = q[2]; z.lax = q[3]; z.laz = q[4]; z.lh = q[5]; z.bR = z.bL = b[0]; z.kR = z.kL = b[1]; z.lid = 1; z.froh = .2; }
@@ -257,20 +280,32 @@ export function ausstatten(G, figur, id = figur) {
 }
 
 // ---------- Material: das der Figuren, dazu Leuchtendes, der Waldgeist und der Mantel des Müllers ----------
-export function stoffDazu(m, eigen, geist, tracht) {
-  const alt = m.onBeforeCompile, uGeist = eigen.uGeist = { value: geist ? 1 : 0 }, uTracht = eigen.uTracht = { value: tracht ? 1 : 0 }, uGold = eigen.uGold = { value: 0 };
+// Giraffe: Das Maul ist schon modelliert, beim Reden klappt nur der Unterkiefer
+function kiefer(m, eigen) {
+  const alt = m.onBeforeCompile, uMund = eigen.uMund = { value: new T.Vector2() };
+  m.onBeforeCompile = (sh, r) => { alt(sh, r); sh.uniforms.uMund = uMund; sh.vertexShader = "uniform vec2 uMund;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n      transformed.y-=uMund.x*.07*smoothstep(1.76,1.68,aOrt.y-1.05*aOrt.x*aOrt.x)*step(1.5,aOrt.y)*smoothstep(.2,.42,aOrt.z)*step(abs(aOrt.x),.32);"); };
+  m.customProgramCacheKey = () => "leute-kiefer";
+}
+export function stoffDazu(m, eigen, geist, tracht, mund = 0) {
+  const alt = m.onBeforeCompile, uGeist = eigen.uGeist = { value: geist ? 1 : 0 }, uTracht = eigen.uTracht = { value: tracht ? 1 : 0 }, uGold = eigen.uGold = { value: 0 }, uMund = eigen.uMund = { value: new T.Vector2(0, mund) };
   m.onBeforeCompile = (sh, r) => {
-    alt(sh, r); Object.assign(sh.uniforms, { uGeist, uTracht, uGold });
+    alt(sh, r); Object.assign(sh.uniforms, { uGeist, uTracht, uGold, uMund });
+    sh.vertexShader = "uniform vec2 uMund;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      if(uMund.y<-1.5)transformed.y+=uMund.x*.15*smoothstep(.36,.82,aOrt.z)*step(abs(aOrt.x),.2)*step(1.1,aOrt.y);
+      else if(uMund.y<-.5)transformed.y-=uMund.x*.075*smoothstep(1.632,1.6,aOrt.y)*step(1.5,aOrt.y)*smoothstep(.27,.42,aOrt.z)*step(abs(aOrt.x),.16);
+      else if(uMund.x>0.&&aStoff.x<18.)transformed.y-=uMund.x*.055*smoothstep(uMund.y+.02,uMund.y-.07,aOrt.y)*smoothstep(uMund.y-.24,uMund.y-.1,aOrt.y)*smoothstep(.08,.24,aOrt.z)*smoothstep(.26,.1,abs(aOrt.x));   // Kinn geht mit`);
     sh.fragmentShader = sh.fragmentShader.replace("vec3 fC=figurFarbe()*.95;", `vec3 fC;float rG=1.-abs(dot(normalize(vN),normalize(vV))),gM=0.;
       if(uTracht>.5&&vS.x>4.4&&vS.x<5.6&&vR.y>.5){                                     // Nachtblau, nach Quest 38 mit goldenen Sternen
        bool ar=abs(vR.x)>.3&&vR.y>.95;vec2 q=(ar?vec2(abs(vR.x),vR.z*.8+vR.y*.4):vec2(atan(vR.x,-vR.z)*.25,vR.y))/.15;vec2 z=floor(q);q=fract(q)-.5+.22*sin(z.yx*vec2(5.1,7.7));
        float a=atan(q.y,q.x)+z.x*2.+z.y,l=length(q)*(1.-.3*cos(a*5.));gM=(1.-smoothstep(.13,.17,l))*uGold;gM=max(gM,smoothstep(-.012,.0,vS.z)*(1.-smoothstep(.014,.026,vS.z))*step(.5,vS.y)*(.35+.65*uGold));}
       fC=figurFarbe()*.95;
       if(uTracht>.5&&vS.x>4.4&&vS.x<5.6&&vR.y>.5){float h=dot(fC,vec3(.3,.59,.11));fC=mix(vec3(.10,.13,.40),vec3(.34,.42,.92),smoothstep(.25,.95,h))*(.55+.6*h);fC=mix(fC,vec3(1.,.80,.33)*(.55+.6*h),gM);}
+      if(uMund.y<-.5){if(uMund.y>-1.5&&uMund.x>.01&&vR.z>.36&&abs(vR.x)<.13)fC=mix(fC,vec3(.45,.1,.14),smoothstep(.022,.012,abs(vR.y-1.616))*smoothstep(0.,.25,uMund.x));}
+      else if(uMund.x>.01&&vR.z>.12&&(vS.x<4.6||abs(vS.x-7.)<.5||abs(vS.x-8.)<.5)){vec2 q=(vR.xy-vec2(0.,uMund.y-.012*uMund.x))/vec2(.05+.022*uMund.x,.004+.062*uMund.x);float e=dot(q,q),w=fwidth(e)+.02;fC=mix(fC,mix(vec3(.34,.07,.12),vec3(.93,.42,.46),smoothstep(-.15,-.6,q.y)),1.-smoothstep(1.-w,1.+w,e));}
       if(vS.x>19.5)fC=vA*(1.04+.06*sin(uZeit*4.+vR.x*5.));
       if(uGeist>0.){float pu=.5+.5*sin(uZeit*1.6+vR.y*3.);fC=mix(fC*1.08,vec3(.55,1.,.78),.3+.12*pu)+vec3(.55,1.,.7)*rG*rG*.75;}`)
       .replace("cameraPosition-vV);", "cameraPosition-vV);if(uGeist>0.)gl_FragColor.a=.7+.3*rG*rG;")
-      .replace("uniform highp sampler3D uFell;", "uniform float uGeist,uTracht,uGold;uniform highp sampler3D uFell;");
+      .replace("uniform highp sampler3D uFell;", "uniform float uGeist,uTracht,uGold;uniform vec2 uMund;uniform highp sampler3D uFell;");
   };
   m.customProgramCacheKey = () => "leute";
   if (geist) { m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; }
@@ -317,10 +352,25 @@ const ZEICHEN = { neu: 0, "neu-klein": 0, bereit: 1, laeuft: 2 };
 
 export function baueLeute(szene, R) {
   let blickZu = null; const alle = new Map(), reihe = [], sterne = schilder(szene), schatt = schatten(szene), Z = haltung(), kopfOrt = new T.Vector3(), START = { x: 0, z: 98 };
-  let zeit = 0, frage = 0, feiern = false; const held = () => R.held || START;
+  let zeit = 0, frage = 0, feiern = false, F = null; const held = () => R.held || START;
   bus.hoere("quest", () => { frage = 0; });
+  // Szenen: Rollen aus regie.js verteilen. Wer in einem späteren Schnitt vorkommt, wird schon jetzt geladen
+  bus.hoere("szenenbild", (d) => {
+    F = schnitt(d); if (F) { F.t = 0; F.voraus = F.alleSchnitte.map((s) => s.blick); } const wo = F?.regie.platz || {};
+    for (const p of reihe) { const o = wo[p.id]; if (o && p.da) { p.weg = { id: p.id, x: F.erster ? p.x : o[0], z: F.erster ? p.z : o[1], nx: o[0], nz: o[1], w: p.w, tempo: 0, still: true, heim: false }; if (!F.erster) p.wIst = atan2(o[0] - F.kamera.x, o[1] - F.kamera.z); } else if (p.weg) p.weg.heim = true; }
+  });
+  function gang(p, dt) {                                                         // zum Platz der Szene und danach wieder heim
+    const g = p.weg; if (g.heim) { const l = (R.quests?.personen?.() || []).find((d) => d.id === p.id); if (!l || F || l.da === false) { p.weg = null; frage = 0; return; } g.nx = l.x; g.nz = l.z; }
+    const dx = g.nx - g.x, dz = g.nz - g.z, d = hypot(dx, dz), v = min(d / max(dt, .001), 2.6); if (d < .03) { g.tempo = 0; g.x = g.nx; g.z = g.nz; if (g.heim) { p.weg = null; p.x = g.x; p.z = g.z; p.gr = 1; frage = 0; } return; }
+    g.tempo = v; g.x += dx / d * v * dt; g.z += dz / d * v * dt; g.w = atan2(-dx, -dz);
+  }
+  const ort = new T.Vector3();
+  function hin(p) {                                                              // wohin sieht p in dieser Szene?
+    if (p.rede) return F.kamera; const s = F.wer && alle.get(F.wer); if (s && s.da && s !== p && F.t > (F.regie.wer?.[p.id] || F.regie.alle ? .9 : .2) && F.t < F.sek + .4 && hypot(s.x - p.x, s.z - p.z) < 25) return ort.set(s.x, 0, s.z);
+    return p.spiel === "tanzt" || p.spiel === "winkt" && F.was === "jensfant-winkt" || hypot(F.blick.x - p.x, F.blick.z - p.z) < 1.5 ? F.kamera : F.blick;
+  }
   function neu(d) {
-    const n = alle.size, w = d.w ?? PI, p = { id: d.id, figur: d.figur, art: ART[PERSON[d.id] ? d.id : d.figur] || SONST, mass: PERSON[d.id]?.mass || 1, x: d.x, z: d.z, y: boden(d.x, d.z), w, wIst: w, da: false, ab: 999, zeichen: null, wach: false, muede: 1, rede: false, schwung: 0, blase: 0, t: n * 3.7, ph: n * .9, gr: 0, zu: 0, lidt: 2 + n % 4, G: null, h: null, laedt: null, gestellt: false, geht: null, lauf: 0, schritt: 0 };
+    const n = alle.size, w = d.w ?? PI, p = { id: d.id, figur: d.figur, art: ART[PERSON[d.id] ? d.id : d.figur] || SONST, mass: PERSON[d.id]?.mass || 1, x: d.x, z: d.z, y: boden(d.x, d.z), w, wIst: w, da: false, ab: 999, zeichen: null, wach: false, muede: 1, rede: false, schwung: 0, blase: 0, t: n * 3.7, ph: n * .9, gr: 0, zu: 0, lidt: 2 + n % 4, G: null, h: null, laedt: null, gestellt: false, geht: null, lauf: 0, schritt: 0, nr: n, spiel: null, sp: 0, mund: 0, offen: 0, weg: null };
     alle.set(p.id, p); reihe.push(p); return p;
   }
   function personen() {                                                          // Stand vom Questlauf holen, zweimal je Sekunde
@@ -336,7 +386,7 @@ export function baueLeute(szene, R) {
   }
   const baue = (p) => p.laedt ||= (async () => {
     await lade(p.figur); const G = p.figur === "giraffe" ? froebelinchen(null, null, fell()) : freund(p.figur, null, fell()), n = G.netz, a = ausstatten(G, p.figur, p.id); G.kopfhoehe *= p.mass; G.scheitel *= p.mass;
-    if (p.figur !== "giraffe") stoffDazu(n.material, G.eigen, p.art.geist, p.figur === "mueller");
+    if (p.figur === "giraffe") kiefer(n.material, G.eigen); else stoffDazu(n.material, G.eigen, p.art.geist, p.figur === "mueller", MUND[p.figur] ?? (G.hals ? 1.5 : 1.4));
     n.geometry = a.nah; n.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, 0), 3.4); n.frustumCulled = true; n.castShadow = false; n.raycast = () => {}; p.nahNetz = a.nah; p.fernNetz = a.fern; p.frei = a.frei; p.wurzel = a.wurzel; p.h = haltung(); grund(p.h, p.art);
     if (p.art.geist) {                                                           // erst nur Tiefe, dann durchscheinend: man sieht keine inneren Teile
       const tiefe = n.material.clone(); tiefe.colorWrite = false; const v = p.vor = new T.SkinnedMesh(a.nah, tiefe); v.bind(n.skeleton, new T.Matrix4()); v.boundingSphere = n.boundingSphere; v.renderOrder = 39; n.renderOrder = 40; n.material.depthWrite = false; G.gruppe.add(v);
@@ -346,19 +396,25 @@ export function baueLeute(szene, R) {
   })();
   function bewege(p, dt, he) {
     const a = p.fort && p.art.fest ? SONST : p.art, z = Z, h = p.h, G = p.G, t = p.t; if (p.figur === "mueller") { p.muede += klemme((p.froh ? 0 : 1) - p.muede, -dt * .5, dt * .5); G.eigen.uGold.value = 1 - p.muede; } grund(z, a); a.leer(z, t, p);
-    const blickt = (p.ab < 5.5 || p.rede) && !feiern && (p.figur !== "koala" || p.wach || p.rede), zum = atan2(p.x - he.x, p.z - he.z);
+    const blickt = (p.ab < 5.5 || p.rede || F && p.imBild) && (F || !feiern) && (p.figur !== "koala" || p.wach || p.rede), zum = atan2(p.x - he.x, p.z - he.z);
     // Der Körper dreht sich zum Helden; wer an etwas festhängt, dreht nur den Kopf
-    const g = p.geht; if (g) {                                                    // begleitet den Helden: laufen, oder warten und winken
+    const g = p.geht && !(p.weg && p.geht.tempo < .05) ? p.geht : null; if (g) {                                                    // begleitet den Helden: laufen, oder warten und winken
       p.lauf += (min(1, g.tempo / 2.5) - p.lauf) * min(1, dt * 8); p.schritt += dt * (3 + g.tempo * 1.7) * (g.tempo > .05 ? 1 : 0); const s = sin(p.schritt), l = p.lauf; z.bR = .75 * s * l; z.bL = -z.bR; z.kR = -.8 * max(0, -cos(p.schritt)) * l; z.kL = -.8 * max(0, cos(p.schritt)) * l; z.rax += (-.7 * s - z.rax) * l; z.lax += (.7 * s - z.lax) * l; z.rx -= .08 * l; z.y += .07 * abs(cos(p.schritt)) * l; z.rz += .05 * s * l;
       if (g.wartet) { z.rax = 2.7; z.raz = .25 + .35 * sin(t * 9); z.rh = .25; z.y += .05 * abs(sin(t * 4.5)); z.froh = .8; }
     }
-    let ziel = g && !g.wartet ? g.w : p.w; if ((g ? g.wartet : blickt) && a.fest !== 1) ziel = a.fest ? p.w + klemme(wickel(zum - p.w), -a.fest, a.fest) : zum; const dw = wickel(ziel - p.wIst); p.wIst += klemme(dw * min(1, dt * 5), -dt * 4.5, dt * 4.5);
+    let ziel = g && !g.wartet ? g.w : p.w; if ((g ? g.wartet : blickt) && a.fest !== 1) ziel = a.fest ? p.w + klemme(wickel(zum - p.w), -a.fest, a.fest) : zum; if (F && p.imBild && !g && a.fest !== 1) { const kam = atan2(p.x - F.kamera.x, p.z - F.kamera.z); ziel = kam + klemme(wickel(ziel - kam), -1.1, 1.1); }   // wie auf der Bühne: nie ganz mit dem Rücken zur Kamera
+    const dw = wickel(ziel - p.wIst); p.wIst += klemme(dw * min(1, dt * 5), -dt * 4.5, dt * 4.5);
     p.zu += (((g ? g.wartet : blickt) ? 1 : 0) - p.zu) * (1 - exp(-dt * 5));
     if (p.zu > .01) { const kw = klemme(wickel(zum - p.wIst), -(a.dreh || .8), a.dreh || .8); z.ky += (kw - z.ky) * p.zu; z.ry *= 1 - p.zu; z.kx += (.04 - z.kx) * p.zu * .7; }
     if (p.rede) {                                                                // Reden: Kopf wippt, die Hände erzählen mit
       const s = sin(t * 7.3) * .5 + sin(t * 4.1) * .5; z.kx += .075 * s; z.kz += .07 * sin(t * 2.9); z.y += .012 * abs(sin(t * 7.3)); if (!a.fest) { z.lax += .22 + .3 * sin(t * 3.3); z.lh += .2 * sin(t * 4.7 + 1); z.rax += .12 * sin(t * 3.7 + 2); } z.froh += .15 + .2 * s; if (p.figur === "koala" && !p.wach) z.lid = .4;
     }
-    if (feiern) {
+    const tut = F && p.imBild ? F.regie.wer?.[p.id] || F.regie.alle || null : null; if (tut) p.spiel = SPIEL[tut] ? tut : null; p.sp += ((tut && !(p.geht && p.geht.tempo > .05) ? 1 : 0) - p.sp) * (1 - exp(-dt * 7)); let auf = 0;
+    if (p.sp > .02 && p.spiel) { const red = p.rede && F && F.t < F.sek && (p.spiel === "tanzt" || p.spiel === "staunt" || p.spiel === "klatscht") ? .45 : 1; auf = SPIEL[p.spiel](z, t, p.sp * red, F ? F.t : 9, p) * p.sp; }
+    // Beim Sprechen geht der Mund in Silben, mit kleinen Atempausen; in Szenen, bis die Blase gelesen ist
+    if (p.rede && !(F && F.t > F.sek) && !(p.spiel === "gaehnt" && F?.t < 1.4)) auf = stufe(-.75, -.35, sin(t * 2.1 + p.ph)) * (.18 + .82 * abs(sin(t * 8.7) * .6 + sin(t * 13.3 + 1) * .4)); p.offen += (auf - p.offen) * (1 - exp(-dt * 22));
+    if (G.eigen.uMund) G.eigen.uMund.value.x = MUND[p.figur] === 0 || p.offen < .02 ? 0 : min(1, p.offen);
+    if (feiern && !F) {
       const s = abs(sin(t * 5.2 + p.ph)); z.kx = .16; z.froh = 1; z.lid = 1;
       if (a.fest !== 1) { z.y += .26 * s; z.rax += (2.5 - z.rax) * .85; z.lax += (2.5 - z.lax) * .85; z.rh *= .3; z.lh *= .3; z.raz = .25 + .25 * sin(t * 10.4); z.laz = .25 - .25 * sin(t * 10.4); if (!a.beine) { z.kR = z.kL = -.5 * (1 - s); z.bR = z.bL = .4 * (1 - s); } }
     }
@@ -372,14 +428,16 @@ export function baueLeute(szene, R) {
   const nachAb = (a, b) => a.ab - b.ab;
   function update(dt) {
     zeit += dt; frage -= dt; if (frage <= 0) { frage = .5; personen(); }
-    const he = held(), beg = R.quests?.begleiter?.() || null; for (const p of reihe) p.geht = null;
+    const he = held(), beg = R.quests?.begleiter?.() || null; for (const p of reihe) p.geht = null; if (F) F.t += dt;
     if (beg) { const p = alle.get(beg.id); if (p) { p.geht = beg; p.da = p.fort = true; p.x = beg.x; p.z = beg.z; const y = boden(p.x, p.z); p.y = abs(y - p.y) > 1.5 ? y : p.y + (y - p.y) * min(1, dt * 14); } }
-    for (const p of reihe) { p.ab = p.da ? hypot(he.x - p.x, he.z - p.z) : 999; if (p.ab < LADEN && !p.laedt) baue(p); } reihe.sort(nachAb);
+    for (const p of reihe) if (p.weg && !(beg && p.geht === beg)) gang(p, dt); for (const p of reihe) if (p.weg && p.geht === null) { const g = p.weg; p.geht = g; p.fort = true; p.x = g.x; p.z = g.z; p.y = boden(p.x, p.z); }
+    if (F && F.t > .1) for (const o of F.voraus) for (const p of reihe) if (p.da && !p.laedt && hypot(o.x - p.x, o.z - p.z) < 16 && !reihe.some((q) => q.laedt && !q.G)) baue(p);
+    for (const p of reihe) { p.ab = p.da ? hypot(he.x - p.x, he.z - p.z) : 999; p.imBild = false; if (F && p.da) { const n = min(hypot(F.blick.x - p.x, F.blick.z - p.z), hypot(F.kamera.x - p.x, F.kamera.z - p.z)); p.imBild = n < 28 || p.id === F.wer; p.ab = min(p.ab, n); if (n < 45) continue; } if (p.ab < LADEN && !p.laedt) baue(p); } reihe.sort(nachAb);
     sterne.los(); schatt.los();
     for (let i = 0; i < reihe.length; i++) {
       const p = reihe[i]; if (!p.G) continue; const sicht = p.ab < SICHT; p.wurzel.visible = sicht; if (!sicht) { p.gr = p.da ? 1 : 0; continue; }
-      p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || !p.gestellt || p.rede || p.geht) { bewege(p, p.gestellt ? dt : 1, p.rede && blickZu || he); p.gestellt = true; }
-      const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.ab < WEIT || p.rede ? p.fernNetz : grob(p.fernNetz, .08); if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
+      p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || p.imBild || p.sp > .02 || !p.gestellt || p.rede || p.geht) { bewege(p, p.gestellt ? dt : 1, F && p.imBild ? hin(p) : p.rede && blickZu || he); p.gestellt = true; }
+      const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (F ? 2 : feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.ab < WEIT || p.rede ? p.fernNetz : grob(p.fernNetz, .08); if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
       const s = max(.001, stufe(0, 1, p.gr) * (1 + .12 * sin(p.gr * PI)) * stufe(SICHT, SICHT - 3, p.ab)), geist = p.art.geist, hebt = geist ? p.h.y : 0; p.wurzel.position.set(p.x, p.y, p.z); p.wurzel.rotation.y = p.wIst; p.wurzel.scale.setScalar(s * p.mass);
       schatt.setze(p.x, p.y, p.z, (p.figur === "affe" && !p.fort ? 1.3 : .85) * p.G.mass * p.mass, (geist ? .22 : .5) * s, steg(p.x, p.z) > -90);
       if (geist) sterne.setze(p.x, p.y + 1.1 + hebt, p.z - .2, 1.9 * s, 4, 0); if ((p.figur === "igel" && p.id !== "tilda") || p.figur === "otter") { v3.set(0, -.42 * p.G.mass, -.1).applyMatrix4(p.G.handR.matrixWorld); sterne.setze(v3.x, v3.y - .12, v3.z, 1.05 * s, 3, 2); }
@@ -391,7 +449,7 @@ export function baueLeute(szene, R) {
   return {
     update,
     // zu = {x,z}: spricht dorthin statt zum Helden (Szenen blicken zur Kamera)
-    rede(id, an, zu = null) { blickZu = an ? zu : null; const p = alle.get(id); if (!p) return; p.rede = !!an; personen(); },
+    rede(id, an, zu = null) { blickZu = an ? zu : null; const p = alle.get(id); if (!p) return; p.rede = !!an; personen(); if (!F) { const h = held(); bus.sende("zuhoeren", { an: !!an && hypot(p.x - h.x, p.z - h.z) < 14, x: p.x, z: p.z }); } },
     fest(an) { feiern = !!an; },
     // Punkt zwischen den Augen, ruhig, ohne Wippen; derselbe Vektor wird wiederverwendet
     kopf(id) { const p = alle.get(id); return p ? kopfOrt.set(p.x, p.y + (p.G ? p.G.kopfhoehe : 1.5) + (p.art.geist ? .42 : 0), p.z) : null; },

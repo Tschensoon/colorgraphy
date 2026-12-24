@@ -1,4 +1,5 @@
 // Fröbelinchens World – Kern: Paletten und Licht aus Farbenwind, Gelände und Farbmaske als Texturen einer festen Karte.
+import "./fassung.js";
 import * as T from "../vendor/three/three.module.min.js";
 import { ZWEI } from "./gebiet.js";
 import { HALB, N, HOEHE, KAHL, gegend, klemme } from "./karte.js";

@@ -13,6 +13,7 @@ import { bewege, stoss, sofort, DAUER, TREFFER_BEI } from "./bewegung.js";
 import { kleide, rumpf, MASSE, KNOCHEN, Zeug, zeugStoff } from "./zeug.js";
 import { reittier } from "./reittier.js";
 import { DINGE } from "./sachen.js";
+import { schnitt } from "./regie.js";
 const { sin, cos, abs, min, max, exp, hypot, atan2, PI } = Math;
 export { FORMEN } from "./zeug.js";
 export const HALT = { giraffe: "stab", leo: "deckel", hase: "moehren" };
@@ -108,12 +109,19 @@ export class Puppe {
     if ((this.tier?.name || null) === (art || null)) return; if (this.tier) { this.tier.weg(); this.tier = null; }
     if (art) { this.tier = reittier(art); this.tier.name = art; this.gruppe.add(this.tier.netz); } this.sprung = 1;
   }
-  /** führt die Figur einem Wesen nach; lage: { kampf, angeln, arbeit } */
+  /** Blick zu einem Punkt { x, y?, z }: Körper mit (kam: höchstens .85 rad von der Kamera weg), Rest macht der Kopf */
+  #blick(w, b, kam, dreht) {
+    const wink = (a) => atan2(sin(a), cos(a)), dx = w.x - b.x, dz = w.z - b.z, d = hypot(dx, dz); if (d < .4) return w.w; const zum = atan2(dx, dz); let ziel = dreht ? zum : this.w;
+    if (dreht && kam) { const k = atan2(w.x - kam.x, w.z - kam.z); ziel = k + klemme(wink(zum - k), -.85, .85); } this.opt.blick = klemme(wink(zum - this.w), -.5, .5);
+    this.opt.zusatz.kn = b.y === undefined ? 0 : -klemme(atan2(b.y - this.y - 1.6, d) * .6, -.12, .4); return ziel;
+  }
+  /** führt die Figur einem Wesen nach; lage: { kampf, angeln, arbeit, film: { tut, t, ort, kamera } | null, hoert: { x, z } | null } */
   zeige(dt, w, lage = NICHTS) {
     const G = this.G; if (!G || dt <= 0) return; this.uhr += dt; const kl = (r) => 1 - exp(-dt * r);
     if (this.px === null || hypot(w.x - this.px, w.z - this.pz) > 8) { this.px = w.x; this.pz = w.z; this.y = boden(w.x, w.z); this.w = w.w; this.v = 0; }
     const v = min(16, hypot(w.x - this.px, w.z - this.pz) / dt); this.px = w.x; this.pz = w.z; this.v += (v - this.v) * kl(v < this.v ? 18 : 14); const b = w.rutscht ? w.rutscht.y : boden(w.x, w.z); if (w.rutscht) this.y = b; this.y += (b - this.y) * kl(18); if (this.y < b - .25) this.y = b - .25;
-    let d = w.w - this.w; d = atan2(sin(d), cos(d)); const dw = d * kl(13); this.w += dw; this.dreh += (klemme(dw / dt, -6, 6) - this.dreh) * kl(8);
+    this.opt.blick = undefined; this.opt.zusatz.kn = 0; const film = lage.film && w.zustand !== "tot" && !w.rutscht ? lage.film : null, schau = film || lage.hoert && w.zustand !== "tot" ? this.#blick(w, film ? film.ort : lage.hoert, film?.kamera, !w.reitet) : w.w;
+    let d = schau - this.w; d = atan2(sin(d), cos(d)); const dw = d * kl(13); this.w += dw; this.dreh += (klemme(dw / dt, -6, 6) - this.dreh) * kl(8);
     this.aufsitzen(w.zustand === "tot" || w.rutscht ? null : w.reitet); const T1 = this.tier, tempo = this.v; this.still = tempo < .25 && !lage.kampf ? this.still + dt : 0;
     // Welche Bewegung?
     if (w.tat !== this.letzte) { this.letzte = w.tat; if (w.tat) { const D = (DAUER[w.tat.art] || .7) * .9; this.zug = { art: w.tat.art, t: 0, dauer: D, treff: w.tat.treff ?? min(.24, D * TREFFER_BEI) }; } }
@@ -124,11 +132,13 @@ export class Puppe {
     else if (this.zug) {                                                         // Treffer sitzt, wenn die Regeln ihn zählen
       const z = this.zug; z.t += dt; art = z.art; const u = z.t < z.treff ? z.t / z.treff * TREFFER_BEI : TREFFER_BEI + (z.t - z.treff) / (z.dauer - z.treff) * (1 - TREFFER_BEI); t = min(u, 1) * (DAUER[art] || 1); o.tempo = art === "haken" || art === "doppelsprung" || art === "bogen" || art === "stampfer" ? 0 : tempo; if (u >= 1) this.zug = null;
     }
+    else if (film && tempo < 1) { this.extra = null; this.still = 0; art = film.tut || "stehen"; t = film.t; if (art === "tanzen") { const p = t % 7.4; art = p < 3.6 ? "tanzen" : p < 5.4 ? "klatschen" : "jubeln"; if (art === "jubeln") k = .7; } steckt = art === "klatschen" || art === "lachen" || this.id !== "giraffe" && (art === "staunen" || art === "winken"); }
     else if (this.extra) { const e = this.extra; e.t += dt; art = e.art; t = e.t; o.dauer = DAUER[art] ? e.dauer : undefined; steckt = art === "benutzen" || art === "pfluecken"; if (e.t >= e.dauer || (tempo > 1 && e.t > .3 && art !== "aufstehen")) this.extra = null; }
     else if (lage.angeln) { art = "angeln"; steckt = true; const p = lage.angeln.phase; t = lage.angeln.t; o.phase = p === "drill" ? "einholen" : p === "weg" ? "warten" : p; if (p !== "wurf") t = this.uhr; if (p === "fang") { art = "jubeln"; } }
     else if (lage.arbeit && tempo < .4) { art = lage.arbeit; steckt = true; }
     else if (w.haltung?.panzer > 0 && w.haltung.panzer < 5.7) { art = "panzerHalten"; o.tempo = tempo; }
     else if (tempo > .25) { art = tempo > 2.6 ? "rennen" : "gehen"; k = tempo; }
+    else if (lage.hoert) { art = "zuhoeren"; this.still = 0; }
     else if (lage.kampf) art = "kampf";
     else if (this.still > 45) { art = "sitzen"; steckt = true; }
     if (this.lag && w.zustand !== "tot") { this.lag = false; if (!this.extra) this.tu("aufstehen"); }
@@ -176,9 +186,20 @@ function kleidung(R) {
 export function gefaehrte(id) { const p = new Puppe(id); p.trage(FESTLICH[id]); return p; }
 
 export function baueHeld(szene, R) {
-  const freunde = new Map(), lage = { kampf: false, angeln: null, arbeit: null }, lageF = { kampf: false }; let p = null, neu = true, r = R;
+  const freunde = new Map(), lage = { kampf: false, angeln: null, arbeit: null, film: null, hoert: null }, lageF = { kampf: false }; let p = null, neu = true, r = R;
   const hol = () => { if (p?.id === r.held.art) return; p?.entferne(); p = new Puppe(r.held.art); szene.add(p.gruppe); neu = true; }; hol();
   const wessen = (w) => (w === r.held ? p : freunde.get(w));
+  // Szenen und Gespräche: was die eigene Figur tut, steht in regie.js (selbst, sonst wie alle)
+  let F = null; const TUT = { tanzt: "tanzen", staunt: "staunen", winkt: "winken", klatscht: "klatschen", lacht: "lachen", zeigt: "zeigen" }, film = { tut: null, t: 0, ort: null, kamera: null };
+  bus.hoere("szenenbild", (d) => {
+    F = schnitt(d); if (!F) return; film.t = 0; film.tut = TUT[F.regie.selbst || F.regie.alle] || null; film.kamera = F.kamera; F.rede = null; if (!F.wer) return;
+    const o = F.regie.platz?.[F.wer], p = o ? null : (r.quests?.personen?.() || []).find((q) => q.id === F.wer && q.da !== false); F.rede = o ? { x: o[0], z: o[1] } : p ? { x: p.x, z: p.z } : null;
+  });
+  bus.hoere("zuhoeren", (d) => { lage.hoert = d.an ? { x: d.x, z: d.z } : null; });
+  function imFilm(dt) {
+    if (!F) return null; const h = r.held; film.t += dt; if (hypot(h.x - F.blick.x, h.z - F.blick.z) > 40) return null;
+    const s = F.rede; film.ort = s && film.t > .9 && film.t < F.sek + .4 && hypot(s.x - h.x, s.z - h.z) < 25 ? s : film.tut === "tanzen" || hypot(h.x - F.blick.x, h.z - F.blick.z) < 1.5 ? F.kamera : F.blick; return film;
+  }
   bus.hoere("anlegen", () => { neu = true; }); bus.hoere("treffer", ({ an, wert }) => { const q = wessen(an); if (q) q.treffer(klemme(.25 + (wert || 0) / (an.max || 100) * 3, .25, 1)); });
   bus.hoere("aufstieg", () => p.tu("jubeln", 2.4)); bus.hoere("quest", (d) => { if (d.was === "fertig") p.tu("jubeln", 1.7); }); bus.hoere("auferstanden", () => { p.setze(); p.lag = false; p.tu("aufstehen"); });
   return {
@@ -186,7 +207,7 @@ export function baueHeld(szene, R) {
     update(dt, R2 = r) {
       r = R2; hol(); if (neu) { neu = false; p.trage(kleidung(r)); }
       lage.kampf = !!r.kampf?.imKampf; const a = r.berufe?.angeln; lage.angeln = a?.aktiv ? a.lage : null; const b = r.tut || r.arbeit; lage.arbeit = b ? (/hagebutte|lavendel|pigment|salat|knopf|schluessel/.test(b.ding?.art) ? "pfluecken" : "benutzen") : null;
-      p.zeige(dt, r.held, lage); lageF.kampf = lage.kampf; for (const q of freunde.values()) q.da = false;
+      lage.film = imFilm(dt); p.zeige(dt, r.held, lage); lageF.kampf = lage.kampf; for (const q of freunde.values()) q.da = false;
       for (const w of r.kampf?.wesen || []) if (w.seite === "freund" && HALT[w.art]) { let q = freunde.get(w); if (!q) { q = gefaehrte(w.art); freunde.set(w, q); szene.add(q.gruppe); } q.da = true; q.zeige(dt, w, lageF); }
       for (const [w, q] of freunde) if (!q.da) { q.entferne(); freunde.delete(w); }
     },

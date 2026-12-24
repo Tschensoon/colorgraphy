@@ -324,7 +324,8 @@ export class Kampf {
     if (hypot(L.ziel.x - L.x, L.ziel.z - L.z) > 1.5) { const r = strecke(w.x, w.z, L.ziel.x, L.ziel.z); if (r) L.r = r; L.x = L.ziel.x; L.z = L.ziel.z; }
     while (L.r.length > 1 && hypot(L.r[0][0] - w.x, L.r[0][1] - w.z) < .6) L.r.shift(); const [x, z] = L.r[0], d = hypot(x - w.x, z - w.z); if (L.r.length === 1 && d < .25) { da(1.2); return; }
     const ax = w.x, az = w.z, f = L.r.length === 1 ? v * min(1, max(.35, (hypot(L.ziel.x - w.x, L.ziel.z - w.z) - L.abstand) / .5)) : v; this.#ziehe(w, (x - w.x) / d * f, (z - w.z) / d * f); if (hypot(w.x - ax, w.z - az) < v * H * .15) L.fest += H; else L.fest = max(0, L.fest - H);
-    if (L.fest > .6) { L.fest = 0; L.neu = (L.neu || 0) + 1; const r = strecke(w.x, w.z, L.ziel.x, L.ziel.z); if (!r || L.neu > 3) da(1.2); else L.r = r; }
+    if (L.fest > .6) { L.fest = 0; L.neu = (L.neu || 0) + 1; const r = (L.neu > 1 ? weg : strecke)(w.x, w.z, L.ziel.x, L.ziel.z);   // hängt die geglättete Strecke an einer Hangkante, geht es Rasterpunkt für Rasterpunkt weiter
+    if (!r || L.neu > 3) da(1.2); else L.r = r; }
   }
   #aufstehen() {
     const h = this.held; for (const w of [...this.wesen]) if (aktiv(w)) this.#heim(w); this.#felderWeg(null); const o = this.umfeld.quelle?.(h.x, h.z) || W.FARBQUELLEN.reduce((a, b) => dist(a, h) <= dist(b, h) ? a : b);
@@ -430,10 +431,12 @@ export class Kampf {
   }
   #flucht() {                                                                     // vier Mal je Sekunde: rennt der Held geradewegs davon? Im Kreis laufen zählt nicht, eine Fähigkeit beendet es
     const h = this.held, s = this.spur ||= []; s.push([h.x, h.z]); if (s.length > 7) s.shift(); const [x, z] = s[0], d = hypot(h.x - x, h.z - z);
+    if (this.imKampf && h.zustand !== "tot" && !(h.sperre > 0) && this.fluchtT >= 1.5) { const q = this.umfeld.quelle?.(h.x, h.z); if (q && hypot(q.x - h.x, q.z - h.z) < 5) { this.fluchtT = 0; this.#alleHeim(); return; } }   // wer sich an eine Farbquelle rettet, ist in Sicherheit
     if (!this.imKampf || h.zustand === "tot" || h.sperre > 0 || s.length < 4 || d < (s.length - 1) * .75) { this.fluchtT = 0; return; }
     if (!this.fluchtT) { this.fluchtX = x; this.fluchtZ = z; } this.fluchtT += .25;
-    if (this.fluchtT >= FLUCHT && hypot(h.x - this.fluchtX, h.z - this.fluchtZ) > FLUCHTWEG) for (const w of [...this.wesen]) if (aktiv(w) && !w.raum && !w.lauf) this.#heim(w);
+    if (this.fluchtT >= FLUCHT && hypot(h.x - this.fluchtX, h.z - this.fluchtZ) > FLUCHTWEG) this.#alleHeim();
   }
+  #alleHeim() { for (const w of [...this.wesen]) if (aktiv(w) && !w.raum && !w.lauf) this.#heim(w); }
   #ordne() {                                                                      // höchstens drei je Held greifen zugleich an
     for (const h of this.nah) { if (h.seite === "grau") continue; const l = this.nah.filter((w) => aktiv(w) && w.ziel === h); if (l.length > W.HOECHSTENS) l.sort((a, b) => (b.boss - a.boss) || (dist(a, h) - (a.dran ? 3 : 0)) - (dist(b, h) - (b.dran ? 3 : 0))); l.forEach((w, i) => { w.dran = i < W.HOECHSTENS; }); }
   }

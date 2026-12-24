@@ -64,7 +64,7 @@ function seilbahn(gruppe) {
   const g = B.geo(), uK = { value: Array.from({ length: ZAHL }, () => new T.Vector4(0, -50, 0, 0)) }; g.setAttribute("nr", new T.Float32BufferAttribute(nr, 1));
   const m = mat(/* glsl */`attribute vec3 farb;attribute vec4 daten;attribute vec2 fl;attribute float nr;uniform vec4 uK[${ZAHL}];varying vec3 w,n,o,fa;varying vec4 v;varying vec2 uf;
 void main(){vec4 k=uK[int(nr+.5)];float c=cos(k.w),s=sin(k.w),a=.05*sin(uUhr*1.3+nr*2.);vec3 q=position;q.y-=${HOCH.toFixed(2)};q=vec3(q.x,q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));q.y+=${HOCH.toFixed(2)};w=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c)+k.xyz;n=vec3(normal.x*c+normal.z*s,normal.y,-normal.x*s+normal.z*c);o=position;fa=farb;v=daten;uf=fl;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, LICHT + FRAG, { uBlitz: { value: 0 }, uBunt: { value: 1 }, uK }, { side: T.DoubleSide });
-  const netz = new T.Mesh(g, m); netz.frustumCulled = false; gruppe.add(netz); const seile = BAHN.map((s, i) => { const n = streckennetz(s, i); gruppe.add(n); return n; });
+  const netz = new T.Mesh(g, m); netz.frustumCulled = false; gruppe.add(netz); const jeTopf = g.index.count / ZAHL; const seile = BAHN.map((s, i) => { const n = streckennetz(s, i); gruppe.add(n); return n; });
   const p = {}, HALT = {}; for (const n in ST) { const [x, z] = ST[n]; HALT[n] = [x + .55, hoehe(x, z) + .16, z + .35, 0]; }
   const direkt = (a, b) => { for (const s of BAHN) { if (s.a === a && s.b === b) return [s, false]; if (s.a === b && s.b === a) return [s, true]; } return null; };
   const route = (a, b) => { const d = direkt(a, b); if (d) return [d]; for (const m in ST) { const x = direkt(a, m), y = direkt(m, b); if (x && y) return [x, y]; } return null; }; // höchstens eine Station dazwischen
@@ -72,7 +72,7 @@ void main(){vec4 k=uK[int(nr+.5)];float c=cos(k.w),s=sin(k.w),a=.05*sin(uUhr*1.3
     /** Fahrt von der Station, an der man zuletzt stand. Gibt die Dauer in Sekunden zurück (über eine Zwischenstation länger), 0 bei unbekanntem Ziel. */
     reise(nach, dauer = 7) { if (!ST[nach] || nach === G.station || G.fliegt) return 0; const r = route(G.station, nach); if (!r) return 0; const d = dauer * (r.length > 1 ? 1.6 : 1); G.fliegt = { r, L: r.reduce((s, [q]) => s + q.L, 0), t: 0, dauer: d, nach, von: HALT[G.station], zu: HALT[nach] }; return d; },
     update(dt, R) {
-      const h = R?.held, K = uK.value, v = K[0]; G.laeuft += ((fertig(R, 54) ? 1 : 0) - G.laeuft) * min(1, dt * .8); G.weg += dt * 5.5 * G.laeuft;
+      const h = R?.held, K = uK.value, v = K[0]; G.laeuft += ((fertig(R, 54) ? 1 : 0) - G.laeuft) * min(1, dt * .8); G.weg += dt * 5.5 * G.laeuft; g.setDrawRange(0, G.laeuft > .001 ? Infinity : jeTopf);   // vor Quest 54 fährt nur Topf 0
       if (h) BAHN.forEach((s, i) => { let nah = 1e9; for (let k = 1; k < s.P.length; k++) nah = min(nah, abstand(h, s.P[k - 1], s.P[k])); seile[i].visible = nah < 75 || !!G.fliegt; }); // Ferne Strecken verschwinden im Dunst
       if (G.fliegt) { const f = G.fliegt; f.t = min(1, f.t + dt / f.dauer); let s = f.t * f.t * (3 - 2 * f.t) * f.L; for (let i = 0; i < f.r.length; i++) { const [q, rw] = f.r[i]; if (s <= q.L || i === f.r.length - 1) { const u = min(1, s / q.L); q.ort(rw ? 1 - u : u, rw ? -1 : 1, p); break; } s -= q.L; }
         v.set(p.x, max(p.y - HOCH, hoehe(p.x, p.z) + .2), p.z, p.w); const a = min(1, f.t * 9), b = min(1, (1 - f.t) * 9), H = a < 1 ? f.von : f.zu, k = 1 - min(a, b); v.x += (H[0] - v.x) * k; v.y += (H[1] - v.y) * k; v.z += (H[2] - v.z) * k; if (f.t >= 1) { G.station = f.nach; G.fliegt = null; } }
@@ -168,6 +168,6 @@ export function baue(szene) {
   const E = new Dunst(); for (const [x, z, f] of [[-124, -40, "#5fe0ff"], [-120, -46, "#ff8fd0"], [-116, -40, "#ffd36a"], [-129, -46, "#9b6cff"], [-111, -46, "#5fe0ff"], [-120, -50, "#ffc436"]]) E.dazu(0, x, 14.2, z, 2.2, f).dazu(0, x, 14.6, z, 3, f, { wann: 59 }); for (let i = 0; i < 34; i++) E.dazu(3, GX + (q() - .5) * 15, 13.6 + 3.4 * q(), GZ - 6 * q(), .14, KRIST[i % 5][1], { wann: i < 14 ? 0 : 59, takt: .6 + .6 * q(), weg: .7 });
   const dunst = D.netz(); Q.gruppe.add(dunst, E.netz(), rinne());
   const S = new Sperren(); S.dazu((R) => fertig(R, 58), [hindernis({ x: TURM[0], z: TURM[1], r: 2.05 })]);
-  const gondel = seilbahn(Q.gruppe), SZ = szenisch({ "abendrot-steigt": 51, "gondel-faehrt": 54, "schober-setzt-sich": 58 });
-  return { gruppe: Q.gruppe, gondel, x: -112, z: 14, r: 60, update(dt, R0, k) { const R = SZ.R(R0, dt); gondel.ruck = SZ.bild.was === "gondel-ruckt" ? SZ.bild.t : -1; Q.update(dt, R); D.update(dt, R); E.update(dt, R); S.update(R); gondel.update(dt, R, k); }, deko(d) { Q.deko(d); dunst.geometry.instanceCount = d > .4 ? D.l.length : Math.round(D.l.length * .6); } };
+  const gondel = seilbahn(Q.gruppe), BILD = szenisch({ "abendrot-steigt": 51, "gondel-faehrt": 54, "schober-setzt-sich": 58 });
+  return { gruppe: Q.gruppe, gondel, x: -112, z: 14, r: 60, update(dt, R0, k) { const R = BILD.R(R0, dt); gondel.ruck = BILD.bild.was === "gondel-ruckt" ? BILD.bild.t : -1; Q.update(dt, R); D.update(dt, R); E.update(dt, R); S.update(R); gondel.update(dt, R, k); }, deko(d) { Q.deko(d); dunst.geometry.instanceCount = d > .4 ? D.l.length : Math.round(D.l.length * .6); } };
 }

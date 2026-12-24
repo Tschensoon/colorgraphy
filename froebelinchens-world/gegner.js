@@ -3,6 +3,7 @@
 import { T, U, GLSL, bus, klemme } from "./kern.js";
 import { boden } from "./karte.js";
 import { ZWEI } from "./gebiet.js";
+import { schnitt as szenenschnitt, REGIE } from "./regie.js";
 import { grob } from "./netze.js";
 import { ANGRIFFE, VORLAUF } from "./werte.js";
 import { leib, bestelle, arbeite, istFertig, STOFF as S, V, ohne, schnitt, kette, wuchs, haut, rohr, linie, kugel, flaeche, augen, spiegeln, ell, kap, weichMax, glatt, vorn, mund, beide, zahn, zufall } from "./leib.js";
@@ -243,8 +244,18 @@ void main(){vec2 p=vec2(q.x,q.y*2.1);float r=length(p),a=atan(p.y,p.x),arm=sin(a
 
 // ---------- Verwaltung ----------
 const WEIT = 46, NAHE = 14, BEWEGT = 8;
+// Szenen: ganze Gestalt hüpft, wiegt sich, steigt oder schüttelt sich; Mund und Kehle singen mit. ph versetzt jeden ein Stück
+const MAUL = ["mund", "maul", "kinn", "kiefer"];
+function spielt(tut, t, ph, g, G, mund) {
+  if (mund) { if (tut === "singt") { const s = abs(sin(t * 2.6 + ph)) * (.85 + .15 * sin(t * 21)); for (const n of MAUL) if (G[n]) G[n].scale.y = max(G[n].scale.y, n === "kinn" ? 1 + 1.1 * s : .2 + 1.3 * s); } return; }
+  const w = t * 5 + ph * 2.1, s = abs(sin(w));
+  if (tut === "tanzt") { g.position.y += .42 * s; g.rotation.y += .7 * sin(w * .5); g.rotation.z = .17 * sin(w); const q = max(0, 1 - s * 4) * .14; g.scale.x *= 1 + q; g.scale.z *= 1 + q; g.scale.y *= 1 - q; }
+  else if (tut === "singt") { const v = sin(t * 1.7 + ph * .5), a = abs(sin(t * 2.6 + ph)); g.rotation.z = .1 * v; g.scale.y *= 1 + .07 * a; g.scale.x *= 1 - .03 * a; }
+  else if (tut === "steigt") { const h = 1 - exp(-t * .5); g.position.y += h * (3.2 + ph * .5) + .15 * sin(t * 2 + ph); g.rotation.y += t * .6; g.rotation.z = .1 * sin(t * 1.4 + ph); }
+  else if (tut === "schuettelt") { const a = glatt(.3, .6, t) * (1 - glatt(1.9, 2.4, t)); g.rotation.z = .1 * sin(t * 27) * a; g.rotation.y += .22 * sin(t * 19) * a; g.position.y += .3 * max(0, sin(klemme((t - 2.4) / .5, 0, 1) * PI)); }
+}
 export function baueGegner(szene, R) {
-  const gruppe = new T.Group(); gruppe.name = "gegner"; szene.add(gruppe); let BOSSE = {}, bild = 0; import("./bosse.js").then((m) => { BOSSE = m.BOSSE || {}; }).catch(() => {});
+  const gruppe = new T.Group(); gruppe.name = "gegner"; szene.add(gruppe); let BOSSE = {}, bild = 0; let bestelleBoss = null; import("./bosse.js").then((m) => { BOSSE = m.BOSSE || {}; bestelleBoss = m.bestelleBoss; }).catch(() => {});
   const vorrat = {}, da = new Map(), liste = [];
   const platte = new T.PlaneGeometry(1, 1, 5, 5), sch = vielfach(platte, ["iOrt", "iMass"], SCHATTEN_V, SCHATTEN_F, 2), wir = vielfach(new T.PlaneGeometry(1, 1), ["iOrt", "iMass"], WIRBEL_V, WIRBEL_F, 6); gruppe.add(sch.m, wir.m);
   const kugelR = new T.Sphere(), blick = new T.Frustum(), mat = new T.Matrix4();
@@ -252,25 +263,37 @@ export function baueGegner(szene, R) {
   // Eins sofort (übersetzt den Shader mit), die übrigen Netze nebenbei
   const erst = (art, alle) => { const m = baue(art); m.gruppe.visible = false; gruppe.add(m.gruppe); (vorrat[art] ||= []).push(m); for (const a in alle) bestelle(alle[a][0]); };
   if (ZWEI) import("./gegner2.js").then((m) => { Object.assign(ARTEN, m.ARTEN2); erst("raschler", m.ARTEN2); }).catch((f) => console.error("Gegner 2", f)); else erst("fluse", ARTEN);
+  // Wer nur für eine Szene auftritt, ist ein befreites Wesen, das die Regeln nicht kennen; steht das Original schon da, spielt es selbst mit
+  let F = null; const truppe = [], rolle = new Map();
+  const auftritt = (d) => {
+    F = szenenschnitt(d); truppe.length = 0; rolle.clear(); if (!F) return; F.t = 0; const da1 = R.kampf?.wesen || [];
+    for (const s of F.alleSchnitte) for (const [art] of REGIE[s.was]?.truppe || []) if (ARTEN[art]) bestelle(ARTEN[art][0]); else bestelleBoss?.(art);
+    (F.regie.truppe || []).forEach(([art, x, z, tut], i) => {
+      const echt = da1.find((w) => w.art === art && w.seite === "grau" && w.zustand === "bunt" && !rolle.has(w.id) && hypot(w.x - F.blick.x, w.z - F.blick.z) < 14); if (echt) { rolle.set(echt.id, tut); return; }
+      const h = R.held; if (h && hypot(h.x - x, h.z - z) < 1.6) { const a = atan2(x - h.x, z - h.z); x = h.x + sin(a) * 1.9; z = h.z + cos(a) * 1.9; }
+      const id = "szene-" + art + i; rolle.set(id, tut); truppe.push({ id, art, x, z, w: atan2(x - F.kamera.x, z - F.kamera.z), seite: "grau", zustand: "bunt", t: 9, tempoIst: 0, r: .5, betaeubt: 0, fest: 0, tat: null, phase: 1, boss: !ARTEN[art], deckel: false });
+    });
+  };
   const zurueck = (id, e) => { e.x.gruppe.visible = false; (vorrat[e.art] ||= []).push(e.x); da.delete(id); };
   const los = (von) => { const e = von && da.get(von.id ?? von); if (e?.x.Z?.scharf) hiebLos(e.x.Z); };   // Bild und Treffer fallen zusammen
-  const weg = [bus.hoere("geschoss", ({ von }) => los(von)), bus.hoere("treffer", ({ von, an, krit }) => { los(von); const e = an && da.get(an.id ?? an); if (e) (e.x.treffer || e.x.blitz)?.call(e.x, krit ? 1.3 : 1); })];
+  const weg = [bus.hoere("szenenbild", auftritt), bus.hoere("geschoss", ({ von }) => los(von)), bus.hoere("treffer", ({ von, an, krit }) => { los(von); const e = an && da.get(an.id ?? an); if (e) (e.x.treffer || e.x.blitz)?.call(e.x, krit ? 1.3 : 1); })];
   return { gruppe, exemplare: da, enden() { weg.forEach((f) => f()); szene.remove(gruppe); },
     // Höhe über dem Kopf für Namen und Balken
     kopf(id) { const e = da.get(id); return e ? e.py + e.x.hoehe : null; },
     update(dt, R1 = R, kamera) {
       arbeite(2.5); bild++; const h = R1.held || R1.kampf.held; liste.length = 0; mat.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); blick.setFromProjectionMatrix(mat);
       for (const e of da.values()) e.noch = false;
-      for (const w of R1.kampf.wesen) { if (w.seite !== "grau" || w.zustand === "weg") continue; const d = hypot(w.x - h.x, w.z - h.z); if (d > (w.boss ? WEIT * 1.6 : WEIT)) continue; w._d = d - (w === R1.kampf.ziel ? 30 : 0) - (w.boss ? 30 : 0); let i = liste.length; liste.push(w); while (i && liste[i - 1]._d > w._d) { liste[i] = liste[i - 1]; i--; } liste[i] = w; }
+      if (F) F.t += dt; for (const w of truppe) { w._d = -20; liste.push(w); }
+      for (const w of R1.kampf.wesen) { if (w.seite !== "grau" || w.zustand === "weg") continue; let d = hypot(w.x - h.x, w.z - h.z); if (F) d = min(d, hypot(w.x - F.blick.x, w.z - F.blick.z)); if (d > (w.boss ? WEIT * 1.6 : WEIT)) continue; w._d = d - (w === R1.kampf.ziel ? 30 : 0) - (w.boss ? 30 : 0); let i = liste.length; liste.push(w); while (i && liste[i - 1]._d > w._d) { liste[i] = liste[i - 1]; i--; } liste[i] = w; }
       if (liste.length > NAHE) liste.length = NAHE; let ns = 0, nw = 0, neu = 0, reg = 0; const zeit = R1.zeit || 0;
       for (const w of liste) {
         let e = da.get(w.id); if (e && e.art !== w.art) { zurueck(w.id, e); e = null; }
         if (!e) { if (neu) continue; const x = hol(w.art); if (!x) continue; neu++; x.zurueck?.(); x.gruppe.visible = true; e = { x, art: w.art, an: 0, px: w.x, py: boden(w.x, w.z), pz: w.z, w: w.w, wirbel: 1, weg: 0, noch: true, wz: Math.random() * 9, nr: bild & 3 }; da.set(w.id, e); }
         e.noch = true; e.weg = 0; e.an = min(1, e.an + dt * 3); e.px = w.x; e.pz = w.z; const b = boden(w.x, w.z); e.py += (b - e.py) * min(1, dt * 14); let dw = (w.w - e.w) % TAU; if (dw > PI) dw -= TAU; if (dw < -PI) dw += TAU; e.w += dw * min(1, dt * 10);
-        const x = e.x, g = x.gruppe; g.position.set(e.px, e.py, e.pz); g.rotation.y = e.w; const gr = e.an < 1 ? 1 - (1 - e.an) ** 3 * cos(e.an * 5) : 1; g.scale.setScalar(max(.01, gr));
+        const x = e.x, g = x.gruppe; g.position.set(e.px, e.py, e.pz); g.rotation.y = e.w; const gr = e.an < 1 ? 1 - (1 - e.an) ** 3 * cos(e.an * 5) : 1; g.scale.setScalar(max(.01, gr)); g.rotation.z = 0; const tut = F && rolle.get(w.id), ph = tut ? e.nr + w.x * 1.7 % 3 : 0; if (tut) spielt(tut, F.t, ph, g);
         kugelR.center.set(e.px, e.py + x.hoehe * .5, e.pz); kugelR.radius = x.hoehe * 1.4 + 1; const sicht = blick.intersectsSphere(kugelR); g.visible = sicht;
         // Die acht nächsten im Bild bewegen sich jedes Mal, die übrigen jedes vierte Bild
-        e.stau = (e.stau || 0) + dt; if (sicht && (reg++ < BEWEGT || (bild + e.nr) % 4 === 0 || !(e.lief > 0))) { e.lief = 1; if (x.L && x.L.eigen.uBlick) { const a = atan2(-(h.x - w.x), -(h.z - w.z)) - e.w, u = x.L.eigen.uBlick.value; u.x += (klemme(-sin(a), -1, 1) * .34 * (cos(a) > -.2 ? 1 : 0) - u.x) * min(1, dt * 6); } x.zeige(w, min(e.stau, .1), zeit); e.stau = 0; }
+        e.stau = (e.stau || 0) + dt; if (sicht && (reg++ < BEWEGT || (bild + e.nr) % 4 === 0 || !(e.lief > 0))) { e.lief = 1; if (x.L && x.L.eigen.uBlick) { const a = atan2(-(h.x - w.x), -(h.z - w.z)) - e.w, u = x.L.eigen.uBlick.value; u.x += (klemme(-sin(a), -1, 1) * .34 * (cos(a) > -.2 ? 1 : 0) - u.x) * min(1, dt * 6); } x.zeige(w, min(e.stau, .1), zeit); if (tut && x.L) spielt(tut, F.t, ph, g, x.L.G, true); e.stau = 0; }
         if (!sicht) continue;
         if (x.L?.netz && !w.boss) { const n = x.L.netz, v = x.voll ||= n.geometry, z = w._d < 20 ? v : grob(v, .08); if (n.geometry !== z) n.geometry = z; }
         const frei = w.zustand === "bunt"; if (ns < MAXBILD) { const br = x.breit || w.r || .5; const vz = x.L?.G.wurzel?.position.z || 0; sch.f.iOrt.setXYZW(ns, e.px + sin(e.w) * vz, b, e.pz + cos(e.w) * vz, e.w); sch.f.iMass.setXYZW(ns++, br * 1.35 * gr, (x.lang || br) * 1.3 * gr, x.luft ? .3 : .46, ((x.lang || br) - br) * .35); }

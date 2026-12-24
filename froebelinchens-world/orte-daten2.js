@@ -61,5 +61,5 @@ export const DINGPLAETZE1 = [
 ];
 export const SELTENE2 = {
   goldblatt: { stufe: 12, orte: [[84, 116], [-28, 160], [28, 40]] }, festglocke: { stufe: 14, orte: [[-164, 48], [-72, 58], [-100, -40]] },
-  orchidranke: { stufe: 16, orte: [[166, 60], [84, -34], [160, -30]] }, prismaqualle: { stufe: 18, orte: [[-156, -88], [150, -72], [76, -62]] },
+  orchidranke: { stufe: 16, orte: [[166, 60], [86, -34], [160, -30]] }, prismaqualle: { stufe: 18, orte: [[-156, -88], [150, -72], [76, -62]] },
 };

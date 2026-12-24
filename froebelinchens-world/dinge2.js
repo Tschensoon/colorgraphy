@@ -127,7 +127,7 @@ export function lebe2({ zeit, blaettchen, funke, zu, WEISS, GLANZ }) {
   const mantel = (z, y, st = 1) => blaettchen(6, z.x, z.y + y + .37, z.z, .4, HELL, st);
   // Was im geschlossenen Glas lebt: kreisende Fünkchen und ein warmer Schein
   function drinnen(z, P, st = 1) {
-    const t = zeit(); P[3].y = .05 * sin(t * 1.9 + z.ph); P[3].ry = t * 1.3 + z.ph; P[3].s = .85 + .08 * sin(t * 3.1); blaettchen(3, z.x, z.y + .36, z.z, .85 + .08 * sin(t * 2.3 + z.ph), z.farbe, .32 * st);
+    const t = zeit(); if (z.klang < 6) st *= 1.25 + .6 * sin(z.klang * 3.2); P[3].y = .05 * sin(t * 1.9 + z.ph); P[3].ry = t * 1.3 + z.ph; P[3].s = .85 + .08 * sin(t * 3.1); blaettchen(3, z.x, z.y + .36, z.z, .85 + .08 * sin(t * 2.3 + z.ph), z.farbe, .32 * st);
     for (let i = 0; i < 5; i++) { const w = t * (1 + .13 * i) + i * 1.257, h = .2 + .36 * (.5 + .5 * sin(t * .8 + i * 1.9)); blaettchen(2, z.x + cos(w) * .17, z.y + h, z.z + sin(w) * .17 + .1, .07 + .025 * sin(t * 6 + i * 2), i % 2 ? HELL : GLANZ, .95 * st); }
   }
   // Wird gerade verteidigt: Schein pulsiert, Ring läuft
@@ -136,7 +136,7 @@ export function lebe2({ zeit, blaettchen, funke, zu, WEISS, GLANZ }) {
     // Nach dem Öffnen: .0–.35 Deckel klappert, .35 Knall, bis 2.45 steigt der Wunsch, dann platzt er in Konfetti
     wunschglas(z, P) {
       const T0 = zeit(), t = z.stoss; mantel(z, 0);
-      if (!z.war && !z.d.benutzt) { z.phase = 0; const r = z.brauch > .5 && sin(T0 * .8 + z.ph) > .55 ? 1 : 0; P[2].rz = r * .05 * sin(T0 * 31); P[2].y = r * .012 * abs(sin(T0 * 31)); drinnen(z, P); return; }
+      if (z.halt || !z.war && !z.d.benutzt) { z.phase = 0; const r = z.brauch > .5 && sin(T0 * .8 + z.ph) > .55 ? 1 : 0; P[2].rz = r * .05 * sin(T0 * 31); P[2].y = r * .012 * abs(sin(T0 * 31)); drinnen(z, P); return; }
       const q = t - .35, leer = max(0, min(1, q / 1.6)); P[1].sy = 1 - .72 * leer; P[1].glut = 1 - .55 * leer;
       if (q < 0) { const k = t / .35; P[2].rz = .12 * k * sin(t * 70); P[2].y = .05 * k * abs(sin(t * 48)); P[0].rz = .02 * k * sin(t * 60); drinnen(z, P, 1 + k); z.phase = 1; return; }
       // Deckel: Wurfbahn mit zwei Aufschlägen, lehnt danach am Glas
