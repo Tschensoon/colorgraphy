@@ -3,9 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="robots" content="noindex">
-<title>Fröbelinchens World</title>
-<meta name="description" content="Ein Rollenspiel für den Browser: Fröbelinchen, Fröbeline und ihre Freunde bringen ein verzaubertes Tal wieder in Ordnung.">
+<link rel="canonical" href="https://colorgraphy.de/froebelinchens-world.html">
+<title>Fröbelinchens World – Rollenspiel im Browser | Colorgraphy</title>
+<meta name="description" content="Buntes Rollenspiel für Handy und Computer: 40 Aufträge, drei Helden, eine Geschichte. Kostenlos, ohne Anmeldung und ohne Installation.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Colorgraphy">
+<meta property="og:title" content="Fröbelinchens World">
+<meta property="og:description" content="Buntes Rollenspiel für Handy und Computer: 40 Aufträge, drei Helden, eine Geschichte.">
+<meta property="og:url" content="https://colorgraphy.de/froebelinchens-world.html">
+<meta property="og:image" content="https://colorgraphy.de/og-image.jpg">
 <meta name="theme-color" content="#1f1f5c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,6 +23,70 @@
 <link rel="icon" href="froebelinchens-world/symbol-192.png" type="image/png">
 <link rel="preload" href="fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="froebelinchens-world/stil.css">
+<!-- vorladen -->
+<link rel="modulepreload" href="froebelinchens-world/spiel.js">
+<link rel="modulepreload" href="froebelinchens-world/kern.js">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="froebelinchens-world/gebiet.js">
+<link rel="modulepreload" href="froebelinchens-world/karte.js">
+<link rel="modulepreload" href="froebelinchens-world/karte2.js">
+<link rel="modulepreload" href="froebelinchens-world/bus.js">
+<link rel="modulepreload" href="froebelinchens-world/orte.js">
+<link rel="modulepreload" href="froebelinchens-world/welt.js">
+<link rel="modulepreload" href="froebelinchens-world/welt2.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-daten2.js">
+<link rel="modulepreload" href="froebelinchens-world/szenen2.js">
+<link rel="modulepreload" href="froebelinchens-world/effekte.js">
+<link rel="modulepreload" href="froebelinchens-world/kamera.js">
+<link rel="modulepreload" href="froebelinchens-world/eingabe.js">
+<link rel="modulepreload" href="froebelinchens-world/regeln.js">
+<link rel="modulepreload" href="froebelinchens-world/kampf.js">
+<link rel="modulepreload" href="froebelinchens-world/werte.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-daten.js">
+<link rel="modulepreload" href="froebelinchens-world/werte2.js">
+<link rel="modulepreload" href="froebelinchens-world/instanz.js">
+<link rel="modulepreload" href="froebelinchens-world/questlauf.js">
+<link rel="modulepreload" href="froebelinchens-world/quests.js">
+<link rel="modulepreload" href="froebelinchens-world/quests2.js">
+<link rel="modulepreload" href="froebelinchens-world/personen.js">
+<link rel="modulepreload" href="froebelinchens-world/personen2.js">
+<link rel="modulepreload" href="froebelinchens-world/tagewerk.js">
+<link rel="modulepreload" href="froebelinchens-world/tagewerk2.js">
+<link rel="modulepreload" href="froebelinchens-world/szenen.js">
+<link rel="modulepreload" href="froebelinchens-world/sachen.js">
+<link rel="modulepreload" href="froebelinchens-world/sachen-liste.js">
+<link rel="modulepreload" href="froebelinchens-world/sachen2.js">
+<link rel="modulepreload" href="froebelinchens-world/berufe.js">
+<link rel="modulepreload" href="froebelinchens-world/stand.js">
+<link rel="modulepreload" href="froebelinchens-world/held.js">
+<link rel="modulepreload" href="froebelinchens-world/netze.js">
+<link rel="modulepreload" href="froebelinchens-world/fell.js">
+<link rel="modulepreload" href="froebelinchens-world/figur-giraffe.js">
+<link rel="modulepreload" href="froebelinchens-world/figur-freunde.js">
+<link rel="modulepreload" href="froebelinchens-world/bewegung.js">
+<link rel="modulepreload" href="froebelinchens-world/zeug.js">
+<link rel="modulepreload" href="froebelinchens-world/reittier.js">
+<link rel="modulepreload" href="froebelinchens-world/leute.js">
+<link rel="modulepreload" href="froebelinchens-world/bau.js">
+<link rel="modulepreload" href="froebelinchens-world/gegner.js">
+<link rel="modulepreload" href="froebelinchens-world/leib.js">
+<link rel="modulepreload" href="froebelinchens-world/bosse.js">
+<link rel="modulepreload" href="froebelinchens-world/dinge-bild.js">
+<link rel="modulepreload" href="froebelinchens-world/zauber.js">
+<link rel="modulepreload" href="froebelinchens-world/proben.js">
+<link rel="modulepreload" href="froebelinchens-world/ton.js">
+<link rel="modulepreload" href="ton/plan.js?v=1">
+<link rel="modulepreload" href="ton/spieler.js?v=1">
+<link rel="modulepreload" href="froebelinchens-world/ton/plan.js?v=2">
+<link rel="modulepreload" href="froebelinchens-world/oberflaeche.js">
+<link rel="modulepreload" href="froebelinchens-world/symbole.js">
+<link rel="modulepreload" href="froebelinchens-world/kartenbild.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-dorf.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-see.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-hoehen.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-wald.js">
+<link rel="modulepreload" href="froebelinchens-world/orte-muehle.js">
+<!-- /vorladen -->
 </head>
 <body>
 <canvas id="bild" aria-label="Fröbelinchens World"></canvas>

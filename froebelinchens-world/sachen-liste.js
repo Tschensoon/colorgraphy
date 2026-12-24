@@ -5,16 +5,19 @@
 //
 // FORMEN (bild.form), gezeichnet in held.js (an der Figur) und symbole.js (in Tasche und Laden):
 //   waffe giraffe: pinsel, pinsel-breit, pinsel-rund · leo: deckel, deckel-buckel, deckel-zacken · hase: moehre, moehre-krumm, moehre-lang
-//   hut:     zipfel, strohhut, topf, kranz, krempe, kapuze, krone, helm
-//   gewand:  kittel, weste, mantel, panzer
+//          aus Überberg: pinsel-laub, pinsel-bluete, pinsel-etikett · deckel-laub, deckel-seerose, deckel-schraub · moehre-laub, moehre-tropen, moehre-glas
+//   hut:     zipfel, strohhut, topf, kranz, krempe, kapuze, krone, helm, etikett, heuhut, glasschirm, lampion, blattkrone
+//   gewand:  kittel, weste, mantel, panzer, blattkleid, deckelpanzer, schuerze
 //   schuhe:  pantoffel, stiefel, sandale            (nur Symbol)
 //   schmuck: kette, ring, brosche, amulett          (nur Symbol)
-//   umhang:  glatt, saum, flicken, sterne           (Muster auf demselben Stoff)
+//   umhang:  glatt, saum, flicken, sterne, federn, tafel, streifen   (Muster auf demselben Stoff)
 //   trank:   flasche, kolben, brot, topf-honig, schale, kuchen, tee
 //   stoff:   blume, fisch, fisch-lang, fisch-rund, tuete, kram-flocke, kram-feder, kram-schleim, kram-schale, kram-stachel, kram-zahn, kram-staub, kram-schraube
-//   quest:   beere, knopf, brief, perle, zettel, salat, honig, stoffbahn, mehl, schluesselteil, schluessel, buch, splitter, liste
+//   quest:   beere, knopf, brief, perle, zettel, salat, honig, stoffbahn, mehl, schluesselteil, schluessel, buch, splitter, liste, apfel, waermflasche, einmachglas
 // farbe ist die Hauptfarbe, farbe2 die Zierfarbe. Ab Güte 2 schimmert das Teil.
 
+import { dazu, LAEDEN2, BEUTE2 } from "./sachen2.js";
+import { ZWEI } from "./gebiet.js";
 export const GUETE = [
   { name: "Schlicht", farbe: "#6fa8d6" }, { name: "Satt", farbe: "#45a866" },
   { name: "Leuchtend", farbe: "#f09a2a" }, { name: "Schillernd", farbe: "#b862ea" },
@@ -245,6 +248,10 @@ quest("muehlenschluessel", "Mühlenschlüssel", "schluessel", "#ffc040", "#9050e
 quest("kalles_liste", "Kalles Liste", "liste", "#fff0d0", "#7060e0", "Vier Namen und ein Kissenabdruck.");
 quest("fremder_funke", "Fremder Funke", "splitter", "#3858c0", "#80f8ff", "Nicht von hier. Er will über die Berge, und zwar bald.");
 
+// ---------- Überberg: immer dabei, damit Sachen beim Gebietswechsel gültig bleiben ----------
+dazu({ teil, waffen, trank, stoff, kram, quest });
+FISCHE.push(...Object.keys(DINGE).filter((id) => DINGE[id].fisch && !FISCHE.includes(id)));
+
 // ---------- Läden ----------
 // ab: Heldenstufe · ruf: [Gegend, Rang 1-3] · nach: Quest muss fertig sein
 export const LAEDEN = {
@@ -258,6 +265,8 @@ export const LAEDEN = {
   schnaeuzchen: [{ id: "schuhe_moos", ab: 8, ruf: ["wald", 1] }, { id: "hut_pilz", ab: 8, ruf: ["wald", 1] }, { id: "schmuck_pilz", ab: 8, ruf: ["wald", 2] }, { id: "hut_nachthimmel", ab: 8, ruf: ["wald", 3] }],
   ferdi: [{ id: "wundertuete" }, { id: "waffe_nacht", ab: 8 }, { id: "umhang_ferdi", ab: 7 }, { id: "goldtinktur", ab: 7 }, { id: "pigment0" }, { id: "pigment1" }, { id: "pigment2" }, { id: "pigment3" }],
 };
+// Mimi und Ferdi verkaufen die neuen Sachen erst in Überberg
+for (const p in LAEDEN2) { if (LAEDEN[p] && !ZWEI) continue; const da = LAEDEN[p] ||= []; for (const e of LAEDEN2[p]) if (!da.some((x) => x.id === e.id)) da.push(e); }
 /** Punkte, ab denen ein Rang gilt. Eine Quest gibt rund 10 Ruf bei ihrer Gegend. */
 export const RUF_RAENGE = [{ name: "Fremd", ab: 0 }, { name: "Bekannt", ab: 20 }, { name: "Geschätzt", ab: 50 }, { name: "Ins Herz geschlossen", ab: 90 }];
 
@@ -276,3 +285,4 @@ export const BEUTE = {
   mehlmotte: { eigen: ["schuhe_flug"], knoepfe: 90, trank: ["rottinktur_gross", 2] },
   mueller: { eigen: ["gewand_mueller"], knoepfe: 150, trank: ["mondtinktur", 1] },
 };
+Object.assign(BEUTE, BEUTE2);

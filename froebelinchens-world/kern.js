@@ -1,11 +1,17 @@
 // Fröbelinchens World – Kern: Paletten und Licht aus Farbenwind, Gelände und Farbmaske als Texturen einer festen Karte.
 import * as T from "../vendor/three/three.module.min.js";
+import { ZWEI } from "./gebiet.js";
 import { HALB, N, HOEHE, KAHL, gegend, klemme } from "./karte.js";
 export { T, klemme };
 export const farbe = (hex) => new T.Color().setHex(parseInt(hex.replace("#", ""), 16), T.LinearSRGBColorSpace);
 const F = ["oben", "hor", "nebel", "sonne", "hell", "dunkel", "a1", "a2", "a3"];
 const pal = (name, hoehe, nacht, farben) => ({ name, hoehe, nacht, ...Object.fromEntries(farben.split(" ").map((h, i) => [F[i], farbe(h)])) });
-export const LANDSCHAFTEN = [                                                    // Reihenfolge wie GEGENDEN in karte.js
+export const LANDSCHAFTEN = ZWEI ? [
+  pal("Almabendrot", .13, 0, "4A4FC0 FF9C78 F8AE96 FFC67E A8CF58 2F6464 FF6F91 5FE0D0 FFD75A"),
+  pal("Goldlaubmorgen", .17, 0, "3A93E0 FFE0A6 F8D6A0 FFD67E F0B234 8C3A3A E8402E FFC21E 7A4BD8"),
+  pal("Scherbenmorgen", .24, 0, "129AD2 FFEBCB B4E8E0 FFEAB0 9CD45C 2A7F8A FF5A6E 12B5A8 B06CF0"),
+  pal("Dschungeldampf", .21, 0, "1C9CC4 FFF2B4 BCECC0 FFEE9C 6CCB42 11584A FF4FA0 3FE0C0 FFB02E"),
+] : [                                                    // Reihenfolge wie GEGENDEN in karte.js
   pal("Lavendelabend", .09, 0, "3A2590 FF8A52 F08A78 FFC46E A56BE8 432C86 FFA52E FF4A7E 4FE0C4"),
   pal("Morgenwiese", .17, 0, "2F86DC FFDDA0 F3D8A2 FFE39A 86C93C 156347 FF4F78 FFBE1E 6B45E0"),
   pal("Lagunendünen", .22, 0, "0E8FC8 F6E6B4 9FDCCB FFE7A4 F2BE66 A8553A FF5340 079C98 FFFFFF"),

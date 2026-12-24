@@ -26,6 +26,7 @@ h3{font-weight:650;font-size:1.06rem;line-height:1.2}
 .gemalt{position:relative;display:grid;place-items:center;width:100%;min-height:64px;font-weight:650;font-size:1.25rem;color:var(--tinte);transition:transform .15s}
 .gemalt svg.strich{position:absolute;inset:0;width:100%;height:100%}
 .gemalt span{position:relative}
+.gemalt small{display:block;font-size:.88rem;font-weight:550;line-height:1.1}
 .gemalt:active,.taste:active{transform:scale(.97)}
 .gemalt[disabled]{opacity:.45}
 .leise{padding:0 .8rem;font-weight:550;text-decoration:underline;text-decoration-color:rgb(var(--tinte-rgb)/.35);text-decoration-thickness:1px;text-underline-offset:.3em}
@@ -115,6 +116,21 @@ h3{font-weight:650;font-size:1.06rem;line-height:1.2}
 #fortschritt u{background:var(--gold)}
 #zeit{position:absolute;top:calc(var(--o) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.4rem;padding:.3rem .9rem;border-radius:1.4rem;background:rgb(var(--papier-rgb)/.95);font-weight:750;font-size:1.4rem;font-variant-numeric:tabular-nums}
 #zeit.knapp{color:#c02545}
+#aufgabe{position:absolute;top:calc(var(--o) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.55rem;min-height:46px;padding:.3rem 1rem .3rem .6rem;border-radius:1.5rem;background:rgb(var(--papier-rgb)/.95);font-size:1.1rem;white-space:nowrap;opacity:0;transition:opacity .25s}
+#aufgabe.da{opacity:1}
+#aufgabe>.bild{width:34px;height:34px}
+#aufgabe .balken{width:96px;height:16px}
+#aufgabe .balken .voll{background:linear-gradient(#7fdc9c,#2fa56c)}
+.perlen{display:flex;align-items:center;gap:.4rem;padding-left:.3rem}
+.perlen i{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px rgb(var(--tinte-rgb)/.4)}
+.perlen i.voll{background:var(--gold);box-shadow:none}
+.perlen i.jetzt{box-shadow:inset 0 0 0 4px var(--rot)}
+.perlen i:has(.bild),.perlen i:has(.zeichen){width:30px;height:30px;box-shadow:none;opacity:.55}
+.perlen i.jetzt:has(.bild),.perlen i.jetzt:has(.zeichen){opacity:1}
+.perlen .bild,.perlen .zeichen{width:28px;height:28px}
+#aufgabe.hoert{box-shadow:0 0 0 3px var(--gold)}
+#ziel .hauch{display:none;width:max-content;margin:.4rem auto 0;padding:.1rem .8rem;border-radius:1rem;color:#fff;font-weight:750;text-shadow:0 1px 3px rgb(var(--tinte-rgb)/.9)}
+#ziel .hauch.da{display:block}
 #handzeig{position:absolute;left:0;top:0;width:64px;height:64px;opacity:0;transition:opacity .4s}
 #handzeig.da{opacity:1}
 #handzeig .bild{width:64px;height:64px;filter:drop-shadow(0 2px 3px rgb(var(--tinte-rgb)/.5))}
@@ -297,6 +313,10 @@ h1 span+span{font-weight:650;letter-spacing:-.05em;font-size:1.22em;color:#ffd26
 .koennen{display:grid;gap:.9rem}
 .koennen li{display:grid;grid-template-columns:54px 1fr;gap:.9rem;align-items:center;line-height:1.3}
 .koennen .zu{opacity:.55}
+.koennen .ruht .kreis{opacity:.5}
+.koennen li:has(.tausch){grid-template-columns:54px 1fr auto}
+.tausch{display:grid;justify-items:center;align-content:center;gap:.05rem;min-width:72px;min-height:56px;padding:.25rem .4rem;border-radius:1rem;background:rgb(var(--tinte-rgb)/.08);font-size:.84rem;font-weight:600;color:var(--tinte)}
+.tausch .bild,.tausch .zeichen{width:26px;height:26px}
 .koennen p{color:var(--leise)}
 .talente{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .talente legend{padding:0 0 .4rem;font-weight:650}
@@ -441,3 +461,5 @@ h1 span+span{font-weight:650;letter-spacing:-.05em;font-size:1.22em;color:#ffd26
 #ladebalken{display:block;height:100%;border-radius:3px;background:var(--gold);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
 #laden.fehler #ladeweg{visibility:hidden}
 #staende .bild{overflow:hidden}
+#meldungen{transition:transform .2s}
+#hud.da~#meldungen.tief{transform:translateY(56px)}

@@ -1,7 +1,10 @@
 // Fröbelinchens World – Zahlen und Kennungen für Kampf, Helden, Gegner und ihre Plätze (ohne three.js, läuft in Node).
 // Kennungen stehen in Spielständen und ändern sich nie mehr.
 import { QUELLEN, SELTENE } from "./orte-daten.js";
-export const HOECHSTSTUFE = 10, GEBIET = 1;
+import { SELTENE2 } from "./orte-daten2.js";
+import { ZWEI, FERTIG2 } from "./gebiet.js";
+import { HOECHSTSTUFE2, ANGRIFFE2, GEGNER2, GRUPPEN2, TALENTSTUFEN2, TALENTE2, FAEHIGKEITEN2 } from "./werte2.js";
+export const HOECHSTSTUFE = FERTIG2 ? HOECHSTSTUFE2 : 10;
 export const TAKT = 1.6, GEGNERTAKT = 2, TEMPO = 6, BEMERKEN = 7, AUFGEBEN = 25, WIEDERKEHR = 60, VORLAUF = 1.2, PUFFER = .35, SPERRE = .8, HOECHSTENS = 3, REITTEMPO = 1.6;
 
 // ---------- Formeln, L ist die Stufe ----------
@@ -36,7 +39,7 @@ export const FAEHIGKEITEN = {
   recht: { name: "Jetzt erst recht", kurz: "8 Sekunden schneller zuschlagen, Treffer heilen.", held: "hase", ab: 7, abkling: 22, art: "haltung", zeit: 8, eile: 1.6, saug: .035, dauer: .4 },
 };
 // Auf Stufe 5, 8 und 10 je eins von zweien. Die Wirkung steht in kampf.js.
-export const TALENTSTUFEN = [5, 8, 10];
+export const TALENTSTUFEN = [5, 8, 10, ...(FERTIG2 ? TALENTSTUFEN2 : [])];
 export const TALENTE = {
   giraffe: {
     5: [{ id: "spritzer", faehigkeit: "klecks", name: "Spritzer", text: "Der Farbklecks trifft auch zwei Gegner daneben, halb so stark." }, { id: "sonnencreme", faehigkeit: "gelb", name: "Sonnencreme", text: "Warmes Gelb fängt danach noch Schaden ab." }],
@@ -54,6 +57,10 @@ export const TALENTE = {
     10: [{ id: "doppelt", faehigkeit: "wirbel", name: "Doppelt gedreht", text: "Der Wirbelwind dreht sich zweimal." }, { id: "dickkopf", faehigkeit: "recht", name: "Dickkopf", text: "Jetzt erst recht hält 13 Sekunden." }],
   },
 };
+
+if (FERTIG2) for (const h in TALENTE) Object.assign(TALENTE[h], TALENTE2[h]);
+// Die fünfte Fähigkeit ab Stufe 15 steht nicht in HELDEN: stand.belegt nennt die vier, die am Daumenbogen liegen (fehlt = die ersten vier)
+Object.assign(FAEHIGKEITEN, FAEHIGKEITEN2);
 
 // ---------- Angriffe der Gegner ----------
 // Felder: kreis r | linie l Länge, b halbe Breite, x/z Anfang | kegel r Länge, b halber Öffnungswinkel, x/z Spitze | ring r außen, b innen (Mitte frei), luecke halber Winkel der Öffnung
@@ -113,12 +120,15 @@ export const GEGNER = {
   mondmotte: { name: "Mondmotte", wie: "motte", r: .7, hoehe: 2.3, tempo: 4.6, leben: 2.2, schlag: 1.1, reichweite: 5, geschoss: "schatten", selten: true, angriffe: ["schattenstaub"] },
 };
 
+// Überberg immer dazu, damit Quests und Sachen in beiden Gebieten ihre Gegner kennen
+Object.assign(ANGRIFFE, ANGRIFFE2); Object.assign(GEGNER, GEGNER2);
+
 // ---------- Wunschquellen: hier steht man wieder auf. Die im Dorf ist immer offen, die anderen, sobald man einmal dort war. ----------
 export const FARBQUELLEN = QUELLEN;
 
 // ---------- Aufstellung ----------
 // [art, stufe, quest oder 0, [[x, z], …] je Gruppe, …]. Mit quest steht die Gruppe nur da, solange diese Quest läuft.
-const GRUPPEN = [
+const GRUPPEN = ZWEI ? GRUPPEN2 : [
   // Hagebuttenhof und Knopfwiesen
   ["fluse", 1, 2, [[-6, 110]], [[6, 111]], [[0, 117]], [[-10, 101]], [[10, 98]], [[-6, 87]]],
   ["fluse", 1, 0, [[-36, 100], [-39, 102]], [[36, 98]], [[-16, 132], [-12, 134]], [[-30, 68]], [[16, 62]]],
@@ -146,4 +156,4 @@ const GRUPPEN = [
 ];
 // Flache Liste für den Kampf: { art, x, z, stufe, gruppe, quest, n }, n entscheidet, wer an funkelnden Orten wiederkommt
 export const AUFSTELLUNG = GRUPPEN.flatMap(([art, stufe, quest, ...g], i) => g.flatMap((p, j) => p.map(([x, z], n) => ({ art, x, z, stufe, gruppe: i + "-" + j, quest, n: j + n }))))
-  .concat(Object.entries(SELTENE).map(([art, s]) => ({ art, x: s.orte[0][0], z: s.orte[0][1], stufe: s.stufe, gruppe: art, quest: 0, n: 0, kehrt: 6, orte: s.orte })));   // seltene wechseln nach jedem Sieg den Platz
+  .concat(Object.entries(ZWEI ? SELTENE2 : SELTENE).map(([art, s]) => ({ art, x: s.orte[0][0], z: s.orte[0][1], stufe: s.stufe, gruppe: art, quest: 0, n: 0, kehrt: 6, orte: s.orte })));   // seltene wechseln nach jedem Sieg den Platz

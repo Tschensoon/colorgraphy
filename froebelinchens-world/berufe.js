@@ -1,6 +1,8 @@
 // Berufe: Sammeln, Färben, Angeln, je 1 bis 50 Punkte. Ohne three.js, läuft in Node.
 import { bus } from "./bus.js";
 import { DINGE, PIGMENTE } from "./sachen-liste.js";
+import { ZWEI, FERTIG2 } from "./gebiet.js";
+import { REZEPTE2, GEWAESSER2 } from "./sachen2.js";
 
 export const HOECHSTPUNKTE = 50;
 export const BERUFE = {
@@ -21,12 +23,13 @@ export const REZEPTE = {
   goldtinktur: { name: "Goldtinktur", ab: 28, zutaten: [["pigment3", 1], ["pigment0", 2]], ergibt: ["goldtinktur", 1] },
   mondtinktur: { name: "Mondtinktur", ab: 1, lernen: true, zutaten: [["pigment3", 2], ["pigment1", 1], ["pigment2", 1]], ergibt: ["mondtinktur", 1] },
   umhang_gruen: { name: "Umhang in Glimmgrün", ab: 32, zutaten: [["pigment3", 4]], umhang: 3 },
+  ...(FERTIG2 ? REZEPTE2 : {}),                                                                // Kompott, geht an jedem Kessel
 };
 
 // ---------- Angeln ----------
 // Fischgründe im Perlmuttsee mit Gewicht je Fisch. Es gilt d.wasser des Angelplatzes, sonst der nächste Grund.
 // Der Schillerwels geht überall, aber selten und erst ab 25 Punkten.
-export const GEWAESSER = {
+export const GEWAESSER = ZWEI ? GEWAESSER2 : {
   steg: { name: "Am Steg", x: -109, z: 24, fische: { silberling: 70, nebelkarpfen: 30 } },
   schilf: { name: "Im Schilf", x: -139.5, z: 15.5, fische: { silberling: 30, nebelkarpfen: 70 } },
   sued: { name: "Vor der Dorfseite", x: -114.5, z: 44.5, fische: { silberling: 40, knopfbarsch: 60 } },
@@ -34,10 +37,11 @@ export const GEWAESSER = {
   tief: { name: "Im tiefen Wasser", x: -146, z: 56, fische: { silberling: 25, nebelkarpfen: 15, laternenfisch: 60 } },
 };
 export function gewaesser(ding) {
-  if (GEWAESSER[ding?.d?.wasser]) return ding.d.wasser; let best = "steg", d = Infinity;
+  if (GEWAESSER[ding?.d?.wasser]) return ding.d.wasser; let best = Object.keys(GEWAESSER)[0], d = Infinity;
   for (const k in GEWAESSER) { const g = GEWAESSER[k], a = (g.x - ding.x) ** 2 + (g.z - ding.z) ** 2; if (a < d) { d = a; best = k; } } return best;
 }
-const FISCHART = { silberling: { takte: 2, dauer: 1.25 }, nebelkarpfen: { takte: 2, dauer: 1.15 }, knopfbarsch: { takte: 2, dauer: 1.15 }, lavendelforelle: { takte: 3, dauer: 1.1 }, laternenfisch: { takte: 3, dauer: 1.05 }, schillerwels: { takte: 3, dauer: .95 } };
+const FISCHART = { silberling: { takte: 2, dauer: 1.25 }, nebelkarpfen: { takte: 2, dauer: 1.15 }, knopfbarsch: { takte: 2, dauer: 1.15 }, lavendelforelle: { takte: 3, dauer: 1.1 }, laternenfisch: { takte: 3, dauer: 1.05 }, schillerwels: { takte: 3, dauer: .95 },
+  abendsaibling: { takte: 2, dauer: 1.15 }, wolkenrenke: { takte: 2, dauer: 1.2 }, deckelscholle: { takte: 2, dauer: 1.1 }, korallenhecht: { takte: 3, dauer: 1 } };
 const WURF = .8, FANG = 1.6, WEG = 1.4, NACHLAUF = .2;
 
 /** Zustandsautomat: ruhe → wurf → warten → biss → drill → fang | weg → ruhe.
@@ -48,7 +52,7 @@ export class Angeln {
   _phase(phase, dauer = 0) { const l = this.lage; l.phase = phase; l.t = 0; l.dauer = dauer; l.takt = 0; l.zupft = false; l.gut = null; bus.sende("angeln", { phase, fisch: l.fisch }); }
   start(ding) {
     if (this.aktiv || !ding) return false;
-    if (!this.B.hat("angeln")) { bus.sende("meldung", { text: "Angeln lernst du bei Pingo.", symbol: "fisch" }); return false; }
+    if (!this.B.hat("angeln")) { bus.sende("meldung", { text: ZWEI ? "Angeln lernst du bei Resi." : "Angeln lernst du bei Pingo.", symbol: "fisch" }); return false; }
     const l = this.lage; this.ding = l.ding = ding; l.treffer = 0; l.noetig = 0; l.fisch = null; this.patzer = 0; this.verpasst = 0; this._phase("wurf", WURF); return true;
   }
   abbruch() { if (this.aktiv) { this.lage.fisch = null; this._phase("ruhe"); } }
@@ -56,9 +60,9 @@ export class Angeln {
   _waehle() {
     const { zufall } = this.B, d = this.ding, p = this.B.punkte("angeln"), R = this.B.R;
     if (p >= 25 && R.sachen.glueck("schillerwels", .03 + (p - 25) * .001, 40)) return "schillerwels";
-    // solange jemand Silberlinge braucht, beißen vor allem Silberlinge
-    const g = { ...GEWAESSER[gewaesser(d)].fische }; if (R.stand.quests?.["13"]?.z === "an" && g.silberling) g.silberling *= 6;
-    let s = 0; for (const k in g) s += g[k]; s *= zufall(); for (const k in g) if ((s -= g[k]) <= 0) return k; return "silberling";
+    // solange jemand Silberlinge oder Saiblinge braucht, beißen vor allem die
+    const g = { ...GEWAESSER[gewaesser(d)].fische }, q = R.stand.quests; if (q?.["13"]?.z === "an" && g.silberling) g.silberling *= 6; if (q?.["57"]?.z === "an" && g.abendsaibling) g.abendsaibling *= 6;
+    let s = 0; for (const k in g) s += g[k]; s *= zufall(); for (const k in g) if ((s -= g[k]) <= 0) return k; return Object.keys(g)[0];
   }
   /** Fenster um den Takt, in dem ein Tipp zählt, in Sekunden: weit, mit Übung noch weiter. */
   _fenster() { return .34 + this.B.punkte("angeln") * .002; }
@@ -110,7 +114,7 @@ export class Berufe {
   /** Einmal nach dem Pflücken rufen. Rückgabe: [[id, n]] */
   pfluecke(ding) {
     if (!ding || (this.zuletzt === ding && this.uhr < 1)) return []; this.zuletzt = ding; this.uhr = 0;
-    const id = PIGMENTE[ding.d?.farbe ?? ding.farbe ?? 0]; if (!DINGE[id]) return [];
+    const id = ding.d?.gibt || PIGMENTE[ding.d?.farbe ?? ding.farbe ?? 0]; if (!DINGE[id]) return [];
     const n = 1 + (this.hat("sammeln") && this.zufall() < .1 + this.punkte("sammeln") * .012 ? 1 : 0);
     if (!this.R.sachen.gib(id, n)) return []; this.uebe("sammeln"); return [[id, n]];
   }

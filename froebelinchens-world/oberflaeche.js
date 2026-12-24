@@ -40,8 +40,10 @@ import { HELDEN, FAEHIGKEITEN, TALENTE, epBis, HOECHSTSTUFE } from "./werte.js";
 import { DINGE, GUETE, PIGMENTE, RUF_RAENGE, zeilen, istTeil, rufRang } from "./sachen.js";
 import { BERUFE, REZEPTE, HOECHSTPUNKTE } from "./berufe.js";
 import { QUESTS, NUMMERN, KAPITEL } from "./quests.js";
-import { PERSONEN } from "./personen.js";
-import { BALLONE } from "./orte-daten.js";
+import { PERSONEN, PERSONENNAMEN } from "./personen.js";
+import { BALLONE, UEBERFAHRT } from "./orte-daten.js";
+import { GONDELN2 } from "./orte-daten2.js";
+import { ZWEI, FERTIG2 } from "./gebiet.js";
 import * as STAND from "./stand.js";
 
 const VOR = "froebelinchens-world-";
@@ -56,7 +58,7 @@ const gemalt = (tu, text, mehr = "") => `<button type="button" class="gemalt" da
 const taste = (tu, text, kl = "", mehr = "") => `<button type="button" class="taste ${kl}" data-tu="${tu}" ${mehr}>${text}</button>`;
 const leise = (tu, text) => `<button type="button" class="leise" data-tu="${tu}">${text}</button>`;
 const schalter = (tu, text, an) => `<button type="button" role="switch" class="schalter" data-tu="${tu}" aria-checked="${!!an}"><span>${text}</span><i aria-hidden="true"></i></button>`;
-const geld = (n) => `<span class="geld" aria-label="${n} Knöpfe">${symbol("knopf")}${punkt(n)}</span>`;
+const geld = (n) => `<span class="geld" aria-label="${n === 1 ? "1 Knopf" : n + " Knöpfe"}">${symbol("knopf")}${punkt(n)}</span>`;
 const dreh = (tu, name, werte, ist) => `<div class="dreh">${name ? `<span>${name}</span>` : ""}<div role="group" aria-label="${name || "Auswahl"}">${werte.map(([w, t]) => `<button type="button" data-tu="${tu}:${w}" aria-pressed="${w === ist}">${t}</button>`).join("")}</div></div>`;
 const PFEIL = symbol("hoch").replace('class="zeichen"', 'class="zeichen pfeil"');
 const LICHTER = ["#ff5e7a", "#ffc93c", "#3fcfb4", "#ff9a4a", "#a98cff"];
@@ -70,8 +72,12 @@ export function lichterkette(n, an = n, schnur = "#2a2448") {
   }
   return `<svg class="kette" viewBox="0 0 400 44" aria-hidden="true"><path d="${d}" fill="none" stroke="${schnur}" stroke-width="1.800"/>${t}</svg>`;
 }
-const FREI = { tasche: ["ding-tasche", "8 Plätze mehr"], "tier:entenkueken": ["ente", "Entenküken"], "reittier:blitz": ["schnecke", "Blitz"], "reittier:regenbogen": ["regenbogenschnecke", "Regenbogenschnecke"], ballon: ["ballon", "Ballonreisen"], "karte:muehle": ["muehle", "Weg zur Mühle"], "rezept:mondtinktur": ["kessel", "Rezept Mondtinktur"], schluessel: ["schluessel", "Mühlenschlüssel"], gefaehrten: ["freunde", "Gefährten"], tagewerk: ["laterne", "Tägliche Aufträge"] };
-const FARBE_F = { klecks: "#ff4f7f", gelb: "#ffb52e", welle: "#3f9cf0", bogen: "#a26cf0", deckel: "#ef3e5b", panzer: "#3fa857", stampfer: "#ff9a3c", fels: "#8f86c4", moehre: "#ff8a2e", haken: "#ff5e8a", wirbel: "#22b3a4", recht: "#ff5a4a" };
+const FREI = { tasche: ["ding-tasche", "8 Plätze mehr"], "tier:entenkueken": ["ente", "Entenküken"], "reittier:blitz": ["schnecke", "Blitz"], "reittier:regenbogen": ["regenbogenschnecke", "Regenbogenschnecke"], ballon: ["ballon", "Ballonreisen"], "karte:muehle": ["muehle", "Weg zur Mühle"], "rezept:mondtinktur": ["kessel", "Rezept Mondtinktur"], schluessel: ["schluessel", "Mühlenschlüssel"], gefaehrten: ["freunde", "Gefährten"], tagewerk: ["laterne", "Tägliche Aufträge"],
+  ueberberg: ["ueberberg", "Ballon nach Überberg"], gondel: ["gondel", "Fahrten mit der Gondel"], rutsche: ["rutsche", "Rutsche von der Alm"], kellerschluessel: ["schluessel", "Kellerschlüssel"], keller_offen: ["keller", "Der Keller bleibt offen"] };
+const GEBIETE = { 1: "Hagebuttental", 2: "Überberg" }, DRUEBEN = GEBIETE[ZWEI ? 1 : 2];
+// Ruf: alle Gegenden beider Gebiete
+const RUFE = [["wiesen", "haus", "Hagebuttenhof"], ["see", "schiff", "Perlmuttsee"], ["hoehen", "lavendel", "Lavendelhöhen"], ["wald", "laterne", "Leuchtwald"], ["laub", "apfel", "Goldlaubtal"], ["alm", "bimmler", "Stille Alm"], ["glas", "wunschglas", "Glashauswald"], ["kueste", "leuchtturm", "Scherbenküste"]];
+const FARBE_F = { klecks: "#ff4f7f", gelb: "#ffb52e", welle: "#3f9cf0", bogen: "#a26cf0", deckel: "#ef3e5b", panzer: "#3fa857", stampfer: "#ff9a3c", fels: "#8f86c4", moehre: "#ff8a2e", haken: "#ff5e8a", wirbel: "#22b3a4", recht: "#ff5a4a", sternregen: "#ff7ac0", gong: "#ffc23c", doppelsprung: "#5fc26a" };
 // Lage der Mitten: vom Rand der Hand und von unten
 const LAGE = [[62, 72], [136, 62], [118, 132], [50, 145]], TRANKLAGE = [96, 206];
 const PLATZNAME = { waffe: "Waffe", hut: "Hut", gewand: "Gewand", schuhe: "Schuhe", schmuck: "Schmuck", umhang: "Umhang", trank: "Zum Trinken und Essen", stoff: "Zum Färben und Verkaufen", quest: "Gehört zu einer Quest" };
@@ -92,8 +98,9 @@ export function baueOberflaeche(R0, tun = {}) {
   <button type="button" id="held" data-h="held" class="an" aria-label="Ausrüstung"><span class="kopf"><span class="hbild"></span><svg class="ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="g" cx="30" cy="30" r="27"/><circle class="w" cx="30" cy="30" r="27" pathLength="100"/></svg><b></b></span><span class="balken"><i><u class="nach"></u><u class="voll"></u></i></span></button>
   <button type="button" id="auftrag" data-h="auftrag"><span class="s"></span><span class="n"></span></button>
   <div id="auftragtext" role="status"></div>
-  <div id="ziel" aria-hidden="true"><div class="schild"><span></span><small></small></div><div class="balken"><i><u class="nach"></u><u class="voll"></u></i></div><div class="tat"></div></div>
+  <div id="ziel" aria-hidden="true"><div class="schild"><span></span><small></small></div><div class="balken"><i><u class="nach"></u><u class="voll"></u></i></div><div class="tat"></div><div class="hauch"></div></div>
   <div id="zeit" hidden></div>
+  <div id="aufgabe" role="status"></div>
   ${LAGE.map(([x, y], i) => `<button type="button" class="fk" data-h="fk${i}" style="--x:${x};--y:${y}"><span></span><span class="b"></span>${UHR}</button>`).join("")}
   <button type="button" class="fk" id="trank" data-h="trank" aria-label="Trinken" style="--x:${TRANKLAGE[0]};--y:${TRANKLAGE[1]};--f:#ef3e5b"><span></span><span class="b"></span>${UHR}<small></small></button>
   <button type="button" id="reitknopf" class="rund" data-h="reiten" aria-label="Aufsteigen oder absteigen">${symbol("schnecke")}</button>
@@ -109,7 +116,7 @@ export function baueOberflaeche(R0, tun = {}) {
 <section id="menue" class="ansicht papier" role="dialog" aria-label="Menü"><div id="seite"></div><nav id="reiter"></nav></section>
 <section id="szene" class="ansicht"></section>
 <div id="meldungen" role="status"></div><div id="schwarz"></div><input type="file" id="datei" accept=".txt,text/plain" hidden>`;
-  const $ = (s) => ui.querySelector(s), el = Object.fromEntries(["hud", "weiser", "held", "auftrag", "auftragtext", "ziel", "zeit", "trank", "reitknopf", "menueknopf", "daumen", "daumenpunkt", "handzeig", "angeln", "gross", "meldungen", "fund", "titel", "helden", "gespraech", "menue", "seite", "reiter", "szene", "schwarz", "fortschritt", "datei"].map((n) => [n, $("#" + n)]));
+  const $ = (s) => ui.querySelector(s), el = Object.fromEntries(["hud", "weiser", "held", "auftrag", "auftragtext", "ziel", "zeit", "aufgabe", "trank", "reitknopf", "menueknopf", "daumen", "daumenpunkt", "handzeig", "angeln", "gross", "meldungen", "fund", "titel", "helden", "gespraech", "menue", "seite", "reiter", "szene", "schwarz", "fortschritt", "datei"].map((n) => [n, $("#" + n)]));
   const setze = (e, t) => { if (e.textContent !== t) e.textContent = t; }, klasse = (e, k, an) => { if (e.classList.contains(k) !== !!an) e.classList.toggle(k, !!an); };
   const an = (e, ja) => { klasse(e, "da", ja); e.inert = !ja; };
 
@@ -119,7 +126,7 @@ export function baueOberflaeche(R0, tun = {}) {
     const vorher = sicht; sicht = n; for (const a of ["titel", "helden", "gespraech", "menue", "szene"]) an(el[a], a === n);
     klasse(el.hud, "da", n === "spiel"); el.hud.inert = n !== "spiel";
     if (n === "menue" && vorher === "spiel") for (const m of mReihe) m.t = 0;          // alte Meldungen verdecken sonst die Seite
-    if (n !== "spiel") { angelAlt = ""; an(el.angeln, false); ring(null, null, false); klasse(el.auftragtext, "da", false); klasse(el.fund, "da", false); fundZeit = 0; loslassen(); if (grossZeit > 0 && n !== "gespraech") { if (grossZeit > 1.5) grossReihe.unshift(grossJetzt); grossZeit = 0; klasse(el.gross, "da", false); } }
+    if (n !== "spiel") { angelAlt = ""; an(el.angeln, false); ring(null, null, false); klasse(el.auftragtext, "da", false); klasse(el.fund, "da", false); fundZeit = 0; loslassen(); if (grossZeit > 0) { if (grossZeit > 1.5) grossReihe.unshift(grossJetzt); grossZeit = 0; klasse(el.gross, "da", false); } }
     else if (vorher !== n) { questAlt = null; questUhr = 0; grossWeiter(); }
   }
   const handeln = {};                                                                // data-tu "name:wert" → Funktion(wert)
@@ -136,7 +143,7 @@ export function baueOberflaeche(R0, tun = {}) {
     const st = STAND.plaetze(), s = st[wahlPlatz], voll = s && STAND.lade(wahlPlatz);
     el.titel.innerHTML = `<header><h1><span>Fröbelinchens</span><span>World</span></h1>${voll ? kette(Math.max(1, fertigZahl(voll)), "#0f0f3a") : lichterkette(20, 20, "#0f0f3a")}</header>
 <div class="fuss"><div id="staende">${st.map((p, i) => `<button type="button" data-tu="platz:${i}" aria-pressed="${i === wahlPlatz}" ${p ? "" : 'class="leer"'} aria-label="${p ? `Spielstand ${i + 1}, ${HELDEN[p.held]?.name}, Stufe ${+p.stufe}` : `Neues Spiel auf Platz ${i + 1}`}">${p ? `${symbol("held-" + p.held)}<b>Stufe ${+p.stufe}</b><small>${dauer(+p.gespielt)}</small>` : `${symbol("plus")}<small>Neu</small>`}</button>`).join("")}</div>
-${loeschen ? `<p class="frage">Diesen Spielstand wirklich löschen?</p><div class="zwei">${taste("loeschnein", "Behalten", "hell")}${taste("loeschja", "Löschen")}</div>` : gemalt("los", s ? "Weiterspielen" : "Neues Spiel")}
+${loeschen ? `<p class="frage">Diesen Spielstand wirklich löschen?</p><div class="zwei">${taste("loeschnein", "Behalten", "hell")}${taste("loeschja", "Löschen")}</div>` : gemalt("los", s ? `Weiterspielen${voll?.gebiet === 2 ? "<small>in Überberg</small>" : voll?.quests?.[43]?.z === "fertig" ? "<small>im Hagebuttental</small>" : ""}` : "Neues Spiel")}
 ${loeschen ? "" : `<p class="nebenan">${s ? leise("loeschfrage", "Spielstand löschen") : leise("einspielen", "Sicherung laden")}</p>`}<p class="nebenan"><a href="index.html">Colorgraphy</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></p></div>`;
   }
   handeln.platz = (i) => { wahlPlatz = +i; loeschen = false; malTitel(); };
@@ -162,7 +169,7 @@ ${loeschen ? "" : `<p class="nebenan">${s ? leise("loeschfrage", "Spielstand lö
   el.helden.addEventListener("pointerup", (e) => { const d = e.clientX - (wischX ?? e.clientX); wischX = null; if (Math.abs(d) > 45) { wahlHeld = HIDS[(HIDS.indexOf(wahlHeld) + (d < 0 ? 1 : HIDS.length - 1)) % HIDS.length]; malHelden(); } });
 
   // ---------- Gespräch, Questkarte, Auswahl ----------
-  const personName = (w) => (w === "?" ? "" : PERSONEN[w]?.name || HELDEN[w]?.name || w || ""), istHeld = (w) => w === R.stand?.held;
+  const personName = (w) => (w === "?" ? "" : PERSONEN[w]?.name || PERSONENNAMEN[w] || HELDEN[w]?.name || w || ""), istHeld = (w) => w === R.stand?.held;
   const warte = (malen) => new Promise((ok) => { rufe = ok; malen(); }), antworte = (w) => { const f = rufe; rufe = null; f?.(w); };
   const dingKachel = (id, n = 1) => `<span class="ding g${DINGE[id]?.guete ?? 0}">${dingbild(DINGE[id])}${n > 1 ? `<small>${n}</small>` : ""}</span>`;
   const vergleichHtml = (id) => { const t = Object.entries(R.sachen.vergleich(id) || {}).filter(([k, w]) => WERTTEXT[k] && w).map(([k, w]) => `<span class="${w > 0 ? "besser" : "schlechter"}">${symbol(k)}${w > 0 ? "+" : "−"}${WERTTEXT[k](Math.abs(w))}</span>`); return t.length ? `<div class="werte">${t.join("")}</div>` : ""; };
@@ -173,9 +180,9 @@ ${loeschen ? "" : `<p class="nebenan">${s ? leise("loeschfrage", "Spielstand lö
     if (d === redeAlt) return redeKette; redeAlt = d; const nr = redeNr; if (!offeneReden++) { if (sicht === "menue") schliesse(true); tun.pause?.(); tun.gespraech?.(d.person); }
     return redeKette = redeKette.catch(() => {}).then(async () => { if (nr !== redeNr) return null; try { return await fuehre(d); } finally { if (nr === redeNr && !--offeneReden) { el.gespraech.innerHTML = ""; if (sicht === "gespraech") zeige("spiel"); tun.gespraech?.(null); tun.weiter?.(); } } });
   }
-  async function fuehre({ person, blasen = [], karte = null, wahl: w = null, rolle, laden: ladenAuf, tafel }) {
-    if (tafel === "faerben") { wareWahl = null; await oeffne("faerben"); return null; }
-    zeige("gespraech"); const kurz = w && !w.some((x) => x.id.startsWith("reise:")), zeigen = kurz ? blasen.slice(0, -1) : blasen;
+  async function fuehre({ person, blasen = [], karte = null, wahl: w = null, rolle, laden: ladenAuf, tafel, fahrt }) {
+    if (tafel === "faerben") { wareWahl = null; await oeffne("faerben", { person }); return null; }
+    zeige("gespraech"); const kurz = w && (fahrt === "ueberfahrt" || !w.some((x) => x.id.startsWith("reise:"))), zeigen = kurz ? blasen.slice(0, -1) : blasen;
     for (let i = 0; i < zeigen.length; i++) {
       const b = zeigen[i], wer = b.wer || person; tun.blase?.(wer, b.text);
       await warte(() => { el.gespraech.innerHTML = `<button type="button" id="blase" data-tu="weiter" class="${istHeld(wer) ? "ich" : ""}"><b>${sicher(personName(wer))}</b><span>${sicher(b.text)}</span><i aria-hidden="true">${blasen.map((_, j) => `<u class="${j === i ? "jetzt" : ""}"></u>`).join("")}</i></button>`; });
@@ -185,7 +192,7 @@ ${loeschen ? "" : `<p class="nebenan">${s ? leise("loeschfrage", "Spielstand lö
       if (r.was === "annehmen") R.quests.nimm(karte.nr); else if (r.was === "abgeben") { R.quests.gibAb(karte.nr, r.wahl); if (!szeneKommt && R.quests.zeichen?.(person) === "neu") R.quests.sprich(person); }
       if (r.was !== "spaeter") return r;
     }
-    if (w && !kurz) { const z = await oeffne("reise", { ziele: w.filter((x) => x.id.startsWith("reise:")).map((x) => x.id.slice(6)) }); if (z) { tun.reise?.(z); R.quests.waehle("reise:" + z); } return z; }
+    if (w && !kurz) { const z = await oeffne("reise", { fahrt, ziele: w.filter((x) => x.id.startsWith("reise:")).map((x) => x.id.slice(6)) }); if (z) { tun.reise?.(z); R.quests.waehle("reise:" + z); } return z; }
     if (w) { const l = blasen[blasen.length - 1]; if (l) tun.blase?.(l.wer || person, l.text); const a = await wahl(w, { titel: personName(l?.wer || person), text: l?.text, zu: false }); if (a !== "nein") R.quests.waehle(a); return a; }
     const l = [ladenAuf && { id: "laden", text: "Zeig mal, was du hast", symbol: "knopf" }, rolle === "talente" && { id: "talente", text: "Ich will umlernen", symbol: "faehigkeiten" }, rolle === "faerben" && R.berufe?.hat("faerben") && { id: "faerben", text: "Darf ich an den Kessel?", symbol: "kessel" }].filter(Boolean);
     if (!l.length) return null; const a = await wahl(l, { titel: personName(person) }); if (a) { handel = "kaufen"; wareWahl = null; await oeffne(a, { person, umlernen: true }); } return a;
@@ -194,7 +201,7 @@ ${loeschen ? "" : `<p class="nebenan">${s ? leise("loeschfrage", "Spielstand lö
   function lohnZeile(l) {
     const t = []; if (l.ep) t.push(`<span aria-label="Erfahrung">${symbol("funke")}${l.ep}</span>`); if (l.knoepfe) t.push(`<span aria-label="Knöpfe">${symbol("knopf")}${l.knoepfe}</span>`);
     for (const [id, n] of l.dinge || []) if (DINGE[id]) t.push(`<span>${dingKachel(id, n)}${DINGE[id].name}</span>`);
-    for (const f of l.frei || []) { const [s, w] = FREI[f] || (f.startsWith("titel:") ? ["krone", `Titel „${f.slice(6)}“`] : ["", ""]); if (w) t.push(`<span>${bild(s)}${sicher(w)}</span>`); } return t.join("");
+    for (const f of l.frei || []) { const [s, w] = FREI[f] || (f.startsWith("titel:") ? ["krone", `Titel „${f.slice(6)}“`] : f.startsWith("rezept:") && REZEPTE[f.slice(7)] ? ["kessel", `Rezept ${REZEPTE[f.slice(7)].name}`] : ["", ""]); if (w) t.push(`<span>${bild(s)}${sicher(w)}</span>`); } return t.join("");
   }
   async function questkarte(k) {
     const ab = k.was === "ab", l = k.lohn || R.quests.lohn(k.nr), moegl = l.wahl || []; let gewaehlt = moegl.length === 1 ? moegl[0] : null; zeige("gespraech");
@@ -227,24 +234,27 @@ ${ab && moegl.length ? `<div class="auswahl">${moegl.map((id) => `<button type="
   const alleTage = () => R.quests?.tagewerk?.() || [], laufende = () => NUMMERN.filter((n) => ["an", "bereit"].includes(R.stand.quests[n]?.z));
   function info(nr) {
     const q = QUESTS[nr]; if (!q) { const t = alleTage().find((x) => x.id === nr); return t ? { q: t, z: "an", ziele: [{ ...t.ziel, ist: Math.min(t.ziel.n, t.n) }] } : null; } const s = R.stand.quests[nr], zu = R.quests.abgabe?.(nr) || q.an, hin = (wer, t) => [{ symbol: "sprich", text: `${t} ${personName(wer)}`, n: 1, ist: 0, wer }];
-    if (!s) return { q, z: "offen", ziele: hin(q.von, "Sprich mit") }; if (s.z === "bereit") return { q, z: "bereit", ziele: hin(zu, "Zurück zu") };
-    return { q, z: s.z, ziele: q.ziele.map((z, i) => ({ ...z, ist: Math.min(z.n, s.n?.[i] || 0) })).filter((z, i) => !z.dann || q.ziele.slice(0, i).every((y, j) => (s.n?.[j] || 0) >= y.n)) };
+    const d = drueben(+nr); if (!s) return { q, z: "offen", drueben: d, ziele: hin(q.von, "Sprich mit") }; if (s.z === "bereit") return { q, z: "bereit", drueben: d, ziele: hin(zu, "Zurück zu") };
+    return { q, z: s.z, drueben: d, ziele: q.ziele.map((z, i) => ({ ...z, ist: Math.min(z.n, s.n?.[i] || 0) })).filter((z, i) => !z.dann || q.ziele.slice(0, i).every((y, j) => (s.n?.[j] || 0) >= y.n)) };
   }
-  const erstes = (i) => i.ziele.find((z) => z.ist < z.n) || i.ziele[0];
+  // Der nächste Schritt liegt im anderen Gebiet: dann führt alles zum Ballon
+  const drueben = (nr) => typeof nr === "number" && !!QUESTS[nr] && R.quests.hier?.(nr) === false, HINUEBER = { symbol: "ballon", text: `Weiter geht es ${ZWEI ? "im" : "in"} ${DRUEBEN}`, n: 1, ist: 0, ort: { x: UEBERFAHRT.x, z: UEBERFAHRT.z, r: 4 } };
+  const erstes = (i) => (i.drueben ? HINUEBER : i.ziele.find((z) => z.ist < z.n) || i.ziele[0]);
 
   // Karte
   const K = { x: 0, y: 0, s: 1, B: 1, H: 1, min: 1, finger: new Map(), weit: 0 }; let marken = [];
   MALE.karte = MALE.reise = () => {
-    const reise = seite === "reise", s = R.stand; el.seite.className = "karte"; el.seite.innerHTML = `<div id="kartenfeld"><div id="kartenblatt" style="width:1000px;height:1000px"><canvas></canvas></div><div id="kartenmarken"></div>${reise ? '<p id="kartenkopf">Wohin soll der Ballon?</p>' : ""}<button type="button" id="kartenmitte" data-tu="mitte" aria-label="Zu mir">${symbol("mitte")}</button></div>`;
+    const reise = seite === "reise", gondel = reise && daten?.fahrt === "gondel", s = R.stand; el.seite.className = "karte"; el.seite.innerHTML = `<div id="kartenfeld"><div id="kartenblatt" style="width:1000px;height:1000px"><canvas></canvas></div><div id="kartenmarken"></div>${reise ? '<p id="kartenkopf">Wohin soll ' + (gondel ? "die Gondel" : "der Ballon") + '?</p>' : ""}<button type="button" id="kartenmitte" data-tu="mitte" aria-label="Zu mir">${symbol("mitte")}</button></div>`;
     const feld = $("#kartenfeld"), ebene = $("#kartenmarken"); maleKarte($("#kartenblatt canvas"), R); marken = [];
     const setz = (x, z, html, nach = 0) => { const m = document.createElement("div"); m.className = "marke"; m.innerHTML = html; ebene.append(m); marken.push({ m, x, z, nach }); };
-    const muehle = ["bereit", "fertig"].includes(s.quests[26]?.z);
-    for (const o of KARTENORTE) if (o.id !== "muehle" || muehle) if (!reise || o.gross) setz(o.x, o.z, `<span class="name ${o.gross ? "gross" : ""}">${o.name}</span>`, reise ? 46 : 32);
-    if (reise) for (const b of BALLONE) { const hin = daten.ziele.includes(b.ziel); setz(b.x, b.z, `<button type="button" class="halt ${hin ? "" : "hier"}" ${hin ? "" : "disabled"} data-tu="reise:${b.ziel}" aria-label="${b.name}">${symbol("ballon")}</button>`); }
+    const offen = (nr) => ["bereit", "fertig"].includes(s.quests[nr]?.z);
+    for (const o of KARTENORTE) if (o.id === "muehle" ? offen(26) : !o.nach || offen(o.nach)) if (!reise || o.gross) setz(o.x, o.z, `<span class="name ${o.gross ? "gross" : ""}">${o.name}</span>`, reise ? 46 : 32);
+    if (reise) for (const b of gondel ? GONDELN2 : BALLONE) { const hin = daten.ziele.includes(b.ziel); setz(b.x, b.z, `<button type="button" class="halt ${hin ? "" : "hier"}" ${hin ? "" : "disabled"} data-tu="reise:${b.ziel}" aria-label="${b.name}">${symbol(gondel ? "gondel" : "ballon")}</button>`); }
     else {
       const akt = R.quests?.aktuelle?.();
       for (const p of R.quests?.personen?.() || []) if (p.da && R.quests.zeichen(p.id) === "neu") setz(p.x, p.z, `<div class="platz">${symbol("sprich")}</div>`);
-      for (const nr of laufende()) { const z = erstes(info(nr)), o = z.wer ? R.quests.ort(z.wer) : z.ort; if (!o) continue; if (o.r > 9) setz(o.x, o.z, `<div class="kreisziel" data-r="${o.r}"></div>`); setz(o.x, o.z, `<div class="platz ${nr === akt ? "verfolgt" : ""}">${bild(z.symbol)}</div>`); }
+      let ballon = false;
+      for (const nr of laufende().sort((a, b) => (b === akt) - (a === akt))) { const i = info(nr), z = erstes(i); if (i.drueben) { if (ballon) continue; ballon = true; } const o = z.wer ? R.quests.ort(z.wer) : z.ort; if (!o) continue; if (o.r > 9) setz(o.x, o.z, `<div class="kreisziel" data-r="${o.r}"></div>`); setz(o.x, o.z, `<div class="platz ${nr === akt ? "verfolgt" : ""}">${bild(z.symbol)}</div>`); }
       for (const t of alleTage()) if (!t.fertig && t.ziel.ort) setz(t.ziel.ort.x, t.ziel.ort.z, `<div class="platz ${t.id === akt ? "verfolgt" : ""}">${bild(t.ziel.symbol)}</div>`);
     }
     const h = R.held; setz(h.x, h.z, `<div class="ich">${symbol("held-" + s.held)}</div>`);
@@ -269,7 +279,7 @@ ${ab && moegl.length ? `<div class="auswahl">${moegl.map((id) => `<button type="
     const s = R.stand, akt = R.quests.aktuelle(), leute = [...new Set(R.quests.personen().filter((p) => p.da && /^neu/.test(R.quests.zeichen(p.id) || "")).map((p) => personName(p.id)))], f = fertigZahl(s), tage = alleTage();
     const zeile = (kl, tu, sy, t, ziele, mehr = "") => `<button type="button" class="quest ${kl}" ${tu ? `data-tu="${tu}"` : "disabled"} ${mehr}>${bild(sy)}<h3>${sicher(t)}</h3><p>${ziele.map((z) => `<span class="${z.ist >= z.n ? "fertig" : ""}">${sicher(z.text)}${z.n > 1 ? ` <b>${z.ist}/${z.n}</b>` : ""}</span>`).join("")}</p></button>`;
     el.seite.innerHTML = `<div class="inhalt"><div class="kopfzeile"><h2>Quests</h2><span class="klein">${f} von ${NUMMERN.length} Lichtern an</span></div>${kette(f)}
-<div class="liste">${laufende().map((nr) => { const i = info(nr); return zeile(`${i.z} ${nr === akt ? "verfolgt" : ""}`, "verfolge:" + nr, erstes(i).symbol, i.q.titel, i.ziele, `aria-pressed="${nr === akt}"`); }).join("") || (tage.length ? "" : "<p>Gerade hast du nichts vor.</p>")}</div>
+<div class="liste">${laufende().map((nr) => { const i = info(nr); return zeile(`${i.z} ${nr === akt ? "verfolgt" : ""}${i.drueben ? " drueben" : ""}`, "verfolge:" + nr, erstes(i).symbol, i.q.titel, i.drueben ? [HINUEBER] : i.ziele, `aria-pressed="${nr === akt}"`); }).join("") || (tage.length ? "" : "<p>Gerade hast du nichts vor.</p>")}</div>
 ${leute.length ? `<p class="inzeile">${symbol("funke")}<span>Neues gibt es bei ${sicher(leute.join(", ").replace(/, ([^,]*)$/, " und $1"))}.</span></p>` : ""}
 ${tage.length ? `<h3>Heute</h3><div class="liste">${tage.map((t) => zeile(t.fertig ? "erledigt" : t.id === akt ? "verfolgt" : "", t.fertig ? "" : "verfolge:" + t.id, t.fertig ? "funke" : t.ziel.symbol, t.titel, [{ text: t.ziel.text, n: t.ziel.n, ist: t.n }], t.fertig ? "" : `aria-pressed="${t.id === akt}"`)).join("")}</div>` : ""}
 <div class="kapitel">${KAPITEL.map((k) => { const q = NUMMERN.filter((n) => QUESTS[n].kapitel === k.nr), da = q.filter((n) => s.quests[n]); return da.length ? `<button type="button" data-tu="kapitel:${k.nr}" aria-expanded="${auf === k.nr}"><h3>${sicher(k.name)}</h3><span class="inzeile">${da.filter((n) => s.quests[n].z === "fertig").length}/${q.length}${symbol("runter")}</span></button>${auf === k.nr ? `<ul>${da.map((n) => `<li>${symbol(s.quests[n].z === "fertig" ? "funke" : "mitte")}${sicher(QUESTS[n].titel)}</li>`).join("")}</ul>` : ""}` : ""; }).join("")}</div></div>`;
@@ -300,12 +310,19 @@ ${s.reittiere.length > 1 ? `<h3>Reittier</h3><div class="gitter">${s.reittiere.m
     const s = R.stand, h = HELDEN[s.held], um = !!daten?.umlernen;
     const tal = Object.entries(TALENTE[s.held] || {}).map(([st, zwei]) => { const da = s.stufe >= +st, g = s.talente[st], fest = g === 0 || g === 1; if (!da && um) return ""; return `<fieldset class="talente"><legend>${da && !fest ? "Such dir ein Talent aus" : `Talent ab Stufe ${st}`}</legend>${zwei.map((t, i) => `<button type="button" data-tu="talent:${st}:${i}" aria-pressed="${fest && g === i}" class="${!da || (fest && g !== i && !um) ? "matt" : ""}" ${!da || (fest && !um) ? "disabled" : ""}>${bild(t.faehigkeit)}<b>${sicher(t.name)}</b>${sicher(t.text)}</button>`).join("")}</fieldset>`; }).join("");
     if (um) { el.seite.innerHTML = `<div class="inhalt"><h2>Umlernen</h2><p>Kostet nichts. Du kannst so oft wechseln, wie du magst.</p>${tal || "<p>Dein erstes Talent gibt es auf Stufe 5.</p>"}</div>`; return; }
+    const fuenfte = FERTIG2 && Object.keys(FAEHIGKEITEN).find((f) => FAEHIGKEITEN[f].held === s.held && FAEHIGKEITEN[f].ab === 15), vier = belegung(s), alle = fuenfte ? [...h.faehigkeiten, fuenfte] : h.faehigkeiten, ruht = fuenfte && s.stufe >= 15 ? alle.find((f) => !vier.includes(f)) : null;
     const reihe = (sy, n, r, w) => `<li class="stand">${bild(sy)}<span>${n}</span><small>${r}</small><i><u style="transform:scaleX(${klemme(w, 0, 1)})"></u></i></li>`;
     const ber = Object.keys(BERUFE).filter((b) => s.berufe[b]).map((b) => reihe(b, BERUFE[b].name, `${s.berufe[b]} von ${HOECHSTPUNKTE}`, s.berufe[b] / HOECHSTPUNKTE));
-    const ruf = ["wiesen", "see", "hoehen", "wald"].filter((g) => s.ruf[g] > 0).map((g) => { const r = rufRang(s, g), n = RUF_RAENGE[r + 1], a = RUF_RAENGE[r]; return reihe({ wiesen: "haus", see: "schiff", hoehen: "lavendel", wald: "laterne" }[g], NAMEN[g], a?.name || "", n ? (s.ruf[g] - a.ab) / (n.ab - a.ab) : 1); });
+    const ruf = RUFE.filter(([g]) => s.ruf[g] > 0).map(([g, zeichen, name]) => { const r = rufRang(s, g), n = RUF_RAENGE[r + 1], a = RUF_RAENGE[r]; return reihe(zeichen, name, a?.name || "", n ? (s.ruf[g] - a.ab) / (n.ab - a.ab) : 1); });
     el.seite.innerHTML = `<div class="inhalt"><div class="kopfzeile"><h2>${h.name}</h2><span class="klein">${s.titel ? sicher(s.titel) + ", " : ""}${s.stufe >= HOECHSTSTUFE ? "höchste Stufe" : `noch ${punkt(epBis(s.stufe) - s.ep)} bis Stufe ${s.stufe + 1}`}</span></div>
-<ul class="koennen">${h.faehigkeiten.map((f) => { const F = FAEHIGKEITEN[f], da = s.stufe >= F.ab; return `<li class="${da ? "" : "zu"}"><span class="kreis" style="--f:${FARBE_F[f]}">${symbol(f)}</span><div><h3>${F.name}</h3><p>${da ? sicher(F.kurz) : `Ab Stufe ${F.ab}`}</p></div></li>`; }).join("")}</ul>${tal}
+${ruht ? `<p class="hinweis">Vier passen an den Daumen. ${FAEHIGKEITEN[ruht].name} macht gerade Pause.</p>` : ""}<ul class="koennen">${alle.map((f) => { const F = FAEHIGKEITEN[f], da = s.stufe >= F.ab; return `<li class="${da ? "" : "zu"}${f === ruht ? " ruht" : ""}"><span class="kreis" style="--f:${FARBE_F[f]}">${symbol(f)}</span><div><h3>${F.name}</h3><p>${da ? sicher(F.kurz) : `Ab Stufe ${F.ab}`}</p></div>${ruht && f !== ruht ? `<button type="button" class="tausch" data-tu="tausche:${f}" aria-label="${FAEHIGKEITEN[ruht].name} statt ${F.name}">${symbol(ruht)}<span>Tauschen</span></button>` : ""}</li>`; }).join("")}</ul>${tal}
 ${ber.length ? `<h3>Berufe</h3><ul class="liste">${ber.join("")}</ul>` : ""}${ruf.length ? `<h3>Wer dich mag</h3><ul class="liste">${ruf.join("")}</ul>` : ""}</div>`;
+  };
+  // Welche vier am Daumen liegen. Ab Stufe 15 ruht immer genau eine, Tauschen setzt sie an die Stelle der angetippten
+  const belegung = (s) => { const alle = HELDEN[s.held].faehigkeiten, b = s.belegt; return s.stufe >= 15 && Array.isArray(b) && b.length === 4 && new Set(b).size === 4 && b.every((f) => FAEHIGKEITEN[f]?.held === s.held) ? b : alle; };
+  handeln.tausche = (weg) => {
+    const s = R.stand, vier = [...belegung(s)], neu = Object.keys(FAEHIGKEITEN).find((f) => FAEHIGKEITEN[f].held === s.held && FAEHIGKEITEN[f].ab <= s.stufe && !vier.includes(f)), i = vier.indexOf(weg); if (!neu || i < 0 || R.kampf.imKampf) return;
+    vier[i] = neu; s.belegt = vier; R.kampf.werteNeu?.(); R.sichern = true; faehigAlt = ""; klang("anlegen"); mal();
   };
   handeln.talent = (w) => { const [st, i] = w.split(":"); R.stand.talente[st] = +i; R.kampf.werteNeu?.(); R.sichern = true; klang("anlegen"); mal(); };
 
@@ -355,7 +372,7 @@ ${rueck.length ? `<h3>Zurückholen</h3><div class="liste">${rueck.map((r, i) => 
   MALE.faerben = () => {
     const B = R.berufe, S = R.sachen, z = (id) => `<div class="zutaten">${REZEPTE[id].zutaten.map(([p, n]) => `<span class="${S.zahl(p) >= n ? "" : "schlechter"}" aria-label="${DINGE[p].name}">${dingbild(DINGE[p])}${S.zahl(p)}/${n}</span>`).join("")}</div>`;
     const kopf = (id) => { const r = REZEPTE[id]; return r.umhang != null ? `<span class="ding">${symbol("ding-umhang", DINGE[PIGMENTE[r.umhang]].bild.farbe)}</span>` : dingKachel(r.ergibt[0], r.ergibt[1]); };
-    el.seite.innerHTML = `<div class="inhalt"><div class="kopfzeile"><h2>Färben</h2><span class="klein">${B.punkte("faerben")} von ${HOECHSTPUNKTE}</span></div>
+    el.seite.innerHTML = `<div class="inhalt"><div class="kopfzeile"><h2>${daten?.person === "tilda" ? "Tildas Töpfe" : "Färben"}</h2><span class="klein">${B.punkte("faerben")} von ${HOECHSTPUNKTE}</span></div>
 <div class="liste">${B.rezepte().map((id) => { const w = wareWahl === id, g = B.warumNicht(id); return `<button type="button" class="ware" data-tu="ware:${id}" aria-pressed="${w}">${kopf(id)}<h3>${REZEPTE[id].name}</h3>${z(id)}${g ? "" : `<span class="geld">${symbol("gehakt")}</span>`}</button>${w ? `<div class="genau"><div class="breit">${REZEPTE[id].ergibt ? werteHtml(REZEPTE[id].ergibt[0]) : "<p>Färbt den Umhang, den du trägst.</p>"}</div>${g ? `<p class="schlechter">${sicher(g)}</p>` : ""}<div class="tun">${taste("ruehre:" + id, "Anrühren", "", g ? "disabled" : "")}</div></div>` : ""}`; }).join("")}
 ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].name}</h3><p>${x.lernen ? "Das bringt dir jemand im Wald bei" : `Ab ${x.ab} Punkten`}</p></div>`).join("")}</div></div>`;
   };
@@ -409,7 +426,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     questUhr = 0; const q = QUESTS[nr]; if (was === "an") { if (q && NUMMERN.every((n) => n === nr || QUESTS[n].kapitel !== q.kapitel || !R.stand.quests[n])) kapitel(q.kapitel); textZeigen(4); }
     else if (was === "bereit") textZeigen(4); else if (was === "fertig" && q) { ansage(`<h2>${sicher(q.titel)}</h2>${lichterkette(10, 10, "#fff")}<p>Geschafft</p>`, 3); if (+nr === 11 && !alsApp && !lies("hometipp", false)) homeTipp = true; }
   });
-  hoere("tot", () => ansage("<h2>Kurz schwindelig</h2><p>Gleich geht es an der Wunschquelle weiter</p>", 3));
+  hoere("tot", () => ansage(`<h2>Kurz schwindelig</h2><p>Gleich geht es ${ZWEI ? "am Brunnen" : "an der Wunschquelle"} weiter</p>`, 3));
 
   // ---------- Knöpfe im Spiel: Tippen löst aus, Ziehen läuft weiter ----------
   const HTUN = {
@@ -473,6 +490,21 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   function ring(anker, ort, da) { klasse(el.daumen, "da", da); klasse(el.daumenpunkt, "da", da); if (!da || !anker) return; el.daumen.style.transform = `translate(${anker.x}px,${anker.y}px)`; const dx = ort.x - anker.x, dy = ort.y - anker.y, l = Math.hypot(dx, dy), f = l > 56 ? 56 / l : 1; el.daumenpunkt.style.transform = `translate(${anker.x + dx * f}px,${anker.y + dy * f}px)`; }
   const fEl = $("#fortschritt u"); let fAlt = false; function fortschritt(p) { const da = p !== null; if (da !== fAlt) { fAlt = da; el.fortschritt.style.visibility = da ? "visible" : "hidden"; } if (!da) return; const q = aufBild(R.held.x, boden(R.held.x, R.held.z) + 2.7, R.held.z); el.fortschritt.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; fEl.style.transform = `scaleX(${klemme(p, 0, 1).toFixed(3)})`; }
   let zeitAlt = ""; function uhr(sek) { const t = sek === null ? "" : `${Math.floor(sek / 60)}:${String(Math.floor(sek % 60)).padStart(2, "0")}`; if (t === zeitAlt) return; if (!zeitAlt || !t) { el.zeit.hidden = !t; el.zeit.innerHTML = symbol("uhr") + "<span></span>"; } zeitAlt = t; if (t) { el.zeit.lastChild.textContent = t; klasse(el.zeit, "knapp", sek < 20); } }
+  // Was gerade zählt, als Zeichen statt Text: nachspielen, begleiten, beschützen, Wellen im Keller
+  let aufAlt = "", aufV = -1, aufU = null, hauchNr = 0; const perlen = (n, voll, boss) => Array.from({ length: n }, (_, i) => `<i class="${i < voll ? "voll" : ""}${i === voll ? " jetzt" : ""}">${boss && i === n - 1 ? symbol("krone") : ""}</i>`).join("");
+  hoere("wechsel", (d) => { hauchNr = d.nr; });
+  function aufgabeMalen(a, ziel) {
+    const w = R.instanz?.anzeige; let s = "", v = -1;
+    if (w && !(w.boss && ziel?.boss)) s = `welle|${w.nr}|${w.von}`; else if (a?.art === "folge") s = `folge|${a.n}|${a.von}|${a.hoert}|${a.symbol}`; else if (a?.art === "geleit") { s = `geleit|${a.wer}|${!!a.wartet}`; v = a.t; } else if (ZWEI && a?.art === "wehre") { s = `wehre|${a.nr}|${a.von}|${a.ding.art}`; v = a.ding.d?.leben ?? 1; }
+    if (s !== aufAlt) {
+      aufAlt = s; aufV = -1; const strich = '<span class="balken"><i><u class="voll"></u></i></span>'; klasse(el.aufgabe, "da", !!s);
+      if (s) el.aufgabe.innerHTML = s[0] === "f" ? `${bild(a.symbol)}<b>${a.hoert ? "Jetzt du" : "Hör zu"}</b><span class="perlen">${perlen(a.von, a.hoert ? a.n : 0)}</span>` : s[0] === "g" ? `${bild(a.wer)}${a.wartet ? `<b>${sicher(personName(a.wer))} wartet</b>` : strich}`
+        : w && s.startsWith("welle") ? `<span class="perlen" aria-label="Welle ${w.nr} von ${w.von}">${perlen(w.von, w.nr - 1, true)}</span>` : `${bild(a.ding.art)}${strich}<span class="perlen">${perlen(a.von, a.nr - 1)}</span>`;
+      el.aufgabe.className = `${s ? "da" : ""} ${a?.art === "folge" && a.hoert ? "hoert" : ""}`; aufU = el.aufgabe.querySelector(".voll:not(i)");
+    }
+    if (v >= 0 && aufU) aufV = skala(aufU, v, aufV);
+    const f = ziel?.hauch ? `${hauchNr}` : ""; if (f !== zA.hauch) { zA.hauch = f; const e = el.ziel.lastChild; klasse(e, "da", !!f); if (f) { e.style.background = ziel.hauch; setze(e, f === "0" ? "Weg da" : "Nah ran"); } }
+  }
   let angelAlt = ""; const aEl = { rufen: $("#angeln .rufen"), takt: $("#angeln .takt") };
   function angle() {
     const l = R.berufe?.angeln?.lage, p = l?.phase || "ruhe", da = p !== "ruhe"; if (angelAlt !== p) { angelAlt = p; an(el.angeln, da); klasse(el.hud, "da", !da); klasse(el.angeln, "biss", p === "biss" || p === "drill"); klasse(el.angeln, "drill", p === "drill"); klasse(el.angeln, "ruft", /biss|drill|fang|weg/.test(p)); setze(aEl.rufen, p === "biss" ? "Jetzt!" : p === "fang" ? DINGE[l.fisch]?.name || "Hab ihn!" : p === "weg" ? "Weg ist er" : ""); }
@@ -482,7 +514,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   function update(dt, R1, kamera) {
     if (R1) R = R1; if (kamera) kam = kamera; if (!bereit) { bereit = true; document.getElementById("laden")?.classList.add("weg"); setTimeout(karteVorbereiten, 2500); }
     for (let i = mReihe.length - 1; i >= 0; i--) { const m = mReihe[i]; m.t -= dt; if (m.t < .3) klasse(m.p, "weg", true); if (m.t <= 0) { m.p.remove(); mReihe.splice(i, 1); } }
-    if (knZeit > 0 && sicht === "spiel" && (knZeit -= dt) <= 0) { meldung(`${punkt(kn)} Knöpfe`, "knopf"); kn = 0; }
+    if (knZeit > 0 && sicht === "spiel" && (knZeit -= dt) <= 0) { meldung(kn === 1 ? "1 Knopf" : `${punkt(kn)} Knöpfe`, "knopf"); kn = 0; }
     if (grossZeit > 0 && (grossZeit -= dt) <= 0) { klasse(el.gross, "da", false); grossWeiter(); }
     if (sicht !== "spiel" || !R?.kampf || !R.stand || !kam) return; if (angle()) return; const h = R.held, s = R.stand, k = R.kampf;
     // Held
@@ -490,7 +522,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     const e = h.stufe >= HOECHSTSTUFE ? 100 : Math.round((k.ep ?? s.ep) / epBis(h.stufe) * 100); if (e !== hA.ep) { hA.ep = e; hEl.ring.style.strokeDashoffset = 100 - e; }
     const l = h.leben / h.max; hA.l = skala(hEl.voll, l, hA.l); nachH = l > nachH ? l : Math.max(l, nachH - dt * .45); hA.n = skala(hEl.nach, nachH, hA.n); klasse(el.held, "wenig", l < .3);
     // Fähigkeiten: im Kampf und 3 s danach
-    if (k.imKampf) nachKampf = 3; else if (nachKampf > 0) nachKampf -= dt; const kampf = k.imKampf || nachKampf > 0, bek = k.bekannt(), f = s.held + bek.length;
+    if (k.imKampf) nachKampf = 3; else if (nachKampf > 0) nachKampf -= dt; const kampf = k.imKampf || nachKampf > 0, bek = k.bekannt(), f = s.held + bek.join();
     if (f !== faehigAlt) { faehigAlt = f; fks.forEach((x, i) => { x.id = bek[i] || null; if (x.id) { x.b.innerHTML = symbol(x.id); x.k.style.setProperty("--f", FARBE_F[x.id]); x.k.setAttribute("aria-label", FAEHIGKEITEN[x.id].name); } }); kampfDa = null; }
     if (kampf !== kampfDa) { kampfDa = kampf; fks.forEach((x) => klasse(x.k, "an", kampf && x.id)); } if (kampf) for (const x of fks) if (x.id) kuehl(x, k.abkling(x.id));
     const mittel = l < .6 && h.zustand !== "tot" ? R.sachen.heilmittel() : null, ta = mittel ? mittel + R.sachen.zahl(mittel) : ""; if (ta !== trankAlt) { trankAlt = ta; klasse(el.trank, "an", !!mittel); if (mittel) { trankK.b.innerHTML = dingbild(DINGE[mittel]); el.trank.lastChild.textContent = R.sachen.zahl(mittel); } } if (mittel) kuehl(trankK, R.sachen.trankRest());
@@ -500,21 +532,23 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     if (z !== zA.z) { zA.z = z; klasse(el.ziel, "da", !!z); if (z) { klasse(el.ziel, "boss", z.boss); setze(zEl.name, z.name); setze(zEl.stufe, String(z.stufe)); nachZ = z.leben / z.max; } }
     if (z) { const v = z.leben / z.max; zA.v = skala(zEl.voll, v, zA.v); nachZ = v > nachZ ? v : Math.max(v, nachZ - dt * .5); zA.n = skala(zEl.nach, nachZ, zA.n); const t = z.tat && z.tat.art !== "schlag" && z.tat.dauer ? klemme(z.tat.t / z.tat.dauer, 0, 1) : 0; if (t > 0 !== zA.t) { zA.t = t > 0; zEl.tat.style.opacity = t > 0 ? 1 : 0; } if (t > 0) zEl.tat.style.transform = `scaleX(${t.toFixed(2)})`; }
     // Balken über den Köpfen
-    let nr = 0; const baum = R.quests?.lauf?.welle && R.dinge?.find((d) => d.id === "herzbaum"); if (baum && balken(0, baum.x, boden(baum.x, baum.z) + 5, baum.z, baum.d.leben ?? 1, false, true)) nr++;
+    let nr = 0; const auf1 = R.quests?.anzeige?.(), baum = auf1?.art === "wehre" ? auf1.ding : R.quests?.lauf?.welle && R.dinge?.find((d) => d.id === "herzbaum"); if (baum && balken(0, baum.x, boden(baum.x, baum.z) + (baum.id === "herzbaum" ? 5 : 3.6), baum.z, baum.d.leben ?? 1, false, true)) nr++;
     for (const x of k.wesen) { if (nr >= 8) break; if (x === h || x.boss || x.zustand === "weg" || x.zustand === "bunt" || x.zustand === "tot" || (x.leben >= x.max && x !== k.ziel)) continue; if (balken(nr, x.x, boden(x.x, x.z) + (x.hoehe || 1.5) + .35, x.z, x.leben / x.max, x === k.ziel, x.seite !== "grau")) nr++; }
     for (; nr < 8; nr++) { const b = lebVorrat[nr]; if (b.an) { b.an = false; b.d.style.visibility = "hidden"; } }
+    aufgabeMalen(auf1, z);
     // Quest, Weg, Handgriffe
     if ((questUhr -= dt) <= 0) { questUhr = .3; zielOrt = R.quests?.ziel?.() || null; auftragMalen(); const u = R.quests?.uhr?.(); uhr(u ? Math.max(0, u.frist - u.zeit) : null); if (postNeu) { postNeu = false; if (R.sachen.post?.().length) meldung("In der Post wartet etwas. Mach Platz in der Tasche.", "brief"); } }
-    weise(dt, h, k.imKampf); fortschritt(R.tut?.dauer > .25 ? R.tut.t / R.tut.dauer : null);
-    if (textZeit > 0) textZeit -= dt; klasse(el.auftragtext, "da", textZeit > 0 && !z);
+    weise(dt, h, k.imKampf || !!h.rutscht); fortschritt(R.tut?.dauer > .25 ? R.tut.t / R.tut.dauer : null);
+    if (textZeit > 0) textZeit -= dt; klasse(el.auftragtext, "da", textZeit > 0 && !z); klasse(el.meldungen, "tief", textZeit > 0 && !z);
     if (fundZeit > 0) { if ((fundZeit -= dt) <= 0) klasse(el.fund, "da", false); else if (kampf) { fundZeit = 0; klasse(el.fund, "da", false); } } else if (fundReihe.length && !kampf && grossZeit <= 0) fundZeigen();
     if (homeTipp && !kampf && grossZeit <= 0 && fundZeit <= 0 && !fundReihe.length && !offeneReden) { homeTipp = false; merke("hometipp", true); oeffne("home"); }
     fuehreEin(dt, h, k);
   }
 
   // ---------- Szene und Schwarzblende ----------
-  function szene(ja, blase = null) { if (!ja) { if (sicht === "szene") zeige(offeneReden ? "gespraech" : "spiel"); return; } if (sicht !== "szene") zeige("szene"); el.szene.innerHTML = `${blase?.text ? `<p>${personName(blase.wer) ? `<b>${sicher(personName(blase.wer))}</b>` : ""}${sicher(blase.text)}</p>` : ""}<button type="button" data-tu="szeneweiter" aria-label="Szene überspringen">${symbol("ueberspringen")}</button>`; }
+  function szene(ja, blase = null) { if (!ja) { if (sicht === "szene") zeige(offeneReden ? "gespraech" : "spiel"); return; } if (sicht !== "szene") { zeige("szene"); szeneSeit = performance.now(); } el.szene.innerHTML = `${blase?.text ? `<p>${personName(blase.wer) ? `<b>${sicher(personName(blase.wer))}</b>` : ""}${sicher(blase.text)}</p>` : ""}<button type="button" data-tu="szeneweiter" aria-label="Szene überspringen">${symbol("ueberspringen")}</button>`; }
   handeln.szeneweiter = () => tun.szeneWeiter?.();
+  let szeneSeit = 0; el.szene.addEventListener("click", (e) => { if (!e.target.closest("button") && performance.now() - szeneSeit > 500) tun.szeneWeiter?.(); });   // Tippen aufs Bild schaltet weiter
 
   wende(); ton(); tun.qualitaet?.(E.qualitaet); tun.haende?.(E.hand); tun.zahlen?.(E.zahlen); titel();
   return {

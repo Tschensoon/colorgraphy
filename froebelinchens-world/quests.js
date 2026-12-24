@@ -4,6 +4,8 @@
 //   hin: erledigt, sobald man dort ist · sagt: { person: [Blasen] } beim Ansprechen · punkte: Wegmarken für den Ritt
 // Quest: wirkung = was danach in der Welt lebendiger ist (für die Bildmodule) · zuWenn = Schlussworte je nach Entscheidung
 // Eine Blase ist { wer, text }, höchstens 140 Zeichen, höchstens drei je Gespräch.
+import { FERTIG2 } from "./gebiet.js";
+import { KAPITEL2, QUESTS2 } from "./quests2.js";
 const b = (...zeilen) => zeilen.map((z) => { const i = z.indexOf(": "); return { wer: z.slice(0, i), text: z.slice(i + 2) }; });
 const z = (art, was, n, symbol, text, x, zz, r = 8, rest = {}) => ({ art, was, n, symbol, text, ort: { x, z: zz, r }, ...rest });
 const HELDEN = ["giraffe", "leo", "hase"];
@@ -11,6 +13,7 @@ const HELDEN = ["giraffe", "leo", "hase"];
 export const KAPITEL = [
   { nr: 1, name: "Hagebuttenhof und Knopfwiesen", gegend: "wiesen" }, { nr: 2, name: "Perlmuttsee", gegend: "see" }, { nr: 3, name: "Lavendelhöhen", gegend: "hoehen" },
   { nr: 4, name: "Leuchtwald", gegend: "wald" }, { nr: 5, name: "Die Wundermühle", gegend: "wald" },
+  ...(FERTIG2 ? KAPITEL2 : []),
 ];
 
 const LISTE = [
@@ -288,6 +291,9 @@ const LISTE = [
       zu: b("kalle: Alle vier? Dann hab ich die gar nicht geträumt! … Dann war der Mann mit der Decke auch echt.", "kalle: Du bekommst meinen Titel: Hellwach. Ich brauch ihn nicht."),
       unterwegs: b("kalle: Chrrr … links … nein, das andere Links … chrrr.") } },
 ];
+// Immer beide Gebiete, weil Voraussetzungen übergreifen. Wo eine Quest spielt, sagt questGebiet.
+if (FERTIG2) LISTE.push(...Object.values(QUESTS2));
+export const questGebiet = (nr) => QUESTS[nr]?.gebiet || (nr > 40 ? 2 : 1);
 export const QUESTS = Object.fromEntries(LISTE.map((q) => [q.nr, q]));
 export const NUMMERN = LISTE.map((q) => q.nr);
 // Rätsel der Flaschenpost: die Teile in richtiger Reihenfolge

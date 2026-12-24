@@ -24,7 +24,7 @@ const FESTLICH = {
 };
 
 // ---------- Umhang: weicher Stoff, im Vertexshader über den Rücken gelegt ----------
-const STUFEN = 9, MUSTER = { glatt: 0, saum: 1, flicken: 2, sterne: 3 };
+const STUFEN = 9, MUSTER = { glatt: 0, saum: 1, flicken: 2, sterne: 3, federn: 4, tafel: 5, streifen: 6 };
 const UMHANG_V = /* glsl */`uniform vec3 uH[${STUFEN}];uniform vec4 uWind;uniform float fZeit,uFuss;varying vec2 vP;varying vec3 vN,vW;
 vec3 ort(vec2 q){float f=q.y*float(${STUFEN - 1}),i=min(floor(f),float(${STUFEN - 2}));int k=int(i);f-=i;f=f*f*(3.-2.*f)*.35+f*.65;vec3 h=mix(uH[k],uH[k+1],f);
  float v=q.y,w=q.x*2.*mix(1.5,1.12,smoothstep(0.,.7,v)),fa=v*v*(.022+.03*uWind.x)*sin(w*7.+sin(fZeit*1.3)*.6);
@@ -41,7 +41,11 @@ void main(){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N
  else if(uMuster<1.5){c=mix(uF2,c,smoothstep(.1-w,.1+w,rand));naht=1.-smoothstep(.008,.008+w,abs(rand-.13));c=mix(c,uF2,naht);float z=abs(fract(m.x*8.)-.5)*.05;c=mix(c,uF,(1.-smoothstep(.012,.012+w,abs(1.-vP.y-.04-z)))*.9);}
  else if(uMuster<2.5){vec2 q=vec2(m.x*4.6,m.y*4.6),i=floor(q),f=fract(q);float r=fract(sin(dot(i,vec2(12.99,78.23)))*4375.5);c=mod(i.x+i.y,2.)<.5?uF:uF2;c=mix(c,mix(uF,uF2,.5)*1.08,step(.62,r));
   float d=length(f-.5);if(r<.3)c=mix(mix(uF2,vec3(1.),.4),c,smoothstep(.16,.19,d));vec2 e=min(f,1.-f);float k=min(e.x,e.y);c*=.86+.14*smoothstep(0.,.06,k);naht=(1.-smoothstep(.02,.05,abs(k-.09)))*step(.5,fract((e.x<e.y?f.y:f.x)*7.));c=mix(c,vec3(1.,.95,.84),naht*.6);c=mix(uF2,c,smoothstep(.02-w,.02+w,rand));}
- else{c*=mix(1.15,.85,vP.y);for(int k=0;k<2;k++){float g=k==0?4.5:8.;vec2 q=m*g+float(k)*.37,i=floor(q);float r=fract(sin(dot(i+float(k)*7.,vec2(12.99,78.23)))*4375.5),r2=fract(r*57.);if(r>.35){float s=stern(fract(q)-.5-vec2(r2-.5,fract(r*91.)-.5)*.4,.24);float a=1.-smoothstep(-.02,.03,s);a*=.75+.25*sin(fZeit*2.5+r*40.);c=mix(c,uF2,a);glut=max(glut,a);}}c=mix(uF2,c,smoothstep(.03-w,.03+w,rand));}
+ else if(uMuster<3.5){c*=mix(1.15,.85,vP.y);for(int k=0;k<2;k++){float g=k==0?4.5:8.;vec2 q=m*g+float(k)*.37,i=floor(q);float r=fract(sin(dot(i+float(k)*7.,vec2(12.99,78.23)))*4375.5),r2=fract(r*57.);if(r>.35){float s=stern(fract(q)-.5-vec2(r2-.5,fract(r*91.)-.5)*.4,.24);float a=1.-smoothstep(-.02,.03,s);a*=.75+.25*sin(fZeit*2.5+r*40.);c=mix(c,uF2,a);glut=max(glut,a);}}c=mix(uF2,c,smoothstep(.03-w,.03+w,rand));}
+ else if(uMuster<4.5){vec2 q=vec2(m.x*6.,m.y*6.5);float r=floor(q.y);vec2 f=vec2(fract(q.x+.5*mod(r-1.,2.))-.5,q.y-r);float in1=1.-length(vec2(f.x*1.9,max(f.y,0.)*1.15)),re=r-1.;if(in1<0.){re=r;f=vec2(fract(q.x+.5*mod(r,2.))-.5,f.y-1.);in1=.5;}
+  float k=mod(re+floor(q.x+.5*mod(re,2.))*2.,3.);c=k<.5?uF:k<1.5?vec3(1.,.77,.2):uF2;c*=.8+.32*smoothstep(0.,.35,in1);c=mix(c,vec3(1.,.96,.84),(1.-smoothstep(.02,.05,abs(f.x)))*.5);}
+ else if(uMuster<5.5){float a=step(.5,fract(m.x*4.5)),b=step(.5,fract(m.y*4.5));c=mix(uF,uF2,(a+b)*.42);for(int k=0;k<5;k++){float n=float(k);vec2 z=vec2(fract(n*.618+.2)*1.1-.55,.25+.62*fract(n*.37+.1));float d=length((m-z)*vec2(1.,1.+.2*sin(n*3.)))+.012*sin(atan(m.y-z.y,m.x-z.x)*5.+n);vec3 s=k==0?vec3(.93,.5,.12):k==1?vec3(.55,.2,.62):k==2?vec3(.35,.68,.25):k==3?vec3(.85,.2,.2):vec3(.98,.76,.2);c=mix(s,c,smoothstep(.045,.055,d));}float z=abs(fract(m.x*9.)-.5)*.06;c=mix(uF2,c,smoothstep(.05-w,.05+w,rand-z*.6));}
+ else{c=mix(uF,uF2,smoothstep(.5-w*3.,.5+w*3.,abs(fract(m.y*2.6+.12)-.5)*2.));naht=1.-smoothstep(.01,.01+w,abs(rand-.05));c=mix(c,vec3(1.,.97,.88),naht);float s=stern(m-vec2(0.,.33),.13);c=mix(c,mix(uF,vec3(1.),.88),1.-smoothstep(-.01,.015,s));}
  float web=sin(vP.x*420.)*sin(vP.y*330.)*(1.-smoothstep(.2,.8,fwidth(vP.y)*330.));c*=.97+.05*web;
  float ao=mix(.72,1.,smoothstep(0.,.25,vP.y));vec3 l=licht(c,N,V,ao,.8)+c*fSonne*.26*pow(max(dot(-V,fSun),0.),3.);l=mix(l,uF2*1.12,glut*.6);
  float r=1.-max(dot(N,V),0.);if(uGuete>1.5){vec3 s=uGuete>2.5?clamp(.62+.42*cos(6.2832*(r*.8+vP.y*.9+vP.x*.4-fZeit*.2+vec3(0.,.33,.67))),0.,1.):uF*1.3+.12;l=mix(l,s,(uGuete>2.5?.18+.5*r*r:.45*r*r));}
@@ -108,16 +112,17 @@ export class Puppe {
   zeige(dt, w, lage = NICHTS) {
     const G = this.G; if (!G || dt <= 0) return; this.uhr += dt; const kl = (r) => 1 - exp(-dt * r);
     if (this.px === null || hypot(w.x - this.px, w.z - this.pz) > 8) { this.px = w.x; this.pz = w.z; this.y = boden(w.x, w.z); this.w = w.w; this.v = 0; }
-    const v = min(16, hypot(w.x - this.px, w.z - this.pz) / dt); this.px = w.x; this.pz = w.z; this.v += (v - this.v) * kl(v < this.v ? 18 : 14); const b = boden(w.x, w.z); this.y += (b - this.y) * kl(18); if (this.y < b - .25) this.y = b - .25;
+    const v = min(16, hypot(w.x - this.px, w.z - this.pz) / dt); this.px = w.x; this.pz = w.z; this.v += (v - this.v) * kl(v < this.v ? 18 : 14); const b = w.rutscht ? w.rutscht.y : boden(w.x, w.z); if (w.rutscht) this.y = b; this.y += (b - this.y) * kl(18); if (this.y < b - .25) this.y = b - .25;
     let d = w.w - this.w; d = atan2(sin(d), cos(d)); const dw = d * kl(13); this.w += dw; this.dreh += (klemme(dw / dt, -6, 6) - this.dreh) * kl(8);
-    this.aufsitzen(w.zustand === "tot" ? null : w.reitet); const T1 = this.tier, tempo = this.v; this.still = tempo < .25 && !lage.kampf ? this.still + dt : 0;
+    this.aufsitzen(w.zustand === "tot" || w.rutscht ? null : w.reitet); const T1 = this.tier, tempo = this.v; this.still = tempo < .25 && !lage.kampf ? this.still + dt : 0;
     // Welche Bewegung?
     if (w.tat !== this.letzte) { this.letzte = w.tat; if (w.tat) { const D = (DAUER[w.tat.art] || .7) * .9; this.zug = { art: w.tat.art, t: 0, dauer: D, treff: w.tat.treff ?? min(.24, D * TREFFER_BEI) }; } }
     let art = "stehen", t = this.uhr, k = 1; const o = this.opt; o.tempo = 0; o.phase = undefined; o.dauer = undefined; o.zusatz.neig = klemme(this.dreh * tempo * .009, -.22, .22); let steckt = false;
     if (w.zustand === "tot") { art = "umfallen"; t = w.t; this.zug = this.extra = null; this.lag = true; }
+    else if (w.rutscht) { art = "rutschen"; steckt = true; this.zug = this.extra = null; }
     else if (T1) { art = "reiten"; k = tempo; this.zug = null; }
     else if (this.zug) {                                                         // Treffer sitzt, wenn die Regeln ihn zählen
-      const z = this.zug; z.t += dt; art = z.art; const u = z.t < z.treff ? z.t / z.treff * TREFFER_BEI : TREFFER_BEI + (z.t - z.treff) / (z.dauer - z.treff) * (1 - TREFFER_BEI); t = min(u, 1) * (DAUER[art] || 1); o.tempo = art === "haken" || art === "bogen" || art === "stampfer" ? 0 : tempo; if (u >= 1) this.zug = null;
+      const z = this.zug; z.t += dt; art = z.art; const u = z.t < z.treff ? z.t / z.treff * TREFFER_BEI : TREFFER_BEI + (z.t - z.treff) / (z.dauer - z.treff) * (1 - TREFFER_BEI); t = min(u, 1) * (DAUER[art] || 1); o.tempo = art === "haken" || art === "doppelsprung" || art === "bogen" || art === "stampfer" ? 0 : tempo; if (u >= 1) this.zug = null;
     }
     else if (this.extra) { const e = this.extra; e.t += dt; art = e.art; t = e.t; o.dauer = DAUER[art] ? e.dauer : undefined; steckt = art === "benutzen" || art === "pfluecken"; if (e.t >= e.dauer || (tempo > 1 && e.t > .3 && art !== "aufstehen")) this.extra = null; }
     else if (lage.angeln) { art = "angeln"; steckt = true; const p = lage.angeln.phase; t = lage.angeln.t; o.phase = p === "drill" ? "einholen" : p === "weg" ? "warten" : p; if (p !== "wurf") t = this.uhr; if (p === "fang") { art = "jubeln"; } }

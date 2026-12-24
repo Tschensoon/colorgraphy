@@ -1,16 +1,18 @@
 // Fröbelinchens World – die Karte als Daten und reine Rechnung (ohne three.js, läuft auch in Node).
 // x nach Osten, z nach Süden, Mitte bei (0, 0). Höhe wird einmal gerechnet; Spiel und Shader lesen dieselben Stützwerte.
+import { ZWEI } from "./gebiet.js";
+import * as K2 from "./karte2.js";
 export const HALB = 200, N = 401, WASSER = 0;
 const { sin, cos, abs, min, max, hypot, exp } = Math;
 export const klemme = (v, a, b) => min(b, max(a, v));
 export const glatt = (a, b, x) => { x = klemme((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export function zufall(saat) { let s = saat; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
-export const GEGENDEN = ["hoehen", "wiesen", "see", "wald"];                 // Reihenfolge der Paletten aus Farbenwind
-export const NAMEN = { hoehen: "Lavendelhöhen", wiesen: "Hagebuttenhof", see: "Perlmuttsee", wald: "Leuchtwald", muehle: "Wundermühle" };
+export const GEGENDEN = ZWEI ? K2.GEGENDEN : ["hoehen", "wiesen", "see", "wald"];                 // Reihenfolge der Paletten aus Farbenwind
+export const NAMEN = ZWEI ? K2.NAMEN : { hoehen: "Lavendelhöhen", wiesen: "Hagebuttenhof", see: "Perlmuttsee", wald: "Leuchtwald", muehle: "Wundermühle" };
 
 // ---------- Wege ----------
-export const WEGE = [
+export const WEGE = ZWEI ? K2.WEGE : [
   [[0, 98], [-30, 84], [-62, 62], [-88, 40], [-96, 30]],
   [[0, 98], [30, 84], [62, 62], [90, 38], [112, 14]],
   [[0, 98], [0, 72], [-8, 40], [-14, 0], [-16, -40], [-20, -75], [-20, -100]],
@@ -22,9 +24,9 @@ export const WEGE = [
   [[-88, 40], [-84, 66], [-98, 86]], [[-20, -100], [-46, -112], [-62, -108]], [[-20, -100], [-14, -128], [-22, -146]],
 ];
 // Bachlauf auf den Lavendelhöhen (das Wasserband zeichnet orte-hoehen.js)
-export const BACH = [[89, 3], [92, -5], [94, -13], [96, -19], [100, -27], [97, -36], [92, -42], [88, -46]];
+export const BACH = ZWEI ? K2.BACH : [[89, 3], [92, -5], [94, -13], [96, -19], [100, -27], [97, -36], [92, -42], [88, -46]];
 // Ebene Plätze: x, z, Halbmesser, Höhe, kahl (0..1), Übergang
-export const PLAETZE = [
+export const PLAETZE = ZWEI ? K2.PLAETZE : [
   { x: 0, z: 98, r: 24, h: 3.2, kahl: .0, rand: 16 }, { x: 0, z: 98, r: 7.5, h: 3.2, kahl: 1, rand: 3 },
   { x: -46, z: 128, r: 13, h: 3.4, kahl: .55, rand: 12 }, { x: 38, z: 124, r: 12, h: 3.2, kahl: .35, rand: 10 },
   { x: -97, z: 32, r: 11, h: 1.5, kahl: .75, rand: 12 }, { x: -100, z: 92, r: 13, h: .7, kahl: 1, rand: 14 },
@@ -34,7 +36,7 @@ export const PLAETZE = [
 ];
 const RAMPE = [[10, -118, 3], [36, -122, 9], [59, -119, 15]];
 // Stege: begehbare Bretter über dem Wasser
-export const STEGE = [[-128, -98, 28.6, 31.4, 1.5], [-128, -125, 14, 31.4, 1.5], [-141, -128, 14, 17, 1.5], [-116, -113, 31.4, 46, 1.5]];
+export const STEGE = ZWEI ? K2.STEGE : [[-128, -98, 28.6, 31.4, 1.5], [-128, -125, 14, 31.4, 1.5], [-141, -128, 14, 17, 1.5], [-116, -113, 31.4, 46, 1.5]];
 
 function strecke(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = klemme(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return [hypot(x - a[0] - dx * t, z - a[1] - dz * t), t]; }
 export function wegAbstand(x, z) { let d = 99; for (const w of WEGE) for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i]; if (min(a[0], b[0]) - 14 > x || max(a[0], b[0]) + 14 < x || min(a[1], b[1]) - 14 > z || max(a[1], b[1]) + 14 < z) continue; d = min(d, strecke(x, z, a, b)[0]); } return d; }
@@ -42,13 +44,15 @@ export function wegAbstand(x, z) { let d = 99; for (const w of WEGE) for (let i 
 const seeForm = (x, z) => hypot((x + 138) / 1.12, z - 12) + 5 * sin(x * .09 + z * .05) + 4 * sin(z * .11 + 1);   // < 44: Wasser
 // Gewichte der vier Gegenden an einem Ort
 export function gegend(x, z) {
+  if (ZWEI) return K2.gegend(x, z);
   const u = x + 9 * sin(z * .06 + 1) + 4 * sin(z * .17), v = z + 9 * sin(x * .055 + 2) + 4 * sin(x * .15);
   const h = glatt(44, 74, u) * glatt(-72, -46, v) * (1 - glatt(82, 106, v)), n = glatt(-34, -58, v) * (1 - h), s = (1 - glatt(50, 84, hypot(x + 138, (z - 22) * .8) + 4 * sin(z * .1))) * (1 - n);
   const w = max(0, 1 - h - n - s), g = h + n + s + w; return [h / g, w / g, s / g, n / g];
 }
-export const gegendName = (x, z) => { if (hypot(x - 72, z + 146) < 42) return "muehle"; const g = gegend(x, z); return GEGENDEN[g.indexOf(max(...g))]; };
+export const gegendName = (x, z) => { if (ZWEI) return K2.gegendName(x, z); if (hypot(x - 72, z + 146) < 42) return "muehle"; const g = gegend(x, z); return GEGENDEN[g.indexOf(max(...g))]; };
 
 function hoeheRoh(x, z) {
+  if (ZWEI) return K2.hoeheRoh(x, z);
   let h = 3.3 + 1.5 * sin(x * .041 + .7 * sin(z * .03)) * cos(z * .036 + .4) + .8 * sin(x * .09 + 1.3) * sin(z * .083) + .25 * sin(x * .21 + z * .13);
   const [ho, , , wa] = gegend(x, z);
   h += ho * (8.4 + .9 * sin(x * .12 + z * .05)) + wa * (.7 * sin(x * .13) * cos(z * .12) - .2);
@@ -61,6 +65,7 @@ function hoeheRoh(x, z) {
   return h;
 }
 function kahlRoh(x, z) {
+  if (ZWEI) return K2.kahlRoh(x, z);
   const r = .5 * sin(x * .9 + z * .4) + .4 * sin(z * 1.1 - x * .5); let k = 1 - glatt(1.5, 2.9, wegAbstand(x, z) + r * .45);
   if (x > 82 && x < 107 && z > -53 && z < 10) for (let i = 1; i < BACH.length; i++) k = max(k, 1 - glatt(1.3, 2.4, strecke(x, z, BACH[i - 1], BACH[i])[0]));
   for (const p of PLAETZE) if (p.kahl) k = max(k, p.kahl * (1 - glatt(p.r - 2, p.r + 1.5, hypot(x - p.x, z - p.z) + r)));
@@ -71,7 +76,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - HALB, z 
 const lese = (F, x, z) => { const u = klemme(x + HALB, 0, N - 1.001), v = klemme(z + HALB, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + N] * (1 - a) + F[k + N + 1] * a) * b; };
 export const hoehe = (x, z) => lese(HOEHE, x, z);
 export const kahl = (x, z) => lese(KAHL, x, z);
-export const steg = (x, z) => { for (const [a, b, c, d, h] of STEGE) if (x > a && x < b && z > c && z < d) return h; return -99; };
+export const steg = (x, z) => { for (const [a, b, c, d, h] of STEGE) if (x >= a && x <= b && z >= c && z <= d) return h; return -99; };
 export const boden = (x, z) => max(hoehe(x, z), steg(x, z));
 
 // ---------- Hindernisse: Kreise [x, z, r] und gedrehte Rechtecke { x, z, b, t, w } im Raster ----------
@@ -95,8 +100,10 @@ export function schiebe(p, r = .42) {
   return hit;
 }
 export const TIEF = -1.0;                                                        // so tief darf man waten
+// Ein Rand von .4 m gehört dazu, damit zwischen flachem Wasser und Steg kein Spalt bleibt, in dem man hängen bleibt
+function amSteg(x, z) { for (const [a, b, c, d] of STEGE) if (x > a - .4 && x < b + .4 && z > c - .4 && z < d + .4) return true; return false; }
 export function begehbar(x, z) {
-  if (steg(x, z) > -50) return true; const h = hoehe(x, z); if (h < TIEF || abs(x) > 186 || abs(z) > 186) return false;
+  if (amSteg(x, z)) return true; const h = hoehe(x, z); if (h < TIEF || abs(x) > 186 || abs(z) > 186) return false;
   const e = 1, gx = hoehe(x + e, z) - hoehe(x - e, z), gz = hoehe(x, z + e) - hoehe(x, z - e); return hypot(gx, gz) < 2.3;
 }
 // Ein Schritt mit Gleiten an Hang, Wasser und Hindernis
@@ -116,11 +123,13 @@ function offen(i, j) { if (i < 0 || j < 0 || i >= G || j >= G) return false; con
 // Steht zwischen zwei Rasterpunkten etwas Dünnes (Mauer, Zaun, Netz)?
 const KP = { x: 0, z: 0 };
 function kante(i, j, a, b) { const k = (j * G + i) * 9 + a * 3 + b + 4; if (kanten[k] < 0) kanten[k] = kanteRoh(i, j, a, b) ? 1 : 0; return kanten[k] === 1; }
-function kanteRoh(i, j, a, b) { for (let t = .25; t < .8; t += .25) { const x = KP.x = (i + a * t) * 2 - 199, z = KP.z = (j + b * t) * 2 - 199; schiebe(KP, .42); if (hypot(KP.x - x, KP.z - z) > .35) return false; } return true; }
+function kanteRoh(i, j, a, b) { for (let t = .125; t < .9; t += .125) if (!begehbar((i + a * t) * 2 - 199, (j + b * t) * 2 - 199)) return false; for (let t = .125; t < .9; t += .125) { const x = KP.x = (i + a * t) * 2 - 199, z = KP.z = (j + b * t) * 2 - 199; schiebe(KP, .42); if (hypot(KP.x - x, KP.z - z) > .35) return false; } return true; }
+// Kommt man geradeaus hin? Der nächste Rasterpunkt liegt sonst manchmal jenseits eines Zauns oder des tiefen Wassers
+function hin(ax, az, bx, bz) { const n = Math.ceil(hypot(bx - ax, bz - az) / .25); for (let i = 1; i <= n; i++) { const x = KP.x = ax + (bx - ax) * i / n, z = KP.z = az + (bz - az) * i / n; if (!begehbar(x, z)) return false; schiebe(KP, .42); if (hypot(KP.x - x, KP.z - z) > .3) return false; } return true; }
 export function weg(ax, az, bx, bz, grenze = 40000) {
   const zi = (v) => klemme(Math.round((v + 199) / 2), 0, G - 1); let si = zi(ax), sj = zi(az), ei = zi(bx), ej = zi(bz);
-  const nah = (i, j) => { if (offen(i, j)) return [i, j]; for (let r = 1; r < 5; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (max(abs(a), abs(b)) === r && offen(i + a, j + b)) return [i + a, j + b]; return null; };
-  const s = nah(si, sj), e = nah(ei, ej); if (!s || !e) return null; [si, sj] = s; [ei, ej] = e;
+  const nah = (i, j, von) => { if (offen(i, j) && (!von || hin(ax, az, i * 2 - 199, j * 2 - 199))) return [i, j]; for (let r = 1; r < 5; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (max(abs(a), abs(b)) === r && offen(i + a, j + b) && (!von || hin(ax, az, (i + a) * 2 - 199, (j + b) * 2 - 199))) return [i + a, j + b]; return von ? nah(i, j) : null; };
+  const s = nah(si, sj, true), e = nah(ei, ej); if (!s || !e) return null; [si, sj] = s; [ei, ej] = e;
   const start = sj * G + si, ziel = ej * G + ei, H = []; kosten.fill(1e9); her.fill(-1); zu.fill(0); kosten[start] = 0;
   const rein = (k, f) => { H.push([f, k]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
   const raus = () => { const o = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return o[1]; };

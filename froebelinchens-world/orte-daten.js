@@ -1,20 +1,24 @@
 // Lage aller benutzbaren Dinge (nur Daten, ohne three.js). Die Lager der normalen Gegner stehen in werte.js (AUFSTELLUNG).
 // Felder: id, art, x, z, r (Abstand zum Benutzen), dauer (Sekunden), quest (nur für diese Quest nötig), was (Meldename), neu (Sekunden bis zum Nachwachsen), d.
+import { ZWEI, FERTIG2 } from "./gebiet.js";
+import { QUELLEN2, BALLONE2, DINGPLAETZE2, DINGPLAETZE1 } from "./orte-daten2.js";
 export const PIGMENTE = [                                  // d.farbe 0-3, je Gegend eine Blume
   { id: "pigment0", gegend: "wiesen", name: "Hagebuttenrot" }, { id: "pigment1", gegend: "see", name: "Seeblau" },
   { id: "pigment2", gegend: "hoehen", name: "Lavendelviolett" }, { id: "pigment3", gegend: "wald", name: "Waldgrün" },
 ];
-export const QUELLEN = [                                   // hier steht man nach einer Niederlage wieder auf
+export const QUELLEN = ZWEI ? QUELLEN2 : [                                   // hier steht man nach einer Niederlage wieder auf
   { id: "quelle-dorf", x: 0, z: 98, name: "Wunschquelle" }, { id: "quelle-see", x: -90, z: 38, name: "Quelle am Steg" }, { id: "quelle-hoehen", x: 104, z: 20, name: "Quelle der Höhen" },
   { id: "quelle-wald", x: -14, z: -95, name: "Waldquelle" }, { id: "quelle-muehle", x: 52, z: -116.5, name: "Quelle am Mühlentor" },
 ];
-export const BALLONE = [
+// Die Fahrt ins andere Gebiet, offen ab merk.ueberberg (Quest 43)
+export const UEBERFAHRT = ZWEI ? { ...BALLONE2[0], ding: "u-ballon" } : { id: "ueberfahrt", ding: "ballon-hoehen", x: 112, z: 10, ziel: "ueberberg", gebiet: 2, name: "Überberg" };
+export const BALLONE = ZWEI ? BALLONE2 : [
   { id: "ballon-dorf", x: 30, z: 104, ziel: "dorf", name: "Hagebuttenhof" }, { id: "ballon-see", x: -84, z: 40, ziel: "stegheim", name: "Stegheim" }, { id: "ballon-hoehen", x: 112, z: 10, ziel: "hoehen", name: "Lavendelhöhen" },
 ];
 const reihe = (art, orte, rest = {}) => orte.map(([x, z, d], i) => ({ id: `${art}-${i + 1}`, art, x, z, r: 2.2, dauer: .8, ...rest, d: { ...(rest.d || {}), ...(d || {}) } }));
 const blumen = (farbe, orte) => orte.map(([x, z], i) => ({ id: `pigment${farbe}-${i + 1}`, art: "pigment", x, z, r: 2.2, dauer: 1, neu: 90, farbe, d: { farbe } }));
 
-export const DINGPLAETZE = [
+export const DINGPLAETZE = ZWEI ? DINGPLAETZE2 : [
   ...QUELLEN.map((q) => ({ id: q.id, art: "quelle", x: q.x, z: q.z, r: q.id === "quelle-dorf" ? 4.5 : 2.6, dauer: 1.2, d: { name: q.name } })),
   ...BALLONE.map((b) => ({ id: b.id, art: "ballon", x: b.x, z: b.z, r: 3, dauer: 0, d: { ziel: b.ziel, name: b.name } })),
   // Hagebuttenhof und Knopfwiesen
@@ -57,10 +61,12 @@ export const DINGPLAETZE = [
     [-120, -130, { witz: "Ferdis Lager. Alles drin war schon einmal verkauft." }], [-50, -165, { witz: "Ein Reim ohne Ende: Es war einmal ein Schuh, der ging …" }], [-150, -90, { witz: "Eine Laterne mit Zettel: Bitte weitererzählen, dass ich mutig war." }],
   ], { r: 2.4, dauer: 1.5 }),
   ...reihe("reiseschild", [[-32, 80, { text: "Westen: Stegheim. Norden: Geradeaus, bis es glüht." }], [33, 81, { text: "Osten: Lavendelhöhen. Bitte leise, Bienen." }], [-18, -48, { text: "Norden: Leuchtwald. Laternenwärter nicht erschrecken." }], [38, -118, { text: "Osten: Hier ist nichts. Schon gar keine Mühle." }]], { r: 2.6, dauer: 0 }),
+  ...(FERTIG2 ? DINGPLAETZE1 : []),
 ];
 
 // Seltene Gegner stellt der Questlauf auf, je einer an einem von drei Plätzen, nach jedem Sieg der nächste
-export const SELTENE = {
+// In Überberg noch leer: SELTENE2 aus orte-daten2.js braucht erst die Gegner aus werte2.js
+export const SELTENE = ZWEI ? {} : {
   goldfluse: { stufe: 3, orte: [[64, 104], [-66, 128], [36, 48]] }, opalmolch: { stufe: 5, orte: [[-150, 84], [-82, -34], [-136, 108]] },
   sturmbeisser: { stufe: 7, orte: [[158, -48], [160, 8], [112, -56]] }, mondmotte: { stufe: 9, orte: [[-96, -140], [16, -148], [-108, -92]] },
 };

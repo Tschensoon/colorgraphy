@@ -67,7 +67,7 @@ void main(){float r=length(p),wi=atan(p.x,p.y),a=0.;vec3 c=f;float gl=0.;
   if(kern>0.&&a<.2){a=max(a,kern*(.10+.30*g*g));c=f;}
   float ende=smoothstep(.86,1.,g);c=mix(c,vec3(1.,.97,.86),.45*ende*in_);a*=smoothstep(0.,.08,t);gl=.12*voll*in_;}
  else if(art<7.5){                                                                // Schockring: läuft nach außen, nasse Kante
-  float R=e.x*(1.-pow(1.-l,2.4)),n=.10*sin(wi*7.+s*30.)+.07*sin(wi*11.-s*50.),d=(r-R*(1.+n*.35))/max(e.y,.01);
+  float R=e.x*(1.-pow(max(1.-l,0.),2.4)),n=.10*sin(wi*7.+s*30.)+.07*sin(wi*11.-s*50.),d=(r-R*(1.+n*.35))/max(e.y,.01);
   float k=smoothstep(-1.,-.06,d)*(1.-smoothstep(-.06,.05,d));float n2=rs(p/max(r,.01)*2.2+vec2(r*1.4-t*3.,s*20.));a=k*k*(.55+.55*n2)*(1.-l*l);c=mix(f*.85,mix(f,vec3(1.),.55),smoothstep(-.32,-.04,d));gl=.3*a;}
  else if(art<8.5){                                                                // Sonne: gemaltes Rad mit Strahlen
   float R=e.x,an=min(t*4.,1.),aus=1.-smoothstep(.75,1.,l),x=r/(R*(.4+.6*an)),st=.5+.5*sin(wi*e.y+uT*1.1),st2=.5+.5*sin(wi*e.y-uT*.7+2.);
@@ -92,11 +92,11 @@ void main(){float u=position.x,q=position.y;vu=u;vq=q;art=b.x;t=uT-a.w;l=t/b.z;f
  else if(art<2.5){float g=s*6.28318+u*d.y*6.28318+t*d.z,an=1.-pow(1.-min(max(l*1.8,t*1.4),1.),2.),R=r*(1.-.30*u)*(1.+.10*sin(u*8.+t*3.)),pr=sin(P*clamp(u,0.,1.));w+=vec3(sin(g)*R,u*d.x*an+l*d.x*.25,cos(g)*R);w.y+=q*d.w*pr;w.xz+=vec2(sin(g),cos(g))*q*d.w*.35*pr;}
  else if(art<3.5){float o=e.y>.5?1.:min(t*5.,1.);w+=re*q*r*(1.+.5*u*u)*(.35+.65*o);w.y+=u*d.x*o;}
  else if(art<4.5){float g=(s+u)/8.*6.28318,k=min(t/${WELLE.toFixed(1)},1.),R=r*(1.-(1.-k)*(1.-k));vec2 o=vec2(sin(g),cos(g)),m=a.xz+o*R;
-  R=max(R-2.2*sin(m.x*.31+m.y*.17)-1.6*sin(m.y*.43),.1);z=k;float hh=q*.5+.5;
+  R=max(R-2.2*sin(m.x*.31+m.y*.17)-1.6*sin(m.y*.43),.1);z=k;float hh=clamp(q*.5+.5,0.,1.);
   if(d.x<.5){R+=.4*sin(g*23.+uT*3.)*hh+.6*hh;w.xz+=o*R;w.y=grundY(w.xz)-.1+hh*(1.9+.7*sin(g*17.-uT*2.)+.4*sin(g*41.+uT*3.1))*min(k*8.,1.);}
   else{R+=mix(-6.,.6,hh);w.xz+=o*max(R,0.);w.y=grundY(w.xz)+.22;}}
  else if(art<5.5){float x=u*${(SPUR - 1).toFixed(1)};int i=int(min(floor(x),${(SPUR - 2).toFixed(1)}));vec4 A=uSpur[i],B=uSpur[i+1],m=mix(A,B,x-float(i));vec3 g=B.xyz-A.xyz;vec2 n=length(g.xz)>.001?normalize(vec2(-g.z,g.x)):vec2(1.,0.);w=m.xyz;w.xz+=n*q*r*(1.-.35*u);w.y+=.30+.16*sin(u*11.-uT*5.)*u;z=m.w;}
- else if(art<6.5){float g=u*6.28318*d.z+d.w*t+s*6.28318,R=r*mix(1.,.15+.85*(1.-pow(1.-l,2.5)),b.w),pr=d.z>.99?1.:pow(sin(P*clamp(u,.001,.999)),.6);w+=vec3(sin(g)*R,d.x+.10*sin(g*2.+t*3.+s*9.),cos(g)*R);w.y+=q*d.y*pr;w.xz+=vec2(sin(g),cos(g))*q*d.y*.4*pr;}
+ else if(art<6.5){float g=u*6.28318*d.z+d.w*t+s*6.28318,R=r*mix(1.,.15+.85*(1.-pow(max(1.-l,0.),2.5)),b.w),pr=d.z>.99?1.:pow(sin(P*clamp(u,.001,.999)),.6);w+=vec3(sin(g)*R,d.x+.10*sin(g*2.+t*3.+s*9.),cos(g)*R);w.y+=q*d.y*pr;w.xz+=vec2(sin(g),cos(g))*q*d.y*.4*pr;}
  else if(art<7.5){float g=P*(1.-u),R=r*(.55+.45*(1.-pow(1.-min(l*2.2,1.),3.)))+q*d.x;w+=re*cos(g)*R;w.y+=sin(g)*R*.92;}
  else{vec3 g=d.xyz-a.xyz,n=normalize(vec3(-g.z,0.,g.x)+1e-5);float P2=9.42478;w=mix(a.xyz,d.xyz,u)+n*sin(u*P2)*d.w;w.y+=.25*abs(sin(u*P2));w+=normalize(cross(g+n*cos(u*P2)*P2*d.w,cameraPosition-w)+1e-5)*q*r*sin(P*clamp(u,.02,.98));}
  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
@@ -107,7 +107,7 @@ void main(){float u=clamp(vu,0.,1.),q=clamp(vq,-1.,1.),k=1.-q*q,a,gl=0.;vec3 c=f
  else if(art<1.5){a=weich*u*u*(.55+.5*faser);c=mix(f*.9,mix(f,vec3(1.),.45),u*k);gl=.35*a;}
  else if(art<2.5){a=smoothstep(0.,.5,k)*sin(3.14159*clamp(u,0.,1.))*smoothstep(0.,.12,max(l,t*.5))*(1.-smoothstep(.6,1.,l))*(.75+.3*faser);c=mix(f*.86,mix(f,vec3(1.),.42),smoothstep(.45,.9,k)*faser);gl=.16*a;}
  else if(art<3.5){float x=abs(q),st=rs(vec2(q*5.+s*9.,u*1.6-t*2.2)),h=exp(-x*x*5.)*(1.-u)*smoothstep(0.,.03,u+.02)*(1.-smoothstep(.45,1.,l))*smoothstep(1.,.6,x);a=h*.42;c=mix(f,vec3(1.),.5);gl=h*(.35+.55*st)*(e.y>.5?.25:.8);}
- else if(art<4.5){float hh=q*.5+.5,aus=1.-smoothstep(.80,1.,z);
+ else if(art<4.5){float hh=clamp(q*.5+.5,0.,1.),aus=1.-smoothstep(.80,1.,z);
   if(e.x<.5){                                                                     // Lichterwelle: goldener Schleier voller Funken
    float n=rs(vec2((s+u)*22.,hh*2.-t*1.4));vec2 g=vec2((s+u)*95.,hh*7.-t*2.6),o=floor(g);float fu=hs(o+3.),pu=max(1.-length(fract(g)-.5)*2.4,0.);
    c=mix(vec3(1.,.93,.70),vec3(1.,.62,.24),hh);a=pow(1.-hh,1.6)*(.30+.45*n)*smoothstep(0.,.05,hh+.03)*aus;gl=.38*a+step(.62,fu)*pu*pu*(1.-hh*.8)*aus*1.4;}

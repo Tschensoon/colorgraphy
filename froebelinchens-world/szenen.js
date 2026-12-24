@@ -1,9 +1,11 @@
 // Kurze Szenen (nur Daten): Die Kamera zeigt ein Geschehen, höchstens 8 Sekunden, überspringbar.
 // was = Stichwort für die Bildmodule. Höhen gelten über dem Boden des jeweiligen Orts.
 import { boden } from "./karte.js";
+import { ZWEI } from "./gebiet.js";
+import { SZENEN2 } from "./szenen2.js";
 const o = (x, h, z) => ({ x, y: Math.max(0, boden(x, z)) + h, z });
 const sch = (kamera, blick, dauer, was, wer, text) => ({ kamera: o(...kamera), blick: o(...blick), dauer, was, ...(text ? { blase: { wer, text } } : {}) });
-export const SZENEN = [
+export const SZENEN = ZWEI ? SZENEN2 : [
   { id: "erstes-licht", wann: { quest: 4, was: "fertig" }, schnitte: [sch([2.6, 3.6, 109], [0, 1.8, 98], 3, "funke-in-quelle"), sch([6, 8, 116], [0, 3, 88], 2.5, "blumen-auf")] },
   { id: "kalle-wach", wann: { quest: 6, was: "fertig" }, schnitte: [sch([-8, 2.2, 85], [-10, 1.6, 78], 3.5, "kalle-gaehnt", "kalle", "Halt! Wer da? … Ach, du. Ich war die ganze Zeit wach. Fast die ganze.")] },
   { id: "mehlsack", wann: { quest: 10, was: "bereit" }, schnitte: [sch([-44.9, 1.5, 128.4], [-46, .9, 124.5], 3.5, "sack-glitzert"), sch([-40, 7, 140], [-46, 2, 126], 2.5, "flusen-tanzen")] },

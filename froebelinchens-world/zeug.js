@@ -85,6 +85,13 @@ export class Zeug {
       for (let j = 0; j < 3; j++) { const k = I[i + j]; if (neu[k] < 0) { neu[k] = this.P.length / 3; const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2]; this.punkt(-x * M, y * M, -z * M, -N[k * 3], N[k * 3 + 1], -N[k * 3 + 2], A, B, art, ao ? ao(x, y, z) : .92, d ? d(x, y, z) : -1, gewicht ? gewicht(x, y, z) : null); } this.I.push(neu[k]); } }
     return this;
   }
+  /** Baut fn in einem gedrehten Teilraum (y zeigt danach dorthin, wohin die Drehung sie bringt) */
+  unter(x, y, z, rx, ry, rz, fn) { const m = this.m.clone(); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, "YXZ")), new T.Vector3(1, 1, 1))); fn(this); this.m.copy(m); return this; }
+  /** Laubblatt: wächst aus dem Ursprung nach oben, Fläche in xy, krumm biegt die Spitze nach +z; Zierfarbe auf der Mittelrippe */
+  blatt(L, b, f, o = {}) {
+    const g = new T.PlaneGeometry(1, 1, 2, o.nv || 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, t = p.getY(i) + .5; p.setXYZ(i, u * b * sin(PI * min(1, .06 + .94 * t) ** (o.bauch || .8)), L * t, (o.krumm || 0) * L * t * t + .22 * b * u * u); }
+    g.computeVertexNormals(); return this.teil(g, f, { art: 7, f2: o.rippe || f, d: o.rippe ? (x) => .14 * b - abs(x) : null, ...o });
+  }
   geo() {
     const g = new T.BufferGeometry(), F = (n, a, z) => g.setAttribute(n, new T.Float32BufferAttribute(a, z)); F("position", this.P, 3); F("normal", this.N, 3); F("aZeug", this.S, 4); F("skinWeight", this.W, 4);
     g.setAttribute("skinIndex", new T.Uint16BufferAttribute(this.K, 4)); g.setAttribute("aFa", new T.Uint8BufferAttribute(this.A, 3, true)); g.setAttribute("aFb", new T.Uint8BufferAttribute(this.B, 3, true)); g.setIndex(this.I); g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.5); return g;
@@ -111,6 +118,8 @@ function stiel(q, lang, f, f2) {                                               /
   q.rohr([[0, -.6, 0], [.012, -.2, 0], [-.008, .2, 0], [0, lang, 0]], (t) => .03 + .006 * sin(t * PI * 3), HOLZ, { art: 1, l: 10 });
   q.rohr([[0, -.13, 0], [0, .13, 0]], .04, f2, { art: 2, l: 20, f2: f, d: (x, y, z, u) => abs((u * 4) % 1 - .5) - .25 }); q.kugel(.05, GOLD, { y: -.61, art: 3, n: 10 });
 }
+/** Einmachetikett mit Rand und zwei Zeilen Schrift, von beiden Seiten lesbar */
+const etikett = (q, x, y, z, rz, f, f2, s = 1) => q.unter(x, y, z, 0, 0, rz, (q) => { q.teil(new T.BoxGeometry(.2 * s, .15 * s, .012), "#fff6df", { art: 2 }); q.teil(new T.BoxGeometry(.225 * s, .175 * s, .008), f, { art: 2 }); for (const k of [-1, 1]) for (const [y, b] of [[.028, .13], [-.022, .09]]) q.teil(new T.BoxGeometry(b * s, .018 * s, .004), f2 === "#fff6df" ? f : "#c8404e", { y: y * s, z: k * .008, art: 2 }); });
 const zwinge = (q, y, r, h = .13) => q.dreh([[r * .62, 0], [r * .82, h * .12], [r * .74, h * .3], [r * .95, h * .6], [r * 1.08, h * .84], [r * .98, h]], GOLD, { y, art: 3, n: 16 });
 const funke = (q, y, r, f) => { q.stern(r, .02, f, { y, art: 4 }); q.stern(r * .8, .02, "#fff3b8", { y, ry: PI / 2, art: 4, zacken: 4, innen: .32 }); };
 const borsten = (q, y, r, h, f, f2) => q.dreh([[r * .8, 0], [r * 1.06, h * .22], [r * 1.12, h * .42], [r * .92, h * .64], [r * .55, h * .84], [r * .2, h * .97], [0, h]], f, { y, art: 6, f2, n: 18, d: (x, Y, z) => Y - h * .52 + .03 * sin(Math.atan2(x, z) * 5) });
@@ -119,18 +128,35 @@ const STAB = {
   "pinsel-breit"(q, f, f2) { stiel(q, .54, f, f2); q.dreh([[.05, 0], [.1, .05], [.17, .11], [.2, .17], [.19, .2]], GOLD, { y: .5, sz: .42, art: 3, n: 20 }); q.dreh([[.18, 0], [.22, .1], [.27, .22], [.29, .32], [.25, .36], [.1, .385], [0, .39]], f, { y: .69, sz: .4, art: 6, f2, n: 20, d: (x, y) => y - .2 + .035 * sin(x * 45) }); for (const k of [-1, 0, 1]) q.stern(.05, .015, "#fff3b8", { x: k * .17, y: 1.13 - abs(k) * .03, art: 4, zacken: 4, innen: .35 }); },
   "pinsel-rund"(q, f, f2) { stiel(q, .54, f, f2); zwinge(q, .5, .075); q.kugel(.17, f, { y: .77, art: 6, f2, n: 18, d: (x, y, z) => y - .02 + .03 * sin(Math.atan2(x, z) * 6) }); q.ring(.215, .016, GOLD, { y: .77, art: 3, rx: .35 }); funke(q, 1.02, .075, f2); },
   "pinsel-stern"(q, f, f2) { stiel(q, .54, f, f2); zwinge(q, .5, .08); q.ring(.17, .022, GOLD, { y: .8, art: 3 }); q.stern(.13, .03, f2, { y: .8, art: 4 }); borsten(q, .96, .06, .2, f, f2); },
+  // Überberg
+  "pinsel-laub"(q, f, f2) { stiel(q, .54, f, f2); zwinge(q, .5, .085); for (const [w, L, F, z] of [[-1.05, .3, f2, .03], [1.05, .3, f2, .03], [-.55, .38, "#ffd84a", .015], [.55, .38, "#ffd84a", .015], [0, .46, f, 0], [-.28, .36, f2, -.035], [.3, .33, f, -.04]]) q.blatt(L, .105, F, { y: .6, z, rz: w, krumm: -.12, rippe: "#8a3a1a" }); funke(q, 1.09, .06, "#fff3b8"); },
+  "pinsel-bluete"(q, f, f2) { stiel(q, .54, f, f2); q.dreh([[.03, 0], [.075, .05], [.1, .12], [.06, .13]], f2, { y: .48, art: 7, n: 12 }); for (let i = 0; i < 5; i++) q.unter(0, .59, 0, 0, i * 1.2566, 0, (q) => q.blatt(.29, .12, f, { rx: .95, krumm: .25, rippe: "#fff0fa" })); for (let i = 0; i < 5; i++) q.unter(0, .61, 0, 0, i * 1.2566 + .63, 0, (q) => q.blatt(.22, .075, "#ffd8f0", { rx: .5, krumm: .2, rippe: f })); borsten(q, .62, .055, .27, "#ffe27a", f); q.kugel(.03, "#fff3b8", { y: .91, art: 4, n: 8 }); for (const s of [-1, 1]) q.unter(0, .3, 0, 0, s * 1.2, 0, (q) => q.blatt(.17, .05, f2, { z: .03, rx: .8, krumm: .3 })); },
+  "pinsel-etikett"(q, f, f2) { stiel(q, .54, f, f2); q.dreh([[.1, 0], [.17, .01], [.185, .04], [.185, .1], [.16, .12], [.1, .12]], f2, { y: .54, sz: .55, art: 3, n: 24, f2: GOLD, d: (x, y, z) => sin(Math.atan2(x, z) * 12) }); q.dreh([[.15, 0], [.2, .1], [.24, .2], [.25, .28], [.21, .33], [.08, .35], [0, .355]], f, { y: .65, sz: .45, art: 6, f2: "#fff3d6", n: 20, d: (x, y) => y - .2 + .03 * sin(x * 50) }); etikett(q, .17, .38, .02, .12, f, f2); q.rohr([[.03, .47, 0], [.1, .5, .02], [.17, .46, .02]], .009, "#fff3d6", { art: 2, l: 6, n: 5 }); q.kugel(.07, "#ff8fa0", { y: .78, z: -.13, sx: 1.1, sy: .9, sz: .3, art: 4, n: 10 }); for (const k of [-1, 1]) q.stern(.045, .015, "#fff3b8", { x: k * .17, y: 1.03, art: 4, zacken: 4, innen: .35 }); },
 };
 function kelle(q, f, f2) {
   q.rohr([[0, -.12, 0], [0, .12, 0], [0, .34, .01], [0, .48, -.02]], (t) => .032 - .012 * t, HOLZ, { art: 1, l: 8 }); q.rohr([[0, -.1, 0], [0, .08, 0]], .041, f2, { art: 2, l: 3 });
   q.dreh([[0, -.1], [.07, -.085], [.115, -.03], [.13, .03], [.118, .032], [.1, -.02], [.055, -.065], [0, -.078]], STAHL, { y: .56, z: -.07, rx: -PI / 2 + .25, art: 3, n: 18 });
 }
 function scheibe(q, f, f2, r, prof, d) { q.dreh(prof, f, { rx: -PI / 2, art: 0, f2, d, n: 28 }); q.ring(r, .026, f2, { z: .005, art: 0, n: 30 }); q.rohr([[-.1, 0, .03], [-.08, 0, .1], [.08, 0, .1], [.1, 0, .03]], .02, HOLZ, { art: 1, l: 8 }); }
+const vorn = (q, z, fn) => q.unter(0, 0, z, -PI / 2, 0, 0, fn);
 // Die Scheibe steht aufrecht vor der Hand, der Knauf zeigt nach -z
 const DECKEL = {
   deckel(q, f, f2) { scheibe(q, f, f2, .35, [[.35, 0], [.33, .035], [.29, .055], [.26, .065], [.25, .085], [.12, .125], [0, .135]], (x, y, z) => .025 - abs(hypot(x, z) - .29)); q.dreh([[0, 0], [.03, .01], [.03, .05], [.065, .075], [.06, .11], [0, .125]], GOLD, { z: -.13, rx: -PI / 2, art: 3, n: 14 }); },
   "deckel-buckel"(q, f, f2) { scheibe(q, f, f2, .35, [[.35, 0], [.33, .035], [.24, .06], [.19, .07], [.17, .12], [.11, .17], [0, .19]], (x, y, z) => .19 - hypot(x, z)); for (let i = 0; i < 8; i++) { const w = i / 8 * PI * 2; q.kugel(.032, GOLD, { x: cos(w) * .27, y: sin(w) * .27, z: -.055, art: 3, n: 8 }); } q.stern(.07, .02, "#fff0b0", { z: -.2, art: 3 }); },
   "deckel-zacken"(q, f, f2) { scheibe(q, f, f2, .32, [[.32, 0], [.31, .035], [.22, .075], [.1, .12], [0, .13]], (x, y, z) => .12 - hypot(x, z) + .05 * cos(Math.atan2(x, z) * 6)); for (let i = 0; i < 10; i++) { const w = i / 10 * PI * 2; q.dreh([[.055, 0], [.035, .06], [0, .13]], f2, { x: sin(w) * .33, y: cos(w) * .33, rz: -w, art: 0, n: 8 }); } q.kugel(.05, GOLD, { z: -.15, art: 3, n: 10 }); },
   "deckel-herz"(q, f, f2) { scheibe(q, f, f2, .35, [[.35, 0], [.33, .035], [.26, .065], [.2, .08], [.13, .095], [.06, .105], [0, .11]], (x, y, z) => { const a = abs(x) / .2, b = -z / .2 + .15, e = b - sqrt(a) * .7; return 1 - a * a - e * e; }); },
+  // Überberg. vorn() dreht den Bauraum so, dass y aus dem Schild heraus zeigt
+  "deckel-laub"(q, f, f2) { scheibe(q, f, f2, .35, [[.35, 0], [.33, .035], [.24, .06], [.12, .075], [0, .08]], (x, y, z) => .025 - abs(hypot(x, z) - .3)); for (let i = 0; i < 8; i++) q.unter(0, 0, -.085, 0, 0, i / 8 * PI * 2, (q) => q.blatt(i % 2 ? .25 : .29, .07, i % 2 ? "#ffd84a" : f2, { y: .04, z: i % 2 ? .015 : -.012, krumm: -.06, rippe: i % 2 ? f2 : "#ffd84a" })); q.kugel(.06, "#a8602c", { z: -.12, sz: 1.1, art: 1, n: 12 }).dreh([[.07, 0], [.06, .035], [0, .05]], "#7a3f1e", { z: -.1, rx: -PI / 2, art: 5, n: 12 }); },
+  "deckel-seerose"(q, f, f2) {
+    vorn(q, 0, (q) => { q.teil(new T.LatheGeometry([[0, 0], [.12, .012], [.25, .02], [.34, .035], [.375, .085]].map((e) => new T.Vector2(...e)), 30, .22, PI * 2 - .44), f, { art: 7, f2: "#a8f0a0", d: (x, y, z) => .035 - abs(((Math.atan2(x, z) / 6.2832 * 11 + 20) % 1) - .5) * (.4 + hypot(x, z)) * .9 });
+      q.teil(new T.LatheGeometry([[.375, .085], [.36, .075], [.33, .02], [.25, -.004], [0, -.02]].map((e) => new T.Vector2(...e)), 30, .22, PI * 2 - .44), "#ff9ac0", { art: 7 });
+      for (let i = 0; i < 8; i++) q.unter(0, .03, 0, 0, i / 8 * PI * 2, 0, (q) => q.blatt(.21, .065, f2, { z: .03, rx: .95, krumm: -.12, rippe: "#ffe0f0" })); for (let i = 0; i < 6; i++) q.unter(0, .04, 0, 0, i / 6 * PI * 2 + .3, 0, (q) => q.blatt(.17, .05, "#ffd0e6", { z: .02, rx: .45, krumm: -.1 })); q.kugel(.045, "#ffe27a", { y: .09, art: 4, n: 10 }); q.kugel(.03, "#d8fff4", { x: .22, y: .045, z: .13, sy: .6, art: 0, n: 8 }).kugel(.02, "#d8fff4", { x: -.2, y: .04, z: .17, sy: .6, art: 0, n: 8 }); });
+    q.rohr([[-.1, 0, .03], [-.08, 0, .1], [.08, 0, .1], [.1, 0, .03]], .02, HOLZ, { art: 1, l: 8 }); },
+  "deckel-schraub"(q, f, f2) {
+    vorn(q, 0, (q) => { q.dreh([[.33, -.03], [.355, -.02], [.36, .0], [.36, .05], [.345, .075], [.3, .085], [.285, .075]], f2, { art: 3, n: 40, f2: "#e8a030", d: (x, y, z) => sin(Math.atan2(x, z) * 20) - .1 }); q.teil(new T.CircleGeometry(.29, 40).rotateX(-PI / 2), f, { y: .07, art: 2 });
+      for (let i = -2; i <= 2; i++) { const L = 2 * sqrt(.27 * .27 - (i * .1) ** 2); q.teil(new T.PlaneGeometry(.045, L).rotateX(-PI / 2), "#fff3d6", { x: i * .1, y: .0735, art: 2 }); q.teil(new T.PlaneGeometry(L, .045).rotateX(-PI / 2), "#fff3d6", { z: i * .1, y: .0765, art: 2 }); }
+      q.dreh([[.15, 0], [.15, .02], [.13, .035], [0, .04]], "#fff6df", { y: .075, art: 0, n: 24, f2: f, d: (x, y, z) => .012 - abs(hypot(x, z) - .125) }); });
+    q.kugel(.055, f, { x: -.032, y: .03, z: -.12, sz: .4, art: 0, n: 10 }).kugel(.055, f, { x: .032, y: .03, z: -.12, sz: .4, art: 0, n: 10 }).dreh([[.078, 0], [.05, -.05], [0, -.1]], f, { y: .012, z: -.12, sz: .3, art: 0, n: 10 }); q.rohr([[-.1, 0, .03], [-.08, 0, .1], [.08, 0, .1], [.1, 0, .03]], .02, HOLZ, { art: 1, l: 8 }); },
 };
 const kraut = (q, y, f, n = 5, l = .2, r = .026) => { for (let i = 0; i < n; i++) { const w = i / n * PI * 2, s = i ? .1 : .02; q.rohr([[0, y, 0], [sin(w) * s * .5, y - l * .55, cos(w) * s * .5], [sin(w) * s * 1.3, y - l, cos(w) * s * 1.3]], (t) => r * (.55 + .7 * sin(min(1, t * 1.05) * PI * .8)), f, { art: 7, l: 5, n: 6 }); } };
 const ringel = (x, y) => .009 - abs(((y * 7 + 5) % 1) - .5) * .06;
@@ -140,6 +166,10 @@ const MOEHRE = {
   "moehre-krumm"(q, f, f2) { q.rohr([[0, -.16, 0], [0, -.04, 0], [.03, .16, 0], [.11, .32, 0], [.22, .42, 0]], (t) => .092 * (1 - t) ** .55 * min(1, t * 8 + .35) + .012, f, { art: 7, l: 16, n: 12 }); q.rohr([[.03, .14, .03], [0, .26, .06], [-.07, .34, .07]], (t) => .045 * (1 - t) + .008, f, { art: 7, l: 6 }); kraut(q, -.13, f2, 7, .22); },
   "moehre-lang"(q, f, f2) { q.dreh(ruebe(.08, .88), f, { art: 7, f2, d: (x, y, z) => .03 - abs(((y * 3 + Math.atan2(x, z) / 6.283 + 5) % 1) - .5) * .14, n: 14 }); kraut(q, -.14, f2, 7, .26); },
   "moehre-stange"(q, f, f2) { q.rohr([[0, -.18, 0], [0, .3, 0], [.03, .42, 0], [.13, .47, 0], [.2, .38, 0]], .05, f, { art: 0, f2, l: 24, n: 12, d: (x, y, z, u, w) => abs((u * 6 + w) % 1 - .5) - .25 }); kraut(q, -.15, "#3fae5a", 4, .12); },
+  // Überberg
+  "moehre-laub"(q, f, f2) { q.rohr([[0, -.16, 0], [0, -.04, 0], [.02, .16, 0], [.07, .34, 0], [.15, .48, 0]], (t) => .1 * (1 - t) ** .55 * min(1, t * 8 + .35) + .012, f, { art: 7, l: 16, n: 12, f2: DUNKEL, d: (x, y, z, u) => .05 - abs((u * 6 + .3) % 1 - .5) }); for (let i = 0; i < 6; i++) q.unter(0, -.13, 0, 0, i * 1.047, 0, (q) => q.blatt(i % 2 ? .24 : .29, .07, [f2, "#e04828", "#ffc83a"][i % 3], { rx: PI - .6, krumm: .2, rippe: "#8a3a1a" })); q.ring(.075, .018, GOLD, { y: -.1, rx: PI / 2, art: 3, n: 14 }); },
+  "moehre-tropen"(q, f, f2) { q.dreh(ruebe(.112, .62), f, { art: 0, f2: "#ffe27a", n: 18, d: (x, y, z) => { const a = Math.atan2(x, z) / 6.2832 * 8, b = y * 13; return .13 - min(abs(((a + b) % 1 + 1) % 1 - .5), abs(((a - b) % 1 + 1) % 1 - .5)); } }); for (let i = 0; i < 11; i++) q.unter(0, -.13, 0, 0, i * 2.4, 0, (q) => q.blatt(.3 - .012 * i, .036, i % 3 ? f2 : "#8ae05a", { rx: PI - 1 + .085 * i, krumm: .3, nv: 4 })); q.ring(.08, .02, f2, { y: -.1, rx: PI / 2, art: 7, n: 14 }); },
+  "moehre-glas"(q, f, f2) { q.dreh(ruebe(.092, .84), f, { art: 0, f2: DUNKEL, d: ringel, n: 16 }); q.dreh([[.05, .0], [.15, .0], [.165, .012], [.165, .05], [.15, .062], [.06, .07]], f2, { y: .07, art: 3, n: 28, f2: "#e8a030", d: (x, y, z) => sin(Math.atan2(x, z) * 14) - .1 }); q.dreh([[.14, 0], [.175, -.03], [.2, -.065], [.17, -.07], [.13, -.02]], "#e8485a", { y: .075, art: 2, n: 24, f2: "#fff3d6", d: (x, y, z) => sin(Math.atan2(x, z) * 9) }); for (const [w, y] of [[.6, .24], [2.7, .33], [4.6, .43]]) q.kugel(.02, "#d8ffe8", { x: sin(w) * .075, y, z: cos(w) * .075, art: 4, n: 7 }); kraut(q, -.13, "#6fc83a", 7, .22, .018); },
 };
 
 // ---------- Hüte: Meter, Kopfhalbmesser .21, y = 0 am Kopf, vorn ist -z ----------
@@ -153,12 +183,21 @@ const HUT = {
   krempe(q, f, f2) { q.dreh([[.2, 0], [.225, .07], [.24, .13], [.2, .19], [.1, .215], [0, .22]], f, { art: 2, n: 26 }); krempe(q, .19, .36, f, { hoch: -.045, f2, d: (x, y, z) => hypot(x, z) - .332 }); band(q, .206, .012, f2, .055); q.stern(.055, .018, f2, { z: -.245, y: .09, art: 3 }); q.kugel(.03, f2, { y: .225, art: 3, n: 8 }); },
   kapuze(q, f, f2) { q.rohr([[0, -.12, .06], [0, .03, .06], [0, .16, .08], [0, .27, .17], [.02, .28, .3], [.03, .2, .38]], (t) => .275 * sqrt(max(0, 1 - t ** 1.7)) + .02, f, { art: 2, l: 18, n: 20 }); q.ring(.262, .042, f2, { y: -.02, z: -.02, rx: PI / 2 + .3, art: 6, n: 26 }); q.kugel(.06, f2, { x: .03, y: .17, z: .4, art: 6, n: 10 }); for (const [x, y] of [[.12, .12], [-.13, .1], [.02, .2]]) q.stern(.03, .01, f2, { x, y, z: .29, art: 4 }); },
   krone(q, f, f2) { q.dreh([[.215, -.01], [.225, .02], [.215, .05], [.228, .1], [.212, .1], [.2, .05], [.205, -.01]], f, { art: 3, n: 28 }); for (let i = 0; i < 8; i++) { const w = i / 8 * PI * 2; q.dreh([[.05, 0], [.034, .06], [.012, .13], [0, .14]], f, { x: sin(w) * .22, y: .085, z: cos(w) * .22, ry: w, sz: .45, art: 3, n: 8 }); q.kugel(.026, i % 2 ? f2 : "#ff5f9e", { x: sin(w) * .222, y: .235, z: cos(w) * .222, art: 4, n: 8 }); q.kugel(.026, i % 2 ? "#48d8ff" : f2, { x: sin(w) * .232, y: .04, z: cos(w) * .232, art: 0, n: 8 }); } },
+  // Überberg
+  etikett(q, f, f2) { HUT.krempe(q, f, f2); etikett(q, -.27, .13, .1, .25, f2, f2, .95); q.rohr([[-.2, .19, .08], [-.25, .23, .1], [-.29, .19, .1]], .008, "#fff3d6", { art: 2, l: 6, n: 5 }); etikett(q, .1, .15, .235, -.1, f2, f2, .8); },
+  heuhut(q, f, f2) { HUT.strohhut(q, f, f2); for (let i = 0; i < 22; i++) { const w = i * 2.4, oben = i < 8, r = oben ? .1 : .4; q.unter(sin(w) * r, oben ? .2 : .03, cos(w) * r, 0, w, 0, (q) => q.blatt(.15 + .03 * (i % 3), .014, i % 2 ? "#ffe68a" : f, { rx: oben ? .5 : 1.25 + .2 * (i % 3), krumm: .25, art: 5, nv: 2 })); }
+    q.kugel(.075, "#5b3322", { x: -.05, y: .11, z: .17, sz: .6, art: 5, n: 12 }); for (const s of [-1, 1]) q.kugel(.02, "#fff6c8", { x: -.05 + s * .028, y: .12, z: .215, sz: .5, art: 4, n: 8 }).kugel(.01, "#2a2030", { x: -.05 + s * .028, y: .12, z: .226, sz: .5, art: 0, n: 6 }); },
+  glasschirm(q, f, f2) { q.dreh([[.31, -.03], [.325, .02], [.31, .1], [.26, .19], [.17, .25], [0, .275]], f, { art: 0, n: 32, f2: "#d8faff", d: (x, y, z) => .1 - abs(((Math.atan2(x, z) / 6.2832 * 8 + 10) % 1) - .5) - y * .25 }); for (let i = 0; i < 12; i++) { const w = (i + .5) / 12 * PI * 2; q.kugel(.05, f2, { x: sin(w) * .305, y: -.03, z: cos(w) * .305, sy: .7, art: 0, n: 8 }); }
+    for (let i = 0; i < 9; i++) { const w = (i - 4) * .52, a = sin(w), b = cos(w), L = .3 + .07 * (i % 3); if (b < -.55) continue; q.rohr([[a * .3, -.05, b * .3], [a * .33 + .02 * b, -.05 - L * .5, b * .33 - .02 * a], [a * .3, -.05 - L, b * .3]], (t) => .018 * (1 - t * .6), i % 2 ? f2 : "#c8f6ff", { art: 4, l: 8, n: 5 }); } for (const [x, y, z, r] of [[-.12, .2, -.13, .035], [.1, .16, .19, .045], [-.14, .15, .17, .03]]) q.kugel(r, "#ffffff", { x, y, z, art: 4, n: 7 }); },
+  lampion(q, f, f2) { q.dreh([[.18, -.03], [.27, .03], [.31, .12], [.29, .21], [.2, .29], [.11, .31]], f, { art: 4, n: 36, f2: "#ffd070", d: (x, y, z) => abs(((Math.atan2(x, z) / 6.2832 * 12 + 20) % 1) - .5) - .36 }); q.ring(.195, .034, f2, { y: -.025, rx: PI / 2, art: 2, n: 28 }).dreh([[.12, 0], [.13, .03], [.09, .055], [0, .06]], f2, { y: .3, art: 2, n: 18 }); q.ring(.04, .012, GOLD, { y: .385, art: 3, n: 12 }); for (let i = 0; i < 6; i++) { const w = PI * .5 + (i - 2.5) * .45; q.rohr([[cos(w) * .2, -.04, sin(w) * .2], [cos(w) * .22, -.12, sin(w) * .22], [cos(w) * .21, -.2, sin(w) * .21]], .013, i % 2 ? f2 : "#ffd84a", { art: 2, l: 4, n: 5 }); } },
+  blattkrone(q, f, f2) { q.dreh([[.215, -.01], [.23, .02], [.225, .06], [.21, .065], [.2, .03], [.205, -.01]], f, { art: 3, n: 28 }); for (let i = 0; i < 9; i++) { const w = i / 9 * PI * 2 + PI; q.unter(0, .03, 0, 0, w, 0, (q) => q.blatt(i % 2 ? .22 : .3, i % 2 ? .065 : .08, i % 2 ? f2 : f, { z: .215, rx: .22, krumm: .12, art: i % 2 ? 7 : 3, rippe: i % 2 ? f : "#fff0a0" })); } for (let i = 0; i < 9; i++) { const w = (i + .5) / 9 * PI * 2; q.kugel(.022, i % 2 ? "#fff3b8" : "#ff6a3a", { x: sin(w) * .235, y: .025, z: cos(w) * .235, art: 4, n: 7 }); } },
   helm(q, f, f2) { q.dreh([[.26, -.06], [.275, 0], [.265, .09], [.22, .17], [.12, .225], [0, .24]], f, { art: 0, n: 28 }); for (const [w, y, r] of [[.6, .08, .05], [2, .1, .06], [3.1, .06, .05], [4.2, .11, .055], [5.4, .07, .05], [1.3, .19, .035], [3.7, .19, .04]]) { const R = y > .15 ? .2 : .262; q.kugel(r, f2, { x: sin(w) * R, y, z: cos(w) * R, ry: w, rx: y > .15 ? -.9 : -.25, sz: .3, art: 0, n: 10 }); } q.ring(.27, .03, f2, { y: -.05, rx: PI / 2, art: 0, n: 28 }); q.stern(.06, .02, GOLD, { z: -.29, y: .02, art: 3 }); },
 };
 
 // ---------- Gewänder: weiche Hüllen um den Rumpf ----------
 function gewand(q, id, form, f, f2) {
-  const m = MASSE[id], M = m.M, R = rumpf(id), aus = m.aus, lang = { mantel: .3, kittel: .44, panzer: .6 }[form] || .58, weit = { mantel: .3, kittel: .22 }[form] || .04, dick = form === "panzer" ? .062 : .04;
+  const m = MASSE[id], M = m.M, R = rumpf(id), aus = m.aus, deckel = form === "deckelpanzer", schurz = form === "schuerze", laub = form === "blattkleid"; if (deckel) form = "panzer"; else if (schurz || laub) form = "kittel";
+  const lang = schurz ? .4 : laub ? .56 : { mantel: .3, kittel: .44, panzer: .6 }[form] || .58, weit = laub ? .12 : { mantel: .3, kittel: .22 }[form] || .04, dick = form === "panzer" ? .062 : .04;
   if (form === "schaerpe") {
     const H = rumpf(id, true), lage = (x, y) => x * .55 + (y - .9) * .83;
     q.form((x, y, z) => weichMax(H(x, y, z) - aus - .035, abs(lage(x, y)) - .075, .03), [-.62, .4, -.72], [.62, 1.35, .55], .036, M, f, { b: f2, d: (x, y) => abs(lage(x, y)) - .052, weg: (x, y, z) => H(x, y, z) < aus }); return;
@@ -168,13 +207,15 @@ function gewand(q, id, form, f, f2) {
   const huelle = (x, y, z) => {
     let d = weichMax(rock(x, y, z) - aus - dick, max(lang - y, y - m.oben), .04);
     d = weichMax(d, -(ARM(abs(x), y, z) - .015), .03);                              // Armlöcher
-    if (form !== "panzer" && z > 0) d = weichMax(d, (kittel ? -.2 : .07) + max(0, y - .8) * (kittel ? .75 : .42) - abs(x), .03);   // vorn offen
+    if (schurz) { if (z < 0) d = weichMax(d, .17 + max(0, .62 - y) * .3 - abs(x), .03); else d = weichMax(d, y - 1.13 + max(0, abs(x) - .17) * 1.6, .03); }
+    else if (form !== "panzer" && z > 0) d = weichMax(d, (kittel ? -.2 : .07) + max(0, y - .8) * (kittel ? .75 : .42) - abs(x), .03);   // vorn offen
     if (m.schale) d = weichMax(d, -SCHALE(x, y, z), .02);
     return d;
   };
   const rand = (x, y, z) => {                                                    // > 0: Zierfarbe
     let e = min(y - lang - .055, m.oben - .05 - y);
-    if (form === "panzer") e = min(e, abs((((y - .6) / .17) % 1 + 1) % 1 - .5) * .17 - .012);
+    if (schurz) e = min(y - lang - .06, abs(y - .74) - .035);
+    else if (form === "panzer") e = min(e, abs((((y - .6) / .17) % 1 + 1) % 1 - .5) * .17 - .012);
     else { if (form === "mantel") e = min(e, abs(y - .74) - .04); if (z > 0) e = min(e, abs(x) - (kittel ? -.15 : .115) - max(0, y - .8) * (kittel ? .75 : .42)); }
     return -e;
   };
@@ -182,9 +223,25 @@ function gewand(q, id, form, f, f2) {
   q.form(huelle, [-.78, lang - .08, -.72], [.78, m.oben + .06, .72], form === "mantel" ? .044 : .04, M, f, { b: f2, d: rand, art: form === "panzer" ? 0 : 2, gewicht, weg: (x, y, z) => R(x, max(y, .66), z) < aus - .02, ao: (x, y) => .72 + .25 * min(1, max(0, (y - lang) * 2.5)) });
   // Knöpfe vorn, Riegel hinten
   const flaeche = (x, y, s) => { let z = .75 * s; for (let i = 0; i < 24; i++) z -= s * max(.002, (rock(x, y, z) - aus - dick) * .8); return z; }; q.an("koerper");
+  if (deckel || schurz || laub) { besatz(q, id, { deckel, schurz, laub }, (x, y, z) => rock(x, y, z) - aus - dick, f, f2); return; }
   if (form === "panzer") for (const y of [.72, .98]) for (const x of [-.16, .16]) q.kugel(.022, GOLD, { x: -x * M, y: y * M, z: -flaeche(x, y, 1) * M, art: 3, n: 8 });
   else for (const y of [.94, .8, .66]) for (const s of kittel ? [0] : [-1, 1]) q.kugel(.025, GOLD, { x: s * .15 * M, y: y * M, z: -flaeche(s * .15, y, 1) * M, sz: .5, art: 3, n: 8 });
   if (!m.schale) { const y = .76; if (form !== "panzer") q.rohr([-.2, -.1, 0, .1, .2].map((x) => [x * M, y * M, -flaeche(x, y, -1) * M + .008]), .026, f2, { art: 2, l: 8, n: 6 }); for (const x of [-.2, .2]) q.kugel(.03, GOLD, { x: x * M, y: y * M, z: -flaeche(x, y, -1) * M + .012, sz: .6, art: 3, n: 8 }); }
+}
+
+/** Was auf dem Stoff sitzt: Blätter, Schraubdeckel oder Punkte, Tasche und Schleife. h: Abstand zur Außenseite des Kleids */
+function besatz(q, id, was, h, f, f2) {
+  const m = MASSE[id], M = m.M, frei = (x, y, z) => !m.schale || SCHALE(x, y, z) > .03;
+  // Punkt auf dem Stoff in Richtung w (0 vorn, PI hinten), y Höhe im Maßraum
+  const ort = (w, y) => { let r = .85; for (let i = 0; i < 40; i++) { const d = h(sin(w) * r, y, cos(w) * r); if (d < .003) break; r -= d * .75; } return r; };
+  const setz = (w, y, fn, mehr = 0) => { const r = ort(w, y) + mehr, x = sin(w) * r, z = cos(w) * r; if (frei(x, y, z)) q.unter(-x * M, y * M, -z * M, 0, w + PI, 0, fn); };
+  if (was.laub) for (const [y, n, L] of [[.67, 12, .27], [.82, 11, .25], [.97, 10, .23]]) for (let i = 0; i < n; i++) { const w = (i + (y > .8 && y < .9 ? .5 : 0)) / n * PI * 2; if (y > .9 && abs(abs(w - PI) - PI * .5) < .45) continue; setz(w, y, (q) => q.blatt(L, .1, [f, f2, f, "#ffd24a"][(i + Math.round(y * 20)) % 4], { rx: PI - .16, krumm: .12, rippe: "#fff0b0" }), .008); }
+  if (was.deckel) for (const w of [-.36, .36, PI - .36, PI + .36]) for (const y of [.72, .95]) setz(w, y, (q) => q.unter(0, 0, 0, PI / 2, 0, 0, (q) => { q.dreh([[.1, 0], [.108, .015], [.1, .034], [.085, .036], [.075, .026], [.03, .03], [0, .034]], f, { art: 3, n: 18, f2: "#fff0b0", d: (x, y, z) => .008 - abs(hypot(x, z) - .055) }); }), -.004);
+  if (was.schurz) {
+    for (const [w, y] of [[-.75, .5], [-.3, .47], [.3, .47], [.75, .5], [-1.2, .6], [1.2, .6], [-1.6, .5], [1.6, .5], [-.95, .85], [.95, .85], [-.2, 1.03], [.2, 1.03], [-2, .62], [2, .62], [-2.3, .5], [2.3, .5]]) setz(w, y, (q) => q.kugel(.034, "#ffffff", { sz: .25, art: 2, n: 8 }));
+    setz(0, .62, (q) => { q.teil(new T.BoxGeometry(.24, .15, .03), f2, { z: .01, art: 2 }); q.kugel(.055, "#d89040", { x: .04, y: .085, z: .012, sz: .3, art: 5, n: 10 }); q.teil(new T.BoxGeometry(.25, .025, .036), f, { y: .06, z: .012, art: 2 }); }, .004);
+    const w = m.schale ? 1.75 : PI; setz(w, .76, (q) => { for (const s of [-1, 1]) { q.kugel(.085, f2, { x: s * .085, y: .02, sx: 1.05, sy: .7, sz: .4, rz: s * .35, art: 2, n: 12 }); q.blatt(.26, .035, f2, { x: s * .03, rx: PI - .12, rz: s * .22, art: 2, krumm: .1 }); } q.kugel(.035, f, { z: .02, art: 2, n: 8 }); }, .02);
+  }
 }
 
 // ---------- Schuhe ----------
@@ -197,7 +254,7 @@ function schuhe(q, id, form, f, f2) {
   }
 }
 
-export const FORMEN = { waffe: { giraffe: Object.keys(STAB), leo: Object.keys(DECKEL), hase: Object.keys(MOEHRE) }, hut: Object.keys(HUT), gewand: ["kittel", "weste", "mantel", "panzer", "schaerpe"], schuhe: ["pantoffel", "stiefel", "sandale"], umhang: ["glatt", "saum", "flicken", "sterne"] };
+export const FORMEN = { waffe: { giraffe: Object.keys(STAB), leo: Object.keys(DECKEL), hase: Object.keys(MOEHRE) }, hut: Object.keys(HUT), gewand: ["kittel", "weste", "mantel", "panzer", "schaerpe", "blattkleid", "deckelpanzer", "schuerze"], schuhe: ["pantoffel", "stiefel", "sandale"], umhang: ["glatt", "saum", "flicken", "sterne", "federn", "tafel", "streifen"] };
 /** Netz für alles, was der Held trägt. an: { waffe, hut, gewand, schuhe } als { form, farbe, farbe2, guete } oder leer */
 export function kleide(id, an) {
   const q = new Zeug(), { waffe: w, hut: h, gewand: g, schuhe: c } = an;

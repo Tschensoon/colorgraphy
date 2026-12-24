@@ -1,8 +1,10 @@
 // Tägliche Aufträge nach dem Fest (Quest 39): drei am Tag an wechselnden Orten, ohne Serienzähler, Verpasstes kostet nichts.
 // Fortschritt in stand.tag = { tag, liste: [{ id, n, fertig }] }. Abgegeben wird nicht, der Lohn kommt sofort.
+import { ZWEI } from "./gebiet.js";
+import { TAGEWERKE2 } from "./tagewerk2.js";
 const a = (id, gegend, titel, art, was, n, symbol, text, x, z, r, knoepfe, rest = {}) => ({ id, gegend, titel, knoepfe, ziel: { art, was, n, symbol, text, ort: { x, z, r }, ...rest } });
 const s = (wer, text) => ({ sagt: { [wer]: [{ wer, text }] } });
-export const TAGEWERKE = [
+const TAGEWERKE1 = [
   a("t-flusen", "wiesen", "Frühjahrsputz", "besiege", "fluse", 6, "fluse", "Befreie Staubflusen auf den Wiesen", 0, 60, 50, 60),
   a("t-kraehen", "wiesen", "Chorprobe", "besiege", "kraehe", 5, "kraehe", "Befreie Rostkrähen am Kürbisfeld", 40, 124, 20, 60),
   a("t-hagebutten", "wiesen", "Brot für alle", "nimm", "hagebutte", 6, "hagebutte", "Pflück Hagebutten an den Hecken", 0, 96, 42, 55),
@@ -22,7 +24,8 @@ export const TAGEWERKE = [
   a("t-schnaeuzchen", "wald", "Gute Nacht sagen", "sprich", "schnaeuzchen", 1, "person", "Sag Schnäuzchen Gute Nacht", -22, -105, 4, 55, s("schnaeuzchen", "Gute Nacht! … Kannst du noch bleiben, bis ich eingeschlafen bin? Es dauert nur bis morgen früh.")),
   a("t-selten", "wiesen", "Kalle hat geträumt", "besiege", "selten", 1, "goldfluse", "Finde einen seltenen Gegner", 64, 104, 30, 120),
 ];
-export const NACH_ID = Object.fromEntries(TAGEWERKE.map((t) => [t.id, t]));
+export const TAGEWERKE = ZWEI ? TAGEWERKE2 : TAGEWERKE1;
+export const NACH_ID = Object.fromEntries([...TAGEWERKE1, ...TAGEWERKE2].map((t) => [t.id, t]));
 export const tagNummer = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5);
 // Drei Aufträge aus drei verschiedenen Gegenden, für alle Spieler am selben Tag gleich
 export function auswahl(tag) {

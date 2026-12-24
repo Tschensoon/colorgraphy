@@ -3,10 +3,12 @@
 // Bricht das Schreiben ab oder ist eine Fassung kaputt, gilt die andere. Dazu alle zehn Spielminuten eine Sicherung c.
 import { DINGE, FASSUNG, HELDEN_IDS, PLAETZE_AN } from "./sachen-liste.js";
 import { HOECHSTSTUFE } from "./werte.js";
+import { FERTIG2 } from "./gebiet.js";
 
-export const VERSION = 1, ANZAHL = 3;
+// Fassung 2 kennt Überberg. Ein altes, noch zwischengespeichertes Spiel lässt solche Stände in Ruhe, statt sie auf Stufe 10 zu kürzen.
+export const VERSION = FERTIG2 ? 2 : 1, ANZAHL = 3;
 const PRAEFIX = "froebelinchens-world-", KOPF = "FW1", SICHERUNG = 600;
-const gegenden = ["hoehen", "wiesen", "see", "wald"];
+const gegenden = ["hoehen", "wiesen", "see", "wald", ...(FERTIG2 ? ["laub", "alm", "glas", "kueste"] : [])];
 
 // ---------- Ablage ----------
 const speicher = new Map();                       // Ersatz, wenn der Browser nichts ablegen lässt
@@ -31,14 +33,22 @@ export function neu(held) {
   return {
     v: VERSION, gebiet: 1, held, stufe: 1, ep: 0, leben: 100, knoepfe: 0, pos: { x: 0, z: 89 }, quests: {}, verfolgt: 0,
     tasche: [{ id: "brot_hagebutte", n: 2 }], plaetze: 16, an: { waffe: FASSUNG.waffe_start[held], hut: null, gewand: null, schuhe: null, schmuck: null, umhang: null },
-    talente: {}, berufe: {}, rezepte: [], ruf: { hoehen: 0, wiesen: 0, see: 0, wald: 0 }, reittiere: [], tier: null, ballon: false, merk: {}, tag: {}, gespielt: 0,
+    talente: {}, berufe: {}, rezepte: [], ruf: Object.fromEntries(gegenden.map((g) => [g, 0])), reittiere: [], tier: null, ballon: false, merk: {}, tag: {}, gespielt: 0,
   };
 }
 // Ältere Fassungen Schritt für Schritt anheben: UMWANDELN[1] macht aus v1 eine v2
-const UMWANDELN = {};
+const UMWANDELN = { 1: (s) => s };
 const zahl = (w, ersatz, von = -Infinity, bis = Infinity) => (typeof w === "number" && Number.isFinite(w) ? Math.min(bis, Math.max(von, w)) : ersatz);
 const objekt = (w) => (w && typeof w === "object" && !Array.isArray(w) ? w : {});
 const liste = (w) => (Array.isArray(w) ? w : []);
+const kennungen = (w) => [...new Set(liste(w).filter((x) => typeof x === "string"))];
+const zahlen = (w) => Object.fromEntries(Object.entries(objekt(w)).filter(([, v]) => typeof v === "number" && Number.isFinite(v)));
+/** Listen und Zahlen in den Merkfeldern der Quests und des Talstands, an denen das Spiel sonst beim Laden hängen bliebe */
+function questfeld(d) { d = { ...objekt(d) }; for (const k of ["weg", "wer", "da"]) if (k in d) d[k] = kennungen(d[k]); if ("folge" in d && !(Array.isArray(d.folge) && d.folge.length === 4 && [0, 1, 2, 3].every((i) => d.folge.includes(i)))) delete d.folge; return d; }
+function merkfeld(m) {
+  for (const k of ["quellen", "schaetze"]) if (k in m) m[k] = kennungen(m[k]); for (const k of ["pech", "selten", "eigen"]) if (k in m) m[k] = zahlen(m[k]); if ("motten" in m) m.motten = zahl(m.motten, 0, 0);
+  if ("umhangfarbe" in m && m.umhangfarbe !== objekt(m.umhangfarbe)) delete m.umhangfarbe; if ("staerkung" in m && !(DINGE[m.staerkung?.id] && zahl(m.staerkung.rest, 0) > 0)) delete m.staerkung;
+}
 const kennung = (w) => typeof w === "string" && /^[\w-]{1,40}$/.test(w);
 
 /** Hebt alte Stände an und bringt fehlende oder verbogene Felder in Ordnung. null, wenn nichts zu retten ist oder der Stand aus einer neueren Fassung stammt. */
@@ -48,12 +58,12 @@ export function wandle(roh) {
   s.v = zahl(s.v, 1, 1); if (s.v > VERSION) return null;
   while (s.v < VERSION) { s = UMWANDELN[s.v]?.(s) || s; s.v++; }
   const n = neu(s.held);
-  s.gebiet = zahl(s.gebiet, 1, 1); s.stufe = Math.floor(zahl(s.stufe, 1, 1, HOECHSTSTUFE)); s.ep = zahl(s.ep, 0, 0); s.leben = zahl(s.leben, n.leben, 0); s.knoepfe = Math.floor(zahl(s.knoepfe, 0, 0));
+  s.gebiet = FERTIG2 && s.gebiet === 2 ? 2 : 1; s.stufe = Math.floor(zahl(s.stufe, 1, 1, HOECHSTSTUFE)); s.ep = zahl(s.ep, 0, 0); s.leben = zahl(s.leben, n.leben, 0); s.knoepfe = Math.floor(zahl(s.knoepfe, 0, 0));
   const p = objekt(s.pos); s.pos = { ...p, x: zahl(p.x, n.pos.x, -200, 200), z: zahl(p.z, n.pos.z, -200, 200) };
   const q = objekt(s.quests); s.quests = {};
-  for (const k in q) if (kennung(k) && ["an", "bereit", "fertig"].includes(q[k]?.z)) s.quests[k] = { ...q[k], n: liste(q[k].n).map((w) => zahl(w, 0, 0)), d: objekt(q[k].d) };
+  for (const k in q) if (kennung(k) && ["an", "bereit", "fertig"].includes(q[k]?.z)) s.quests[k] = { ...q[k], n: liste(q[k].n).map((w) => zahl(w, 0, 0)), d: questfeld(q[k].d) };
   s.verfolgt = kennung(s.verfolgt) ? s.verfolgt : zahl(s.verfolgt, 0, 0);
-  s.merk = objekt(s.merk); s.tag = objekt(s.tag); s.talente = objekt(s.talente);
+  s.merk = objekt(s.merk); merkfeld(s.merk); s.tag = objekt(s.tag); s.talente = objekt(s.talente);
   // Dinge, die diese Fassung nicht kennt, gehen nicht verloren, sondern warten in merk.unbekannt
   const alle = [...liste(s.tasche), ...liste(s.merk.unbekannt)], fremd = []; s.tasche = [];
   for (const t of alle) { const m = Math.floor(zahl(t?.n, 0, 0)); if (m && kennung(t.id)) (DINGE[t.id] ? s.tasche : fremd).push({ id: t.id, n: m }); }

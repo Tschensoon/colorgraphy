@@ -3,11 +3,13 @@
 // orte: Aufenthalt je nach Quest, der erste passende Eintrag gilt. wenn: { nr, z: [Zustände], ziel: so viele Ziele sind erledigt, gast: schon angesprochen, bis: gilt nur, solange diese Quest nicht fertig ist }
 // laden: true oder "quest" (offen nach der ersten Quest mit dieser Person), Angebot in sachen-liste.js (LAEDEN)
 // held: Diese Person ist ein Held und fehlt, wenn man ihn selbst spielt. ab: vorher ist die Person nicht da.
+import { ZWEI, FERTIG2 } from "./gebiet.js";
+import { PERSONEN2, PLAUSCH1 } from "./personen2.js";
 const S = Math.PI, p = (nach, text) => ({ nach, text });
 const fest = (x, z, w = S) => ({ wenn: { nr: 39, z: ["an", "bereit"] }, x, z, w });
 const TOR = ["bereit", "fertig"];
 
-export const PERSONEN = {
+const PERSONEN1 = {
   anke: { name: "Anke", figur: "anke", x: 0, z: 82, w: S, haltung: "liste", plausch: [
     p(0, "Ich habe eine Liste der Listen. Sie steht auf keiner Liste. Das lässt mir keine Ruhe."),
     p(6, "Kalle ist wach. Ich habe es abgehakt, bevor er wieder einschläft."),
@@ -128,3 +130,7 @@ export const PERSONEN = {
   // spricht nur aus der Flasche, keine Figur in der Welt
   flasche: { name: "Flaschenpost", figur: null, x: -98, z: 78, w: S, haltung: "liegt", plausch: [p(0, "Die Flasche ist leer. Sie riecht noch ein bisschen nach Fuchs.")], orte: [] },
 };
+if (FERTIG2) for (const id in PLAUSCH1) PERSONEN1[id].plausch.push(...PLAUSCH1[id]);
+export const PERSONEN = ZWEI ? PERSONEN2 : PERSONEN1;
+/** Namen aus beiden Gebieten, für Questbuch und Karten */
+export const PERSONENNAMEN = Object.fromEntries(Object.entries({ ...PERSONEN1, ...PERSONEN2 }).map(([id, p]) => [id, p.name]));

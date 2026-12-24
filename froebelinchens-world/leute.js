@@ -9,7 +9,7 @@ import { fell } from "./fell.js";
 import { Bau } from "./bau.js";
 import { PERSONEN } from "./personen.js";
 const { sin, cos, abs, min, max, hypot, exp, PI, atan2 } = Math;
-const SICHT = 45, NAH = 14, WEIT = 20, LADEN = 75, BEWEGT = 6, NAHZAHL = 4;
+const SICHT = 45, NAH = 14, WEIT = 20, LADEN = 75, BEWEGT = 6; let NAHZAHL = 4;
 const wickel = (a) => a - PI * 2 * Math.round(a / (PI * 2));
 const stufe = (a, b, x) => { x = klemme((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // 0 → 1 → 0 innerhalb eines Takts: auf bei a, zu bei b (Anteile), weich über s
@@ -94,7 +94,62 @@ const REQ = {
       for (const s of [-1, 1]) B.kugel(.085, w, { ...TUCH, n: 9, x: s * .08, y: km - .1, z: -.3, sy: .5, sx: 1.25, rz: s * -.35 }); for (const [x, y, z, r] of [[0, -.32, -.24, .13], [-.12, -.26, -.22, .12], [.12, -.26, -.22, .12], [-.22, -.17, -.12, .1], [.22, -.17, -.12, .1], [0, -.43, -.25, .11], [.03, -.53, -.24, .07]]) B.kugel(r, w, { ...TUCH, n: 9, x, y: km + y, z }); } },
     { an: "handR", bau: (B) => kipp(B, { rx: -.2 }, (B) => B.rad(.018, .018, .4, HOLZ, { ...MATT, n: 7, y: -.1 }).kugel(.1, GOLD, { ...GL, n: 10, y: .36, sz: .55, sy: 1.2 })) },
   ],
+  // Überberg
+  dachs: [
+    { an: "koerper", bau: (B, km, v) => { const P = (t) => { const x = .235 * cos(t * PI), y = 1.27 - .33 * sin(t * PI) ** .8; return [x, y, v(x, y) - .05]; }; for (let i = 0; i <= 12; i++) { const [x, y, z] = P(i / 12); B.kugel(.036, i % 2 ? "#ffe08a" : GOLD, { ...GL, n: 8, x, y, z, sy: i % 2 ? .7 : 1 }); }
+      const z = v(0, .87) - .07; B.hin(0, .86, z, 0, 1, (B) => B.rad(.1, .1, .035, GOLD, { ...GL, n: 16, mitte: 1, rx: PI / 2 }).rad(.075, .075, .045, "#e2404f", { ...GL, n: 14, mitte: 1, rx: PI / 2 }).box(.075, .045, .03, GOLD, { ...GL, mitte: 1, y: -.008, z: -.022, rund: .014 }).box(.12, .014, .02, GOLD, { ...GL, mitte: 1, y: .012, z: -.026, rund: .005 }).kugel(.012, GOLD, { ...GL, n: 6, y: .035, z: -.026 })); } },
+    { an: "handR", bau: (B) => B.rad(.024, .03, .98, "#7a3f28", { ...MATT, n: 9, y: -.88 }).rad(.034, .034, .05, GOLD, { ...GL, n: 9, y: -.88 }).rad(.04, .04, .05, GOLD, { ...GL, n: 10, y: .06 }).kugel(.075, "#ffcf5a", { ...GL, n: 12, y: .15, sy: .8 }) },
+    { an: "handL", bau: (B) => kipp(B, { x: -.02, y: .02, z: -.08, rx: -.5 }, (B) => { B.box(.32, .46, .012, PAPIER, { ...MATT, mitte: 1, rund: .004 }); for (const y of [-.24, .24]) B.rad(.035, .035, .38, "#ffe6b0", { ...MATT, n: 9, mitte: 1, y, rz: PI / 2 }); for (let i = 0; i < 5; i++) B.box(.22 - .05 * (i % 3), .018, .008, "#7a5a8c", { ...MATT, mitte: 1, y: .14 - i * .06, z: .01, rund: .002 }); B.kugel(.035, "#e2404f", { ...GL, n: 8, x: .1, y: -.16, z: .012, sz: .4 }); }) },
+  ],
+  murmel: [
+    { an: "kopf", bau: (B, km) => kipp(B, { x: .02, y: km + .24, z: -.03, rz: -.1, rx: .05 }, (B) => B.dreh([[.38, .035], [.39, .02], [.36, 0], [.22, -.01], [.215, .03], [.17, .2], [.1, .26], [0, .25]], "#2f9e62", { ...TUCH, n: 20 }).ring(.214, .03, "#ffd34a", { ...TUCH, n: 18, rx: PI / 2, y: .05 }).rohr([[.2, .05, -.02], [.26, .22, .02], [.25, .4, .1]], .026, "#fff6e6", { ...TUCH, n: 5, l: 8 }).kugel(.045, "#e2404f", { ...GL, n: 8, x: .2, y: .06, z: -.08 })) },
+    { an: "handR", bau: (B) => kipp(B, { rx: -.25 }, (B) => B.rohr([[-.05, .02, 0], [-.05, -.08, 0], [.05, -.08, 0], [.05, .02, 0]], .02, LEDER, { ...MATT, n: 6, l: 10 }).dreh([[0, -.1], [.07, -.11], [.1, -.17], [.12, -.3], [.155, -.35], [.14, -.36], [.1, -.3], [0, -.2]], GOLD, { ...GL, n: 16 }).ring(.115, .014, "#e2404f", { ...GL, n: 16, rx: PI / 2, y: -.26 }).kugel(.04, "#b9762a", { ...GL, n: 8, y: -.37 })) },
+    { an: "koerper", bau: (B, km, v) => { const z = v(.12, .98) - .05; B.kugel(.03, STAHL, { ...GL, n: 7, x: .13, y: 1.06, z }).rohr([[.13, 1.05, z], [.16, .96, z - .02], [.12, .9, z - .01]], .012, STAHL, { ...GL, n: 5, l: 8 }); } },
+  ],
+  schildkroete: [
+    { an: "kopf", bau: (B, km) => { for (const s of [-1, 1]) B.ring(.152, .015, "#c9743a", { ...GL, n: 20, x: s * .163, y: km + .07, z: -.395, ry: s * -.2 }); B.rohr([[-.03, km + .1, -.41], [0, km + .115, -.415], [.03, km + .1, -.41]], .014, "#c9743a", { ...GL, n: 5, l: 6 });
+      B.rohr([[0, km + .32, 0], [.02, km + .43, .01], [-.01, km + .54, 0]], .022, "#58b03c", { ...TUCH, n: 6, l: 8 }); for (const [a, f] of [[.4, "#6fd04a"], [3.5, "#8fe05a"], [1.9, "#58b83f"]]) B.kugel(.13, f, { ...TUCH, n: 9, x: cos(a) * .13, y: km + .45, z: -sin(a) * .13, sy: .22, sz: .6, ry: a, rz: .3 }); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; B.kugel(.045, "#ff7ab0", { ...TUCH, n: 7, x: -.01 + cos(a) * .055, y: km + .56, z: sin(a) * .055, sy: .6 }); } B.kugel(.034, "#ffd23f", { ...GL, n: 7, x: -.01, y: km + .585 }); } },
+    { an: "handR", bau: (B) => kipp(B, { rx: -.1 }, (B) => { B.rohr([[0, -.12, .13], [0, .01, .09], [0, .02, -.08], [0, -.12, -.13]], .022, "#1f9fb4", { ...GL, n: 6, l: 12 }).dreh([[0, -.42], [.15, -.42], [.155, -.4], [.135, -.12], [.12, -.11], [0, -.13]], "#26bccf", { ...GL, n: 16 }).ring(.15, .014, "#fff3c0", { ...GL, n: 16, rx: PI / 2, y: -.34 }).rohr([[0, -.36, -.12], [0, -.26, -.3], [0, -.1, -.42]], .032, "#1f9fb4", { ...GL, n: 7, l: 8 }); kipp(B, { y: -.08, z: -.45, rx: -.75 }, (B) => B.dreh([[.03, 0], [.085, .05], [.08, .07], [0, .085]], "#ffd34a", { ...GL, n: 12 })); }) },
+  ],
+  otter: [
+    { an: "handR", bau: (B) => { B.rohr([[0, -.04, .05], [0, .03, -.02], [0, .02, -.16], [0, -.04, -.2]], .02, "#2f5fa8", { ...MATT, n: 6, l: 10 }); B.hin(0, -.56, -.2, 0, 1.1, (B) => { B.rad(.14, .14, .04, "#2f5fa8", { ...GL, n: 10 }).dreh([[0, .04], [.1, .04], [.125, .15], [.1, .28], [0, .31]], "#ffe27a", { ...LEUCHT, n: 12 }).dreh([[.17, .29], [.14, .32], [.05, .41], [0, .42]], "#ef3e5b", { ...GL, n: 10 }).ring(.05, .012, "#2f5fa8", { ...GL, n: 10, y: .45 }); for (let i = 0; i < 4; i++) B.rad(.011, .011, .27, "#2f5fa8", { ...GL, n: 5, x: sin(i * PI / 2 + .78) * .135, z: cos(i * PI / 2 + .78) * .135, y: .03 }); }); } },
+    { an: "koerper", bau: (B, km, v) => { const z = v(0, .96) - .07; for (const s of [-1, 1]) B.rad(.055, .068, .15, "#7a3f28", { ...MATT, n: 12, mitte: 1, x: s * .07, y: .95, z }).rad(.07, .07, .025, GOLD, { ...GL, n: 12, mitte: 1, x: s * .07, y: .88, z }).rad(.05, .05, .02, GOLD, { ...GL, n: 12, mitte: 1, x: s * .07, y: 1.03, z }).rohr([[s * .07, 1.02, z], [s * .16, 1.16, v(.16, 1.14) - .04], [s * .2, 1.27, v(.2, 1.24) - .02]], .013, LEDER, { ...MATT, n: 5, l: 8 }); B.box(.07, .05, .05, "#5a321c", { ...MATT, mitte: 1, y: .97, z, rund: .015 }); } },
+  ],
+  vorrat: [
+    { an: "kopf", bau: (B, km) => { kipp(B, { x: .1, y: km + .4, z: -.2, rx: -PI / 2 + .1, rz: -.35 }, (B) => { B.dreh([[0, .035], [.1, .035], [.125, .02], [.13, -.03], [.115, -.04]], "#ffcf4a", { ...GL, n: 20 }).rad(.085, .085, .01, "#e63946", { ...GL, n: 16, mitte: 1, y: .038 }).kugel(.03, "#fff6dc", { ...GL, n: 8, y: .042, sy: .5 }); });
+      for (const s of [-1, 1]) B.ring(.098, .009, GOLD, { ...GL, n: 20, x: s * .118, y: km + .03, z: -.292, ry: s * -.22 }); B.rohr([[-.024, km + .045, -.302], [0, km + .055, -.306], [.024, km + .045, -.302]], .009, GOLD, { ...GL, n: 5, l: 5 }); } },
+    { an: "handL", bau: (B) => { B.dreh([[0, -.1], [.09, -.1], [.105, -.08], [.105, .1], [.085, .13], [0, .13]], "#ff7a4a", { ...LEUCHT, n: 14 }).dreh([[.108, -.09], [.112, .1], [.092, .14]], "#ffd9b0", { ...GL, n: 14 }).rad(.1, .1, .05, "#ffcf4a", { ...GL, n: 14, y: .135 }).box(.11, .08, .012, PAPIER, { ...MATT, mitte: 1, z: -.112, y: .01, rund: .004 }).box(.06, .012, .006, "#7a5a8c", { ...MATT, mitte: 1, z: -.12, y: .02, rund: .002 }); } },
+    { an: "handR", bau: (B) => kipp(B, { rx: -.35 }, (B) => B.rad(.019, .022, .62, HOLZ, { ...MATT, n: 7, y: -.14 }).kugel(.085, "#c98a4a", { ...MATT, n: 11, y: .53, sz: .45, sy: 1.3 }).kugel(.06, "#e63946", { ...GL, n: 8, y: .54, z: .022, sz: .4, sy: 1.2 })) },
+  ],
+  tilda: [
+    { an: "kopf", bau: (B, km) => kipp(B, { y: km + .24, z: -.03, rx: .42 }, (B) => { B.ring(.3, .045, "#ffd05a", { ...TUCH, n: 22, rx: PI / 2, sz: 1.5 }); for (const s of [-1, 1]) B.kugel(.1, "#ffd05a", { ...TUCH, n: 9, x: s * .1, y: .1, z: -.31, sy: .75, sz: .5, rz: s * .5 }); B.kugel(.05, "#ff8a3a", { ...TUCH, n: 8, y: .07, z: -.35 }); }) },
+    { an: "handR", bau: (B) => kipp(B, { rx: -.4 }, (B) => B.rad(.02, .02, .6, "#ffb45a", { ...MATT, n: 7, y: -.14 }).dreh([[0, 0], [.07, .015], [.1, .07], [.092, .07], [.06, .025], [0, .012]], STAHL, { ...GL, n: 14, y: .44, z: -.09 })) },
+    { an: "handL", bau: (B) => B.dreh([[0, 0], [.1, .0], [.17, .1], [.18, .13], [.165, .13], [.15, .1], [0, .09]], "#2fb6c4", { ...GL, n: 16, x: -.05, y: 0, z: -.1 }).kugel(.14, "#ff9a3a", { ...GL, n: 10, x: -.05, y: .1, z: -.1, sy: .3 }) },
+  ],
+  olga: [
+    { an: "kopf", bau: (B, km) => kipp(B, { y: km + .25, z: .02, rx: .1 }, (B) => { B.dreh([[.36, .0], [.6, -.04], [.61, -.02], [.4, .035], [.33, .06], [.29, .2], [.16, .27], [0, .28]], "#ffd98a", { ...MATT, n: 22 }).ring(.34, .035, "#e2404f", { ...TUCH, n: 20, rx: PI / 2, y: .07 }); for (const [x, f] of [[.12, "#e8303c"], [.24, "#ffb52e"], [.02, "#e8303c"]]) B.kugel(.065, f, { ...GL, n: 9, x, y: .11, z: -Math.sqrt(.13 - x * x) }).kugel(.035, "#4fb046", { ...TUCH, n: 6, x: x + .03, y: .18, z: -Math.sqrt(.13 - x * x), sy: .35 }); }) },
+    { an: "handR", bau: (B) => { B.rad(.028, .028, 1.9, HOLZ, { ...MATT, n: 7, y: -.8 }).box(.56, .05, .06, "#c23a3a", { ...MATT, mitte: 1, y: 1.1, rund: .02 }); for (let i = 0; i < 7; i++) B.rohr([[-.24 + i * .08, 1.1, 0], [-.25 + i * .083, 1.2, -.03], [-.26 + i * .086, 1.27, -.09]], .012, "#c23a3a", { ...MATT, n: 5, l: 4 }); for (const [x, y, f] of [[.1, 1.17, "#ffb52e"], [-.14, 1.2, "#e8662e"]]) B.kugel(.07, f, { ...TUCH, n: 7, x, y, z: -.05, sz: .3, sy: .7, rz: .5 }); } },
+    { an: "koerper", bau: (B, km, v) => schuerze(B, v, "#fff0cc", .3, .42, 1.17, "#e2563c") },
+  ],
+  piet: [
+    { an: "kopf", bau: (B, km) => { B.dreh([[.335, 0], [.335, .06], [.27, .17], [.15, .23], [0, .245]], "#ffd23f", { ...TUCH, n: 18, y: km + .2 }).kugel(.24, "#2f8fe0", { ...TUCH, n: 14, y: km + .215, z: -.3, sy: .12, sz: .75 }).ring(.334, .025, "#2f8fe0", { ...TUCH, n: 18, rx: PI / 2, y: km + .22 }).rad(.015, .015, .12, STAHL, { ...GL, n: 6, y: km + .43 }); for (const s of [-1, 1]) B.kugel(.13, s > 0 ? "#e2404f" : "#4cc06a", { ...GL, n: 9, x: s * .12, y: km + .54, sy: .14, sz: .4, rx: s * .4 }); B.kugel(.03, GOLD, { ...GL, n: 7, y: km + .56 }); } },
+    { an: "koerper", bau: (B, km, v) => { const x = -.16, y = 1.0, z = v(x, y) - .06; B.box(.07, .1, .015, "#e2404f", { ...TUCH, mitte: 1, x, y: y + .08, z, rund: .004 }).rad(.085, .085, .04, "#ffd84a", { ...GL, n: 14, mitte: 1, x, y, z: z - .015, rx: PI / 2 }); for (const [a, b, r] of [[-.025, .02, .02], [.03, -.02, .016], [-.01, -.04, .012]]) B.kugel(r, "#e8a020", { ...MATT, n: 7, x: x + a, y: y + b, z: z - .036, sz: .3 }); } },
+    { an: "handR", bau: (B) => { B.rad(.018, .018, .62, HOLZ, { ...MATT, n: 6, y: -.12 }); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .3; B.kugel(.11, ["#ff5a7a", "#ffd23f", "#3fc4d8", "#7fd35c"][i], { ...GL, n: 8, x: cos(a) * .12, y: .52 + sin(a) * .12, z: -.03, sy: .5, sz: .25, rz: a + .4 }); } B.kugel(.035, "#ffffff", { ...GL, n: 7, y: .52, z: -.06 }); } },
+  ],
 };
+// Gleiche Figur, andere Person: Farben im Netz tauschen (alt → neu), Größe, eigene Requisiten (REQ) und Haltung (ART) unter der Kennung
+const PERSON = {
+  tilda: { farben: { "#3f8f4e": "#e8504a", "#66b36a": "#ffd05a", "#a87a52": "#b8683a", "#54331e": "#7a3524", "#6b4124": "#8c3f28", "#f6cf90": "#ffbe72" } },
+  olga: { farben: { "#9aa2b4": "#b79be6", "#ffb3c2": "#ffb8d8", "#5a6072": "#7a5ab0", "#ffcf33": "#58b84a", "#2f62c8": "#e2563c", "#f4ede0": "#fff0dc" } },
+  piet: { mass: .72, farben: { "#3c7f5c": "#2f8fe0", "#1f4a3a": "#1f4fa8", "#eec58c": "#f6cf96" } },
+};
+const BUNT = new Map();
+function umgefaerbt(g, id) {                                                     // teilt alle Felder außer den beiden Farben
+  const F = PERSON[id]?.farben; if (!F || !g) return g; const da = BUNT.get(id) || new Map(); BUNT.set(id, da); if (da.has(g)) return da.get(g);
+  const zahl = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), l = Object.entries(F).map(([a, b]) => [zahl(a), zahl(b)]), n = new T.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; n.userData = { geteilt: true };
+  for (const k of ["aFa", "aFb"]) { const a = g.attributes[k], d = a.array.slice(); for (let i = 0; i < d.length; i += 3) for (const [v, w] of l) if (abs(d[i] - v[0]) < 3 && abs(d[i + 1] - v[1]) < 3 && abs(d[i + 2] - v[2]) < 3) { d[i] = w[0]; d[i + 1] = w[1]; d[i + 2] = w[2]; break; } n.setAttribute(k, new T.BufferAttribute(d, 3, a.normalized)); }
+  da.set(g, n); return n;
+}
 function schuerze(B, v, f, b, y0, y1, saum) {                                    // liegt auf der Vorderseite des Rumpfs auf
   const fl = (u, w, d) => { const y = y0 + (y1 - y0) * w, x = (u * 2 - 1) * b * (w > .62 ? 1 - (w - .62) * .95 : 1); return [x, y, v(x, y) - d]; };
   B.flaeche((u, w) => fl(u, w, .035), 10, 12, f, { ...MATT });
@@ -128,6 +183,15 @@ const ART = {
   fuchs: { hut: .22, arme: [.75, .2, .85, .75, .2, .85], leer(z, t) { const a = takt(t, 8, .05, .22, .04), b = takt(t, 8, .28, .45, .04), h = takt(t, 8, .52, .86); z.ky += a * .8 - b * .8; z.rx -= .05 + h * .09; z.rax += h * (.35 + .12 * sin(t * 5)); z.raz += h * .35; z.lax += .1 * sin(t * 6) * (1 - h); z.kz += h * .16; z.lid -= .22 + takt(t, 8, .62, .66, .015) * .7; z.froh = .4 + h * .5; z.schw = .35 * sin(t * 1.9); } },
   pip: { hut: .3, geist: 1, arme: [.35, .75, .35, .35, .75, .35], beine: [.25, -.65], leer(z, t) { z.raz += .28 * sin(t * 1.4); z.laz += .28 * sin(t * 1.4); z.kz += .14 * sin(t * .9); z.rz += .07 * sin(t * .7); z.bR += .14 * sin(t * 1.2); z.bL += .14 * sin(t * 1.2 + 1); z.y += .42 + .13 * sin(t * 1.15); z.lid -= .1; z.froh += .4; } },
   mueller: { hut: .28, arme: [.35, .1, .9, .2, .05, .5], leer(z, t, p) { const g = p.muede, s = takt(t, 9, .3, .62); z.kx -= .3 * g; z.rx -= .1 * g; z.y -= .02 * g; z.lid -= .45 * g; z.rax += (1 - g) * (.4 + .2 * sin(t * 1.7)); z.kz += .06 * sin(t * .8); z.lax += s * .7 * g; z.lh += s * .8 * g; z.lax += (1 - g) * s * 1.7; z.laz += (1 - g) * s * (.3 + .25 * sin(t * 9)); z.y += (1 - g) * .02 * abs(sin(t * 2.2)); z.froh = .75 * (1 - g); } },
+  // Überberg
+  dachs: { arme: [.5, .12, 1.0, .75, -.1, 1.2], leer(z, t) { const s = takt(t, 8, .05, .5), k = takt(t, 8, .6, .85); z.kx -= .3 * s; z.ky += .18 * s; z.lh += .08 * s; z.kz += .05 * sin(t * .9); z.ky += k * .22 * sin(t * 6.5); z.rax += k * .22 * abs(sin(t * 5)); z.lid -= s * .25; z.rx += .03; z.froh = .1 + .3 * takt(t, 16, .55, .75); } },
+  murmel: { hut: .22, arme: [1.1, .3, .8, .8, .35, .9], leer(z, t) { const r = takt(t, 6, .02, .72); z.rax += r * .35 * sin(t * 4.1); z.raz += r * .3 * cos(t * 3.3); z.lax += r * .45 * sin(t * 3.7 + 1); z.laz += r * .25 * cos(t * 4.5); z.kx += .07 * sin(t * 8.3) * r; z.ky += .3 * sin(t * 1.7) * r; z.kz += .1 * sin(t * 2.3); const g = takt(t, 6, .78, .96, .03); z.rax += g * .9; z.raz += g * .25 * sin(t * 22); z.y += .035 * abs(sin(t * 5)) * r + g * .06 * abs(sin(t * 11)); z.froh += .4; z.schw = .35 * sin(t * 6); } },
+  schildkroete: { hut: .3, arme: [.75, .1, .85, .35, .05, .8], leer(z, t) { const g = takt(t, 12, .15, .6, .12); z.rax += g * .3; z.rh -= g * .15; z.raz += g * .15; z.rz += g * .06; z.kx -= .1 + g * .2; z.ky += .3 * sin(t * .35); z.kz += .07 * sin(t * .5); z.lid = .74 - takt(t, 12, .7, .8, .08) * .45; z.y += .01 * sin(t * .8); z.froh += .15; } },
+  otter: { arme: [1.55, .15, .6, .35, -.45, 1.4], leer(z, t) { const s = takt(t, 8, .08, .6); z.raz += .1 * sin(t * 1.3); z.rax += s * .35; z.ky += s * .6 * sin(t * .9); z.rx += .05; z.kx += .06; const w = takt(t, 8, .66, .9); z.lax += w * 1.9; z.laz += w * (.75 + .3 * sin(t * 10)); z.lh -= w * .9; z.froh += .25 + w * .4; z.schw = .4 * sin(t * 1.8); } },
+  vorrat: { hut: .32, arme: [.7, .12, 1.1, .8, -.05, 1.15], leer(z, t) { const r = takt(t, 9, .05, .5), g = takt(t, 9, .58, .9); z.raz += r * .2 * cos(t * 3); z.rax += r * .14 * sin(t * 3); z.kx -= .14 * r; z.lax += g * .4; z.lh -= g * .3; z.kz += g * .16 + .04 * sin(t * 1.2); z.ky -= g * .15; z.kx += g * .08; z.rz += .025 * sin(t * 1.2); z.froh += .25 + g * .45; } },
+  tilda: { hut: .1, arme: [.7, .05, 1.15, .7, -.2, 1.25], leer(z, t) { const k = takt(t, 7, .5, .75); z.rax += k * .65; z.rh += k * .5; z.kx -= k * .1; const r = 1 - k; z.raz += r * .2 * cos(t * 3.4); z.rax += r * .12 * sin(t * 3.4); z.kz += .08 * sin(t * 1.5); z.rz += .03 * sin(t * 1.5); z.lid -= takt(t, 7, .58, .74) * .7; z.froh += .3 + k * .3; } },
+  olga: { hut: .28, dreh: .9, arme: [.75, .15, 1.05, .25, .1, .6], leer(z, t) { const h = takt(t, 8, .05, .55); z.rax += h * .25 * sin(t * 2.4); z.rz += h * .04 * sin(t * 2.4); z.ry += h * .12 * sin(t * 2.4 + 1); const w = takt(t, 8, .62, .92); z.kx += w * .25; z.lax += w * 1.6; z.lh += w * .6; z.ohr = .2 * sin(t * 2) + w * .2; z.froh += .25; } },
+  piet: { hut: .3, arme: [1.3, .2, .7, .5, .4, .8], leer(z, t) { const j = takt(t, 4.2, .1, .7, .03); z.y += j * .16 * abs(sin(t * 7.5)); z.rax += .35 * sin(t * 5.1); z.raz += .25 * sin(t * 6.3); z.lax += j * .9 * abs(sin(t * 7.5)); z.ky += .4 * sin(t * 1.9); z.kz += .14 * sin(t * 3.7); z.schw = .6 * sin(t * 15); z.kR = -.3 * j * abs(sin(t * 7.5)); z.kL = z.kR; z.froh += .55; } },
   // Die Helden, wenn sie als Personen im Dorf stehen
   giraffe: { arme: [.2, .1, .5, .2, .1, .5], leer(z, t) { z.kz += .1 * sin(t * 1.2); z.rz += .035 * sin(t * 1.2); const s = takt(t, 7, .5, .75); z.rax += s * 1.9; z.raz += s * (.2 + .25 * sin(t * 9)); z.schw = .3 * sin(t * 2); z.froh += .3; } },
   leo: { arme: [.35, -.2, 1.5, .35, -.2, 1.5], leer(z, t) { z.rx += .05; z.y += .012 * sin(t * 1.5); z.ky += .5 * takt(t, 9, .2, .4) - .5 * takt(t, 9, .6, .8); } },
@@ -173,16 +237,16 @@ function vorderseite(g, M) {
 const FREI = { affe: ["gestell", "schaukel"], koala: ["blase"], pinguin: ["gestell"], elefant: ["gestell"], marlena: ["biene0", "biene1", "biene2", "biene3", "biene4"], pip: ["blatt0", "blatt1", "blatt2", "blatt3", "blatt4"] };
 const SEIL = 3.27;                                                               // Höhe des Schaukelbalkens in Modelleinheiten
 // Gibt einer Figur ihre Requisiten. Rückgabe: { nah, fern, frei: { Name: Knochen }, wurzel }
-export function ausstatten(G, figur) {
-  const a = ART[figur] || SONST, wurzel = new T.Group(), frei = {}, mensch = !G.hals, M = mensch ? G.kopf.position.y / 1.545 : G.hals.position.y / 1.3, km = mensch ? 1.545 : 1.755, netz = G.netz, z = haltung();
-  wurzel.add(G.gruppe); const nah = netz.geometry, fern = fertigFern(figur); G.mass = M; G.kopfhoehe = (km + .05) * M; G.scheitel = (km + .36 + (a.hut || 0)) * M;
-  if (!REQ[figur]) return { nah, fern: fern || nah, frei, wurzel };
+export function ausstatten(G, figur, id = figur) {
+  if (!PERSON[id]) id = figur; const a = ART[id] || SONST, wurzel = new T.Group(), frei = {}, mensch = !G.hals, M = mensch ? G.kopf.position.y / 1.545 : G.hals.position.y / 1.3, km = mensch ? 1.545 : 1.755, netz = G.netz, z = haltung();
+  wurzel.add(G.gruppe); const nah = umgefaerbt(netz.geometry, id), fern = umgefaerbt(fertigFern(figur), id); G.mass = M; G.kopfhoehe = (km + .05) * M; G.scheitel = (km + .36 + (a.hut || 0)) * M;
+  if (!REQ[id]) return { nah, fern: fern || nah, frei, wurzel };
   grund(z, a); stelle(G, z); wurzel.updateMatrixWorld(true);
   const kn = [...netz.skeleton.bones], inv = netz.skeleton.boneInverses.map((m) => m.clone());
-  for (const n of FREI[figur] || []) { const b = frei[n] = new T.Bone(); kn.push(b); inv.push(new T.Matrix4()); (n === "gestell" || n === "schaukel" ? wurzel : n === "blase" ? G.hals : G.gruppe).add(b); }
+  for (const n of FREI[id] || []) { const b = frei[n] = new T.Bone(); kn.push(b); inv.push(new T.Matrix4()); (n === "gestell" || n === "schaukel" ? wurzel : n === "blase" ? G.hals : G.gruppe).add(b); }
   const griff = (h) => new T.Vector3(0, -(mensch ? .24 : .2) * M, 0).applyMatrix4(G[h].matrixWorld), info = {};
   if (figur === "affe") { info.gR = griff("handR").divideScalar(M); info.gL = griff("handL").divideScalar(M); info.seil = SEIL; const pendel = frei.pendel = new T.Group(); pendel.position.y = SEIL * M; pendel.add(G.gruppe, frei.schaukel); wurzel.add(pendel); G.gruppe.position.y = -SEIL * M; }
-  const v = vorderseite(fern || nah, M), schmelze = (g, grob) => dazu(g, REQ[figur].map((r) => {
+  const v = vorderseite(fern || nah, M), schmelze = (g, grob) => dazu(g, REQ[id].map((r) => {
     const b = new Bau({ fern: grob }), bone = frei[r.an] || (r.an === "kopf" ? G.hals || G.kopf : G[r.an]), k = kn.indexOf(bone), m = new T.Matrix4(); b.stapel[0].makeScale(M, M, M); r.bau(b, km, v, info);
     if (r.an.startsWith("hand")) { const g = griffe[r.an]; m.copy(inv[k]).invert().multiply(M1.copy(welt[r.an]).invert()).multiply(M2.makeTranslation(g.x, g.y, g.z)); }
     return { b, m, k };
@@ -256,7 +320,7 @@ export function baueLeute(szene, R) {
   let zeit = 0, frage = 0, feiern = false; const held = () => R.held || START;
   bus.hoere("quest", () => { frage = 0; });
   function neu(d) {
-    const n = alle.size, w = d.w ?? PI, p = { id: d.id, figur: d.figur, art: ART[d.figur] || SONST, x: d.x, z: d.z, y: boden(d.x, d.z), w, wIst: w, da: false, ab: 999, zeichen: null, wach: false, muede: 1, rede: false, schwung: 0, blase: 0, t: n * 3.7, ph: n * .9, gr: 0, zu: 0, lidt: 2 + n % 4, G: null, h: null, laedt: null, gestellt: false };
+    const n = alle.size, w = d.w ?? PI, p = { id: d.id, figur: d.figur, art: ART[PERSON[d.id] ? d.id : d.figur] || SONST, mass: PERSON[d.id]?.mass || 1, x: d.x, z: d.z, y: boden(d.x, d.z), w, wIst: w, da: false, ab: 999, zeichen: null, wach: false, muede: 1, rede: false, schwung: 0, blase: 0, t: n * 3.7, ph: n * .9, gr: 0, zu: 0, lidt: 2 + n % 4, G: null, h: null, laedt: null, gestellt: false, geht: null, lauf: 0, schritt: 0 };
     alle.set(p.id, p); reihe.push(p); return p;
   }
   function personen() {                                                          // Stand vom Questlauf holen, zweimal je Sekunde
@@ -264,13 +328,14 @@ export function baueLeute(szene, R) {
     for (const d of l) { if (!d.figur) continue;
       const p = alle.get(d.id) || neu(d), w = d.w ?? PI; p.gesehen = true;
       if (p.rede && p.da && !blickZu) { const h = held(); if (hypot(d.x - h.x, d.z - h.z) > hypot(p.x - h.x, p.z - h.z) + 4) continue; }   // mitten im Gespräch geht niemand fort
-      p.da = d.da !== false; if (p.x !== d.x || p.z !== d.z) { p.x = d.x; p.z = d.z; p.y = boden(p.x, p.z); p.gr = 0; p.wIst = w; } p.w = w; const hier = PERSONEN[p.id]; p.fort = !!hier && hypot(hier.x - p.x, hier.z - p.z) > 1; p.zeichen = R.quests.zeichen?.(d.id) || null;
+      if (p.geht) { p.da = true; p.fort = true; p.zeichen = R.quests.zeichen?.(d.id) || null; continue; }   // unterwegs: Ort kommt je Bild aus begleiter()
+      p.da = d.da !== false; if (p.x !== d.x || p.z !== d.z) { if (hypot(p.x - d.x, p.z - d.z) > 1.5) { p.gr = 0; p.wIst = w; } p.x = d.x; p.z = d.z; p.y = boden(p.x, p.z); } p.w = w; const hier = PERSONEN[p.id]; p.fort = !!hier && hypot(hier.x - p.x, hier.z - p.z) > 1; p.zeichen = R.quests.zeichen?.(d.id) || null;
       if (p.figur === "koala") { const s = R.quests.status?.(6); p.wach = s === "fertig" || s === "bereit"; } if (p.figur === "mueller") p.froh = R.quests.status?.(38) === "fertig";
     }
     for (const p of reihe) if (!p.gesehen) p.da = false;
   }
   const baue = (p) => p.laedt ||= (async () => {
-    await lade(p.figur); const G = p.figur === "giraffe" ? froebelinchen(null, null, fell()) : freund(p.figur, null, fell()), n = G.netz, a = ausstatten(G, p.figur);
+    await lade(p.figur); const G = p.figur === "giraffe" ? froebelinchen(null, null, fell()) : freund(p.figur, null, fell()), n = G.netz, a = ausstatten(G, p.figur, p.id); G.kopfhoehe *= p.mass; G.scheitel *= p.mass;
     if (p.figur !== "giraffe") stoffDazu(n.material, G.eigen, p.art.geist, p.figur === "mueller");
     n.geometry = a.nah; n.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, 0), 3.4); n.frustumCulled = true; n.castShadow = false; n.raycast = () => {}; p.nahNetz = a.nah; p.fernNetz = a.fern; p.frei = a.frei; p.wurzel = a.wurzel; p.h = haltung(); grund(p.h, p.art);
     if (p.art.geist) {                                                           // erst nur Tiefe, dann durchscheinend: man sieht keine inneren Teile
@@ -283,8 +348,12 @@ export function baueLeute(szene, R) {
     const a = p.fort && p.art.fest ? SONST : p.art, z = Z, h = p.h, G = p.G, t = p.t; if (p.figur === "mueller") { p.muede += klemme((p.froh ? 0 : 1) - p.muede, -dt * .5, dt * .5); G.eigen.uGold.value = 1 - p.muede; } grund(z, a); a.leer(z, t, p);
     const blickt = (p.ab < 5.5 || p.rede) && !feiern && (p.figur !== "koala" || p.wach || p.rede), zum = atan2(p.x - he.x, p.z - he.z);
     // Der Körper dreht sich zum Helden; wer an etwas festhängt, dreht nur den Kopf
-    let ziel = p.w; if (blickt && a.fest !== 1) ziel = a.fest ? p.w + klemme(wickel(zum - p.w), -a.fest, a.fest) : zum; const dw = wickel(ziel - p.wIst); p.wIst += klemme(dw * min(1, dt * 5), -dt * 4.5, dt * 4.5);
-    p.zu += ((blickt ? 1 : 0) - p.zu) * (1 - exp(-dt * 5));
+    const g = p.geht; if (g) {                                                    // begleitet den Helden: laufen, oder warten und winken
+      p.lauf += (min(1, g.tempo / 2.5) - p.lauf) * min(1, dt * 8); p.schritt += dt * (3 + g.tempo * 1.7) * (g.tempo > .05 ? 1 : 0); const s = sin(p.schritt), l = p.lauf; z.bR = .75 * s * l; z.bL = -z.bR; z.kR = -.8 * max(0, -cos(p.schritt)) * l; z.kL = -.8 * max(0, cos(p.schritt)) * l; z.rax += (-.7 * s - z.rax) * l; z.lax += (.7 * s - z.lax) * l; z.rx -= .08 * l; z.y += .07 * abs(cos(p.schritt)) * l; z.rz += .05 * s * l;
+      if (g.wartet) { z.rax = 2.7; z.raz = .25 + .35 * sin(t * 9); z.rh = .25; z.y += .05 * abs(sin(t * 4.5)); z.froh = .8; }
+    }
+    let ziel = g && !g.wartet ? g.w : p.w; if ((g ? g.wartet : blickt) && a.fest !== 1) ziel = a.fest ? p.w + klemme(wickel(zum - p.w), -a.fest, a.fest) : zum; const dw = wickel(ziel - p.wIst); p.wIst += klemme(dw * min(1, dt * 5), -dt * 4.5, dt * 4.5);
+    p.zu += (((g ? g.wartet : blickt) ? 1 : 0) - p.zu) * (1 - exp(-dt * 5));
     if (p.zu > .01) { const kw = klemme(wickel(zum - p.wIst), -(a.dreh || .8), a.dreh || .8); z.ky += (kw - z.ky) * p.zu; z.ry *= 1 - p.zu; z.kx += (.04 - z.kx) * p.zu * .7; }
     if (p.rede) {                                                                // Reden: Kopf wippt, die Hände erzählen mit
       const s = sin(t * 7.3) * .5 + sin(t * 4.1) * .5; z.kx += .075 * s; z.kz += .07 * sin(t * 2.9); z.y += .012 * abs(sin(t * 7.3)); if (!a.fest) { z.lax += .22 + .3 * sin(t * 3.3); z.lh += .2 * sin(t * 4.7 + 1); z.rax += .12 * sin(t * 3.7 + 2); } z.froh += .15 + .2 * s; if (p.figur === "koala" && !p.wach) z.lid = .4;
@@ -303,15 +372,17 @@ export function baueLeute(szene, R) {
   const nachAb = (a, b) => a.ab - b.ab;
   function update(dt) {
     zeit += dt; frage -= dt; if (frage <= 0) { frage = .5; personen(); }
-    const he = held(); for (const p of reihe) { p.ab = p.da ? hypot(he.x - p.x, he.z - p.z) : 999; if (p.ab < LADEN && !p.laedt) baue(p); } reihe.sort(nachAb);
+    const he = held(), beg = R.quests?.begleiter?.() || null; for (const p of reihe) p.geht = null;
+    if (beg) { const p = alle.get(beg.id); if (p) { p.geht = beg; p.da = p.fort = true; p.x = beg.x; p.z = beg.z; const y = boden(p.x, p.z); p.y = abs(y - p.y) > 1.5 ? y : p.y + (y - p.y) * min(1, dt * 14); } }
+    for (const p of reihe) { p.ab = p.da ? hypot(he.x - p.x, he.z - p.z) : 999; if (p.ab < LADEN && !p.laedt) baue(p); } reihe.sort(nachAb);
     sterne.los(); schatt.los();
     for (let i = 0; i < reihe.length; i++) {
       const p = reihe[i]; if (!p.G) continue; const sicht = p.ab < SICHT; p.wurzel.visible = sicht; if (!sicht) { p.gr = p.da ? 1 : 0; continue; }
-      p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || !p.gestellt || p.rede) { bewege(p, p.gestellt ? dt : 1, p.rede && blickZu || he); p.gestellt = true; }
+      p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || !p.gestellt || p.rede || p.geht) { bewege(p, p.gestellt ? dt : 1, p.rede && blickZu || he); p.gestellt = true; }
       const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.ab < WEIT || p.rede ? p.fernNetz : grob(p.fernNetz, .08); if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
-      const s = max(.001, stufe(0, 1, p.gr) * (1 + .12 * sin(p.gr * PI)) * stufe(SICHT, SICHT - 3, p.ab)), geist = p.art.geist, hebt = geist ? p.h.y : 0; p.wurzel.position.set(p.x, p.y, p.z); p.wurzel.rotation.y = p.wIst; p.wurzel.scale.setScalar(s);
-      schatt.setze(p.x, p.y, p.z, (p.figur === "affe" && !p.fort ? 1.3 : .85) * p.G.mass, (geist ? .22 : .5) * s, steg(p.x, p.z) > -90);
-      if (geist) sterne.setze(p.x, p.y + 1.1 + hebt, p.z - .2, 1.9 * s, 4, 0); if (p.figur === "igel") { v3.set(0, -.42 * p.G.mass, -.1).applyMatrix4(p.G.handR.matrixWorld); sterne.setze(v3.x, v3.y - .12, v3.z, 1.05 * s, 3, 2); }
+      const s = max(.001, stufe(0, 1, p.gr) * (1 + .12 * sin(p.gr * PI)) * stufe(SICHT, SICHT - 3, p.ab)), geist = p.art.geist, hebt = geist ? p.h.y : 0; p.wurzel.position.set(p.x, p.y, p.z); p.wurzel.rotation.y = p.wIst; p.wurzel.scale.setScalar(s * p.mass);
+      schatt.setze(p.x, p.y, p.z, (p.figur === "affe" && !p.fort ? 1.3 : .85) * p.G.mass * p.mass, (geist ? .22 : .5) * s, steg(p.x, p.z) > -90);
+      if (geist) sterne.setze(p.x, p.y + 1.1 + hebt, p.z - .2, 1.9 * s, 4, 0); if ((p.figur === "igel" && p.id !== "tilda") || p.figur === "otter") { v3.set(0, -.42 * p.G.mass, -.1).applyMatrix4(p.G.handR.matrixWorld); sterne.setze(v3.x, v3.y - .12, v3.z, 1.05 * s, 3, 2); }
       const art = ZEICHEN[p.zeichen], gr = p.zeichen === "neu-klein" ? .27 * stufe(22, 17, p.ab) : .42; if (art !== undefined && !p.rede && gr > .01) sterne.setze(p.x, p.y + p.G.scheitel - (.42 - gr) - (p.fort && p.figur === "affe" ? 1.05 * p.G.mass : 0) + .5 + hebt + .07 * sin(zeit * 2.4 + p.ph), p.z, gr * s, art, p.ph);
     }
     sterne.fertig(); schatt.fertig();
@@ -325,6 +396,7 @@ export function baueLeute(szene, R) {
     // Punkt zwischen den Augen, ruhig, ohne Wippen; derselbe Vektor wird wiederverwendet
     kopf(id) { const p = alle.get(id); return p ? kopfOrt.set(p.x, p.y + (p.G ? p.G.kopfhoehe : 1.5) + (p.art.geist ? .42 : 0), p.z) : null; },
     // Lädt und baut, was um den Helden steht; vor dem Start abwarten, dann ruckelt das Dorf nicht
+    knapp(an) { NAHZAHL = an ? 2 : 4; },                                          // volles Bild: nur die zwei Nächsten in voller Feinheit
     bereit(r = LADEN) { const h = held(); personen(); return Promise.all(reihe.filter((p) => p.da && hypot(h.x - p.x, h.z - p.z) < r).map(baue)); },
     personen: alle,
   };

@@ -1,6 +1,7 @@
 // Einstieg: Bild, Schleife, Eingabe, Szenen, Qualität. Die Regeln stehen in regeln.js, alles Sichtbare in den Bildmodulen.
 import { T, U, bus, farbe, Farbmaske, stimmung, klemme } from "./kern.js";
 import { boden, gegend, begehbar, schiebe, weg } from "./karte.js";
+import { GEBIET, ZWEI, FERTIG2, merke } from "./gebiet.js";
 import { baueOrte } from "./orte.js";
 import { baueWelt } from "./welt.js";
 import { baueEffekte } from "./effekte.js";
@@ -18,6 +19,7 @@ import { baueDingeBild } from "./dinge-bild.js";
 import { baueZauber } from "./zauber.js";
 import { baueProben } from "./proben.js";
 import { reittier } from "./reittier.js";
+import { lade } from "./netze.js";
 import { ton } from "./ton.js";
 import { baueOberflaeche } from "./oberflaeche.js";
 
@@ -45,7 +47,7 @@ function setzeDeko() { const d = STUFEN[stufe][1]; q.deko = d; welt?.setDeko(d);
 function setzeStufe(i) { stufe = klemme(i, 0, STUFEN.length - 1); const [p, , b] = STUFEN[stufe]; setzeDeko(); effekte.setBloom(b); if (p !== pr) { pr = p; groesse(true); } }
 // Budget: Wird ein Bild zu schwer, wächst die Wiese ein wenig lichter, bis es wieder passt
 let budgetUhr = 0;
-function budget(dt) { if ((budgetUhr += dt) < .3) return; budgetUhr = 0; const n = renderer.info.render.triangles, s = n > 176000 ? max(.6, sparen - .1) : n < 150000 ? min(1, sparen + .05) : sparen; if (s !== sparen) { sparen = s; welt.setDichte(s); } }
+function budget(dt) { if ((budgetUhr += dt) < .3) return; budgetUhr = 0; const n = renderer.info.render.triangles, s = n > 176000 ? max(.55, sparen - max(.1, (n - 170000) / 45000)) : n < 150000 ? min(1, sparen + .05) : sparen; if (s !== sparen) { sparen = s; welt.setDichte(s); leute.knapp(s < .7); } }
 function groesse(erzwingen) {
   const b = leinwand.clientWidth || innerWidth, h = leinwand.clientHeight || innerHeight; if (!erzwingen && b === breite && h === hoch) return;
   breite = b; hoch = h; renderer.setPixelRatio(pr); renderer.setSize(b, h, false); effekte?.groesse(b, h, pr); welt?.groesse(h * pr); kamera.aspect = b / h; kamera.updateProjectionMatrix();
@@ -70,7 +72,7 @@ function naechsterSchnitt() {
   if (film.i) { kam.k.position.set(s.kamera.x, s.kamera.y, s.kamera.z); } kam.schau(s.kamera, s.blick, film.i ? .01 : .9);
   if (s.was === "feuerwerk") zauber.feuerwerk(0, 88, 7); if (/blumen-auf|funken-regnen|funken-steigen|herzbaum-funkelt/.test(s.was)) bus.sende("farbe", { x: s.blick.x, z: s.blick.z, r: 16 });
   if (s.was === "sack-glitzert") { const d = R.dinge.find((d) => d.id === "mehlsack"); if (d) { d.da = true; d.benutzt = false; } }
-  filmRede(s.blase?.wer, s.kamera); leute.fest(s.was === "feuerwerk"); ui.szene(true, s.blase || null); if (s.blase) ton.sprich(s.blase.wer, s.blase.text);
+  filmRede(s.blase?.wer, s.kamera); leute.fest(s.was === "feuerwerk"); ui.szene(true, s.blase || null); ton.szene?.(s.was); if (s.blase) ton.sprich(s.blase.wer, s.blase.text);
 }
 // Wer in der Szene spricht, blickt zur Kamera
 let sprecher = null; function filmRede(id, ort) { if (sprecher) leute.rede(sprecher, false); sprecher = id && leute.personen.has(id) ? id : null; if (sprecher) leute.rede(sprecher, true, ort); }
@@ -92,7 +94,8 @@ function abendlich(dt, g) {
 }
 function filmAn(id) { const sz = SZENEN.find((s) => s.id === id); if (!sz) return; film = { sz, i: -1, t: 0 }; daumen.los(); naechsterSchnitt(); }
 function redeAn(id) {
-  rede = id; leute.rede(id, true); const p = leute.kopf(id), h = R.held; daumen.los(); if (!p) return;
+  rede = id; leute.rede(id, true); let p = leute.kopf(id); const h = R.held; daumen.los(); if (!p) return;
+  if (hypot(p.x - h.x, p.z - h.z) > 14) { let b = null; for (const q of R.dinge) if (q.art === "ballon" && hypot(q.x - h.x, q.z - h.z) < 8) b = q; p = b ? { x: b.x, y: boden(b.x, b.z) + 1.5, z: b.z } : { x: h.x, y: boden(h.x, h.z) + 1.5, z: h.z - .1 }; }   // spricht aus der Ferne (Jensfant am Ballon)
   // seitlich zur Linie zwischen beiden, möglichst von Süden: so zeigen beide ihr Gesicht im Profil
   const dx = p.x - h.x, dz = p.z - h.z, d = hypot(dx, dz) || 1; let nx = -dz / d, nz = dx / d; if (nz < -.12 || abs(nz) <= .12 && nx < 0) { nx = -nx; nz = -nz; }
   // dazu ein Stück hinter die eigene Figur: im Hochformat passen beide sonst nicht ins Bild
@@ -105,7 +108,24 @@ function redeAn(id) {
   kam.schau({ x: kx, y: max(y + 2.1, boden(kx, kz) + 1.2), z: kz }, { x: mx, y: y + .55, z: mz }, .55);
 }
 function redeAus() { if (!rede) return; leute.rede(rede, false); rede = null; kam.frei(); }
-function reiseAn(nach) { const b = orte.hoehen?.ballon, s = b?.reise(HIN[nach] || nach, 7); if (!s) return; fahrt = { b, t: 0, dauer: s }; daumen.los(); ui.szene(true, null); }
+// Fahrzeuge der Ortsmodule: { sitz, reise(nach, dauer) → Sekunden oder 0 }. Das erste, das die Strecke kennt, fährt.
+function fahrzeug(nach, dauer) { if (!ZWEI) { const b = orte.hoehen?.ballon, s = b?.reise(HIN[nach] || nach, dauer); return s ? { b, t: 0, dauer: s } : null; } for (const o of Object.values(orte)) for (const n of ["ballon", "gondel"]) { const b = o?.[n], s = b?.reise?.(nach, dauer); if (s) return { b, t: 0, dauer: s }; } return null; }
+function reiseAn(nach, gebiet) {
+  if (gebiet && gebiet !== GEBIET) { if (gebiet === 2 && !FERTIG2 || fahrt) return; if (!ZWEI && orte.hoehen?.ballon) orte.hoehen.ballon.STATIONEN.ueberberg = { x: 170, z: -70 }; }   // hinter dem Bergkamm
+  const f = fahrzeug(nach, gebiet ? 8 : 7); if (!f) { if (gebiet) angekommen(gebiet); return; } f.gebiet = gebiet !== GEBIET && gebiet; fahrt = f; daumen.los(); ui.szene(true, null);
+}
+
+// ---------- Gebietswechsel ----------
+const ANKUNFT = { 1: { x: 112, z: 13 }, 2: { x: 18, z: 119 } }, KEIN_PLATZ = "Der Browser lässt nichts speichern. So geht die Reise leider nicht.";
+const angekommen = (g) => { if (g === 2) R.quests.melde("reise", "ueberberg"); wechsle(g); };
+/** Sichert den Stand im anderen Gebiet und lädt neu. Lässt sich nichts ablegen, bleibt man hier. */
+function wechsle(g) {
+  if (!R || platz < 0 || g === GEBIET || g === 2 && !FERTIG2) return false; const s = JSON.parse(JSON.stringify(R.stand)), tage = s.merk.tage ||= {};
+  tage[GEBIET] = s.tag; s.tag = tage[g] || {}; delete tage[g]; s.gebiet = g; s.pos = { ...ANKUNFT[g] };   // Tagesaufträge hat jedes Gebiet für sich
+  if (!Stand.speichere(platz, s) || !merke(g)) { Stand.speichere(platz, R.stand); bus.sende("meldung", { text: KEIN_PLATZ, symbol: "ballon" }); return false; }
+  neuLaden(platz); return true;
+}
+function neuLaden(nr) { kurz.leg("start", String(nr)); platz = -1; ui.schwarz?.(true); setTimeout(() => location.reload(), 380); }
 const ruht = () => !!(film || rede || fahrt || pausiert || spiegel || ui?.offen || !R);
 
 // ---------- Eingabe ----------
@@ -155,20 +175,27 @@ function spurSchritt(dt) { if (spurZeit <= 0) return; spurZeit -= dt; if ((spurT
 
 // ---------- Start ----------
 const uebersetze = () => Promise.race([renderer.compileAsync(szene, kamera).catch(() => {}), new Promise((f) => setTimeout(f, 9000))]);
-// Zeichnet jede Mischung aus Shader und Zustand einmal hinter der Blende: Metal baut seine Zeichenvorgaben erst beim ersten Aufruf
+// Zeichnet jede Mischung aus Shader und Zustand und jedes Netz einmal hinter der Blende: Metal baut seine Zeichenvorgaben erst beim ersten Aufruf, und die Netze ferner Orte liegen dann schon auf der Grafikkarte
 function vorzeichnen() {
   const da = new Map(), alt = [], setz = (o, k, w) => { if (o[k] === w) return; alt.push([o, k, o[k]]); o[k] = w; };
-  szene.traverse((o) => { const m = o.material, p = m && o.geometry && renderer.properties.get(m).currentProgram; if (p) da.set([p.id, m.blending, m.blendSrc, m.blendDst, m.side, m.depthWrite, m.depthTest, m.colorWrite].join(), o); });
-  for (const o of da.values()) { for (let q = o; q; q = q.parent) setz(q, "visible", true); setz(o, "frustumCulled", false); if (o.geometry.isInstancedBufferGeometry && !(o.geometry.instanceCount > 0)) setz(o.geometry, "instanceCount", 1); }
+  szene.traverse((o) => { const m = o.material, p = m && o.geometry && renderer.properties.get(m).currentProgram; if (p) da.set([p.id, m.blending, m.blendSrc, m.blendDst, m.side, m.depthWrite, m.depthTest, m.colorWrite].join(), o).set(o.geometry, o); });
+  for (const o of new Set(da.values())) { for (let q = o; q; q = q.parent) setz(q, "visible", true); setz(o, "frustumCulled", false); if (o.geometry.isInstancedBufferGeometry && !(o.geometry.instanceCount > 0)) setz(o.geometry, "instanceCount", 1); }
   renderer.info.reset(); effekte.zeichne(0, sp); for (const [o, k, w] of alt.reverse()) o[k] = w;
 }
+// Im Menü schon die Figuren des Dorfs holen, danach erst Klänge und Musik
+async function vorrat() { const f = GEBIET === 1 ? ["giraffe", "anke", "anja", "panda", "baer", "koala", "leo", "hase"] : []; await Promise.all([0, 1, 2].map(async () => { while (f.length) await lade(f.shift()).catch(() => {}); })); ton.vorrat?.(); }
 async function starte(nr) {
   const s = Stand.lade(nr); if (!s) return false;
+  if (s.gebiet !== GEBIET) {                                                       // der Stand spielt im anderen Gebiet: einmal neu laden
+    if (R) sichere(); if (kurz.hol("wechsel") !== String(s.gebiet) && merke(s.gebiet)) { kurz.leg("wechsel", String(s.gebiet)); neuLaden(nr); return true; }
+    bus.sende("meldung", { text: KEIN_PLATZ, symbol: "ballon" }); ui.titel?.(); return false;
+  }
+  kurz.hol("wechsel");
   if (R) { if (nr === platz) platz = -1; else sichere(); if (kurz.leg("start", String(nr))) location.reload(); return true; }
   await ui?.schwarz?.(true); await atem(); platz = nr; menueR?.ende(); menueR = null; schreib("zuletzt", nr);
   const neu = new Regeln(s); held = baueHeld(szene, neu); leute = baueLeute(szene, neu); gegner = baueGegner(szene, neu); dinge = baueDingeBild(szene, neu); zauber = baueZauber(szene, neu, kamera); setzeDeko();
   maske.leeren(); for (const [x, z, r] of neu.quests.flaechen()) maske.male(x, z, r); kam.setze(neu.held.x, neu.held.z);
-  await Promise.all([held.bereit, leute.bereit(26), baueProben(szene, s.held, s.reittiere)]); await atem(); R = neu; bossVoraus();
+  await Promise.all([held.bereit, leute.bereit(26).catch((e) => console.error(e)), baueProben(szene, s.held, s.reittiere)]); await atem(); R = neu; bossVoraus(); if (ZWEI && !s.merk.ankunft) { s.merk.ankunft = true; reihe.push("ankunft"); }
   held.update(.016, R); kam.update(.016, R.held, null, false, still); sp.pos.set(R.held.x, boden(R.held.x, R.held.z), R.held.z); orte.update(.016, R, kamera);
   await uebersetze(); vorzeichnen(); weg(0, 90, 90, -146); schritt(.016); mess.schonung = 3; vorher = 0;
   tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); return true;
@@ -179,7 +206,7 @@ function bossVoraus() { for (const w of R.kampf.wesen) if (w.boss && w.zustand !
 bus.hoere("quest", () => { if (!R) return; bossVoraus(); setTimeout(() => { for (const t of R.stand.reittiere) reittier(t); }, 900); }); bus.hoere("welle", () => { if (R) bossVoraus(); });
 bus.hoere("farbe", ({ x, z, r }) => maske.welle(x, z, r));
 bus.hoere("szene", ({ id }) => reihe.push(id));
-bus.hoere("reise", ({ nach }) => reiseAn(nach));
+bus.hoere("reise", ({ nach, gebiet }) => reiseAn(nach, gebiet));
 bus.hoere("speichern", () => { if (R && platz >= 0) Stand.merke(platz, R.stand); });
 bus.hoere("tot", () => { redeAus(); daumen.los(); });
 const sichere = () => { if (R && platz >= 0) { Stand.merke(platz, R.stand); Stand.sofort(); } };
@@ -207,7 +234,7 @@ function schritt(dt) {
     if (!steht && stopp <= 0) R.schritt(dt, lauf); else if (steht) h.tempoIst = 0;
     if (pausiert) { sp.zustand = "pause"; } else sp.zustand = "spiel";
     held.update(dt, R); if (film) { filmFunken(); held.puppe.gruppe.visible = !imWeg(); }
-    if (fahrt) { const s = fahrt.b.sitz; fahrt.t += dt; held.puppe.G?.gruppe.position.copy(s); sp.pos.copy(s); if (fahrt.t >= fahrt.dauer) { fahrt = null; ui.szene(false); kam.setze(h.x, h.z); } }
+    if (fahrt) { const s = fahrt.b.sitz; fahrt.t += dt; held.puppe.G?.gruppe.position.copy(s); sp.pos.copy(s); if (fahrt.t >= fahrt.dauer) { const g = fahrt.gebiet; fahrt = null; ui.szene(false); if (g) angekommen(g); else kam.setze(h.x, h.z); } }
     else if (film) sp.pos.set(film.s.blick.x, boden(film.s.blick.x, film.s.blick.z), film.s.blick.z);   // Licht und Bäume richten sich nach dem Schauplatz
     else sp.pos.set(h.x, boden(h.x, h.z), h.z);
     const wx = (h.x - davor.x) / dt, wz = (h.z - davor.z) / dt; davor.x = h.x; davor.z = h.z; const sprung = hypot(wx, wz) > 40; tempo.x = sprung ? 0 : wx; tempo.z = sprung ? 0 : wz; if (sprung && !fahrt) kam.setze(h.x, h.z);
@@ -216,7 +243,7 @@ function schritt(dt) {
     if (daumen.zieht !== zog || zog) { zog = daumen.zieht; ui.ring?.(daumen.anker, daumen.ort, zog); } spurSchritt(dt);
     leute.update(dt, R, kamera); gegner.update(dt, R, kamera); dinge.update(dt, R, kamera); zauber.update(dt);
   }
-  const g = gegend(sp.pos.x, sp.pos.z); stimmung(abendlich(dt, g)); maske.update(dt); U.uKraft.value = 1; welt.update(dt, sp.pos, kamera, g); orte.update(dt, R || menueR, kamera);
+  const g = gegend(sp.pos.x, sp.pos.z); stimmung(abendlich(dt, g)); maske.update(dt); U.uKraft.value = 1; welt.update(dt, sp.pos, kamera, g); orte.update(dt, R || menueR, kamera); if (fahrt) held.puppe.G?.gruppe.position.copy(fahrt.b.sitz);
   ui?.update(dt, R, kamera); ton.update(dt, R);
   if (!verloren) { renderer.info.reset(); effekte.zeichne(dt, sp); if (R) budget(dt); }
 }
@@ -235,9 +262,22 @@ async function los() {
   welt = baueWelt(szene, q); for (const id in PERSONEN) { const p = PERSONEN[id]; if (p.x !== undefined) welt.raeume(p.x, p.z + .8, 3.6); } fortschritt(.8); await atem(); effekte = baueEffekte(renderer, szene, kamera); groesse(true);
   const alle = Stand.plaetze(), zuletzt = alle.findIndex(Boolean); menueR = new Regeln((zuletzt >= 0 && Stand.lade(zuletzt)) || Stand.neu("giraffe")); maske.male(0, 92, 26);
   setzeGuete(lies("qualitaet") || "auto"); ui = baueOberflaeche(null, tun); await uebersetze(); fortschritt(1); schritt(.016);
-  document.documentElement.classList.add("bereit"); requestAnimationFrame(bild); try { sessionStorage.removeItem(VOR + "neu"); } catch { /* egal */ }
+  document.documentElement.classList.add("bereit"); requestAnimationFrame(bild); vorrat(); try { sessionStorage.removeItem(VOR + "neu"); } catch { /* egal */ }
   const nr = parseInt(kurz.hol("start"), 10); if (nr >= 0 && Stand.lade(nr)) { ton.an(); await starte(nr); }
+  else if (TEST && ZWEI && wahlen.get("gebiet") === "2") await window.FW.zuGebiet2({ held: wahlen.get("held") || undefined, bis: +wahlen.get("bis") || undefined });
 }
 new ResizeObserver(() => groesse()).observe(leinwand); addEventListener("orientationchange", () => setTimeout(groesse, 250));
 if (TEST) window.FW = { get R() { return R; }, get ui() { return ui; }, get welt() { return welt; }, get orte() { return orte; }, get gegner() { return gegner; }, get leute() { return leute; }, get held() { return held; }, get zauber() { return zauber; }, get dinge() { return dinge; }, get effekte() { return effekte; }, get film() { return film; }, get rede() { return rede; }, bus, kam, kamera, szene, renderer, U, maske, daumen, schritt, starte, tun, Stand, hand, setzeStufe, tipp, get stufe() { return stufe; }, aufBild };
+// Nur zum Testen: Stand mit fertigen Quests bis Nummer bis, passender Stufe und Ausrüstung, dann nach Überberg. { held, bis, platz, stufe }
+if (TEST) window.FW.zuGebiet2 = async ({ held: id = "giraffe", bis = 42, platz: nr, stufe } = {}) => {
+  if (!FERTIG2) throw new Error("Überberg braucht ?g2=1"); const { DINGE, PLAETZE_AN } = await import("./sachen-liste.js"), { QUESTS } = await import("./quests.js"), { HOECHSTSTUFE } = await import("./werte.js");
+  if (nr === undefined) { const alle = Stand.plaetze(); nr = [2, 1, 0].find((i) => !alle[i] || alle[i].gebiet === 2); if (nr === undefined) throw new Error("kein freier Platz, bitte { platz } angeben"); }
+  const s = Stand.neu(id), L = min(HOECHSTSTUFE, stufe || max(10, QUESTS[bis]?.stufe || 10)), r = new Regeln(s);
+  for (let i = 1; i <= bis; i++) { const q = QUESTS[i]; if (!q) continue; s.quests[i] = { z: "fertig", n: q.ziele.map((z) => z.n), d: {} }; for (const f of [...(q.beiAnnahme || []), ...(q.lohn.frei || [])]) r.quests.frei(f); }
+  r.ende(); if (bis === 42) s.quests[43] = { z: "bereit", n: [1], d: {} }; s.merk.ueberberg = true;
+  const wert = (d) => Object.values(d.werte || {}).reduce((a, w) => a + (w < 1 ? w * 200 : w), 0);
+  for (const pl of PLAETZE_AN) { let b = null; for (const k in DINGE) { const d = DINGE[k]; if (d.platz === pl && (d.stufe || 1) <= L && (!d.held || d.held === id) && (!b || wert(d) > wert(DINGE[b]))) b = k; } if (b) s.an[pl] = b; }
+  s.gebiet = 2; s.stufe = L; s.ep = 0; s.leben = 9999; s.knoepfe = 1500; s.talente = { 5: 0, 8: 0, 10: 0 }; s.verfolgt = 0; s.pos = { ...ANKUNFT[2] };
+  Stand.loesche(nr); Stand.speichere(nr, s); return starte(nr);
+};
 los().catch((e) => { console.error(e); document.documentElement.classList.add("fehler"); });

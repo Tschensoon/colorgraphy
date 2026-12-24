@@ -2,9 +2,11 @@
 // Alles wächst an festen Orten der Karte. Gras, Blumen, Beiwerk und Bodennetz werden auf der CPU nach dem Blickfeld ausgesiebt,
 // nur wenn sich die Kamera merklich bewegt hat. Licht: tiefe Sonne im Norden, Lichtflecken unter Laub, goldener Dunst in der Ferne.
 import { T, U, GLSL } from "./kern.js";
+import { ZWEI } from "./gebiet.js";
+import * as W2 from "./welt2.js";
 import { hoehe, kahl, gegend, hindernis, zufall, steg, WASSER, PLAETZE, WEGE, STEGE, schiebe } from "./karte.js";
 
-const PI = Math.PI;
+const PI = Math.PI, G2 = W2.GL2, z2 = (a, b = "") => (ZWEI ? a : b);   // z2: Shaderstück nur in Überberg, sonst b
 let samen = 7; // fester Zufall für die Formen, damit sie bei jedem Start gleich gut aussehen
 const zf = () => { samen = (samen * 16807) % 2147483647; return samen / 2147483647; };
 
@@ -27,13 +29,13 @@ float lichtfleck(vec2 p){return smoothstep(.38,.60,texture2D(uRausch,p*.037+vec2
 vec3 beleuchte(vec3 c,float f){return c*mix(mix(vec3(.54,.60,.78),vec3(.50,.56,.86),uNacht),mix(vec3(1.10,1.02,.84),vec3(1.04,1.06,1.12),uNacht),f);}
 // Heller Hof um die Figur, nachts wie von einer Laterne: sie hebt sich vom Boden ab
 vec3 heldLicht(vec3 c,vec2 p){vec2 d=p-uSpieler.xz;float q=exp(-dot(d,d)*.075);return c*(1.+q*mix(.22,.42,uNacht))+uNacht*q*vec3(.30,.15,.03)*(1.-min(c,1.));}
-vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
+${z2(G2.vor)}vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
  vec4 gr=grund(p),a=texture2D(uRausch,p*.0085),b=texture2D(uRausch,p*.049+.37);
  float l=dot(N*vec3(1.,.42,1.),uSun)*1.9+.5+(a.r-.5)*.7+(b.g-.5)*.3;
- float reihe=.5+.5*cos(p.x*3.4907);                        // Lavendelreihen, alle 1,8 m
+ float reihe=${z2("1.", ".5+.5*cos(p.x*3.4907)")};                        // Lavendelreihen, alle 1,8 m
  l-=L.x*(1.-reihe)*.3;
  l+=L.z*.11*sin(p.y*1.5+p.x*.55+a.g*16.+b.r*3.);          // Dünenwellen
- vec3 c=mix(uDunkel,uHell,clamp(l,0.,1.));
+ vec3 c=mix(uDunkel,${z2("wiese(uHell,L,a.b)", "uHell")},clamp(l,0.,1.));
  c=mix(c,mix(uA2,uHell,.45),smoothstep(.52,.8,a.b)*(.3-.2*L.z));
  c=mix(c,mix(uA3,uHell,.4),smoothstep(.56,.85,a.g)*.16);
  c=mix(c,mix(vec3(.42,.66,.22),uA2,.18)*(.75+.4*clamp(l,0.,1.)),L.z*smoothstep(.9,1.9,gr.r+(b.g-.5)*1.2)*.62);
@@ -93,7 +95,7 @@ void main(){vh=vg=vu=0.;vk=-1.;vo=vec2(0.);if(position.y>-1.5&&position.z>1.5){f
  float weich=.5+.26*sin(q*4.3*f+ph)+.2*sin(q*9.7*f-ph*1.4+k)+.07*sin(q*23.*f+ph*2.);
  float spitz=1.-abs(sin(q*5.1*f+ph))*.72+.0;spitz=spitz*.72+.24*(1.-abs(sin(q*12.7*f-ph)))+.05*(1.-abs(sin(q*31.*f+ph)));
  float insel=max(0.,sin(q*3.7*f+ph*1.2)*.7+sin(q*8.9+k*2.)*.42-.12);insel=smoothstep(0.,.55,insel)*(.62+.2*sin(q*17.+k)+.1*sin(q*39.));
- float hoch=dot(uLjetzt,vec4(weich,weich*.6+spitz*.45,insel*.85,spitz*1.12));
+ float hoch=${z2(G2.berge, "dot(uLjetzt,vec4(weich,weich*.6+spitz*.45,insel*.85,spitz*1.12))")};
  float az=uSun.x/-uSun.z;float frei=1.-.5*exp(-16.*(a-az)*(a-az));
  float lag=uLjetzt.z;float unten=mix(-.2+.045*k,-.004,lag);float gr=mix(-.105+.044*k,0.,lag)+mix(.075+.02*k,.03+.022*k,lag)*hoch*frei;
  float e=mix(unten,gr,(position.z-2.));vh=(position.z-2.);vk=k;vg=gr;vu=unten;vo=vec2(q,e);
@@ -106,7 +108,7 @@ vec3 berg(){vec3 d=normalize(vd);float s=max(dot(d,uSun),0.);float f=vk/3.;
  vec3 bf=mix(mix(uDunkel,uOben,.35),mix(uOben,uHor,.6),.2+f*.68);
  vec3 n=mix(uNebel,uHor,.35);n=mix(n,uSonne,.5*pow(s,8.));
  float t=texture2D(uRausch,vo*vec2(2.2,7.)+vk*.3).r;
- bf+=(t-.5)*.13*(1.-f*.6);
+ bf+=(t-.5)*.13*(1.-f*.6);${z2(G2.gluehen)}
  vec3 c=mix(n,bf,smoothstep(vu*.75+vg*.25-.01,vg+.004,vo.y)*(.8-.42*f));
  float kante=smoothstep(vg-.006,vg,vo.y);c+=uSonne*kante*(.1+.42*pow(s,6.))*(1.-.35*f);
  return c;}
@@ -175,21 +177,21 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
  float nah=1.-smoothstep(8.,46.,t),scharf=1.-smoothstep(.05,.2,px),fl=lichtfleck(p);
  vec3 c=bodenBunt(p,N,L);
  c*=1.+(f.g-.5)*.5*nah;c=mix(c,mix(uDunkel*.8,uHell*.62,.45*L.x),.34*nah*(1.-L.z)*(1.-smoothstep(0.,.3,gr.a)));
- float dorf=1.-smoothstep(21.,25.,length(p-vec2(0.,98.))+(f.r-.5)*6.),mue=1.-smoothstep(36.,41.,length(p-vec2(72.,-146.))+(f.r-.5)*5.);
+ float dorf=1.-smoothstep(21.,25.,length(p-vec2(0.,98.))+(f.r-.5)*6.),mue=1.-smoothstep(36.,41.,length(p-vec2(${z2("0.", "72.")},-146.))+(f.r-.5)*5.);
  c*=1.+L.z*(1.-dorf)*scharf*.13*sin(p.y*6.2+p.x*1.2+gg.g*11.+f.r*2.5)*smoothstep(.1,.5,gr.r);              // Wellenrippen
  if(gr.a>.015){
   vec4 G=L*(1.-dorf)*(1.-mue);float k=gr.a+((f.g-.5)*.6+(fe.r-.5)*.3)*(1.-.65*smoothstep(.26,.45,gr.a)),weg=smoothstep(.22,.48,k);
-  vec3 erde=G.y*vec3(.86,.64,.38)+G.z*vec3(.88,.68,.42)+G.x*vec3(.86,.62,.60)+G.w*vec3(.13,.17,.36)+dorf*vec3(.42,.46,.24)+mue*vec3(.22,.18,.42);
+  vec3 erde=${z2(G2.erde, "G.y*vec3(.86,.64,.38)+G.z*vec3(.88,.68,.42)+G.x*vec3(.86,.62,.60)+G.w*vec3(.13,.17,.36)+dorf*vec3(.42,.46,.24)+mue*vec3(.22,.18,.42)")};
   erde*=.72+.5*f.r+.3*(fe.g-.5)*scharf+.16*gg.r;
   if(dorf<.5&&mue<.5){
    vec4 a=kiesel(p,2.7,.36-.3*G.z,px),b=kiesel(p+3.7,6.3,.42-.3*G.z,px);
-   vec3 st=mix(vec3(.66,.60,.58),vec3(1.,.90,.74),a.w);st=mix(st,mix(vec3(.20,.26,.52),vec3(.32,.42,.66),a.w),G.w);
+   vec3 st=mix(vec3(.66,.60,.58),vec3(1.,.90,.74),a.w);st=mix(st,mix(${z2("vec3(.46,.44,.24),vec3(.88,.72,.46)", "vec3(.20,.26,.52),vec3(.32,.42,.66)")},a.w),G.w);
    erde*=1.-(.42*a.z+.25*b.z)*scharf;erde=mix(erde,st*(.55+.65*a.y),a.x*scharf);erde=mix(erde,st*(.6+.55*b.y),b.x*scharf*.9);
-   vec4 m=kiesel(p+9.,1.9,.13*G.z,px);vec3 mf=m.w<.4?vec3(1.,.96,.90):m.w<.7?vec3(1.,.62,.55):vec3(.98,.80,.92);          // Muscheln
+   vec4 m=kiesel(p+9.,1.9,${z2(".42", ".13")}*G.z,px);vec3 mf=${z2("scherbe(fract(m.w*5.3))*1.12", "m.w<.4?vec3(1.,.96,.90):m.w<.7?vec3(1.,.62,.55):vec3(.98,.80,.92)")};          // Muscheln
    erde*=1.-.4*m.z*step(.01,G.z);erde=mix(erde,mf*(.72+.4*m.y)*(.88+.12*sin(fract(p.x*1.9+m.w)*90.)*scharf),m.x);
   }
   // Saum: unter dem Grasrand liegt Schatten, auf den Höhen violett, im Wald moosig
-  float saum=smoothstep(.02,.22,k)*(1.-smoothstep(.30,.60,k));vec3 sf=G.x*vec3(.42,.20,.62)+(G.y+dorf)*vec3(.16,.34,.10)+G.z*vec3(.62,.50,.24)+G.w*vec3(.05,.24,.34)+mue*vec3(.16,.10,.36);
+  float saum=smoothstep(.02,.22,k)*(1.-smoothstep(.30,.60,k));vec3 sf=${z2(G2.saum, "G.x*vec3(.42,.20,.62)+(G.y+dorf)*vec3(.16,.34,.10)+G.z*vec3(.62,.50,.24)+G.w*vec3(.05,.24,.34)+mue*vec3(.16,.10,.36)")};
   c=mix(c,erde,weg);c=mix(c,sf,saum*.62);
   if(dorf>.01){ // Pflaster in Bögen um die Quelle, einzelne Steine lösen sich am Rand auf
    vec2 q=p-vec2(0.,98.);float R=length(q)+.05;q/=R;float rr=R+(f.b-.5)*.12,ri=floor(rr/.6),rm=(ri+.5)*.6,nn=floor(rm*9.2+.5),ve=h1(vec2(ri,3.))*nn,an=(atan(q.y,q.x)*.1591549+.5)*nn+ve,si=floor(an);
@@ -203,15 +205,15 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
    vec2 q=p*.78+(f.rb-.5)*.16,z=floor(q),fr=fract(q),be=vec2(0.),id=vec2(0.);float d1=9.,d2=9.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=g+.12+.76*h2(z+g)-fr;float d=dot(o,o);if(d<d1){d2=d1;d1=d;be=o;id=z+g;}else if(d<d2)d2=d;}
    float e=sqrt(d2)-sqrt(d1),aa=max(px,.02);vec2 hv=h2(id+31.);float ri=abs(dot(be,vec2(cos(hv.x*6.3),sin(hv.x*6.3)))+(f.g-.5)*.5);
-   float ko=smoothstep(.05,.05+aa*2.,e)*smoothstep(.25,.45,k+.2*(hv.y-.5))*mue;vec3 st=mix(vec3(.27,.25,.50),vec3(.50,.40,.60),hv.y)*(.75+.5*f.r);
+   float ko=smoothstep(.05,.05+aa*2.,e)*smoothstep(.25,.45,k+.2*(hv.y-.5))*mue;vec3 st=mix(${z2("vec3(.72,.40,.38),vec3(.96,.70,.46)", "vec3(.27,.25,.50),vec3(.50,.40,.60)")},hv.y)*(.75+.5*f.r);
    st*=1.-.5*(1.-smoothstep(.012,.02+aa,ri))*step(.45,hv.x)*scharf;st*=1.+.35*(1.-smoothstep(.05,.2,e))*(be.y>0.?1.:-1.)*scharf;
-   c=mix(c,mix(vec3(.10,.09,.28),vec3(.08,.34,.36),smoothstep(.4,.6,gg.g)),mue*weg*.8);c=mix(c,st,ko);}
+   c=mix(c,mix(${z2("vec3(.36,.15,.24),vec3(.44,.40,.14)", "vec3(.10,.09,.28),vec3(.08,.34,.36)")},smoothstep(.4,.6,gg.g)),mue*weg*.8);c=mix(c,st,ko);}
  }
- float hang=1.-smoothstep(.66,.82,N.y);if(hang>.01){vec3 fe2=mix(mix(vec3(.50,.40,.42),uDunkel,.55),uHell,.12+.35*gg.r)*(.92+.10*sin(w.y*1.1+gg.g*5.));c=mix(c,fe2,hang*.8);}   // geschichteter Fels am Steilhang
- c=beleuchte(c,fl);c=heldLicht(c,p);
+ float hang=1.-smoothstep(.66,.82,N.y);if(hang>.01){vec3 fe2=${z2(G2.hang, "mix(mix(vec3(.50,.40,.42),uDunkel,.55),uHell,.12+.35*gg.r)*(.92+.10*sin(w.y*1.1+gg.g*5.))")};c=mix(c,fe2,hang*.8);}   // geschichteter Fels am Steilhang
+${z2(G2.streu)} c=beleuchte(c,fl);c=heldLicht(c,p);
  c+=uSonne*.2*pow(1.-max(dot(N,V),0.),4.)*fl;
  // wenige feine Leuchtadern im Nachtwald
- float ab=abs(ad.g-.5),wo=smoothstep(.56,.72,ad.r)*L.w*(1.-mue)*(1.-smoothstep(26.,60.,t))*smoothstep(.8,.95,N.y);
+ float ab=abs(ad.g-.5),wo=${z2("0.*")}smoothstep(.56,.72,ad.r)*L.w*(1.-mue)*(1.-smoothstep(26.,60.,t))*smoothstep(.8,.95,N.y);
  c+=uA1*wo*((1.-smoothstep(.0,.010,ab))*.55+(1.-smoothstep(0.,.05,ab))*.14)*(.8+.2*sin(uUhr*1.1+p.x*.4));
  // wo es funkelt: Goldstaub auf dem Boden
  float fu=funkelW(p)*scharf;if(fu>.01){vec2 z=floor(p*3.);float h=h1(z);c+=vec3(1.,.72,.3)*fu*step(.93,h)*(1.-smoothstep(.0,.16,length(fract(p*3.)-.5)))*(.5+.5*sin(uUhr*2.+h*400.));}
@@ -287,12 +289,12 @@ void main(){vec2 p=ort.xy+halm.xy*uStreu;vec3 r=vec3(p.x,0.,p.y)-cameraPosition;
  float br=max(.012+.011*halm.w,dist*uBreite)*(.62+1.7*t-2.2*t*t)*step(.02,g);
  vec3 w=vec3(p.x,gr.r,p.y);w.xz+=sv*position.x*br+bieg*t*t*g;w.y+=t*g*(1.-.3*t*length(bieg))-.02;
  vec3 bod=bodenBunt(p,N,L);float nahF=(1.-smoothstep(8.,46.,dist))*(1.-L.z),fl=lichtfleck(p);
- vec3 sp=mix(uHell,uSonne,.04+.22*halm.w*fl)*(.92+.2*ort.z);sp=mix(sp,mix(vec3(.46,.70,.20),uHell,.45*ort.z),L.z);sp=mix(sp,mix(uHell,uA2,.42),L.x*smoothstep(.45,.8,a.b)*.8);
- sp=mix(sp,mix(uHell,uA1,.28),L.w*(.2+.6*halm.w));
+ vec3 sp=mix(${z2("wiese(uHell,L,a.b)", "uHell")},uSonne,.04+.22*halm.w*fl)*(.92+.2*ort.z);sp=mix(sp,mix(vec3(.46,.70,.20),uHell,.45*ort.z),L.z);${z2(G2.halm, `sp=mix(sp,mix(uHell,uA2,.42),L.x*smoothstep(.45,.8,a.b)*.8);
+ sp=mix(sp,mix(uHell,uA1,.28),L.w*(.2+.6*halm.w));`)}
  vec3 c=mix(mix(bod,uDunkel*.72,.55*nahF),sp,min(1.,t*(.7+.35*t))*(uBreite>.0018?.7:1.));
  c=beleuchte(c,fl);
  float geg=pow(max(dot(normalize(w-cameraPosition),uSun),0.),6.);c+=mix(uSonne,uHell,.35)*geg*t*(.18+.5*fl);
- c+=uSonne*max(bg-.7,0.)*t*.12*fl;c+=uA1*L.w*t*t*t*.2;c=heldLicht(c,p);
+ c+=uSonne*max(bg-.7,0.)*t*.12*fl;c+=${z2("0.*")}uA1*L.w*t*t*t*.2;c=heldLicht(c,p);
  vec4 d=dunst(w);vf=c*d.a+d.rgb;${PV}}`, `varying vec3 vf;void main(){gl_FragColor=vec4(vf,1.);}`,
     { uBand: { value: new T.Vector4(...feld.band) }, uStreu: { value: streuung }, uGross: { value: gross }, uBreite: { value: breite } }, { side: T.DoubleSide }));
   m.renderOrder = 2; return streuer(m, { von: feld.band[0], bis: feld.band[3], rand: streuung + .5, ...feld });
@@ -362,18 +364,19 @@ void main(){vec2 p=ort.xy;vec4 L=land(p),gr=grund(p);
  float g=wuchs(gr)*(1.-smoothstep(${BLUME_BIS - 8}.,${BLUME_BIS}.,dist));
  vec2 ab=p-uSpieler.xz;float na=(1.-smoothstep(.3,1.5,length(ab)))*(1.-smoothstep(.4,1.6,uSpieler.y-gr.r));
  float h=(.55+.35*z+.15*L.x+.35*L.y+.75*L.z+.45*L.w)*g*(1.-.5*na),t=teil.x;
- float bg=wind(p,z);vec2 bi=(vec2(cos(z*40.),sin(z*40.))*.28+vec2(.3,.1)*bg*.6)*h+normalize(ab+.001)*na*.4;
+ float bg=wind(p,z);vec2 bi=(vec2(cos(z*40.),sin(z*40.))*.28+vec2(.3,.1)*bg*.6)*h+normalize(ab+.001)*na*.4;${z2("if(L.x>.5)t=t<.4?t*1.9:.70+(t-.43)*.42;")}
  vec3 w=vec3(p.x,gr.r,p.y);vec2 sv=normalize(vec2(-r.z,r.x));
- w.xz+=bi*t*t+sv*position.x*(.13+.05*L.x+dist*.0042)*g;w.y+=t*h;
+ w.xz+=bi*t*t+sv*position.x*(.13+.05*L.x${z2("*(teil.x>.4?3.2:0.)")}+dist*.0042)*g;w.y+=t*h;
  vec3 bl=mix(uDunkel,uHell,.36+.5*t)+vec3(.05,-.05,.12);bl=mix(bl,mix(uA2,uHell,.35),smoothstep(.7,1.,t)*.35*step(.5,ort.w));
  vec3 lu=ort.w<.3?uA3:ort.w<.55?uA1:ort.w<.8?vec3(.28,.42,.96):vec3(1.,.55,.15);
  bl=bl*L.x+lu*L.y*(.85+.3*t)+mix(uHell,vec3(1.),.4)*L.z+mix(uA1,uA2,step(.8,ort.w))*(.6+.6*t)*L.w;
- vec3 c=t<.4?mix(uDunkel,uHell,.4)*.9:bl*teil.y;c=mix(beleuchte(c,lichtfleck(p)),c,.35);
+ vec3 c=t<.4?mix(uDunkel,uHell,.4)*.9:bl*teil.y;c=mix(beleuchte(c,lichtfleck(p)),c,.35);${z2(G2.wolle)}
  float geg=pow(max(dot(normalize(w-cameraPosition),uSun),0.),6.);c+=mix(uSonne,uHell,.3)*geg*t*.4;
  c=heldLicht(c,p);vec4 d=dunst(w);vf=c*d.a+d.rgb;${PV}}`, `varying vec3 vf;void main(){gl_FragColor=vec4(vf,1.);}`, {}, { side: T.DoubleSide }));
   m.renderOrder = 1;
   return streuer(m, { zelle: 1, von: 2.8, bis: BLUME_BIS, max: 2600, saat: 191, rand: .8, platz: (o, c, d) => {
     const lx = zone(o.x, o.z, 0); if (kahl(o.x, o.z) > .3) return false;
+    if (ZWEI && lx > .5) return rausch(o.x * .021, o.z * .021, 0) > .44 ? d > .3 : d > .88;                                // Wollgras in Flecken
     if (lx > .5) { o.x = Math.floor(o.x / 1.8 + .5) * 1.8 + (c - .5) * .6; return kahl(o.x, o.z) < .3; }                   // Lavendel in Reihen
     if (zone(o.x, o.z, 2) > .5) return d > .9; if (zone(o.x, o.z, 3) > .5) return d > .82; return (c * 37) % 1 > .8 && rausch(o.x * .013 + .2, o.z * .013 + .2, 0) > .47; } });
 }
@@ -466,7 +469,7 @@ const ARTEN = [
     const f = new Form().rohr([[0, -.6, 0], [.15, 2, 0], [0, 5, .1], [0, 7, 0]], .42, .25, n ? 8 : 5, n ? 5 : 2, 0, [.6, .8], .35);
     if (n) f.rohr([[.05, 3.4, 0], [1, 4.8, .3], [1.8, 6, .5]], .18, .1, 5, 3).rohr([[.05, 3.8, 0], [-.9, 5, -.2], [-1.7, 6, -.4]], .16, .1, 5, 3);
     return f.krone([[0, 7.8, 0, 2.5], ...kranz(5, 6.7, 2.05, 1.5), ...kranz(4, 8.7, 1.45, 1.35, .3, .5), [.2, 9.9, 0, 1.15]], n ? 7 : 3, { blaetter: n ? 90 : 0, blattGr: .55 }); } },
-  { r: 1.4, h: 13, mitte: 6.5, bau: (n) => new Form().rohr([[0, -.5, 0], [0, .8, 0], [0, 2, 0]], .28, .22, n ? 7 : 4, 2, 0, [.6, .7], .15) // Zypresse
+  ZWEI ? { r: 2.3, h: 9.4, mitte: 5, bau: (n) => W2.kiefer(Form, n) } : { r: 1.4, h: 13, mitte: 6.5, bau: (n) => new Form().rohr([[0, -.5, 0], [0, .8, 0], [0, 2, 0]], .28, .22, n ? 7 : 4, 2, 0, [.6, .7], .15) // Zypresse
     .krone([[0, 1.35, 0, .75], [0, 2.2, 0, .95], [.1, 3.8, .1, 1.2], [-.1, 5.5, 0, 1.22], [.1, 7.2, -.05, 1.08], [0, 8.8, .05, .85], [.04, 10.2, 0, .62], [0, 11.4, 0, .4], [0, 12.3, 0, .22], [.5, 4.6, .4, .8], [-.55, 3.1, -.3, .75], [.4, 6.4, -.4, .7]], n ? 6 : 3, { streck: 3.6, blaetter: n ? 70 : 0, blattGr: .42, wind: .7 }) },
   { r: 4.2, h: 9, mitte: 6, bau: (n) => { // Blütenbaum, schirmförmig
     const f = new Form().rohr([[0, -.6, 0], [.35, 1.4, .1], [-.1, 3, 0], [.2, 4.8, 0]], .45, .24, n ? 8 : 5, n ? 6 : 3, 0, [.6, .8], .3);
@@ -489,7 +492,7 @@ const ARTEN = [
       if (i) for (let j = 0; j < S; j++) { const q = b + (i - 1) * S, x = q + j, y = q + (j + 1) % S; f.i.push(x, y, x + S, y, y + S, x + S); }
     }
     return f; } },
-  { r: 4, h: 10, mitte: 6, bau: (n) => { // Leuchtpilz mit kleinem Nachbarn
+  ZWEI ? { r: 3.2, h: 4.6, mitte: 2.6, bau: (n) => W2.banane(Form, n) } : { r: 4, h: 10, mitte: 6, bau: (n) => { // Leuchtpilz mit kleinem Nachbarn
     const f = new Form(), S = n ? 18 : 12;
     for (const [x, z, g] of n ? [[0, 0, 1], [2.3, .8, .42], [-1.7, 1.2, .3]] : [[0, 0, 1]]) {
       f.rohr([[x, -.6, z], [x + .25 * g, 2.6 * g, z], [x - .1 * g, 5 * g, z], [x, 7.1 * g, z]], .62 * g, .34 * g, n ? 9 : 5, n ? 7 : 3, 0, [.65, .95], .5 * g);
@@ -516,13 +519,14 @@ const ARTEN = [
     for (const [w, y, L] of n ? [[.9, 9.2, 3.6], [3.4, 11, 4], [5.2, 8.4, 3]] : [[.9, 9.2, 3.6]]) { const c = Math.cos(w), s = Math.sin(w); // tiefe Äste mit Laub rahmen das Bild
       f.rohr([[c * .8, y - 1, s * .8], [c * L * .6, y + .3, s * L * .6], [c * L, y + .2, s * L]], .34, .12, n ? 5 : 3, n ? 3 : 1);
       f.krone([[c * L, y + .1, s * L, 1.3], [c * (L + 1.1), y - .5, s * (L + 1.1), .95], [c * L * .75 - s, y + .5, s * L * .75 + c, .9]], n ? 3 : 2, { streck: .75, blaetter: n ? 60 : 0, blattGr: .5 }); }
+    if (ZWEI) W2.lianen(f, n);
     return f.krone([[0, 21, 0, 4.2], ...kranz(5, 18.6, 3.6, 2.3), ...kranz(3, 23.4, 1.8, 2.1, .3, .5)], 2); } }, // Wipfel nah wie fern gleich grob, er liegt meist über dem Bildrand
 ];
 const PAARE = [[0, 1], [2, 3], [4, 5], [6, 7]];
 
 const baumMat = (art) => mat(/* glsl */`attribute vec4 daten,ort,sorte;attribute vec3 mit;uniform float uArt;varying vec3 w,n,o,fa,fs;varying vec4 v;
 void main(){float wd=daten.z;vec4 L=land(ort.xz);
- vec3 q=position;float bg=wind(ort.xz,sorte.y);q.xz+=vec2(.16,.07)*bg*wd*(q.y*.06)+.035*wd*sin(uUhr*2.6+position.yx*2.3+position.z);
+ vec3 q=position;${z2("if(daten.x>3.5)q=mix(mit,q,step(.5,L.w));")}float bg=wind(ort.xz,sorte.y);q.xz+=vec2(.16,.07)*bg*wd*(q.y*.06)+.035*wd*sin(uUhr*2.6+position.yx*2.3+position.z);
  float c=cos(sorte.x),s=sin(sorte.x);q.xz=mat2(c,s,-s,c)*q.xz;n=normal;n.xz=mat2(c,s,-s,c)*n.xz;
  w=ort.xyz+q*ort.w;o=position;
  float f=sorte.z;vec3 a=vec3(1.),st=vec3(.36,.21,.15);float gl=0.;
@@ -535,9 +539,9 @@ void main(){float wd=daten.z;vec4 L=land(ort.xz);
  else if(uArt<6.5){a=f<.4?uA2:f<.62?vec3(1.,.42,.22):f<.82?mix(uA1,uDunkel,.2):mix(uA3,uA2,.35);st=mix(uHor,vec3(.9,.92,1.),.4);}
  else if(uArt<7.5){a=mix(uHell,uDunkel,.25);st=vec3(.2,.15,.32);}
  else{a=mix(uDunkel,uHell,.3+.4*f)*(1.-L.z)+mix(uA2,vec3(.33,.6,.2),.6)*L.z;a=mix(a,mix(vec3(.95,.42,.2),uA1,f),L.x*.7);st=mix(vec3(.33,.20,.15),vec3(.16,.15,.36),L.w*.75+.2*L.x);}
- if(daten.x<.5)fa=st;else if(daten.x>2.5){gl=1.;fa=uArt>6.5?vec3(1.,.70,.30):f<.5?mix(uA2,vec3(1.),.35):mix(uA1,vec3(1.),.3);}
+${z2(G2.baum)} if(daten.x<.5)fa=st;else if(daten.x>2.5){gl=1.;fa=uArt>6.5?vec3(1.,.70,.30):f<.5?mix(uA2,vec3(1.),.35):mix(uA1,vec3(1.),.3);}
  else{fa=a;if(daten.x>1.5)fa=mix(fa,uSonne,uArt>3.5&&uArt<4.5?.05:.12+.14*fract(position.x*7.3));}
- if(uArt>5.5&&uArt<6.5&&daten.x>.5)gl=max(gl,.32);
+ if(uArt>5.5&&uArt<6.5&&daten.x>.5)gl=max(gl,.32);${z2(G2.baumNach)}
  fs=mix(fa*fa*.55,mix(uDunkel,uOben,.35)*.75,.42);if(daten.x<.5)fs=mix(fa*.36,mix(uDunkel,uOben,.3)*.5,.42);
  v=vec4(daten.y,sorte.w,gl,daten.x<.5?1.:0.);
  ${PV}}`, /* glsl */`uniform float uArt;varying vec3 w,n,o,fa,fs;varying vec4 v;
@@ -559,7 +563,7 @@ void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t,N=normalize(n)
  c=mix(c,fa*(1.04+.12*sin(uUhr*1.3+o.x)),v.z*(.45+.5*uNacht));
  if(uArt>5.5&&v.z>.9&&uArt<6.5)c*=.86+.18*sin(atan(o.z,o.x)*26.)*step(N.y,0.);
  c*=1.-.62*uNacht*smoothstep(38.,95.,t);   // nachts werden ferne Bäume zu Schattenrissen
- gl_FragColor=vec4(nebel(c,w),1.);}`, { uArt: { value: art } }, { side: art === 4 || art === 5 ? T.DoubleSide : T.FrontSide });
+ gl_FragColor=vec4(nebel(c,w),1.);}`, { uArt: { value: art } }, { side: art === 4 || art === 5 || ZWEI && (art === 6 || art === 8) ? T.DoubleSide : T.FrontSide });
 
 // ---------- Weiche Schlagschatten der Bäume zur Kamera hin und warme Lichthöfe, ein Aufruf ----------
 // ort: x, z, Halbmesser, Höhe (Schatten); Höhe −1 warmer, −2 türkiser Lichthof. Vormultipliziert: Licht hat Deckung 0.
@@ -607,7 +611,7 @@ function punkte(n, kette) {
   for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) p[i * 3 + c] = zf(); s[i * 3] = zf(); idx.array[i] = i; }
   for (let i = 0; i < k; i++) { for (let c = 0; c < 3; c++) p[(n + i) * 3 + c] = kette[i * 6 + c]; s[(n + i) * 3] = kette[i * 6 + 3]; s[(n + i) * 3 + 1] = kette[i * 6 + 4]; s[(n + i) * 3 + 2] = kette[i * 6 + 5]; }
   g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("saat", new T.BufferAttribute(s, 3)); idx.setUsage(T.DynamicDrawUsage); g.setIndex(idx);
-  const m = new T.Points(g, mat(/* glsl */`attribute vec3 saat;varying vec4 vf;varying float vd;
+  const m = new T.Points(g, mat(/* glsl */`attribute vec3 saat;varying vec4 vf;varying float vd;${z2("varying float va,vr;")}
 void main(){float s=saat.x;vec3 w,c;float gr,bl,t;
  if(saat.y<.5){vec3 L=vec3(26.,9.,44.),C=cameraPosition+vec3(sin(uBlick)*20.,0.,-cos(uBlick)*20.);
   vec3 q=position*L;q+=vec3(uUhr*.5+sin(uUhr*.7+s*40.)*.9,uUhr*(.12-.2*step(.5,s))+sin(uUhr*.9+s*20.)*.5,sin(uUhr*.5+s*30.)*.8);
@@ -615,11 +619,11 @@ void main(){float s=saat.x;vec3 w,c;float gr,bl,t;
   t=length(w-cameraPosition);vec4 la=land(w.xz);float fu=funkelW(w.xz);
   c=mix(vec3(1.,.74,.32),vec3(1.,.90,.62),fract(s*7.));c=mix(c,mix(vec3(1.,.66,.25),uA1,step(.62,s)),la.w);
   gr=(.035+.05*fract(s*13.))*(1.+1.3*la.w+.5*fu);bl=.15+.85*pow(.5+.5*sin(uUhr*1.7+s*50.),2.);
-  vf=vec4(c,bl*(.75+.25*fu)*step(fract(s*31.),.55+.45*fu)*smoothstep(1.5,4.,t)*(1.-smoothstep(28.,42.,t)));vd=1.;
+  vf=vec4(c,bl*(.75+.25*fu)*step(fract(s*31.),.55+.45*fu)*smoothstep(1.5,4.,t)*(1.-smoothstep(28.,42.,t)));vd=1.;${z2(G2.treiben)}
  }else{w=position;w.xz+=vec2(.05,.02)*wind(w.xz,s);t=length(w-cameraPosition);
   c=saat.y<1.5?mix(vec3(1.,.70,.30),vec3(1.,.86,.55),fract(s*9.)):s<.25?vec3(1.,.36,.26):s<.5?vec3(1.,.76,.25):s<.75?vec3(.35,.86,1.):vec3(.75,.95,.4);
-  gr=saat.z*4.6;bl=(.78+.22*sin(uUhr*(1.+s)+s*60.))*(1.-smoothstep(60.,85.,t));vf=vec4(c,bl);vd=0.;}
- ${PV}gl_PointSize=clamp(gr*uBildH*.83/t,2.,46.)*step(.001,vf.a);}`, `varying vec4 vf;varying float vd;void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);
+  gr=saat.z*4.6;bl=(.78+.22*sin(uUhr*(1.+s)+s*60.))*(1.-smoothstep(60.,85.,t));vf=vec4(c,bl);vd=0.;${z2("va=vr=0.;" + G2.dampf)}}
+ ${PV}gl_PointSize=clamp(gr*uBildH*.83/t,2.,${z2("va>2.5?uBildH*.2:46.", "46.")})*step(.001,vf.a);}`, `varying vec4 vf;varying float vd;${z2("varying float va,vr;")}void main(){${z2(G2.punktF)}vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);
  float a=(exp(-r*6.)*.6+(1.-smoothstep(mix(.03,.02,vd),mix(.09,.10,vd),r)))*(1.-smoothstep(.75,1.,r));vec3 c=mix(vf.rgb,vec3(1.,.95,.80),(1.-vd)*(1.-smoothstep(.02,.16,r)));gl_FragColor=vec4(c*vf.a*a*(1.6-.6*vd),vf.a*a*.35);}`, {}, MISCHEN));
   m.frustumCulled = false; m.renderOrder = 30; m.userData.fest = n; m.userData.idx = idx; return m;
 }
@@ -650,20 +654,22 @@ void main(){vec3 q=position,w;
 }
 
 // ---------- Wasser: Perlmuttsee, im Westen offen zum Meer ----------
-function wasser() {
-  const xs = [], zs = []; for (let x = -320; x <= -60; x += 13) xs.push(x); for (let z = -108; z <= 132; z += 12) zs.push(z);
-  const m = zellnetz(xs, zs, mat(/* glsl */`varying vec3 w;void main(){w=position;w.y=${WASSER.toFixed(2)};${PV}}`, /* glsl */`
-varying vec3 w;
-void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float h=max(abs(w.x),abs(w.z))<199.?grund(w.xz).r:-3.;float tief=clamp(-h/2.2,0.,1.);
- vec2 p=w.xz;float a=texture2D(uRausch,p*.045+vec2(uUhr*.012,uUhr*.008)).g,b=texture2D(uRausch,p*.11-vec2(uUhr*.017,-uUhr*.011)).g,n=a+b-1.;
+// lauf: 1 = Teich oder Bach im Land (Spiegel w.y, vl: quer, längs, Gefälle)
+const wasserF = (lauf) => /* glsl */`
+varying vec3 w;${lauf ? "varying vec3 vl;" : ""}
+void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float h=${lauf ? "grund(w.xz).r-w.y" : z2("w.z>-199.?grund(w.xz).r:-3.", "max(abs(w.x),abs(w.z))<199.?grund(w.xz).r:-3.")};float tief=clamp(-h/2.2,0.,1.);
+ vec2 p=w.xz;${lauf ? "if(vl.y>0.)p=vec2(vl.x*2.6,vl.y-uUhr*2.2);" : ""}float a=texture2D(uRausch,p*.045+vec2(uUhr*.012,uUhr*.008)).g,b=texture2D(uRausch,p*.11-vec2(uUhr*.017,-uUhr*.011)).g,n=a+b-1.;
  vec3 N=normalize(vec3(n*.32,1.,(a-b)*.32));float s=max(dot(reflect(-V,N),uSun),0.),fr=pow(1.-max(dot(N,V),0.),3.);
  vec3 flach=mix(uA2,vec3(.35,.95,.80),.45),satt=mix(uOben,uA2,.3)*.86;vec3 c=mix(flach,satt,smoothstep(.1,1.,tief+n*.3));c=mix(c,mix(uHor,uSonne,.25),fr*.7);
  float netz=1.-smoothstep(.0,.07,abs(texture2D(uRausch,p*.16+n*.06+uUhr*.006).g-.5));c+=vec3(.55,.75,.5)*netz*.3*(1.-tief)*(1.-smoothstep(14.,45.,t));   // Lichtnetz im Flachen
  c+=vec3(1.,.80,.45)*(pow(s,30.)*.9+smoothstep(.985,1.,s)*.7)*(1.-smoothstep(120.,260.,t));
  c=mix(c,vec3(1.,.97,.88),smoothstep(.36,.5,n+.1*sin(uUhr*.7+p.x*.3))*.25*(1.-tief*.5));
- float saum=-h+n*.22,k=smoothstep(.0,.05,saum)*(1.-smoothstep(.09,.2,saum+.05*sin(uUhr*1.3+p.x*.6)));c=mix(c,vec3(1.,.99,.95),k*.85);
- float al=smoothstep(-.01,.05,saum)*mix(.66,.96,max(tief,fr));gl_FragColor=vec4(nebel(c,w),al);}`, {}, { transparent: true, depthWrite: false }),
-    (x, z, gr) => x < -196 || Math.abs(z) > 196 || Math.min(hoehe(x, z), hoehe(x - gr / 2, z - gr / 2), hoehe(x + gr / 2, z - gr / 2), hoehe(x - gr / 2, z + gr / 2), hoehe(x + gr / 2, z + gr / 2)) < .25);
+ float saum=-h+n*.22,k=smoothstep(.0,.05,saum)*(1.-smoothstep(.09,.2,saum+.05*sin(uUhr*1.3+p.x*.6)));c=mix(c,vec3(1.,.99,.95),k*.85);${lauf ? "if(vl.y>0.){float ge=min(vl.z*4.,1.),sch=texture2D(uRausch,p*vec2(.30,.055)).g;c=mix(c,vec3(1.,.99,.95),smoothstep(.62-.3*ge,.80,sch)*(.35+.6*ge));}" : ""}
+ float al=smoothstep(-.01,.05,saum)*mix(.66,.96,max(tief,fr));gl_FragColor=vec4(nebel(c,w),al);}`;
+function wasser() {
+  const xs = [], zs = []; for (let x = -320; x <= (ZWEI ? 320 : -60); x += ZWEI ? 20 : 13) xs.push(x); for (let z = ZWEI ? -324 : -108; z <= (ZWEI ? -72 : 132); z += ZWEI ? 14 : 12) zs.push(z);
+  const m = zellnetz(xs, zs, mat(/* glsl */`varying vec3 w;void main(){w=position;w.y=${WASSER.toFixed(2)};${PV}}`, wasserF(0), {}, { transparent: true, depthWrite: false }),
+    (x, z, gr) => (ZWEI ? z < -190 : x < -196 || Math.abs(z) > 196) || Math.min(hoehe(x, z), hoehe(x - gr / 2, z - gr / 2), hoehe(x + gr / 2, z - gr / 2), hoehe(x - gr / 2, z + gr / 2), hoehe(x + gr / 2, z + gr / 2)) < .25);
   m.renderOrder = 22; return m;
 }
 
@@ -690,6 +696,7 @@ function muster() {
   M.fels = [0, 1, 2].map((k) => m().ball(0, .22, 0, .8, 2, 0, .2, .72, 0, k * 3.3 + 1).ball(.8, .06, .35, .38, 1, 0, .2, .8, 0, k + 2));
   M.rose = [0, 1].map((k) => { const f = m(); for (let i = 0; i < 4; i++) { const w = i * 2.1 + k, r = .15 + .3 * i, s = .26 + .16 * zf(), x = Math.cos(w) * r, z = Math.sin(w) * r, c = f.v(x, .03, z, 0, 1, 0, 8, 1, 0, 0, 0); let l = 0; for (let j = 0; j <= 9; j++) { const q = w + .25 + j / 9 * 5.8, e = f.v(x + Math.cos(q) * s, .045, z + Math.sin(q) * s, 0, 1, 0, 8, .9, 0, 1, j / 9); if (j) f.i.push(c, e, l); l = e; } }
     for (let r = 0; r < 2; r++) for (let j = 0; j < 7; j++) f.blatt(.12, .1, j * .9 + r * .45, .24 - .09 * r, .12 + .09 * r, .055, .5, 1, 9, 0, .8); return f; });
+  if (ZWEI) W2.muster2(M, m, zf);
   return M;
 }
 class Beiwerk {
@@ -709,11 +716,11 @@ class Beiwerk {
 void main(){float A=daten.x,f=daten.w/255.,wi=daten.z/255.,d=length(mit.xz-cameraPosition.xz),g=1.-smoothstep(mit.w*.86,mit.w,d);
  vec3 q=position-mit.xyz;o=q;vec2 ab=position.xz-uSpieler.xz;float na=(1.-smoothstep(.2,1.3,length(ab)))*wi;
  q.xz+=vec2(.12,.05)*wind(mit.xz,f)*wi*q.y+normalize(ab+.001)*na*.35;q.y*=1.-.3*na;w=mit.xyz+q*g;n=normal;
- vec4 L=land(mit.xz);vec3 gn=mix(uDunkel,uHell,.34+.34*f);gn=mix(gn,mix(vec3(.10,.42,.30),vec3(.42,.68,.22),f),L.z);gn=mix(gn,A>2.5?mix(vec3(.52,.20,.56),vec3(.36,.46,.24),step(.6,f)):mix(vec3(.30,.48,.26),uHell,.15+.3*f),L.x);gn=mix(gn,mix(vec3(.06,.32,.40),vec3(.16,.58,.50),f),L.w);
- if(A<.5)fa=mix(vec3(.56,.50,.52),mix(vec3(.66,.52,.66),vec3(.34,.38,.66),L.w),L.x+L.w)*(.85+.3*f);
+ vec4 L=land(mit.xz);vec3 gn=mix(uDunkel,uHell,.34+.34*f);gn=mix(gn,mix(vec3(.10,.42,.30),vec3(.42,.68,.22),f),L.z);gn=mix(gn,A>2.5?mix(vec3(.52,.20,.56),vec3(.36,.46,.24),step(.6,f)):mix(vec3(.30,.48,.26),uHell,.15+.3*f),L.x);gn=mix(gn,mix(vec3(.06,.32,.40),vec3(.16,.58,.50),f),L.w);${z2(G2.gruen)}
+ if(A<.5)fa=${z2(G2.stein, "mix(vec3(.56,.50,.52),mix(vec3(.66,.52,.66),vec3(.34,.38,.66),L.w),L.x+L.w)*(.85+.3*f)")};
  else if(A<3.5)fa=gn;else if(A<4.5)fa=f<.75?vec3(.92,.10,.07):vec3(1.,.44,.08);else if(A<5.5)fa=vec3(1.,.93,.82);
  else if(A<6.5)fa=f<.55?vec3(1.,.50,.14):mix(uA1,vec3(.3,.95,.9),.5);else if(A<7.5)fa=vec3(.42,.22,.12);else if(A<8.5)fa=mix(vec3(.16,.55,.34),vec3(.45,.72,.26),f);else fa=f<.5?vec3(1.,.55,.72):vec3(1.,.94,.86);
- v=vec4(daten.y/255.,A,f,lichtfleck(mit.xz));uf=fl;${PV}}`, /* glsl */`varying vec3 w,n,o,fa;varying vec4 v;varying vec2 uf;
+${z2(G2.dinge)} v=vec4(daten.y/255.,A,f,lichtfleck(mit.xz));uf=fl;${PV}}`, /* glsl */`varying vec3 w,n,o,fa;varying vec4 v;varying vec2 uf;
 float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 void main(){float A=v.y;
  if(A>1.5&&A<2.5){float x=abs(uf.x*2.-1.),y=uf.y,q=fract(y*13.-x*1.3);if(x>.07&&(x>sin(3.14159*min(1.,y*.86+.14))*(1.-abs(q-.45)*.5)||abs(q-.45)>.40-.22*x))discard;}   // Fiederblättchen
@@ -724,11 +731,11 @@ void main(){float A=v.y;
   vec3 q2=o*8.+dab*1.3,z2=floor(q2);float h2=h3(z2);a*=(.86+.28*h2)*(.64+.62*(1.-smoothstep(.12,.62,length(fract(q2)-.5-(vec3(h2,fract(h2*7.),fract(h2*13.))-.5)*.35))));if(h>.45){float k=1.-smoothstep(.24,.33,e);a=mix(a,(h<.6?uA1:h<.75?uA2:h<.88?vec3(.95,.2,.2):vec3(1.,.95,.88))*1.1,k);}}
  else if(A>3.5&&A<4.5){float y=uf.y*5.,ze=floor(y),m=9.-ze*1.6;vec2 q=vec2((fract(uf.x*floor(m)+ze*.37)-.5)*6.28*sin(max(.2,(5.-y)*.32))/m*2.6,(fract(y)-.5));
   a*=.82+.3*uf.y;a=mix(a,vec3(1.,.96,.88),(1.-smoothstep(.24,.32,length(q)))*step(1.2,y));if(uf.y<.22)a=vec3(1.,.90,.76)*.85;}
- else if(A>5.5&&A<6.5)gl=.5+.35*uNacht;else if(A>7.5&&A<8.5)a*=.8+.3*uf.x;
+ else if(A>5.5&&A<6.5)gl=.5+.35*uNacht;else if(A>7.5&&A<8.5)a*=.8+.3*uf.x;${z2(G2.dingeF)}
  float so=dot(N,uSun),l=smoothstep(.05,.95,N.y*.5+so*.36+.4+dab*.35)*(.35+.65*v.x);
  vec3 sch=mix(a*a*.6,mix(uDunkel,uOben,.35)*.7,.4),c=mix(sch,a*mix(vec3(1.),vec3(1.12,1.03,.86),1.-uNacht),l*(.62+.38*v.w));
  float ra=1.-abs(dot(N,V));if(A>2.5||A<.5)c+=mix(uSonne,a,.3)*ra*ra*ra*smoothstep(-.5,.5,so+N.y*.3)*.6;
- c+=a*uSonne*pow(max(dot(-V,uSun),0.),3.)*(A>.5&&A<3.5?.55:.2)*l;if(gl>0.)c=mix(c,fa*1.25,gl*(.8+.2*sin(uUhr*1.2+v.z*30.)));
+ c+=a*uSonne*pow(max(dot(-V,uSun),0.),3.)*(A>.5&&A<3.5?.55:.2)*l;${z2(G2.glanz)}if(gl>0.)c=mix(c,fa*1.25,gl*(.8+.2*sin(uUhr*1.2+v.z*30.)));
  c=mix(c,heldLicht(c,w.xz),.6);gl_FragColor=vec4(nebel(c,w),1.);}`, {}, { side: T.DoubleSide })); me.frustumCulled = false; me.renderOrder = 4; return this.me = me;
   }
   siebe(deko, licht, hof) { // hof(x, z, r, art) meldet Lichthöfe
@@ -744,7 +751,7 @@ void main(){float A=v.y;
 
 // ---------- Zusammenbau ----------
 // Hier stehen Bauten anderer Module: keine Bäume, kein Beiwerk (x, z, r)
-const FREI = [[-22, -157, 14], [-25, -109, 6], [-48, -117, 6], [-77, -105, 5], [-74, -115, 5], [-66, -119.5, 5], [-57, -118, 5], [-52.5, -102, 5], [72, -181, 13], [-16.5, -84, 2.5], [-23.5, -91, 2.5], [-13.5, -110, 2.5], [-18.5, -122, 2.5], [-13.5, -134, 2.5], [-120, 60, 11], [60, -119, 7], [72, -146, 34]];
+const FREI = ZWEI ? W2.FREI2 : [[-22, -157, 14], [-25, -109, 6], [-48, -117, 6], [-77, -105, 5], [-74, -115, 5], [-66, -119.5, 5], [-57, -118, 5], [-52.5, -102, 5], [72, -181, 13], [-16.5, -84, 2.5], [-23.5, -91, 2.5], [-13.5, -110, 2.5], [-18.5, -122, 2.5], [-13.5, -134, 2.5], [-120, 60, 11], [60, -119, 7], [72, -146, 34]];
 const gesperrt = (x, z, r) => { for (const f of FREI) if (Math.hypot(x - f[0], z - f[1]) < f[2] + r) return true; for (const [a, b, c, d] of STEGE) if (x > a - 1.5 - r && x < b + 1.5 + r && z > c - 1.5 - r && z < d + 1.5 + r) return true; return false; };
 const platzNah = (x, z, r) => PLAETZE.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r);
 
@@ -754,25 +761,27 @@ export function baueWelt(szene, q = {}) {
   const bod = boden(), bl = blumen(), ri = rispen(), vo = voegel(9, 26), wa = wasser(),
     wiese = [gras(7, 3, .26, .9, .0013, { zelle: .43, band: [.5, 1.4, 12.5, 15.5], max: 2400, saat: 3 }), gras(6, 2, .38, 1.02, .0017, { zelle: .6, band: [12, 15, 25.5, 30], max: 5000, saat: 5 }), gras(6, 1, .72, 1.25, .0024, { zelle: 1.02, band: [24, 29.5, 54, 62], max: 6000, saat: 9 })];
   gruppe.add(himmel(), bod, ...wiese, bl, ri, vo, wa);
+  const land = ZWEI ? W2.binnenwasser({ T, mat, WF: wasserF(1) }) : []; if (ZWEI) { gruppe.add(...land); hindernis({ x: W2.SEE.x, z: W2.SEE.z, r: W2.SEE.r - .2 }); }   // Himmelssee: nicht hineinlaufen
 
   // ---------- Bäume auf festen Plätzen; jedes Bild kommen nur die sichtbaren in die Puffer ----------
   const MAX = 90, NAH = 25, baeume = [], rnd = zufall(20261), LX = 6.4, probe = { x: 0, z: 0 };
   const gegen = (x, z, r) => { probe.x = x; probe.z = z; return schiebe(probe, r); };
-  const setze = (art, x, z, g, o = {}) => { const b = { x, z, y: hoehe(x, z) - .15, g, dreh: 0, saat: .5, farbe: .3, art, weg: 0, deko: 0, stamm: null, k0: 0, kn: 0, ...o }; baeume.push(b); if (art !== 5) b.stamm = hindernis({ x, z, r: (art === 8 ? 1.5 : art === 6 ? .75 : .5) * g }); return b; };
+  const setze = (art, x, z, g, o = {}) => { if (ZWEI && art !== 5 && (W2.imBlick(x, z, ARTEN[art].r * g * .8, ARTEN[art].h * g) || W2.schneise(x, z, art === 8))) return null; const b = { x, z, y: hoehe(x, z) - .15, g, dreh: 0, saat: .5, farbe: .3, art, weg: 0, deko: 0, stamm: null, k0: 0, kn: 0, ...o }; baeume.push(b); if (art !== 5) b.stamm = hindernis({ x, z, r: (art === 8 ? 1.5 : art === 6 ? .75 : .5) * g }); return b; };
   // zuerst die alten Riesen: sie stehen wie Tore links und rechts der Wege
+  const RW = (G, R) => G[0] * R[0] + G[1] * R[1] + G[2] * R[2] + G[3] * R[3];
   const r2 = zufall(777), riese = (x, z, g) => { if (Math.max(Math.abs(x), Math.abs(z)) > 178 || kahl(x, z) > .02 || hoehe(x, z) < .9 || platzNah(x, z, 3.5) || gesperrt(x, z, 1.5) || gegen(x, z, 2.6)) return; for (const b of baeume) if (Math.hypot(b.x - x, b.z - z) < 8) return; setze(8, x, z, g, { dreh: r2() * 6.283, saat: r2(), farbe: r2() }); };
   for (const w of WEGE) for (let i = 1; i < w.length; i++) { const [ax, az] = w[i - 1], [bx, bz] = w[i], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l;
-    for (let s = 4; s < l; s += 9) for (const k of [-1, 1]) { const d = 5.4 + 3.4 * r2(), t = s + 5 * r2(), x = ax + (bx - ax) * t / l + nx * d * k, z = az + (bz - az) * t / l + nz * d * k, G = gegend(x, z), u = r2(), g = .72 + .42 * r2(); if (u < G[0] * .26 + G[1] * .34 + G[2] * .1 + G[3] * .85) riese(x, z, g); } }
-  for (let k = 0; k < 420; k++) { const x = r2() * 340 - 170, z = r2() * 340 - 170, G = gegend(x, z), u = r2(), g = .8 + .5 * r2(); if (u < G[3] * .55 + G[1] * .16 + G[0] * .1) riese(x, z, g); }
+    for (let s = 4; s < l; s += 9) for (const k of [-1, 1]) { const d = 5.4 + 3.4 * r2(), t = s + 5 * r2(), x = ax + (bx - ax) * t / l + nx * d * k, z = az + (bz - az) * t / l + nz * d * k, G = gegend(x, z), u = r2(), g = .72 + .42 * r2(); if (u < (ZWEI ? RW(G, W2.RIESE_WEG) : G[0] * .26 + G[1] * .34 + G[2] * .1 + G[3] * .85)) riese(x, z, g); } }
+  for (let k = 0; k < 420; k++) { const x = r2() * 340 - 170, z = r2() * 340 - 170, G = gegend(x, z), u = r2(), g = .8 + .5 * r2(); if (u < (ZWEI ? RW(G, W2.RIESE_WILD) : G[3] * .55 + G[1] * .16 + G[0] * .1)) riese(x, z, g); }
   for (let j = -30; j < 30; j++) for (let i = -30; i < 30; i++) {
     const x = (i + .15 + .7 * rnd()) * LX, z = (j + .15 + .7 * rnd()) * LX, u = rnd(), saat = rnd(), f = rnd(), dreh = rnd() * 6.283, gr = rnd(), dk = rnd(), G = gegend(x, z), l = G.indexOf(Math.max(...G)), h = hoehe(x, z);
     const hain = Math.sin(x * .07 + 1.7) * Math.sin(z * .063 + .6) + .5 * Math.sin(x * .19 + z * .15), am = Math.max(Math.abs(x), Math.abs(z)) > 165;
-    if (u > (am ? .6 : [.17, .2, .13, .34][l] + (hain > .25 ? .3 : 0)) || kahl(x, z) > .02 || kahl(x + 2, z) + kahl(x - 2, z) + kahl(x, z + 2) + kahl(x, z - 2) > .2 || h < .9) continue;
+    if (u > (am ? .6 : (ZWEI ? W2.DICHTE2 : [.17, .2, .13, .34])[l] + (hain > .25 ? .3 : 0)) || kahl(x, z) > .02 || kahl(x + 2, z) + kahl(x - 2, z) + kahl(x, z + 2) + kahl(x, z - 2) > .2 || h < .9) continue;
     if (platzNah(x, z, 3.5) || gesperrt(x, z, 1.2) || gegen(x, z, 2.6)) continue;
-    const art = PAARE[l][l === 2 ? 0 : saat < [.4, .3, 0, .4][l] ? 1 : 0], g = (.62 + .4 * gr) * (art === 6 ? .75 + .5 * gr * gr : 1); setze(art, x, z, g, { dreh, saat, farbe: f, deko: dk });
+    const art = ZWEI ? W2.baumArt(l, saat) : PAARE[l][l === 2 ? 0 : saat < [.4, .3, 0, .4][l] ? 1 : 0], g = (.62 + .4 * gr) * (art === 6 && !ZWEI ? .75 + .5 * gr * gr : 1); setze(art, x, z, g, { dreh, saat, farbe: f, deko: dk });
   }
-  for (const [art, x, z, g, farbe, dreh] of [[0, 9.5, 112, .95, .5, 0], [2, -12, 116, .8, .3, 0], [3, 24, 98, .8, .3, 0], [0, -27, 97, .9, .1, 0], [4, -106, 47, .9, .3, 0], [4, -89, 21, .85, .7, 2], [4, -112, 84, 1, .2, 1], [4, -88, 98, .9, .6, 3]]) if (!gegen(x, z, .7)) setze(art, x, z, g, { farbe, dreh });
-  setze(5, -112, 104, .3, { y: -.8, dreh: .2, saat: .4, farbe: .5 });
+  for (const [art, x, z, g, farbe, dreh] of ZWEI ? W2.FEST2 : [[0, 9.5, 112, .95, .5, 0], [2, -12, 116, .8, .3, 0], [3, 24, 98, .8, .3, 0], [0, -27, 97, .9, .1, 0], [4, -106, 47, .9, .3, 0], [4, -89, 21, .85, .7, 2], [4, -112, 84, 1, .2, 1], [4, -88, 98, .9, .6, 3]]) if (!gegen(x, z, .7)) setze(art, x, z, g, { farbe, dreh });
+  if (ZWEI) for (const [x, z, g, dreh] of W2.BOEGEN2) setze(5, x, z, g, { y: -2.8, dreh, saat: .4, farbe: .5 }); else setze(5, -112, 104, .3, { y: -.8, dreh: .2, saat: .4, farbe: .5 });
   const satz = ARTEN.map((a, i) => { const m = baumMat(i); return [true, false].map((nah) => {
     const g = a.bau(nah).fertig(), n = i === 5 ? 4 : MAX, ort = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4), sorte = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4);
     ort.setUsage(T.DynamicDrawUsage); sorte.setUsage(T.DynamicDrawUsage); g.setAttribute("ort", ort); g.setAttribute("sorte", sorte); g.instanceCount = 0;
@@ -782,7 +791,19 @@ export function baueWelt(szene, q = {}) {
   // ---------- Beiwerk ----------
   const B = new Beiwerk(), r3 = zufall(5150), rf = (a, b) => a + (b - a) * r3();
   const ballonlicht = (st, r, h, n, art) => B.kette(st, Array.from({ length: n }, (_, i) => { const t = (i + .5) / n, w = i * 2.4, y = Math.sin(t * 1.35), c = Math.cos(t * 1.35); return [st.x + Math.cos(w) * r * c * 1.06, st.y + .12 + h * y, st.z + Math.sin(w) * r * c * 1.06]; }), art);
-  function pflanze(x, z, amWeg) { // eine passende Pflanze der Gegend
+  const dampf = (st, n, gr, r) => B.kette(st, Array.from({ length: n }, () => [st.x + rf(-r, r), st.y + .1, st.z + rf(-r, r)]), 3, gr);
+  function pflanze2(x, z, amWeg) { // Überberg: Tabellen aus welt2.js
+    const h = hoehe(x, z), ufer = h < .55; if (Math.max(Math.abs(x), Math.abs(z)) > 176 || steg(x, z) > -50 || gesperrt(x, z, .6) || h < -1.3) return;
+    if (!ufer && (kahl(x, z) > .06 || platzNah(x, z, amWeg ? -1 : .5)) || ufer && platzNah(x, z, 0) || gegen(x, z, .7)) return;
+    const G = gegend(x, z), l = G.indexOf(Math.max(...G)), u = r3(), f = r3(), s = r3(), [, name, a, b, weit] = (ufer ? W2.UFER2 : W2.PFLANZEN2[l]).find((q) => u <= q[0]), g = rf(a, b); if (W2.imBlick(x, z, .8 * g, 1.2 * g)) return;
+    const st = B.dazu(name, x, z, g, f, { weit });
+    if (name === "busch" && s < W2.KETTENBUSCH[l]) { ballonlicht(st, .85 * g, 1.1 * g, 26, s < .08 ? 2 : 1); st.hof = -1; st.hofr = 2.6; }
+    else if (name === "leucht") { st.hof = f < .55 ? -1 : -2; st.hofr = 2.4; }
+    else if (name === "farn" && s < .5) B.dazu("farn", x + rf(-1.1, 1.1), z + rf(-1.1, 1.1), rf(.6, 1.1), s, { weit: 36 });
+    else if (name === "scherbe" && s < .6) B.dazu("scherbe", x + rf(-1, 1), z + rf(-1, 1), rf(.5, 1), s, { weit: 40 });
+    else if (name === "fels") { if (g > .7) hindernis({ x, z, r: .75 * g }); if (l === 3 && s < .3) dampf(st, 9, 1.1, .4); }
+  }
+  function pflanze(x, z, amWeg) { if (ZWEI) return pflanze2(x, z, amWeg); // eine passende Pflanze der Gegend
     const h = hoehe(x, z); if (Math.max(Math.abs(x), Math.abs(z)) > 176 || steg(x, z) > -50 || gesperrt(x, z, .6)) return;
     const G = gegend(x, z), l = G.indexOf(Math.max(...G)), u = r3(), f = r3(), s = r3();
     if (h < .5) { if (G[2] < .4 || h < -1.5 || platzNah(x, z, -2)) return;
@@ -800,10 +821,18 @@ export function baueWelt(szene, q = {}) {
     else if (u < P[5]) { const g = rf(.35, 1.15); B.dazu("fels", x, z, g, f, { weit: 60 }); if (g > .7) hindernis({ x, z, r: .75 * g }); } }
   for (const w of WEGE) for (let i = 1; i < w.length; i++) { const [ax, az] = w[i - 1], [bx, bz] = w[i], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l; for (let s = 0; s < l; s += 1.7) for (const k of [-1, 1]) { const d = rf(2.7, 4.6), t = s + rf(0, 1.7); pflanze(ax + (bx - ax) * t / l + nx * d * k, az + (bz - az) * t / l + nz * d * k, true); } }
   for (let j = -36; j < 36; j++) for (let i = -36; i < 36; i++) { const x = (i + r3()) * 4.8, z = (j + r3()) * 4.8, h = hoehe(x, z); if (r3() < (h < .6 ? .85 : .42)) pflanze(x, z, false); }
+  if (ZWEI) { // Dampf über dem Teich im Glashauswald, Seerosen auf allen dreien
+    const D = W2.TEICHE[1]; for (const [x, z] of [[-7.8, -4.2], [8.2, -3.4], [.6, -5.9]]) dampf(B.dazu("fels", D.x + x, D.z + z, rf(.7, 1), r3(), { weit: 60 }), 16, 2.6, 3.4);
+    for (const t of W2.TEICHE) for (let k = 0; k < 9; k++) { const w = k * 2.4 + r3(), d = .45 + .35 * r3(); B.dazu("rose", t.x + Math.cos(w) * t.a * d, t.z + Math.sin(w) * t.b * d, rf(.8, 1.5), r3(), { y: t.h, weit: 48 }); }
+  }
   for (const b of baeume) if (b.art === 8) for (let k = 0; k < 3; k++) { const w = 1.6 + (k - 1) * 1.1 + rf(-.3, .3), d = rf(2.3, 3.1) * b.g, x = b.x + Math.cos(w) * d, z = b.z + Math.sin(w) * d, u = r3(), f = r3(); // am Fuß der Riesen, auf der sichtbaren Südseite
     if (kahl(x, z) > .06 || gesperrt(x, z, 0) || hoehe(x, z) < .6) continue; u < .5 ? B.dazu("farn", x, z, rf(1, 1.6), f, { weit: 46 }) : u < .72 ? B.dazu("fliege", x, z, rf(.6, 1.2), f, { weit: 60 }) : B.dazu("leucht", x, z, rf(.9, 1.5), f, { weit: 50, hof: f < .55 ? -1 : -2, hofr: 2.6 }); }
   // Lichterketten in einigen Bäumen: Spirale um die Krone, bei Riesen um den Stamm
-  for (const b of baeume) { const nahWeg = kahl(b.x + 6, b.z) + kahl(b.x - 6, b.z) + kahl(b.x, b.z + 6) + kahl(b.x, b.z - 6) > .3; if (![0, 2, 3, 8].includes(b.art) || r3() > (nahWeg ? .6 : .14)) continue;
+  for (const b of baeume) { const nahWeg = kahl(b.x + 6, b.z) + kahl(b.x - 6, b.z) + kahl(b.x, b.z + 6) + kahl(b.x, b.z - 6) > .3; if (!(ZWEI ? [0, 1, 2, 3, 4, 8] : [0, 2, 3, 8]).includes(b.art) || r3() > (nahWeg ? .6 : .14)) continue;
+    if (b.art === 1 || b.art === 4) { // Bergkiefer als Kegel, Palme um den Stamm (Drehung wie im Baumshader)
+      const q1 = [], kie = b.art === 1, c = Math.cos(b.dreh), s = Math.sin(b.dreh);
+      for (let i = 0; i < 48; i++) { const t = (i + .5) / 48, w = t * (kie ? 34 : 24), r = kie ? 2.15 * Math.pow(1 - t, .8) + .12 : .42 - .12 * t, m = kie ? 0 : 1.7 * t * t * (3 - 2 * t), x = m + Math.cos(w) * r, z = Math.sin(w) * r; q1.push([b.x + (c * x - s * z) * b.g, b.y + (kie ? 1.7 + 7.7 * t : .4 + 8.2 * t) * b.g, b.z + (s * x + c * z) * b.g]); }
+      B.kette(b, q1, r3() < .4 ? 2 : 1, .075); continue; }
     const [ym, rh, rv, n] = b.art === 0 ? [7.6, 3.5, 3.2, 54] : b.art === 2 ? [6.4, 4, 1.9, 60] : b.art === 3 ? [8.4, 2.1, 3.6, 46] : [0, 0, 0, 44], q2 = [];
     for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (b.art === 8) { const w = t * 22, y = 1.6 + t * 9.5, r = 1.42 - .035 * y + Math.exp(-y * .95) * .9; q2.push([b.x + Math.cos(w) * r * b.g, b.y + y * b.g, b.z + Math.sin(w) * r * b.g]); } else { const e = -.75 + 1.6 * t, w = t * 30, c = Math.sqrt(1 - e * e); q2.push([b.x + Math.cos(w) * rh * c * b.g, b.y + (ym + rv * e) * b.g, b.z + Math.sin(w) * rh * c * b.g]); } }
     B.kette(b, q2, r3() < .25 ? 2 : 1, .075); }
@@ -833,6 +862,7 @@ export function baueWelt(szene, q = {}) {
     const F = FELD, P = fr.planes; [P[0], P[1], P[2]].forEach((p, i) => { F.e[i * 4] = p.normal.x; F.e[i * 4 + 1] = p.normal.y; F.e[i * 4 + 2] = p.normal.z; F.e[i * 4 + 3] = p.constant; });
     F.x = k.position.x; F.y = k.position.y; F.z = k.position.z; F.rx = ri3.x; F.rz = ri3.z; F.qu = Math.tan(k.fov * PI / 360) * k.aspect; F.tief = Math.max(2, k.position.y - hoehe(k.position.x, k.position.z)) * .5;
     const f = (.35 + .65 * deko) * dicht, R = bod.material.uniforms.uRast.value; R.set(Math.round(F.x / 12) * 12, Math.round(F.z / 12) * 12); bod.userData.siebe(R.x, R.y); wa.userData.siebe(0, 0);
+    for (const m of land) { const c = m.geometry.boundingSphere; m.visible = Math.hypot(c.center.x - F.x, c.center.z - F.z) < c.radius + 85; }
     for (const m of wiese) m.userData.siebe(f); bl.userData.siebe(f); ri.userData.siebe(f);
     nh = 0; let l = B.siebe(deko, licht, hof); const Q = licht.userData.idx.array;
     for (const b of baeume) if (b.kn && b.weg < .3) { const dx = b.x - F.x, dz = b.z - F.z; if (dx * dx + dz * dz < 7200 && imFeld(b.x, b.y + 5 * b.g, b.z, 7)) { l = B.lichter(b, Q, l); hof(b.x, b.z + 1.2, (b.art === 8 ? 4.2 : 3.4) * b.g, -1); } }

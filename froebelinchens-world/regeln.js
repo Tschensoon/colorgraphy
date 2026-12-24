@@ -14,7 +14,7 @@ export class Regeln {
     this.stand = stand; this.zeit = 0; this.dinge = []; this.tut = null; this.uhr = 0; this.seitSpeichern = 0; this.sichern = false; stand.merk ||= {}; stand.merk.quellen ||= []; stand.quests ||= {};
     this.kampf = new Kampf({
       held: stand.held, stufe: stand.stufe, ep: stand.ep, leben: stand.leben, x: stand.pos?.x ?? 0, z: stand.pos?.z ?? 86, saat, umfeld: {
-        werte: () => this.sachen?.werte(), talente: () => this.stand.talente, besiegt: (w) => this.#besiegt(w),
+        werte: () => this.sachen?.werte(), talente: () => this.stand.talente, belegt: () => this.stand.belegt, besiegt: (w) => this.#besiegt(w),
         da: (w) => !w.quest || !!this.quests && this.quests.status(w.quest) === "an" && (this.quests.braucht?.("besiege", w.art) ?? true),
         gebraucht: (art) => !!this.quests?.braucht?.("besiege", art), funkelt: (x, z) => this.funkelt(x, z), quelle: (x, z) => this.instanz.quelle() || this.quelle(x, z),
       },

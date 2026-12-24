@@ -20,6 +20,8 @@ export class Kamera {
       let a = Math.atan2(-dx, -dz); if (abs(a) > Math.PI / 2) a = Math.sign(a) * (Math.PI - abs(a)); soll += klemme(a, -.85, .85) * klemme((d - 2.5) / 3, 0, 1);
       const quer = abs(dx * cos(this.dreh) - dz * sin(this.dreh)), v = .32 + .16 * klemme(quer / 6, 0, 1); mx += dx * v; mz += dz * v;
       if (dx * sin(this.dreh) + dz * cos(this.dreh) < 0) hb = klemme(1.3 - quer / 3, 0, 1) * klemme((9 - d) / 4, 0, 1);   // von der Figur verdeckt: von weiter oben darüber schauen
+      // Ein großer Gegner zwischen Kamera und Figur verdeckt sie: ein Stück zur Seite schwenken
+      if (ziel.boss && d < 6 && dx * sin(this.dreh) + dz * cos(this.dreh) > 0) { const l = dx * cos(this.dreh) - dz * sin(this.dreh); if (!this.seite || abs(l) > .8) this.seite = l < 0 ? -1 : 1; soll -= this.seite * .8 * klemme(1.7 - quer / 2.2, 0, 1); }
       w = max(1 + klemme((d - 4) / 22, 0, .35) + (ziel.boss ? .3 : .06), min(1.7, (quer * (1 - v) + (ziel.boss ? 1.9 : .9)) / (Math.tan(E.fov * Math.PI / 360) * this.k.aspect * 10.2)));
     } }
     this.dreh += (soll - this.dreh) * kl(1.5);
