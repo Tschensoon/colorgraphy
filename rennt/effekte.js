@@ -37,17 +37,22 @@ export function baueEffekte(renderer, szene, kamera) {
   const wellenWerte = { uA1: U.uA1, uA2: U.uA2, uA3: U.uA3, uWelle: { value: 0 }, uSeite: { value: .46 }, uMitte: { value: new T.Vector2(.5, .4) } };
 
   // erste Verkleinerung mit Schwelle; Gewichtung gegen flimmernde Einzelpunkte
-  const mHell = mat(`uniform float uNacht;vec3 h(vec2 o){vec3 c=min(texture2D(tBild,uv0+o*uPixel).rgb,vec3(2.));float l=mix(dot(c,vec3(.299,.587,.114)),max(c.r,max(c.g,c.b)),.45);
+  const mHell = mat(`uniform float uNacht;float fr=0.;vec3 h(vec2 o){vec4 q=texture2D(tBild,uv0+o*uPixel);fr+=q.a*.25;vec3 c=min(q.rgb,vec3(2.));float l=mix(dot(c,vec3(.299,.587,.114)),max(c.r,max(c.g,c.b)),.45);
    float s=mix(1.12,.94,uNacht);float k=clamp(l-s+.06,0.,.12);k=k*k/.48;c*=max(k,l-s)/max(l,.01);return c/(1.+max(c.r,max(c.g,c.b)));}
-   void main(){vec3 c=(h(vec2(-1.,-1.))+h(vec2(1.,-1.))+h(vec2(-1.,1.))+h(vec2(1.,1.)))*.25;gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),.1),1.);}`, { uNacht: U.uNacht });
+   void main(){vec3 c=(h(vec2(-1.,-1.))+h(vec2(1.,-1.))+h(vec2(-1.,1.))+h(vec2(1.,1.)))*.25;gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),.1),fr);}`, { uNacht: U.uNacht });   // Alpha: 0 nur Himmel, 1 verdeckt
+  // Sonnenstrahlen: vom Bildpunkt zur Sonne zählen, wie viel freier Himmel dazwischen liegt
+  const mStrahl = mat(`uniform vec3 uOrt;uniform float uSeite;void main(){vec2 d=(uOrt.xy-uv0)*.058;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,a=1.,n=0.;vec2 u=uv0+d*g;
+   for(int i=0;i<16;i++){float r=length((uOrt.xy-u)*vec2(uSeite,1.));s+=(1.-texture2D(tBild,u).a)*a*exp(-r*r*7.);n+=a;a*=.95;u+=d;}
+   float r=length((uOrt.xy-uv0)*vec2(uSeite,1.));gl_FragColor=vec4(vec3(s/n*uOrt.z*smoothstep(1.15,.1,r)),1.);}`, { uOrt: { value: new T.Vector3() }, uSeite: wellenWerte.uSeite });
   const mRunter = mat(`void main(){vec3 c=texture2D(tBild,uv0).rgb*.5;c+=(texture2D(tBild,uv0+uPixel).rgb+texture2D(tBild,uv0-uPixel).rgb+texture2D(tBild,uv0+vec2(uPixel.x,-uPixel.y)).rgb+texture2D(tBild,uv0+vec2(-uPixel.x,uPixel.y)).rgb)*.125;gl_FragColor=vec4(c,1.);}`);
   const mHoch = mat(`uniform float uStaerke;void main(){vec3 c=vec3(0.);vec2 p=uPixel;
    c+=(texture2D(tBild,uv0+vec2(p.x,0.)).rgb+texture2D(tBild,uv0-vec2(p.x,0.)).rgb+texture2D(tBild,uv0+vec2(0.,p.y)).rgb+texture2D(tBild,uv0-vec2(0.,p.y)).rgb)*.166667;
    c+=(texture2D(tBild,uv0+p*.6).rgb+texture2D(tBild,uv0-p*.6).rgb+texture2D(tBild,uv0+vec2(p.x,-p.y)*.6).rgb+texture2D(tBild,uv0+vec2(-p.x,p.y)*.6).rgb)*.083333;
    gl_FragColor=vec4(c*uStaerke,1.);}`, { uStaerke: { value: .8 } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
-  const mEnde = mat(WELLE + `uniform sampler2D tGlanz;uniform float uGrau,uNacht;uniform vec2 uFleck;
+  const mEnde = mat(WELLE + `uniform sampler2D tGlanz,tStrahl;uniform vec3 uSonne;uniform float uGrau,uNacht;uniform vec2 uFleck;
    void main(){vec4 w=welle(uv0);vec2 u=uv0;if(w.a>.001)u-=normalize(uv0-uMitte+1e-4)*w.a*.018;
-   vec3 c=texture2D(tBild,u).rgb+texture2D(tGlanz,u).rgb*mix(.40,.46,uNacht);
+   vec4 b0=texture2D(tBild,u);vec3 c=b0.rgb+texture2D(tGlanz,u).rgb*mix(.42,.52,uNacht);
+   float str=texture2D(tStrahl,u).r;str*=smoothstep(.0,.13,str);c+=uSonne*str*(1.-.6*min(c,1.))*mix(.15,1.,min(b0.a,1.));
    // Überstrahltes läuft weich ins Weiße statt hart abzuschneiden
    float m=max(c.r,max(c.g,c.b));c+=max(m-1.,0.)*.35*(1.-min(c,1.));
    float l=dot(c,vec3(.299,.587,.114));c=mix(c,mix(vec3(.12,.13,.20),vec3(1.,.97,.92),clamp(l,0.,1.)),uGrau);
@@ -56,31 +61,32 @@ export function baueEffekte(renderer, szene, kamera) {
    if(uFleck.y>.001){vec2 d=(uv0-uMitte)*vec2(uSeite,1.);float wi=atan(d.y,d.x),k=length(d)*(1.+.10*sin(wi*3.+1.)+.05*sin(wi*7.+uFleck.x*5.)+.025*sin(wi*17.))-uFleck.x;
     float g=dot(c,vec3(.299,.587,.114));vec3 blass=mix(vec3(.42,.42,.52),vec3(.98,.95,.90),smoothstep(.05,.9,g));c=mix(c,blass,smoothstep(-.02,.05,k)*uFleck.y*.76);
     float r=smoothstep(-.16,-.03,k)*smoothstep(.045,-.005,k)*uFleck.y*smoothstep(.10,.34,uFleck.x);vec3 f=mix(uA3,uA2,smoothstep(-.16,-.08,k));f=mix(f,uA1,smoothstep(-.08,.0,k));c=mix(c,f*(.55+.6*g),r*.75);}
-   c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.10);
+   c=clamp(c,0.,1.);{float g=dot(c,vec3(.299,.587,.114));c=clamp(mix(vec3(g),c,1.16),0.,1.);}c=pow(c,vec3(1.10));c=mix(c,c*c*(3.-2.*c),.26);
    float v=smoothstep(.34,0.,uv0.y+.10*(1.-abs(uv0.x-.5)*2.)-.08);c*=1.-.20*v;
    float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c+(n-.5)/200.,1.);}`,
-    { ...wellenWerte, tGlanz: { value: null }, uGrau: { value: 0 }, uNacht: U.uNacht, uFleck: { value: new T.Vector2(0, 0) } });
+    { ...wellenWerte, tGlanz: { value: null }, tStrahl: { value: null }, uSonne: U.uSonne, uGrau: { value: 0 }, uNacht: U.uNacht, uFleck: { value: new T.Vector2(0, 0) } });
   // ohne Bloom: die Welle als kurze Lage obenauf, nur solange sie läuft
   const mNur = mat(WELLE + `void main(){vec4 w=welle(uv0);gl_FragColor=vec4(w.rgb,w.a*.55);}`, wellenWerte, { transparent: true });
 
   const ziel = (b, h, extra) => new T.WebGLRenderTarget(b, h, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, colorSpace: T.LinearSRGBColorSpace, depthBuffer: false, ...extra });
-  let bild = null; const kette = [];
+  let bild = null, strahl = null; const kette = [], sonne = new T.Vector3(), blick = new T.Vector3();
 
   bus.hoere("rausch", (e) => { if (e.an) welle = .001; });
   let fleck = 0; bus.hoere("farbwelt", () => { fleck = .001; });   // 0..1, läuft in 2,2 s durch
   bus.hoere("graunebel", (e) => { imNebel = !!e.an; });
   bus.hoere("start", () => { imNebel = false; welle = fleck = 0; grau = nebelgrau = 0; });
 
-  function freigeben() { if (bild) bild.dispose(); bild = null; for (const k of kette) k.dispose(); kette.length = 0; }
+  function freigeben() { if (bild) { bild.dispose(); strahl.dispose(); } bild = null; for (const k of kette) k.dispose(); kette.length = 0; }
   function anlegen() {
     if (!bloom) return freigeben();
     if (!B || (bild && bild.width === B && bild.height === H)) return;
     freigeben(); bild = ziel(B, H, { depthBuffer: true, samples: 2 });
+    strahl = ziel(Math.max(2, B >> 2), Math.max(2, H >> 2));
     for (let i = 1; i <= STUFEN; i++) kette.push(ziel(Math.max(2, B >> i), Math.max(2, H >> i)));
   }
   function groesse(b, h, pr = 1) { B = Math.max(2, Math.floor(b * pr)); H = Math.max(2, Math.floor(h * pr)); wellenWerte.uSeite.value = B / H; anlegen(); }
   // Ohne Leuchten bleibt der Weg über das Zwischenbild: direkt auf die Leinwand bräuchte jedes Material ein zweites Shaderprogramm, das mitten im Lauf übersetzt würde
-  function setBloom(an) { leuchten = !!an; if (!leuchten && kette[0]) { const z = renderer.getRenderTarget(); renderer.setRenderTarget(kette[0]); renderer.clear(); renderer.setRenderTarget(z); } }
+  function setBloom(an) { leuchten = !!an; if (!leuchten && kette[0]) { const z = renderer.getRenderTarget(); renderer.setRenderTarget(kette[0]); renderer.clear(); renderer.setRenderTarget(strahl); renderer.clear(); renderer.setRenderTarget(z); } }
   function lauf(m, quelle, nach) {
     blatt.material = m; if (quelle) { m.uniforms.tBild.value = quelle.texture; m.uniforms.uPixel.value.set(1 / quelle.width, 1 / quelle.height); }
     renderer.setRenderTarget(nach); renderer.render(buehne, ortho);
@@ -104,16 +110,18 @@ export function baueEffekte(renderer, szene, kamera) {
     renderer.autoClear = false;
     if (leuchten) {
       lauf(mHell, bild, kette[0]);
+      kamera.getWorldDirection(blick); const vorn = blick.dot(U.uSun.value); sonne.copy(kamera.position).addScaledVector(U.uSun.value, 100).project(kamera);
+      mStrahl.uniforms.uOrt.value.set(sonne.x * .5 + .5, sonne.y * .5 + .5, vorn > .2 ? Math.min(1, (vorn - .2) * 3) * (.17 - .04 * U.uNacht.value) : 0); lauf(mStrahl, kette[0], strahl);
       for (let i = 1; i < STUFEN; i++) lauf(mRunter, kette[i - 1], kette[i]);
       for (let i = STUFEN - 1; i > 0; i--) lauf(mHoch, kette[i], kette[i - 1]);
     }
-    mEnde.uniforms.tGlanz.value = kette[0].texture; mEnde.uniforms.uGrau.value = Math.max(grau, nebelgrau);
+    mEnde.uniforms.tGlanz.value = kette[0].texture; mEnde.uniforms.tStrahl.value = strahl.texture; mEnde.uniforms.uGrau.value = Math.max(grau, nebelgrau);
     lauf(mEnde, bild, null);
     renderer.autoClear = a;
   }
   // Shader der Nachbearbeitung; die der Welt übersetzt vorwaermen() in lauf.js
   function vorwaermen() {
-    for (const m of [mHell, mRunter, mHoch, mEnde, mNur]) { blatt.material = m; if (m !== mEnde && m !== mNur && kette[0]) renderer.setRenderTarget(kette[0]); else renderer.setRenderTarget(null); renderer.compile(buehne, ortho); }
+    for (const m of [mHell, mStrahl, mRunter, mHoch, mEnde, mNur]) { blatt.material = m; if (m !== mEnde && m !== mNur && kette[0]) renderer.setRenderTarget(kette[0]); else renderer.setRenderTarget(null); renderer.compile(buehne, ortho); }
     renderer.setRenderTarget(null);
   }
   return { zeichne, groesse, setBloom, vorwaermen, ok, bild: () => bild };

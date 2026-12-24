@@ -6,21 +6,21 @@ export { T };
 export const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
 export const farbe = (hex) => new T.Color().setHex(parseInt(hex, 16), T.LinearSRGBColorSpace);
 
-// Reihenfolge der Farben: oben, hor, nebel, sonne, hell, dunkel, a1, a2, a3, weg
-const F = ["oben", "hor", "nebel", "sonne", "hell", "dunkel", "a1", "a2", "a3", "weg"];
+// Reihenfolge der Farben: oben, hor, nebel, sonne, hell, dunkel, a1, a2, a3, weg, stein (Pflaster)
+const F = ["oben", "hor", "nebel", "sonne", "hell", "dunkel", "a1", "a2", "a3", "weg", "stein"];
 // boden: Anteile [Pflanzreihen, Wiese, Sand, Leuchten]; menge: [Gras, Grashöhe, Blumen, Schnee]; berge: [weich, sanfte Hügel, Inseln, spitz]; fern: [Meer am Horizont, unter Wasser]
-// huegel: Höhe der Hänge links und rechts (1 voll, negativ: fällt ins Wasser ab); eis: Wasser gefroren; wetter: [Blätter, Schnee, Blasen, Glühwürmchen]; dichte: Dunst
-const pal = (name, hoehe, nacht, farben, mehr) => ({ name, hoehe, nacht, boden: [0, 1, 0, 0], menge: [1, 1, 1, 0], berge: [0, 1, 0, 0], fern: [0, 0], huegel: [1, 1], eis: 0, wetter: [0, 0, 0, 0], dichte: .010, ...mehr, ...Object.fromEntries(farben.split(" ").map((h, i) => [F[i], farbe(h)])) });
+// huegel: Höhe der Hänge links und rechts (1 voll, negativ: fällt ins Wasser ab); eis: Wasser gefroren; wetter: [Blätter, Schnee, Blasen, Glühwürmchen]; dichte: Dunst; pflaster: [Anteil Steine auf dem Weg, Moos in den Fugen, Glanz, Leuchten der Fugen]
+const pal = (name, hoehe, nacht, farben, mehr) => ({ name, hoehe, nacht, boden: [0, 1, 0, 0], menge: [1, 1, 1, 0], berge: [0, 1, 0, 0], fern: [0, 0], huegel: [1, 1], eis: 0, wetter: [0, 0, 0, 0], pflaster: [.8, .7, .5, 0], dichte: .010, ...mehr, ...Object.fromEntries(farben.split(" ").map((h, i) => [F[i], farbe(h)])) });
 // Index = Zone aus lauf-welt.js (ZONEN)
 export const LANDSCHAFTEN = [
-  pal("Garten", .17, 0, "2A7FD0 FFDFB4 CBE2D4 FFEDB8 93D44A 1C7A5C FF5F86 FFC22E 7A55E0 F0BE7C", { wetter: [.5, 0, 0, 0] }),
-  pal("Bauernhof", .19, 0, "3E8FE0 FFDE9C F0D09C FFE8A0 F2BC3E A05A34 E8402F FFD24A 4C7BE0 DDA468", { boden: [1, 0, 0, 0], berge: [.8, .2, 0, 0], menge: [1, 1.1, .7, 0] }),
-  pal("See", .2, 0, "1273B8 C4F0E4 8CCFD8 FFF1C4 86CF6A 14707A FF7E6B 12A5B0 FFFFFF E8CC98", { berge: [.2, 0, .8, 0], fern: [1, 0], huegel: [.8, -1] }),
-  pal("Herbst", .12, 0, "47479C FFAE76 E09A88 FFD488 E8982F 7A3350 E23E2A FFB020 A82C6A C4896A", { berge: [.6, .4, 0, 0], wetter: [1, 0, 0, 0] }),
-  pal("Laternennacht", .2, 1, "0A0F3C 4A5CB8 2C4290 E6F0FF 2F93A6 191150 5CFFE0 FF7AD9 FFC65B 7C6EC4", { boden: [0, 0, 0, 1], berge: [0, .3, 0, .7], wetter: [0, 0, 0, 1], dichte: .012 }),
-  pal("Winter", .13, 0, "3C80D2 FFCFC2 C0D0F0 FFE9CC EEF5FF 6C88D2 FF6A7A 58C4EA FFFFFF B4C8EC", { menge: [.45, .7, .25, 1], berge: [0, 0, 0, 1.1], huegel: [-.8, 1], eis: 1, wetter: [0, 1, 0, 0] }),
-  pal("Dschungel", .2, 0, "0F7E8A E4F0A0 86C48C FFF0A0 72C63C 0A5248 FF4F70 FFB020 A050E8 B57A4C", { menge: [1, 1.25, 1.2, 0], berge: [.5, .5, 0, 0], wetter: [0, 0, 0, .3], dichte: .013 }),
-  pal("Riff", .3, 0, "0848A0 5FD8E4 2C9CC4 D8FFF2 E6CF94 23789E FF6A5E FFC040 A866FF EAD6A2", { boden: [0, .35, .65, 0], menge: [.7, 1.5, .5, 0], berge: [.2, 0, 0, .8], fern: [0, 1], wetter: [0, 0, 1, 0], dichte: .017 }),
+  pal("Garten", .17, 0, "2A7FD0 FFDFB4 CBE2D4 FFEDB8 93D44A 1C7A5C FF5F86 FFC22E 7A55E0 F0BE7C F3D6B4", { pflaster: [.86, .8, .55, 0], wetter: [.5, 0, 0, 0] }),
+  pal("Bauernhof", .19, 0, "3E8FE0 FFDE9C F0D09C FFE8A0 F2BC3E A05A34 E8402F FFD24A 4C7BE0 DDA468 EDC48E", { pflaster: [.62, .25, .45, 0], boden: [1, 0, 0, 0], berge: [.8, .2, 0, 0], menge: [1, 1.1, .7, 0] }),
+  pal("See", .2, 0, "1273B8 C4F0E4 8CCFD8 FFF1C4 86CF6A 14707A FF7E6B 12A5B0 FFFFFF E8CC98 D9E3DC", { pflaster: [.8, .5, .8, 0], berge: [.2, 0, .8, 0], fern: [1, 0], huegel: [.8, -1] }),
+  pal("Herbst", .12, 0, "47479C FFAE76 E09A88 FFD488 E8982F 7A3350 E23E2A FFB020 A82C6A C4896A DDA08A", { pflaster: [.86, .3, .7, 0], berge: [.6, .4, 0, 0], wetter: [1, 0, 0, 0] }),
+  pal("Laternennacht", .2, 1, "0A0F3C 4A5CB8 2C4290 E6F0FF 2F93A6 191150 5CFFE0 FF7AD9 FFC65B 7C6EC4 8C86DC", { pflaster: [.92, .1, .9, 1], boden: [0, 0, 0, 1], berge: [0, .3, 0, .7], wetter: [0, 0, 0, 1], dichte: .012 }),
+  pal("Winter", .13, 0, "3C80D2 FFCFC2 C0D0F0 FFE9CC EEF5FF 6C88D2 FF6A7A 58C4EA FFFFFF B4C8EC A9BEEA", { pflaster: [.55, 0, .9, 0], menge: [.45, .7, .25, 1], berge: [0, 0, 0, 1.1], huegel: [-.8, 1], eis: 1, wetter: [0, 1, 0, 0] }),
+  pal("Dschungel", .2, 0, "0F7E8A E4F0A0 86C48C FFF0A0 72C63C 0A5248 FF4F70 FFB020 A050E8 B57A4C A9B48C", { pflaster: [.9, 1, .75, 0], menge: [1, 1.25, 1.2, 0], berge: [.5, .5, 0, 0], wetter: [0, 0, 0, .3], dichte: .013 }),
+  pal("Riff", .3, 0, "0848A0 5FD8E4 2C9CC4 D8FFF2 E6CF94 23789E FF6A5E FFC040 A866FF EAD6A2 F2D9C4", { pflaster: [.5, .2, .5, 0], boden: [0, .35, .65, 0], menge: [.7, 1.5, .5, 0], berge: [.2, 0, 0, .8], fern: [0, 1], wetter: [0, 0, 1, 0], dichte: .017 }),
 ];
 // Weihnachtslook: Schnee liegt überall außer im Riff
 export function winterlich() { LANDSCHAFTEN.forEach((l, i) => { if (i === 7 || i === 5) return; l.menge = [l.menge[0] * .85, l.menge[1] * .85, l.menge[2] * .6, .62]; l.wetter = [l.wetter[0] * .4, .8, 0, l.wetter[3]]; }); }
@@ -38,19 +38,21 @@ export const U = {
   uSeg: { value: Array.from({ length: 6 }, () => new T.Vector4(1e6, 1e6, 0, 0)) }, uVor: { value: [0, 0, 0, 0, 0, 0] },   // Abschnitte der Strecke, siehe unten
   uVorn: { value: new T.Vector2(0, -1) }, uWegT: { value: 0 },   // Laufrichtung (weich) und Lage der Kamera entlang der Strecke
   uWeg: { value: farbe("F0BE7C") },   // helle Wegfarbe der Welt
+  uStein: { value: farbe("F3D6B4") }, uPfl: { value: new T.Vector4(.86, .8, .55, 0) },   // Pflaster der Welt, siehe pflaster oben
+  uSteine: { value: null }, uLaub: { value: null }, uWolken: { value: null },   // gemalte Kacheln (malen.js)
   uSpieler: { value: new T.Vector3() },
   uPiste: { value: 0 },          // 1: Skipiste der Schlittenfahrt (steiler Hang, gewalzter Schnee), sonst 0
   uTon: { value: new T.Color(1, 1, 1) },       // Tageszeit auf fest gemalten Farben (Bäume, Schnee)
   uGrenze: { value: -1e6 }, uGrR: { value: new T.Vector2(0, 1) }, uGel: { value: new T.Vector4(1, 1, 1, 1) },   // Lage des Weltwechsels; Hanghöhe links/rechts davor und dahinter
 };
-const ZIEL = { uOben: "oben", uHor: "hor", uNebel: "nebel", uSonne: "sonne", uHell: "hell", uDunkel: "dunkel", uA1: "a1", uA2: "a2", uA3: "a3", uWeg: "weg" };
+const ZIEL = { uOben: "oben", uHor: "hor", uNebel: "nebel", uSonne: "sonne", uHell: "hell", uDunkel: "dunkel", uA1: "a1", uA2: "a2", uA3: "a3", uWeg: "weg", uStein: "stein" };
 // Mischt Landschaft a nach b (t 0..1), darüber liegt die Tageszeit (nacht, abendrot je 0..1).
 const GRUND = Object.fromEntries(Object.keys(ZIEL).map((u) => [u, new T.Color()])), MIX = { nacht: 0, dichte: .01, n: 0, r: 0 };
 const NACHT = { uOben: farbe("0B1240"), uHor: farbe("4A62B0"), uNebel: farbe("2C4282"), uSonne: farbe("DCE6FF") }, ABEND = { uOben: farbe("5A4A9A"), uHor: farbe("FF9A6A"), uNebel: farbe("E28A84"), uSonne: farbe("FFC070") };
 const tonN = new T.Color(.36, .45, .84), tonR = new T.Color(1.04, .84, .80), weiss = new T.Color(1, 1, 1), nachtBlau = farbe("3A50A8");
 function mischen() {
   const n = MIX.n * (1 - MIX.nacht), r = MIX.r * (1 - MIX.nacht) * .8; U.uTon.value.copy(weiss).lerp(tonR, r).lerp(tonN, n);
-  for (const u in ZIEL) { const c = U[u].value.copy(GRUND[u]); if (NACHT[u]) c.lerp(ABEND[u], r).lerp(NACHT[u], n * .92); else if (u === "uHell" || u === "uDunkel" || u === "uWeg") c.multiply(U.uTon.value).lerp(nachtBlau, n * (u === "uDunkel" ? .3 : .38)); }
+  for (const u in ZIEL) { const c = U[u].value.copy(GRUND[u]); if (NACHT[u]) c.lerp(ABEND[u], r).lerp(NACHT[u], n * .92); else if (u === "uHell" || u === "uDunkel" || u === "uWeg" || u === "uStein") c.multiply(U.uTon.value).lerp(nachtBlau, n * (u === "uDunkel" ? .3 : .38)); }
   U.uNacht.value = Math.max(MIX.nacht, n); U.uDichte.value = MIX.dichte;
 }
 export function setzeLandschaft(a, b = a, t = 0) {
@@ -118,7 +120,7 @@ export function normale(x, z, ziel) {
 
 // ---------- GLSL-Vorspann für alle Shader ----------
 export const GLSL = /* glsl */`
-uniform vec3 uOben,uHor,uNebel,uSonne,uHell,uDunkel,uA1,uA2,uA3,uSun,uSpieler,uWeg,uTon;
+uniform vec3 uOben,uHor,uNebel,uSonne,uHell,uDunkel,uA1,uA2,uA3,uSun,uSpieler,uWeg,uTon,uStein;uniform vec4 uPfl;uniform sampler2D uSteine,uLaub,uWolken;
 uniform float uPiste,uNacht,uZeit,uKraft,uDichte,uAbfall,uBasis,uVoll,uGrenze;uniform vec4 uGel;uniform vec2 uGrR,uVorn;uniform float uWegT;uniform vec4 uSeg[6];uniform float uVor[6];uniform sampler2D uMaske;
 // x Abstand zum nächsten Stück Weg (samt falschem Ast), y Abstand quer zur Strecke mit Vorzeichen (rechts +), zw Richtung nach rechts
 vec4 lage(vec2 p){float q=1e12,b=1e12;vec4 r=vec4(0.,0.,1.,0.);
@@ -141,10 +143,13 @@ float hoehe(vec2 p){vec4 g=lage(p);float q=g.x,d=max(q-12.,0.);
  vec2 hg=mix(uGel.zw,uGel.xy,smoothstep(-22.,22.,grenzLage(p)));float h=seite(g,hg);
  return p.y*.035+.5*sin(p.y*.047)+.6*sin(p.y*.021+2.1)+uPiste*(p.y*.27+2.1*sin(p.y*.037))+smoothstep(3.6+5.4*uPiste,11.6+3.4*uPiste,q)*(.8*sin(p.x*.16+p.y*.05)+.9*sin(p.y*.085+p.x*.06)+.35)+(h>0.?24.*h*(1.-exp(-d*d*.0011)):7.*h*(1.-exp(-pow(max(q-5.5,0.),2.)*.03)))+d*.12*sin(p.y*.06+p.x*.05)*clamp(h,.15,1.);}
 vec3 normale(vec2 p){vec2 e=vec2(.3,0.);return normalize(vec3(hoehe(p-e.xy)-hoehe(p+e.xy),.6,hoehe(p-e.yx)-hoehe(p+e.yx)));}
+// Laub mit einzelnen Blättern: o Lage am Busch, N wird geneigt. Rückgabe: Licht im Blattwerk, Zufallswert je Blatt
+vec2 blattwerk(vec3 o,inout vec3 N,float stark){vec3 g=abs(N);g*=g;g*=g;g/=g.x+g.y+g.z;vec4 a=texture2D(uLaub,o.zy),b=texture2D(uLaub,o.xz),c=texture2D(uLaub,o.xy);
+ vec3 d=g.x*vec3(0.,a.g-.5,a.r-.5)+g.y*vec3(b.r-.5,0.,b.g-.5)+g.z*vec3(c.r-.5,c.g-.5,0.);N=normalize(N+d*2.*stark);return a.ba*g.x+b.ba*g.y+c.ba*g.z;}
 float maske(vec2 p){return texture2D(uMaske,p/192.).r;}
 vec3 farblos(vec3 c){float l=dot(c,vec3(.299,.587,.114));return mix(vec3(.27,.29,.40),vec3(.98,.95,.90),smoothstep(.1,.95,l));}
 vec3 himmelFarbe(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uOben,1.-exp(-h*3.2));float s=max(dot(d,uSun),0.);
- c+=uSonne*(.35*pow(s,8.)+.25*pow(s,90.))*(1.-c*.6);return mix(farblos(c),c,uKraft);}
+ c+=uSonne*(.26*pow(s,10.)+.30*pow(s,90.))*(1.-c*.6);return mix(farblos(c),c,uKraft);}
 vec3 nebel(vec3 c,vec3 w){vec3 r=w-cameraPosition;float t=length(r);vec3 d=r/t;float k=d.y*uAbfall;k=abs(k)<1e-4?1e-4:k;
  float a=uDichte*exp(-max(cameraPosition.y-uBasis,0.)*uAbfall)*(1.-exp(clamp(-k*t,-20.,20.)))/k;
  float f=1.-exp(-min(max(a,0.),8.)-t*t*.00004);

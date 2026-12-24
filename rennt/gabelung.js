@@ -90,8 +90,9 @@ void main(){fa=mal;o=position;mat4 M=modelMatrix*instanceMatrix;vec4 q=M*vec4(po
  w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`, /* glsl */`${LICHT}
 void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float so=dot(N,uSun),ra=1.-abs(dot(N,V));
  float dab=sin(o.x*9.+sin(o.y*7.+sa*9.)*1.3)*sin(o.y*10.+o.z*8.)+.5*sin(o.x*21.+o.z*17.)*sin(o.y*19.);
- float l=N.y*.56+so*.34+.42,k=1.;vec3 a,sch;
- if(fa.a>.5&&fa.a<1.5){a=mix(uHell,uA2,.14*sa);l=smoothstep(.05,.98,l+dab*.17)*(.35+.65*fa.r);sch=mix(uDunkel*.72,uOben,.16);
+ vec2 bw=vec2(.52,.5);if(fa.a>.5&&fa.a<1.5){bw=blattwerk((o+vec3(sa*3.,0.,sa*5.))*.42,N,1.5);dab*=.25;so=dot(N,uSun);}
+ float l=N.y*.56+so*.34+.42+(bw.x-.52)*.95,k=1.;vec3 a,sch;
+ if(fa.a>.5&&fa.a<1.5){a=mix(uHell,uA2,.14*sa)*(.86+.3*bw.y);l=smoothstep(.05,.98,l+dab*.17)*(.35+.65*fa.r);sch=mix(uDunkel*.72,uOben,.16);
   a=mix(a,mix(uA1,vec3(1.),.2),smoothstep(1.02,1.1,dab)*step(.35,sa));}
  else if(fa.a>1.5&&fa.a<2.5){a=mix(vec3(.80,.72,.66),uHor,.35);a=mix(a,uHell,.55*smoothstep(.55,.95,N.y+dab*.12));sch=mix(vec3(.30,.27,.38),uDunkel,.35);l=smoothstep(.1,.95,l+dab*.07)*(.45+.55*fa.r);}
  else{a=fa.rgb;sch=a*mix(vec3(.55,.42,.52),uDunkel,.18);l=smoothstep(.0,.8,l+dab*.05);if(fa.a>2.5){l=1.;k=0.;}}

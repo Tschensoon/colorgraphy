@@ -197,11 +197,13 @@ export function stilHindernisse(T, H) {
     const a = g.attributes, platz = new Map(), neu = [], summe = [], P = a.position, N = a.normal, C = a.color, A = a.art;
     for (let i = 0; i < P.count; i++) {
       const s = [Math.round(P.getX(i) / raster), Math.round(P.getY(i) / raster), Math.round(P.getZ(i) / raster)].join(); let k = platz.get(s);
-      if (k === undefined) { k = summe.length; platz.set(s, k); summe.push(new Float64Array(14)); } neu.push(k); const q = summe[k];
+      if (k === undefined) { k = summe.length; platz.set(s, k); summe.push(new Float64Array(17)); summe[k].set([N.getX(i), N.getY(i), N.getZ(i)], 14); } neu.push(k); const q = summe[k];
       [P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), C.getX(i), C.getY(i), C.getZ(i), A.getX(i), A.getY(i), A.getZ(i), A.getW(i), 1].forEach((v, j) => { q[j] += v; });
     }
     const ix = [], da = new Set(), I = g.index.array;
     for (let i = 0; i < I.length; i += 3) { const x = neu[I[i]], y = neu[I[i + 1]], z = neu[I[i + 2]]; if (x === y || y === z || x === z) continue; const s = [x, y, z].sort((p, q) => p - q).join(); if (da.has(s)) continue; da.add(s); ix.push(x, y, z); }
+    // dünne Blätter: Vorder- und Rückseite heben sich auf, dann gilt die Richtung des ersten Punkts (sonst schwarz)
+    for (const q of summe) if (hypot(q[3], q[4], q[5]) < .15 * q[13]) for (let j = 0; j < 3; j++) q[3 + j] = q[14 + j] * q[13];
     const f = new T.BufferGeometry(), teil = (von, b) => new T.Float32BufferAttribute(summe.flatMap(q => { const r = []; for (let j = 0; j < b; j++) r.push(q[von + j] / q[13]); return r; }), b);
     f.setAttribute("position", teil(0, 3)); f.setAttribute("normal", teil(3, 3)); f.setAttribute("color", teil(6, 3)); f.setAttribute("art", teil(9, 4)); f.setIndex(ix); f.computeBoundingSphere();
     f.userData.geteilt = true; f.userData.nah = g; f.userData.fern = f; return g.userData.fern = f;
