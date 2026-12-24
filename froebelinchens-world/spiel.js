@@ -14,6 +14,7 @@ import { PERSONEN } from "./personen.js";
 import { baueHeld, vorschau } from "./held.js";
 import { baueLeute } from "./leute.js";
 import { baueGegner } from "./gegner.js";
+import { arbeite } from "./leib.js";
 import { bestelleBoss } from "./bosse.js";
 import { baueDingeBild } from "./dinge-bild.js";
 import { baueZauber } from "./zauber.js";
@@ -72,11 +73,11 @@ function naechsterSchnitt() {
   if (film.i) { kam.k.position.set(s.kamera.x, s.kamera.y, s.kamera.z); } kam.schau(s.kamera, s.blick, film.i ? .01 : .9);
   if (s.was === "feuerwerk") zauber.feuerwerk(0, 88, 7); if (/blumen-auf|funken-regnen|funken-steigen|herzbaum-funkelt/.test(s.was)) bus.sende("farbe", { x: s.blick.x, z: s.blick.z, r: 16 });
   if (s.was === "sack-glitzert") { const d = R.dinge.find((d) => d.id === "mehlsack"); if (d) { d.da = true; d.benutzt = false; } }
-  filmRede(s.blase?.wer, s.kamera); leute.fest(s.was === "feuerwerk"); ui.szene(true, s.blase || null); ton.szene?.(s.was); if (s.blase) ton.sprich(s.blase.wer, s.blase.text);
+  filmRede(s.blase?.wer, s.kamera); leute.fest(s.was === "feuerwerk"); ui.szene(true, s.blase || null); ton.szene?.(s.was); bus.sende("szenenbild", { was: s.was, szene: film.sz.id }); if (s.blase) ton.sprich(s.blase.wer, s.blase.text);
 }
 // Wer in der Szene spricht, blickt zur Kamera
 let sprecher = null; function filmRede(id, ort) { if (sprecher) leute.rede(sprecher, false); sprecher = id && leute.personen.has(id) ? id : null; if (sprecher) leute.rede(sprecher, true, ort); }
-function filmAus() { film = null; held.puppe.gruppe.visible = true; filmRede(null); leute.fest(false); R.quests.frisch(); ui.szene(false); kam.frei(); }
+function filmAus() { film = null; bus.sende("szenenbild", { was: null, szene: null }); held.puppe.gruppe.visible = true; filmRede(null); leute.fest(false); R.quests.frisch(); ui.szene(false); kam.frei(); }
 // Funken, die in Szenen fliegen: [von, nach], Höhen über dem Dorfplatz
 const FLUG = { "funke-in-quelle": [[5, 8.5, 90], [0, 2.1, 98], 1], "funke-fliegt-fort": [[0, 3, 95], [7, 17, 66], 1.3], "funke-ueber-berge": [[24, 27, -136], [44, 47, -196], 1.6] };
 function filmFunken() {
@@ -155,7 +156,7 @@ function tipp(px, py) {
 // ---------- Was die Oberfläche auslösen darf ----------
 let auswahl = null, spiegel = false, spurZeit = 0, spurTakt = 0, spurWeg = null; const GOLD = farbe("#ffd860"), schau = new Map();
 const tun = {
-  start(nr, id) { ton.an(); if (id) { Stand.loesche(nr); Stand.speichere(nr, Stand.neu(id)); } return starte(nr); },
+  start(nr, id) { if (startet) return startet; ton.an(); if (id) { Stand.loesche(nr); Stand.speichere(nr, Stand.neu(id)); } return starte(nr); },
   waehleHeld(id) { for (const v of schau.values()) v.gruppe.visible = false; auswahl = id || null; if (!id) return; let v = schau.get(id); if (!v) { v = vorschau(id); schau.set(id, v); szene.add(v.gruppe); v.gruppe.position.set(BUEHNE.x, boden(BUEHNE.x, BUEHNE.z), BUEHNE.z); v.gruppe.rotation.y = Math.PI; } v.gruppe.visible = true; Promise.resolve(v.bereit).then(() => { if (auswahl === id) v.spiele("jubeln"); }); },
   pause() { pausiert = !spiegel; daumen.los(); ton.pause(true); sichere(); }, weiter() { pausiert = false; ton.pause(false); vorher = 0; },
   figur(an) {
@@ -184,7 +185,14 @@ function vorzeichnen() {
 }
 // Im Menü schon die Figuren des Dorfs holen, danach erst Klänge und Musik
 async function vorrat() { const f = GEBIET === 1 ? ["giraffe", "anke", "anja", "panda", "baer", "koala", "leo", "hase"] : []; await Promise.all([0, 1, 2].map(async () => { while (f.length) await lade(f.shift()).catch(() => {}); })); ton.vorrat?.(); }
-async function starte(nr) {
+// Ein Start zur Zeit. Geht er schief oder hängt das Netz, kommt statt der schwarzen Blende eine Meldung mit „Noch mal“
+let startet = null;
+function starte(nr) {
+  if (startet) return startet; const nochmal = () => { if (kurz.hol("fehlstart") !== String(nr)) { kurz.leg("fehlstart", String(nr)); kurz.leg("start", String(nr)); } location.reload(); };   // beim zweiten Fehler geht es zum Titel
+  const uhr = setTimeout(() => window.ladefehler?.("Die Verbindung ist gerade langsam. Es geht gleich weiter.", nochmal), 12000);
+  return startet = beginne(nr).then((ok) => { if (R) kurz.hol("fehlstart"); window.ladefehler?.weg(); return ok; }, (e) => { console.error(e); R = null; window.ladefehler?.("Der Start hat nicht geklappt. Dein Spielstand ist sicher.", nochmal); return false; }).finally(() => { clearTimeout(uhr); startet = null; });
+}
+async function beginne(nr) {
   const s = Stand.lade(nr); if (!s) return false;
   if (s.gebiet !== GEBIET) {                                                       // der Stand spielt im anderen Gebiet: einmal neu laden
     if (R) sichere(); if (kurz.hol("wechsel") !== String(s.gebiet) && merke(s.gebiet)) { kurz.leg("wechsel", String(s.gebiet)); neuLaden(nr); return true; }
@@ -192,13 +200,13 @@ async function starte(nr) {
   }
   kurz.hol("wechsel");
   if (R) { if (nr === platz) platz = -1; else sichere(); if (kurz.leg("start", String(nr))) location.reload(); return true; }
-  await ui?.schwarz?.(true); await atem(); platz = nr; menueR?.ende(); menueR = null; schreib("zuletzt", nr);
+  await ui?.schwarz?.(true); await atem(); platz = nr; menueR?.ende(); menueR = null; schreib("zuletzt", nr); wache();
   const neu = new Regeln(s); held = baueHeld(szene, neu); leute = baueLeute(szene, neu); gegner = baueGegner(szene, neu); dinge = baueDingeBild(szene, neu); zauber = baueZauber(szene, neu, kamera); setzeDeko();
   maske.leeren(); for (const [x, z, r] of neu.quests.flaechen()) maske.male(x, z, r); kam.setze(neu.held.x, neu.held.z);
-  await Promise.all([held.bereit, leute.bereit(26).catch((e) => console.error(e)), baueProben(szene, s.held, s.reittiere)]); await atem(); R = neu; bossVoraus(); if (ZWEI && !s.merk.ankunft) { s.merk.ankunft = true; reihe.push("ankunft"); }
+  await Promise.all([held.bereit, leute.bereit(26).catch((e) => console.error(e)), baueProben(szene, s.held, s.reittiere)]); await atem(); R = neu; bossVoraus(); arbeite(200); if (ZWEI && !s.merk.ankunft) { s.merk.ankunft = true; reihe.push("ankunft"); }
   held.update(.016, R); kam.update(.016, R.held, null, false, still); sp.pos.set(R.held.x, boden(R.held.x, R.held.z), R.held.z); orte.update(.016, R, kamera);
   await uebersetze(); vorzeichnen(); weg(0, 90, 90, -146); schritt(.016); mess.schonung = 3; vorher = 0;
-  tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); return true;
+  tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); setTimeout(merkeZwei, 8000); return true;
 }
 // Netze der Bosse rechnen nebenbei, sobald ihre Quest läuft
 const BOSSQUEST = [];
@@ -209,8 +217,16 @@ bus.hoere("szene", ({ id }) => reihe.push(id));
 bus.hoere("reise", ({ nach, gebiet }) => reiseAn(nach, gebiet));
 bus.hoere("speichern", () => { if (R && platz >= 0) Stand.merke(platz, R.stand); });
 bus.hoere("tot", () => { redeAus(); daumen.los(); });
-const sichere = () => { if (R && platz >= 0) { Stand.merke(platz, R.stand); Stand.sofort(); } };
+// Ort, Leben und Erfahrung gleicht regeln.js nur alle 20 s ab, darum hier noch einmal
+const sichere = () => { if (R && platz >= 0) { const s = R.stand, h = R.held; s.stufe = h.stufe; s.ep = R.kampf.ep; s.leben = Math.round(h.leben); s.pos = { x: Math.round(h.x * 100) / 100, z: Math.round(h.z * 100) / 100 }; Stand.merke(platz, R.stand); Stand.sofort(); } };
 document.addEventListener("visibilitychange", () => { if (document.hidden) { sichere(); daumen.los(); } else if (verloren) warteAufBild(); vorher = 0; });
+// Seitliches Zurückwischen: Der erste Wisch sichert nur und bleibt hier, ein zweiter gleich danach verlässt das Spiel
+let wachtAb = 0; const wache = () => { try { if (!history.state?.fw) history.pushState({ fw: 1 }, ""); } catch { /* egal */ } };
+addEventListener("popstate", () => { if (history.state?.fw) return; if (!R) return; sichere(); daumen.los(); wachtAb = performance.now() + 3000; bus.sende("meldung", { text: "Gesichert. Noch mal zurück verlässt das Spiel.", symbol: "funke" }); });
+addEventListener("pointerup", () => { if (R && performance.now() > wachtAb) wache(); }, { capture: true, passive: true });   // neu setzen nur bei Berührung, sonst überspringt Safari den Eintrag
+// Überberg im Hintergrund für unterwegs merken, sobald es gebraucht wird
+const merkeZwei = () => { if (ZWEI || FERTIG2 && R?.quests.status(40) === "fertig") navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("ueberberg")).catch(() => {}); };
+bus.hoere("quest", ({ nr }) => { if (+nr === 40) merkeZwei(); });
 addEventListener("pagehide", sichere); addEventListener("pageshow", () => { vorher = 0; });
 
 let verloren = false, notfall = 0;
@@ -280,4 +296,4 @@ if (TEST) window.FW.zuGebiet2 = async ({ held: id = "giraffe", bis = 42, platz: 
   s.gebiet = 2; s.stufe = L; s.ep = 0; s.leben = 9999; s.knoepfe = 1500; s.talente = { 5: 0, 8: 0, 10: 0 }; s.verfolgt = 0; s.pos = { ...ANKUNFT[2] };
   Stand.loesche(nr); Stand.speichere(nr, s); return starte(nr);
 };
-los().catch((e) => { console.error(e); document.documentElement.classList.add("fehler"); });
+los().catch((e) => { console.error(e); document.documentElement.classList.add("fehler"); window.ladefehler?.("Das Spiel ließ sich nicht ganz laden. Prüf deine Verbindung und versuch es noch einmal."); });

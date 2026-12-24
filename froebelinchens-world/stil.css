@@ -118,6 +118,8 @@ h3{font-weight:650;font-size:1.06rem;line-height:1.2}
 #zeit.knapp{color:#c02545}
 #aufgabe{position:absolute;top:calc(var(--o) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.55rem;min-height:46px;padding:.3rem 1rem .3rem .6rem;border-radius:1.5rem;background:rgb(var(--papier-rgb)/.95);font-size:1.1rem;white-space:nowrap;opacity:0;transition:opacity .25s}
 #aufgabe.da{opacity:1}
+#aufgabe.tief{top:calc(var(--o) + 142px)}
+#meldungen.tiefer{top:calc(var(--o) + 198px)}
 #aufgabe>.bild{width:34px;height:34px}
 #aufgabe .balken{width:96px;height:16px}
 #aufgabe .balken .voll{background:linear-gradient(#7fdc9c,#2fa56c)}

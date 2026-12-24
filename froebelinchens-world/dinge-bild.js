@@ -4,9 +4,12 @@ import { T, U, farbe, bus } from "./kern.js";
 import { mat } from "./welt.js";
 import { Bau, ART, FRAG, LICHT, HOLZ, HOLZ2, CREME } from "./bau.js";
 import { boden, klemme, glatt } from "./karte.js";
+import { FERTIG2, ZWEI } from "./gebiet.js";
+import { DINGPLAETZE } from "./orte-daten.js";
+import { dinge2, lebe2, form2, farbe2, PFLUECK2, AUF_TISCH, BLATT2_V, BLATT2_F } from "./dinge2.js";
 const PI = Math.PI, { sin, cos, abs, min, max, hypot, exp, atan2 } = Math;
 
-const TEILE = 192, PUNKTE = 26000, DREIECKE = 14500, BLAETTER = 300, FUNKEN = 64;
+const TEILE = 192, PUNKTE = 26000, DREIECKE = 14500, BLAETTER = ZWEI ? 420 : 300, FUNKEN = ZWEI ? 96 : 64;
 const TON = "#fe01ff", TON2 = "#fe0199";                                          // Platzhalter: hier kommt die Farbe des einzelnen Dings hin
 const GOLD = "#ffcb45", EISEN = "#5b6488", GRUEN = "#3f9d55", GRUEN2 = "#93d45f";
 export const PIGMENTE = ["#ff4a63", "#2fa8e8", "#9a62ee", "#2fd6b0"];
@@ -128,10 +131,11 @@ const A = {
   // Die Form dieser Dinge kommt aus den Ortsmodulen, hier nur Funkeln und Licht
   quelle: { hoch: 1.4, weite: 1.7, nah: 60, ton: "#7fd8ff" }, bienenstock: { hoch: 1.2, nah: 50, ton: "#ffd257" }, herzbaum: { hoch: 2.2, weite: 2.2, nah: 70, ton: "#8affc8" }, ballon: { hoch: 1.6, weite: 1.6, nah: 70, ton: "#ff9a7a" },
 };
+if (FERTIG2) { const N = dinge2({ brett, blatt, truhe, TON, GOLD, GRUEN, GRUEN2, BUNT }); if (ZWEI) Object.assign(A, N); else A.waermflasche = N.waermflasche; }   // Überberg; im Tal liegen nur die Wärmflaschen
 const EINFACH = { hoch: 1, nah: 50, ton: "#ffe08a" };
-const PFLUECK = { hagebutte: 1, pigment: 1, knopf: 1, salat: 1, schluessel: 1, stoff: 1, flasche: 1, sack: 1 };
-const IMMER = { quelle: 1, kueche: 1, reiseschild: 1, ballon: 1, pigment: 1, angelplatz: 1, schatz: 1 };   // immer benutzbar: funkelt nur schwach, außer die Quest führt hin
-const artVon = (d) => d.art === "kiste" && d.d?.mehl ? "sack" : d.art;
+const PFLUECK = { hagebutte: 1, pigment: 1, knopf: 1, salat: 1, schluessel: 1, stoff: 1, flasche: 1, sack: 1, ...PFLUECK2 };
+const IMMER = { quelle: 1, kueche: 1, reiseschild: 1, ballon: 1, pigment: 1, angelplatz: 1, schatz: 1, gondel: 1, rutsche: 1, obst: 1 };   // immer benutzbar: funkelt nur schwach, außer die Quest führt hin
+const artVon = (d) => d.art === "kiste" && d.d?.mehl ? "sack" : ZWEI ? form2(d) : d.art;
 
 // Baut jede Art einmal: Punkte, Flächen und Teilnummer hintereinander
 function backe(a) {
@@ -154,7 +158,7 @@ void main(){u=position.xy;k=wie;f=ton;vec3 P=ort.xyz,w;float s=ort.w;
  if(wie.x<1.5||(wie.x>3.5&&wie.x<4.5)){vec2 p=u*s;if(wie.x<.5){vec2 q=-normalize(uSun.xz);p=vec2(-q.y,q.x)*u.x*s+q*(u.y*s*1.25+s*.4);}w=P+vec3(p.x,0.,p.y);w.y=max(P.y,hoehe(w.xz))+.07;}
  else{vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),h=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);w=P+(r*u.x+h*u.y)*s;}
  k.y*=1.-smoothstep(45.,85.,length(w-cameraPosition));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);if(wie.x<1.5||wie.x>3.5)gl_Position.z-=.0008*gl_Position.w;
- if(wie.x>2.5&&wie.x<3.5){vec4 q=projectionMatrix*viewMatrix*vec4(w+normalize(cameraPosition-P)*s*1.1,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
+ if(wie.x>2.5&&wie.x<3.5){vec4 q=projectionMatrix*viewMatrix*vec4(w+normalize(cameraPosition-P)*s*1.1,1.);gl_Position.z=q.z/q.w*gl_Position.w;}${ZWEI ? BLATT2_V : ""}}`;
 const F_BLATT = /* glsl */`varying vec2 u;varying vec3 k,f;
 void main(){float r=length(u);vec4 c=vec4(0.);
  if(k.x<.5){float a=(1.-smoothstep(.1,1.,r))*.5*k.y*(1.-.35*uNacht);c=vec4(uDunkel*.8*a,a);}
@@ -162,11 +166,12 @@ void main(){float r=length(u);vec4 c=vec4(0.);
  else if(k.x<2.5){vec2 q=abs(u);float a=max(0.,1.-r)*exp(-q.x*q.y*46.)*smoothstep(1.,.2,max(q.x,q.y))+exp(-r*r*26.);a=min(a,1.)*k.y;c=vec4(mix(f,vec3(1.),smoothstep(.35,.02,r)*.9)*a,a*.85);}
  else if(k.x<3.5){float a=(max(0.,exp(-r*r*4.5)-.012)*.55+exp(-r*r*30.)*.35)*k.y*(.45+.55*uNacht);c=vec4(f*a,0.);}
  else if(k.x<4.5){float d=abs(r-k.z)/(.05+.05*k.z);float a=exp(-d*d)*(1.-k.z)*k.y*smoothstep(1.,.95,r);c=vec4(f*a,a*.8);}
- else{float a=max(0.,exp(-r*r*3.)-.05)*k.y;c=vec4(f*a,a);}
- if(c.a+c.r+c.g+c.b<.004)discard;gl_FragColor=c;}`;
+ else if(k.x<5.5){float a=max(0.,exp(-r*r*3.)-.05)*k.y;c=vec4(f*a,a);}
+ ${ZWEI ? BLATT2_F : ""}if(c.a+c.r+c.g+c.b<.004)discard;gl_FragColor=c;}`;
 
 export function baueDingeBild(szene, R) {
-  const vorrat = {}; for (const n in A) if (A[n].teile) vorrat[n] = backe(A[n]);
+  // Gebacken wird, was es in diesem Gebiet gibt; alles andere erst, wenn es auftaucht
+  const vorrat = {}, form = (n) => vorrat[n] ||= A[n]?.teile ? backe(A[n]) : null, hier = ZWEI ? new Set(["ente", ...DINGPLAETZE.map(artVon)]) : null; for (const n in A) if (!hier || hier.has(n)) form(n);
   const gruppe = new T.Group(); gruppe.name = "dinge"; szene.add(gruppe);
   // ---------- Gemeinsames Netz ----------
   const geo = new T.BufferGeometry(), F = {}; for (const [n, k, q] of [["position", 3, "pos"], ["normal", 3, "nor"], ["farb", 3, "farb"], ["daten", 4, "dat"], ["fl", 2, "fl"], ["teil", 1, "teil"]]) { const at = F[q] = new T.BufferAttribute(new Float32Array(PUNKTE * k), k); at.setUsage(T.DynamicDrawUsage); geo.setAttribute(n, at); }
@@ -189,8 +194,8 @@ export function baueDingeBild(szene, R) {
   const pl = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, sy: 1, blitz: 0, glut: 1 });
   const hash = (s) => { let h = 7; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; };
   function neu(d) {
-    const art = artVon(d), a = A[art] || EINFACH, h = hash(d.id), v = vorrat[art] || null, nr = d.d?.farbe ?? (typeof d.farbe === "number" ? d.farbe : null);
-    const f = typeof d.farbe === "string" && d.farbe[0] === "#" ? d.farbe : d.art === "pigment" || d.art === "klangpilz" ? PIGMENTE[(nr ?? h) % 4] : d.art === "knopf" ? BUNT[h % 6] : d.art === "ente" ? ["#ffe066", "#ffd23f", "#ffec8a"][h % 3] : a.ton;
+    const art = artVon(d), a = A[art] || EINFACH, h = hash(d.id), v = form(art), nr = d.d?.farbe ?? (typeof d.farbe === "number" ? d.farbe : null);
+    const f = ZWEI && farbe2(d, PIGMENTE) || (typeof d.farbe === "string" && d.farbe[0] === "#" ? d.farbe : d.art === "pigment" || d.art === "klangpilz" ? PIGMENTE[(nr ?? h) % 4] : d.art === "knopf" ? BUNT[h % 6] : d.art === "ente" ? ["#ffe066", "#ffd23f", "#ffec8a"][h % 3] : a.ton);
     const w = d.d?.w ?? ({ hagebutte: h % 7 * .12 - .36, pigment: h, lavendel: h, salat: h, flasche: h % 3 * .3 - .3, entenmutter: PI * .8 }[d.art] ?? 0);
     return { d, art, a, v, h, ph: h % 100 / 16, farbe: c3(f), ton: c3(a.ton || f), x: d.x, z: d.z, y: 0, w, s: a.gr || 1, P: v ? a.teile.map(pl) : [], voll: d.da === false && d.art !== "hagebutte" ? 0 : 1, laut: 1, reif: 1, an: d.benutzt ? 1 : 0, war: !!d.benutzt, da: d.art === "hagebutte" ? !d.benutzt : d.da !== false, aus: 0, flug: 9, stoss: 9, klang: 9, tempo: 0, gang: 0, brauch: 0, soll: 0, basis: 0, marke: 0, d2: 0, idx: -1 };
   }
@@ -203,10 +208,10 @@ export function baueDingeBild(szene, R) {
   // Haustier: ein Küken, das dem Held nachläuft
   const tier = neu({ id: "haustier", art: "ente", x: 0, z: 0, da: true, benutzt: false, farbe: "#ffd23f", d: { brauch: false } }); tier.voll = 0; tier.s = .78; let tierAn = null, tierSteht = 0;
   const haustier = (an) => { tierAn = !!an; };
-  const hoch = (z, d) => d.art === "angelplatz" ? max(.03, d.d?.y ?? 0) : max(boden(z.x, z.z), z.a.lauf ? -.13 : d.art === "flasche" ? -.12 : -9) + (d.d?.y ?? z.a.y ?? 0);
+  const hoch = (z, d) => d.art === "angelplatz" ? max(.03, d.d?.y ?? 0) : max(boden(z.x, z.z), z.a.lauf ? -.13 : d.art === "flasche" ? -.12 : -9) + (d.d?.y ?? z.a.y ?? AUF_TISCH[d.id] ?? 0);
   function leuchte(id, leise) { const z = alle.get(id); if (!z) return; z.klang = 0; z.laut = leise ? .45 : 1; if (leise) return; for (let i = 0; i < 6; i++) funke(z.x + (zu() - .5) * .8, z.y + 1.3, z.z + .3, (zu() - .5) * 1.2, 1 + zu(), .3, .16, 1, z.ton); }
   const ab = [
-    bus.hoere("benutzt", ({ ding }) => { const z = ding && alle.get(ding.id); if (z && z.stoss > .5) { z.stoss = 0; if (!PFLUECK[z.art]) puff(z, 10, 1.1); } }),
+    bus.hoere("benutzt", ({ ding }) => { const z = ding && alle.get(ding.id); if (z && z.stoss > (z.art === "wunschglas" ? 6 : .5)) { z.stoss = 0; if (!PFLUECK[z.art]) puff(z, 10, 1.1); } }),
     bus.hoere("treffer", ({ an }) => { if (!an) return; for (const z of alle.values()) if (z.d.art === "puppe" && (an.id === z.d.id || hypot(an.x - z.x, an.z - z.z) < .8)) z.stoss = 0; }),
     bus.hoere("klang", ({ id, leise }) => leuchte(id, leise)),
   ];
@@ -272,6 +277,8 @@ export function baueDingeBild(szene, R) {
     reiseschild(z, P) { P[1].rx = .06 * sin(zeit * 1.3 + z.ph) + (z.stoss < 3 ? .5 * exp(-z.stoss * 1.6) * sin(z.stoss * 7) : 0); },
   };
 
+  if (FERTIG2) { Object.assign(lebe, lebe2({ zeit: () => zeit, blaettchen, funke, zu, WEISS, GLANZ })); lebe.strandkiste = lebe.kiste; }
+
   // ---------- Lage der Teile in die Textur ----------
   const M = new T.Matrix4(), N = new T.Matrix4(), vp = new T.Vector3(), vs = new T.Vector3(), qu = new T.Quaternion(), eu = new T.Euler(0, 0, 0, "YXZ");
   function schreibe(z, gr) {
@@ -305,8 +312,8 @@ export function baueDingeBild(szene, R) {
       if (z !== tier) {
         if (a.lauf) laufen(z, d.x, d.z, dt); else { z.x = d.x; z.z = d.z; } const y = hoch(z, d); z.y = a.lauf && z.basis ? z.y + (y - z.y) * min(1, dt * 12) : y; z.basis = 1;
         const da = z.marke === marke && (d.da !== false || d.art === "hagebutte") && !(pf && d.benutzt);
-        if (z.da && !da) { z.flug = pf && (d.benutzt || z.marke !== marke) ? 0 : 9; z.aus = z.marke !== marke ? .7 : pf ? d.benutzt ? 2.5 : 0 : z.war || d.benutzt ? 2.5 : .3; if (!z.flug) puff(z); } if (da && !z.da) z.reif = 0; z.da = da; z.reif = min(1, z.reif + dt * 1.2);
-        if (d.benutzt && !z.war && z.stoss > .5) { z.stoss = 0; if (!pf) puff(z, 10, 1.1); } z.war = !!d.benutzt;
+        if (z.da && !da) { z.flug = pf && (d.benutzt || z.marke !== marke) ? 0 : 9; z.aus = z.marke !== marke ? .7 : pf ? d.benutzt ? 2.5 : 0 : z.art === "wunschglas" ? 6 : z.war || d.benutzt ? 2.5 : .3; if (!z.flug) puff(z); } if (da && !z.da) z.reif = 0; z.da = da; z.reif = min(1, z.reif + dt * 1.2);
+        if (d.benutzt && !z.war && z.stoss > (z.art === "wunschglas" ? 6 : .5)) { z.stoss = 0; if (!pf) puff(z, 10, 1.1); } z.war = !!d.benutzt;
         if (d.art !== "angelplatz") z.an = klemme(z.an + (d.benutzt ? 1 : -1) * dt * (d.art === "tor" ? .45 : 1.6), 0, 1);
         if (da) z.voll = min(1, z.voll + dt * 2.2); else if (z.aus > 0) z.aus -= dt; else if (d.art === "hagebutte" && z.marke === marke) z.voll = min(1, z.voll + dt * 2.2); else z.voll = max(0, z.voll - dt * 2.5);
         z.brauch += (z.soll * (da && !d.benutzt ? 1 : 0) - z.brauch) * min(1, dt * 4);
@@ -331,5 +338,5 @@ export function baueDingeBild(szene, R) {
     tex.needsUpdate = true; bg.instanceCount = nB; licht.visible = nB > 0; iO.needsUpdate = iW.needsUpdate = iT.needsUpdate = true;
   }
   const weg = () => { ab.forEach((f) => f()); szene.remove(gruppe); geo.dispose(); bg.dispose(); tex.dispose(); netz.material.dispose(); licht.material.dispose(); };
-  return { update, leuchte, haustier, weg, gruppe, dreiecke: () => Object.fromEntries(Object.entries(vorrat).map(([k, v]) => [k, v.nI / 3])) };
+  return { update, leuchte, haustier, weg, gruppe, dreiecke: () => Object.fromEntries(Object.entries(vorrat).filter((e) => e[1]).map(([k, v]) => [k, v.nI / 3])) };
 }

@@ -10,7 +10,7 @@ import { TAGEWERKE, NACH_ID, auswahl, tagNummer } from "./tagewerk.js";
 import { SZENEN } from "./szenen.js";
 import { DINGE } from "./sachen.js";
 import { epQuest, AUFSTELLUNG, GEGNER } from "./werte.js";
-import { gewaesser, GEWAESSER } from "./berufe.js";
+import { gewaesser, GEWAESSER, REZEPTE } from "./berufe.js";
 
 const { hypot, min, max } = Math, HELDEN = ["giraffe", "leo", "hase"], RUF_JE_QUEST = 9, RUF_JE_TAG = 5;
 const BLEIBT = new Set(["glocke", "kiste", "lavendel", "laterne", "mehlspur", "papagei", "alphorn", "scheibe", "kurbel", "scheuche", "leuchtturm", "gedeck", "murmeltier"]);              // benutzt bleibt benutzt, auch nach der Quest
@@ -118,6 +118,14 @@ export class Questlauf {
   }
   passt(z, art, was) { return (z.art === art || HAND.has(z.art) && HAND.has(art)) && (z.was === was || z.was === "fisch" && !!DINGE[was]?.fisch); }
   braucht(art, was) { for (const o of this.offeneZiele()) if (this.passt(o.z, art, was)) return true; return false; }
+
+  /** Braucht ein laufender Auftrag dieses Ding, selbst oder als Zutat? Dann belegt es keinen Platz, den es nicht gibt. */
+  brauchtSache(id) {
+    for (const { z, e, i, tag } of this.offeneZiele()) {
+      if (this.passt(z, "nimm", id) || z.was === "pigment" && /^pigment\d/.test(id)) return true;
+      const zutat = z.art === "benutze" && REZEPTE[z.was]?.zutaten.find(([x]) => x === id); if (zutat && this.R.sachen.zahl(id) < zutat[1] * (z.n - (tag ? tag.n : e.n[i]))) return true;
+    } return false;
+  }
 
   // ---------- Annehmen und Abgeben ----------
   nimm(nr) {
@@ -237,6 +245,7 @@ export class Questlauf {
     const z = o.z; if (z.art === "reise") return z.was === UEBERFAHRT.ziel ? d.id === UEBERFAHRT.ding : z.was === d.art;
     if (z.ding === "angelplatz" && d.art === "angelplatz" && z.was !== "fisch") return z.was in GEWAESSER[gewaesser(d)].fische;   // nicht jeder Fisch beißt überall
     if (z.ding) return z.ding === d.art && (z.farbe === undefined || z.farbe === d.farbe);
+    if (z.was === "quelle") return d.id === "quelle-dorf";                                      // nur die Wunschquelle ruft, nicht jede Quelle
     if (!HAND.has(z.art) && z.was !== d.was) return false;
     return z.was === d.was || z.art === "raetsel" && z.was === "brief" && d.id === "flaschenpost";
   }
@@ -251,10 +260,10 @@ export class Questlauf {
       case "puppe": this.melde("lerne", "puppe"); break;
       case "pigment": {
         if (!d.d.brauch) { ok = false; break; } const id = "pigment" + d.farbe, fahl = [...this.offeneZiele()].some((x) => x.nr === 38 && x.z.was === id);
-        if (this.R.berufe) this.R.berufe.pfluecke(d); else this.gib(id, 1); if (fahl) this.R.sachen?.nimmWeg(id, 1);
+        if (!this.R.berufe) this.gib(id, 1); else if (!this.R.berufe.pfluecke(d).length) { ok = false; break; } if (fahl) this.R.sachen?.nimmWeg(id, 1);
         this.wuchs.set(d.id, this.zeit + d.neu); this.melde("nimm", "pigment"); this.melde("nimm", id); break; }
-      case "obst": {                                                                         // wie Pigment, aber ohne Beruf und in eine volle Tasche nur für einen Auftrag
-        const id = d.d.gibt || d.was; if (!(this.R.berufe ? this.R.berufe.pfluecke(d).length : (this.gib(id, 1), 1))) { if (!this.braucht("nimm", id)) { ok = false; break; } this.gib(id, 1); }
+      case "obst": {                                                                         // wie Pigment, aber ohne Beruf
+        const id = d.d.gibt || d.was; if (!this.R.berufe) this.gib(id, 1); else if (!this.R.berufe.pfluecke(d).length) { ok = false; break; }
         this.wuchs.set(d.id, this.zeit + d.neu); this.melde("nimm", id); break; }
       case "angelplatz": ok = s.berufe.angeln !== undefined; if (ok) this.R.berufe?.angeln.start(d); break;
       case "kueche": ok = s.berufe.faerben !== undefined; if (ok) this.sende(d.d.person || "aylin", [], null, null, { tafel: "faerben" }); break;
@@ -446,7 +455,7 @@ export class Questlauf {
     if (L.rein < plan.length || L.wesen.some((w) => this.lebt(w))) return;
     this.lauf.welle = null; L.ding.d.leben = 1; this.melde("wehre", L.was); if (e.z === "an") { this.lauf.pause = 3; this.lauf.pauseDing = L.ding; } this.frisch();
   }
-  abbruch() { if (this.lauf.welle) { this.raeumeWelle(); this.frisch(); } if (this.lauf.rutsche) this.rutschEnde(); this.motteWeg(); }
+  abbruch() { if (this.lauf.welle) { this.raeumeWelle(); this.frisch(); } if (this.lauf.rutsche) this.rutschEnde(); this.lauf.pause = 0; this.motteWeg(); }
 
   // ---------- Gespräche ----------
   sende(person, blasen, karte = null, wahl = null, mehr = {}) { this.rede = { person, blasen, karte, wahl }; bus.sende("gespraech", { person, blasen, karte, wahl, rolle: PERSONEN[person]?.rolle, laden: this.laden(person), ...mehr }); return this.rede; }

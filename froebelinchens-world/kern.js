@@ -7,7 +7,7 @@ export const farbe = (hex) => new T.Color().setHex(parseInt(hex.replace("#", "")
 const F = ["oben", "hor", "nebel", "sonne", "hell", "dunkel", "a1", "a2", "a3"];
 const pal = (name, hoehe, nacht, farben) => ({ name, hoehe, nacht, ...Object.fromEntries(farben.split(" ").map((h, i) => [F[i], farbe(h)])) });
 export const LANDSCHAFTEN = ZWEI ? [
-  pal("Almabendrot", .13, 0, "4A4FC0 FF9C78 F8AE96 FFC67E A8CF58 2F6464 FF6F91 5FE0D0 FFD75A"),
+  pal("Almabendrot", .13, 0, "4A4FC0 FF9C78 EE9FA6 FFC67E A8CF58 2F6464 FF6F91 5FE0D0 FFD75A"),
   pal("Goldlaubmorgen", .17, 0, "3A93E0 FFE0A6 F8D6A0 FFD67E F0B234 8C3A3A E8402E FFC21E 7A4BD8"),
   pal("Scherbenmorgen", .24, 0, "129AD2 FFEBCB B4E8E0 FFEAB0 9CD45C 2A7F8A FF5A6E 12B5A8 B06CF0"),
   pal("Dschungeldampf", .21, 0, "1C9CC4 FFF2B4 BCECC0 FFEE9C 6CCB42 11584A FF4FA0 3FE0C0 FFB02E"),

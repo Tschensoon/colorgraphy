@@ -80,7 +80,7 @@ export class Angeln {
   _patzer() { const l = this.lage; l.gut = false; if (++this.patzer > 2) this._phase("weg", WEG); else this._takt(); }
   _fang() {
     const { B } = this, id = this.lage.fisch; this._phase("fang", FANG); this.getippt = false;
-    if (B.R.sachen.gib(id) || B.R.quests?.braucht?.("nimm", id)) B.R.quests?.melde?.("nimm", id, 1);   // für einen Auftrag zählt er auch bei voller Tasche
+    if (B.nimmMit(id)) B.R.quests?.melde?.("nimm", id, 1);                                       // für einen Auftrag zählt er auch bei voller Tasche
     B.uebe("angeln", id === "schillerwels" ? 3 : 1);
   }
   schritt(dt) {
@@ -116,7 +116,13 @@ export class Berufe {
     if (!ding || (this.zuletzt === ding && this.uhr < 1)) return []; this.zuletzt = ding; this.uhr = 0;
     const id = ding.d?.gibt || PIGMENTE[ding.d?.farbe ?? ding.farbe ?? 0]; if (!DINGE[id]) return [];
     const n = 1 + (this.hat("sammeln") && this.zufall() < .1 + this.punkte("sammeln") * .012 ? 1 : 0);
-    if (!this.R.sachen.gib(id, n)) return []; this.uebe("sammeln"); return [[id, n]];
+    const k = this.nimmMit(id, n); if (!k) return []; this.uebe("sammeln"); return [[id, k]];
+  }
+  /** In die Tasche damit, notfalls nur eins. Was ein Auftrag gerade braucht, passt auch in eine volle Tasche. Rückgabe: Anzahl, 0 wenn nichts ging. */
+  nimmMit(id, n = 1) {
+    const S = this.R.sachen; if (!S.passt(id, n)) n = 1; if (S.passt(id, n)) return S.gib(id, n) ? n : 0;
+    if (!this.R.quests?.brauchtSache?.(id)) { bus.sende("meldung", { text: "Die Tasche ist voll. In jedem Laden wirst du etwas los.", symbol: "tasche" }); return 0; }
+    S._leg(id, n); bus.sende("beute", { id, n }); bus.sende("speichern", {}); return n;
   }
   pflueckt(ding) { return this.pfluecke(ding); }
 

@@ -500,7 +500,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
       aufAlt = s; aufV = -1; const strich = '<span class="balken"><i><u class="voll"></u></i></span>'; klasse(el.aufgabe, "da", !!s);
       if (s) el.aufgabe.innerHTML = s[0] === "f" ? `${bild(a.symbol)}<b>${a.hoert ? "Jetzt du" : "Hör zu"}</b><span class="perlen">${perlen(a.von, a.hoert ? a.n : -1)}</span>` : s[0] === "g" ? `${bild(a.wer)}${a.wartet ? `<b>${sicher(personName(a.wer))} wartet</b>` : strich}`
         : w && s.startsWith("welle") ? `<span class="perlen" aria-label="Welle ${w.nr} von ${w.von}">${perlen(w.von, w.nr - 1, true)}</span>` : `${bild(a.ding.art)}${strich}<span class="perlen">${perlen(a.von, a.nr - 1)}</span>`;
-      el.aufgabe.className = `${s ? "da" : ""} ${a?.art === "folge" && a.hoert ? "hoert" : ""}`; aufU = el.aufgabe.querySelector(".voll:not(i)");
+      klasse(el.aufgabe, "hoert", a?.art === "folge" && a.hoert); aufU = el.aufgabe.querySelector(".voll:not(i)");
     }
     if (v >= 0 && aufU) aufV = skala(aufU, v, aufV);
     const f = ziel?.hauch ? `${hauchNr}` : ""; if (f !== zA.hauch) { zA.hauch = f; const e = el.ziel.lastChild; klasse(e, "da", !!f); if (f) { e.style.background = ziel.hauch; setze(e, f === "0" ? "Weg da" : "Nah ran"); } }
@@ -539,7 +539,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     // Quest, Weg, Handgriffe
     if ((questUhr -= dt) <= 0) { questUhr = .3; zielOrt = R.quests?.ziel?.() || null; auftragMalen(); const u = R.quests?.uhr?.(); uhr(u ? Math.max(0, u.frist - u.zeit) : null); if (postNeu) { postNeu = false; if (R.sachen.post?.().length) meldung("In der Post wartet etwas. Mach Platz in der Tasche.", "brief"); } }
     weise(dt, h, k.imKampf || !!h.rutscht); fortschritt(R.tut?.dauer > .25 ? R.tut.t / R.tut.dauer : null);
-    if (textZeit > 0) textZeit -= dt; klasse(el.auftragtext, "da", textZeit > 0 && !z); klasse(el.meldungen, "tief", textZeit > 0 && !z);
+    if (textZeit > 0) textZeit -= dt; klasse(el.auftragtext, "da", textZeit > 0 && !z); const eng = !!z || textZeit > 0; klasse(el.aufgabe, "tief", eng); klasse(el.meldungen, "tief", textZeit > 0 && !z && !aufAlt); klasse(el.meldungen, "tiefer", eng && !!aufAlt);
     if (fundZeit > 0) { if ((fundZeit -= dt) <= 0) klasse(el.fund, "da", false); else if (kampf) { fundZeit = 0; klasse(el.fund, "da", false); } } else if (fundReihe.length && !kampf && grossZeit <= 0) fundZeigen();
     if (homeTipp && !kampf && grossZeit <= 0 && fundZeit <= 0 && !fundReihe.length && !offeneReden) { homeTipp = false; merke("hometipp", true); oeffne("home"); }
     fuehreEin(dt, h, k);

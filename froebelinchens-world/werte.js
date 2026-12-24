@@ -17,10 +17,10 @@ export const epQuest = (S) => 40 + 14 * S;
 export const epGegner = (w) => Math.round((5 + 2 * w.stufe) * (GEGNER[w.art].ep ?? (w.boss ? 5 : w.selten ? 3 : 1)));
 
 // ---------- Helden ----------
-// leben und schaden sind Faktoren auf die Formeln, wut ist, wie sehr sich Gegner an diesem Helden festbeißen
+// leben und schaden sind Faktoren auf die Formeln, haut der Anteil des Schadens, der durchkommt (nur beim eigenen Helden), wut ist, wie sehr sich Gegner an diesem Helden festbeißen
 export const HELDEN = {
   giraffe: { name: "Fröbelinchen", rolle: "heilt", text: "Trifft von weitem und heilt.", reichweite: 9, tempo: 6, leben: 1, schaden: 1, wut: 1, geschoss: "klecks", faehigkeiten: ["klecks", "gelb", "welle", "bogen"] },
-  leo: { name: "Leo", rolle: "schützt", text: "Hält viel aus und stellt sich vor andere.", reichweite: 1.5, tempo: 6, leben: 1.12, schaden: .95, wut: 5, faehigkeiten: ["deckel", "panzer", "stampfer", "fels"] },
+  leo: { name: "Leo", rolle: "schützt", text: "Hält viel aus und stellt sich vor andere.", reichweite: 1.5, tempo: 6, leben: 1.12, schaden: .95, haut: .8, wut: 5, faehigkeiten: ["deckel", "panzer", "stampfer", "fels"] },
   hase: { name: "Rambo Rabbit", rolle: "greift an", text: "Schlägt schnell zu und denkt später nach.", reichweite: 1.5, tempo: 6, leben: .96, schaden: 1.05, wut: 1, faehigkeiten: ["moehre", "haken", "wirbel", "recht"] },
 };
 // art: schuss, hieb, sprung (brauchen ein Ziel) | umkreis | heilung | haltung. kraft = Vielfaches des Waffenschlags, heil = Anteil am vollen Leben
@@ -76,9 +76,9 @@ export const ANGRIFFE = {
   schattenstaub: { name: "Schattenstaub", form: "kreis", wo: "ziel", r: 2.3, kraft: .13, abkling: 9 },
   graustampfer: { name: "Schwerer Tritt", form: "kreis", wo: "selbst", r: 3.2, kraft: .17, abkling: 10 },
   // Bosse
-  flusenregen: { name: "Flusenregen", form: "kreis", wo: "ziel", r: 2.6, kraft: .3, abkling: 7 },
+  flusenregen: { name: "Flusenregen", form: "kreis", wo: "ziel", r: 2.6, kraft: .3, abkling: 7, vorlauf: 1.5 },
   flusenrolle: { name: "Dicke Rolle", form: "linie", wo: "vor", l: 11, b: 1.6, kraft: .3, abkling: 11, sturm: 13 },
-  perlenregen: { name: "Perlenregen", form: "kreis", wo: "ziel", r: 2.2, kraft: .3, abkling: 2.2 },
+  perlenregen: { name: "Perlenregen", form: "kreis", wo: "ziel", r: 2.2, kraft: .3, abkling: 2.2, vorlauf: 1.35 },
   wasserstrahl: { name: "Wasserstrahl", form: "linie", wo: "vor", l: 13, b: 1.2, kraft: .3, abkling: 6, schub: 3 },
   ranken: { name: "Rankenkreis", form: "ring", wo: "ziel", r: 6.5, b: 5.8, luecke: .62, kraft: .3, abkling: 11, vorlauf: 4.6 },
   dornenhieb: { name: "Dornenhieb", form: "kegel", wo: "vor", r: 6, b: .55, kraft: .3, abkling: 7 },
@@ -105,8 +105,8 @@ export const GEGNER = {
   motte: { name: "Schattenmotte", r: .5, hoehe: 1.8, tempo: 4.4, leben: 1.07, schlag: .95, reichweite: 5, geschoss: "schatten", angriffe: ["schattenstaub"] },
   waechter: { name: "Mühlenwächter", r: .75, hoehe: 2.3, tempo: 4, leben: 1.27, schlag: 1.05, reichweite: 1.8, angriffe: ["graustampfer"] },
 
-  flusenkoenig: { name: "Flusenkönig", r: 1.5, hoehe: 3.2, tempo: 3.4, leben: 5, schlag: .9, reichweite: 1.8, boss: true, angriffe: ["flusenregen", "flusenrolle"] },
-  klappe: { name: "Alte Klappe", r: 1.9, hoehe: 2.6, tempo: 1.6, leben: 4.2, schlag: 1, reichweite: 2.4, boss: true, angriffe: ["wasserstrahl", "perlenregen"] },
+  flusenkoenig: { name: "Flusenkönig", r: 1.5, hoehe: 3.2, tempo: 3.4, leben: 3.7, schlag: .75, reichweite: 1.8, boss: true, angriffe: ["flusenregen", "flusenrolle"] },
+  klappe: { name: "Alte Klappe", r: 1.9, hoehe: 2.6, tempo: 1.6, leben: 4, schlag: 1, reichweite: 2.4, boss: true, angriffe: ["wasserstrahl", "perlenregen"] },
   distelkoenigin: { name: "Distelkönigin", r: 1.2, hoehe: 3.4, tempo: 3.2, leben: 5, schlag: 1, reichweite: 2.4, boss: true, angriffe: ["ranken", "dornenhieb"] },
   grauhirsch: { name: "Sternenhirsch", r: 1.2, hoehe: 3.6, tempo: 4.6, leben: 5, schlag: 1.2, reichweite: 2.2, boss: true, angriffe: ["anlauf", "geweihstoss"] },
   mahlsteinA: { name: "Oberer Mahlstein", r: 1.4, hoehe: 2.8, tempo: 3.4, leben: 6, schlag: 1, reichweite: 1.8, boss: true, ep: 2.5, angriffe: ["steinrollen", "zermahlen"] },

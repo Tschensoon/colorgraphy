@@ -105,7 +105,7 @@ export function blatt(p, d, l, b, bieg = .25, o = [0, 1, 0]) {
 function* netzGen(f, lo, hi, h) {
   const B = 4, bx = ceil((hi[0] - lo[0]) / h / B), by = ceil((hi[1] - lo[1]) / h / B), bz = ceil((hi[2] - lo[2]) / h / B), nx = bx * B + 1, ny = by * B + 1, nz = bz * B + 1, w = new Float32Array(nx * ny * nz).fill(NaN), id = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], I = [], blk = [], K = (i, j, k) => i + nx * (j + ny * k);
   const weit = h * B * .87 * 1.35 + h * .5;
-  for (let c = 0; c < bz; c++) for (let b = 0; b < by; b++) for (let a = 0; a < bx; a++) if (abs(f(lo[0] + (a + .5) * B * h, lo[1] + (b + .5) * B * h, lo[2] + (c + .5) * B * h)) < weit) blk.push(a * B, b * B, c * B);
+  for (let c = 0; c < bz; c++) { if (c % 4 === 3) yield; for (let b = 0; b < by; b++) for (let a = 0; a < bx; a++) if (abs(f(lo[0] + (a + .5) * B * h, lo[1] + (b + .5) * B * h, lo[2] + (c + .5) * B * h)) < weit) blk.push(a * B, b * B, c * B); }
   let sx, sy, sz, n, zahl = 0;
   const kante = (o, p, a, b, c, d, e, g) => { const u = w[o], v = w[p]; if (u < 0 === v < 0) return; const t = u / (u - v); sx += a + (d - a) * t; sy += b + (e - b) * t; sz += c + (g - c) * t; n++; };
   for (let q = 0; q < blk.length; q += 3) {
@@ -119,7 +119,7 @@ function* netzGen(f, lo, hi, h) {
       for (let r = 0; r < 2; r++) { const d = f(x, y, z), gx = f(x + e, y, z) - d, gy = f(x, y + e, z) - d, gz = f(x, y, z + e) - d, s = d * e / max(gx * gx + gy * gy + gz * gz, 1e-9); x -= klemme(gx * s, -h * .6, h * .6); y -= klemme(gy * s, -h * .6, h * .6); z -= klemme(gz * s, -h * .6, h * .6); }
       id[K(i, j, k)] = P.length / 3; P.push(x, y, z); const g = max(.008, h * .3), a = f(x + g, y, z) - f(x - g, y, z), b = f(x, y + g, z) - f(x, y - g, z), c = f(x, y, z + g) - f(x, y, z - g), l = hypot(a, b, c) || 1; N.push(a / l, b / l, c / l);
     }
-    if (++zahl % 24 === 0) yield;
+    if (++zahl % 8 === 0) yield;
   }
   const v4 = (a, b, c, d, um) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (um) I.push(a, c, b, a, d, c); else I.push(a, b, c, a, c, d); };
   for (let q = 0; q < blk.length; q += 3) for (let k = blk[q + 2]; k < blk[q + 2] + B; k++) for (let j = blk[q + 1]; j < blk[q + 1] + B; j++) for (let i = blk[q]; i < blk[q] + B; i++) {
@@ -139,6 +139,7 @@ function* bauGen(plan) {
     const { P, N, I, O, tot: tt } = t.roh || (yield* netzGen(t.f, t.lo, t.hi, t.h || .05)), m = P.length / 3, tot = tt || new Uint8Array(m), neu = new Int32Array(m).fill(-1);
     if (t.weg) for (let i = 0; i < m; i++) tot[i] = t.weg(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) ? 1 : 0;
     for (let i = 0; i < I.length; i += 3) {
+      if (i % 180 === 177) yield;                                                   // kleine Schritte: die Verschattung je Punkt ist teuer
       let a = I[i], b = I[i + 1], c = I[i + 2]; if (tot[a] && tot[b] && tot[c]) continue;
       if (t.roh) { // Drehsinn nach den Normalen richten
         const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];

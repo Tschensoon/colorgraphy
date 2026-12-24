@@ -3,6 +3,7 @@ import { hoehe } from "./karte.js";
 import { BACH, TEICHE, SEE, bachSpiegel } from "./karte2.js";
 import { DINGPLAETZE2 } from "./orte-daten2.js";
 import { SZENEN2 } from "./szenen2.js";
+import { GRUPPEN2 } from "./werte2.js";
 export { TEICHE, SEE };
 const { PI, sin, cos, min, max, hypot, abs } = Math;
 
@@ -21,7 +22,7 @@ export const BOEGEN2 = [[88, -121, .5, .25], [-98, -124, .42, -.3], [152, -128, 
 // ---------- Was frei bleibt ----------
 const DINGE = DINGPLAETZE2.map((d) => [d.x, d.z, d.art === "ballon" || d.art === "gondel" ? 5 : 2.2]);
 export const FREI2 = [[-38, 69, 7], [-54, 119, 5], [-48, 111, 5], [0, 78, 9], [13, 80, 7], [-10.5, 78, 6], [18, 95, 6], [22.5, 102.5, 6], [-21.5, 101.5, 6], [-14.5, 94.4, 7], [-120.5, 5, 7], [-107, 0, 6], [-143, 53, 6],
-  [-70, -104, 14], [18, 116, 7], [-12, -119, 7], [0, -146, 34], ...DINGE, ...TEICHE.map((t) => [t.x, t.z, max(t.a, t.b) + .8])];
+  [-70, -104, 14], [18, 116, 7], [-12, -119, 7], [0, -146, 34], ...DINGE, ...GRUPPEN2.flatMap((g) => g.slice(3).flat().map(([x, z]) => [x, z, 1])), ...TEICHE.map((t) => [t.x, t.z, max(t.a, t.b) + .8])];
 // Schneisen ohne Bäume (Obstgarten, Rutsche) und ohne Riesen (Gondelseil, Blick vom Dorf zur Kellertür): Strecke, Halbmesser
 const LICHT = [[56, 78, 60, 82, 22], [-84, -6, -62, -5, 5]], SCHNEISEN = [[-84, -6, 98, 18, 5], [-102, 16, -18, 86, 6], [2, 88, -12, -119, 5]];
 const nah = (L, x, z) => { for (const [ax, az, bx, bz, r] of L) { const dx = bx - ax, dz = bz - az, t = min(1, max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (hypot(x - ax - dx * t, z - az - dz * t) < r) return true; } return false; };
@@ -125,7 +126,8 @@ vec3 wiese(vec3 h,vec4 L,float r){h=mix(h,vec3(.60,.66,.17),L.y*smoothstep(.38,.
   treiben: `va=0.;vr=0.;if(fract(s*17.)<.72*la.y){va=1.;vr=s*40.+uUhr*(1.2+s*2.);c=herbst(fract(s*23.));gr=.13+.09*fract(s*11.);vf=vec4(c*(.9+.25*sin(vr*1.7)),smoothstep(1.5,4.,t)*(1.-smoothstep(32.,43.,t)));}
   else if(fract(s*17.)<.6*la.x){va=2.;c=vec3(1.,.95,.90);gr=.09+.06*fract(s*11.);vf=vec4(c,.8*smoothstep(1.5,4.,t)*(1.-smoothstep(28.,42.,t)));}
   else vf.rgb=mix(vf.rgb,vec3(.95,1.,.55),la.w*.6);`,
-  dampf: `if(saat.y>2.5){va=3.;vr=s*6.3+uUhr*.12*(s-.5);float ho=fract(uUhr*.055*(1.+floor(s*3.)*.3)+s*7.);w=position+vec3(sin(ho*4.+s*20.)*.7+ho*.9,ho*4.6,cos(s*30.)*.4);t=length(w-cameraPosition);gr=saat.z*(.6+1.2*ho);vf=vec4(mix(uSonne,vec3(1.),.7),.34*smoothstep(0.,.2,ho)*(1.-smoothstep(.45,1.,ho))*(1.-smoothstep(50.,75.,t))*smoothstep(2.,7.,t));}`,
+  dampf: `if(saat.y>2.5){va=3.;vr=s*6.3+uUhr*.12*(s-.5);float ho=fract(uUhr*.055*(1.+floor(s*3.)*.3)+s*7.);w=position+vec3(sin(ho*4.+s*20.)*.7+ho*.9,ho*4.6,cos(s*30.)*.4);t=length(w-cameraPosition);gr=saat.z*(.6+1.2*ho);vf=vec4(mix(uSonne,vec3(1.),.7),.34*smoothstep(0.,.2,ho)*(1.-smoothstep(.45,1.,ho))*(1.-smoothstep(50.,75.,t))*smoothstep(2.,7.,t)
+   *(1.-.72*smoothstep(129.,132.,w.x)*(1.-smoothstep(146.,149.,w.x))*smoothstep(18.,21.,w.z)*(1.-smoothstep(36.,39.,w.z))));}`,   // vor Teekannenfels und Gewächshaus nur ein Hauch
   punktF: `if(va>.5){vec2 q=mat2(cos(vr),sin(vr),-sin(vr),cos(vr))*(gl_PointCoord*2.-1.);float a;
  if(va<1.5){float b=(1.-q.x*q.x)*.5,e=abs(q.y);a=(1.-smoothstep(b-.10,b+.001,e))*step(abs(q.x),1.)*vf.a;gl_FragColor=vec4(vf.rgb*(.80+.30*smoothstep(0.,.12,e))*a,a);return;}
  float r=dot(q,q);if(va<2.5){a=exp(-r*3.5)*(1.-smoothstep(.7,1.,r))*vf.a;gl_FragColor=vec4(vf.rgb*a,a*.85);return;}
@@ -141,7 +143,8 @@ export function binnenwasser({ T, mat, WF }) {
   netz(...scheibe(TEICHE[0])); netz(...scheibe(TEICHE[1]));
   // Bach als Band entlang einer weichen Linie, am Ende der Mühlteich
   const k = new T.CatmullRomCurve3(BACH.map(([x, z]) => new T.Vector3(x, 0, z)), false, "centripetal"), n = 130, P = new T.Vector3(), D = new T.Vector3(), V = new T.Vector3(), p = [], l = [], idx = []; let s = 0, y0 = 0;
-  for (let i = 0; i <= n; i++) { k.getPoint(i / n, P); k.getTangent(i / n, D); const y = bachSpiegel(P.x, P.z)[1], ds = i ? P.distanceTo(V) : 1, ab = i ? max(0, (y0 - y) / ds) : 0; if (i) s += ds; V.copy(P); y0 = y; for (const q of [-1, 0, 1]) { p.push(P.x - D.z * q * 2.6, y, P.z + D.x * q * 2.6); l.push(q, s + .01, ab); } if (i) for (const q of [0, 1]) { const a = (i - 1) * 3 + q; idx.push(a, a + 1, a + 3, a + 3, a + 1, a + 4); } }
-  const t = TEICHE[2]; netz(...scheibe({ ...t, h: t.h - .012 }, p, l, idx));
+  const ende = TEICHE[2], drin = (t) => hypot((P.x - t.x) / t.a, (P.z - t.z) / t.b) < .8; let reihen = 0;   // im Mühlteich hört das Band auf, sonst läge Wasser doppelt
+  for (let i = 0; i <= n; i++) { k.getPoint(i / n, P); if (drin(ende)) continue; k.getTangent(i / n, D); const y = bachSpiegel(P.x, P.z)[1], ds = reihen ? P.distanceTo(V) : 1, ab = reihen ? max(0, (y0 - y) / ds) : 0; if (reihen) s += ds; V.copy(P); y0 = y; for (const q of [-1, 0, 1]) { p.push(P.x - D.z * q * 2.6, y, P.z + D.x * q * 2.6); l.push(q, s + .01, ab); } if (reihen++) for (const q of [0, 1]) { const a = (reihen - 2) * 3 + q; idx.push(a, a + 1, a + 3, a + 3, a + 1, a + 4); } }
+  netz(...scheibe({ ...ende, h: ende.h - .012 }, p, l, idx));
   return alle;
 }

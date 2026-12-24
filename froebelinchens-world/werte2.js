@@ -14,7 +14,7 @@ export const ANGRIFFE2 = {
   glasregen: { name: "Funkelregen", form: "kreis", wo: "ziel", r: 2.2, kraft: .15, abkling: 8 },
   // Bosse
   walzgang: { name: "Walzgang", form: "linie", wo: "vor", l: 15, b: 1.7, kraft: .3, abkling: 9, sturm: 15, schub: 3 },
-  laubsturm: { name: "Laubsturm", form: "kreis", wo: "ziel", r: 2.5, kraft: .3, abkling: 7, mehrfach: 2 },
+  laubsturm: { name: "Laubsturm", form: "kreis", wo: "ziel", r: 2.5, kraft: .28, abkling: 7, vorlauf: 1.4, mehrfach: 2 },
   tenneauf: { name: "Tor auf", form: "kegel", wo: "vor", r: 7, b: .6, kraft: .3, abkling: 8, schub: 4 },
   hinsetzen: { name: "Hinsetzen", form: "kreis", wo: "ziel", r: 3.4, kraft: .34, abkling: 11, vorlauf: 1.6 },
   kroetensatz: { name: "Krötensatz", form: "kreis", wo: "ziel", r: 3.2, kraft: .32, abkling: 8, vorlauf: 1.5 },
@@ -83,8 +83,8 @@ export const GRUPPEN2 = [
   ["kroete", 16, 0, [[156, 32], [158, 35]], [[124, 62]], [[152, 64], [155, 62]], [[162, -2]], [[120, -36], [123, -38]], [[98, -36]], [[162, -36]], [[108, 40]]],
   ["kroetenmutter", 17, 65, [[138, 46]]],
   // Scherbenküste
-  ["krebs", 17, 0, [[4, -90], [7, -92]], [[22, -74]], [[24, -92], [27, -90]], [[-32, -88], [-35, -90]], [[-84, -70], [-87, -72]], [[66, -74]], [[-102, -70]], [[60, -94]]],
-  ["qualle", 18, 0, [[80, -90], [83, -92]], [[92, -70]], [[134, -76], [137, -74]], [[-140, -80], [-143, -82]], [[-92, -92]], [[152, -86]], [[62, -58]]],
+  ["krebs", 17, 0, [[3, -87], [7, -86]], [[22, -74]], [[24, -88], [28, -89]], [[-32, -88], [-35, -90]], [[-84, -70], [-87, -72]], [[66, -74]], [[-102, -70]], [[60, -94]]],
+  ["qualle", 18, 0, [[80, -90], [83, -92]], [[92, -70]], [[134, -76], [137, -74]], [[-140, -80], [-143, -82]], [[-92, -87]], [[152, -86]], [[62, -58]]],
   ["glaeserne", 19, 72, [[112, -84]]],
 ];
 

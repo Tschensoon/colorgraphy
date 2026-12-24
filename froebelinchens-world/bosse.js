@@ -3,6 +3,7 @@
 // Kommt sofort zurück, das Netz rechnet nebenbei (arbeite() aus leib.js) und erscheint, sobald es fertig ist. bestelleBoss(art) reiht es schon vorher ein.
 // Wirbel, Schwindelsterne, Konfetti und Schatten zeichnet gegner.js. Jede Gestalt ist ein Zeichenaufruf, der Müller zwei.
 import { T, klemme } from "./kern.js";
+import { ZWEI } from "./gebiet.js";
 import { fell } from "./fell.js";
 import { lade, fertigFern } from "./netze.js";
 import { freund } from "./figur-freunde.js";
@@ -12,23 +13,23 @@ const { sin, cos, abs, min, max, sqrt, hypot, floor, PI } = Math, { FELL, GLATT,
 // ---------- Formhilfen ----------
 const N3 = (v) => { const l = hypot(...v) || 1; return v.map((a) => a / l); }, X3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const zahl = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const misch = (a, b, t) => { t = Math.round(klemme(t, 0, 1) * 20) / 20; const p = zahl(a), q = zahl(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
-const folge = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;          // gleiche Zufallsfolge bei jedem Bau
+export const misch = (a, b, t) => { t = Math.round(klemme(t, 0, 1) * 20) / 20; const p = zahl(a), q = zahl(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+export const folge = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;          // gleiche Zufallsfolge bei jedem Bau
 // Von außen auf die Fläche f zugehen: Ort und Normale
-function auf(f, o, d, weit = 4) {
+export function auf(f, o, d, weit = 4) {
   d = N3(d); let t = weit; for (let i = 0; i < 90; i++) { const e = f(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t); if (e < .003) break; t -= max(e * .7, .003); if (t < 0) return null; }
   const p = o.map((v, i) => v + d[i] * t), e = .02, n = N3([0, 1, 2].map((k) => { const a = [...p], b = [...p]; a[k] += e; b[k] -= e; return f(...a) - f(...b); })); return { p, n };
 }
 const achsen = (n) => { const u = N3(X3(abs(n[1]) < .95 ? [0, 1, 0] : [0, 0, 1], n)); return [u, X3(n, u)]; };
-const plus = (p, n, t) => p.map((v, i) => v + n[i] * t);
+export const plus = (p, n, t) => p.map((v, i) => v + n[i] * t);
 // Flacher Stern auf einer Fläche
-function stern(p, n, r, z = 5, tief = .42, dreh = 0) {
+export function stern(p, n, r, z = 5, tief = .42, dreh = 0) {
   const [u, w] = achsen(n), P = [...plus(p, n, r * .16 + .012)], N = [...n], I = [];
   for (let i = 0; i < z * 2; i++) { const a = dreh + PI / 2 + i / z * PI, q = i % 2 ? r * tief : r; P.push(...p.map((v, k) => v + (u[k] * cos(a) + w[k] * sin(a)) * q + n[k] * .008)); N.push(...N3(n.map((v, k) => v + (u[k] * cos(a) + w[k] * sin(a)) * .35))); I.push(0, i + 1, (i + 1) % (z * 2) + 1); }
   return { roh: { P, N, I }, st: LICHT, leicht: true };
 }
 // Drehkörper um die Achse n durch p aus [[Halbmesser, Höhe], …]
-function dreh(p, n, profil, seg = 20, welle = null) {
+export function dreh(p, n, profil, seg = 20, welle = null) {
   n = N3(n); const [u, w] = achsen(n), P = [], N = [], I = [], m = profil.length;
   profil.forEach(([r, h], j) => { const a = profil[max(j - 1, 0)], b = profil[min(j + 1, m - 1)], dr = b[0] - a[0], dh = b[1] - a[1], l = hypot(dr, dh) || 1;
     for (let i = 0; i <= seg; i++) { const t = i / seg * PI * 2, R = welle ? r * welle(t, j / (m - 1)) : r, c = cos(t), s = sin(t); P.push(...p.map((v, k) => v + (u[k] * c + w[k] * s) * R + n[k] * h)); N.push(...N3(n.map((v, k) => (u[k] * c + w[k] * s) * dh / l - v * dr / l))); if (i < seg && j < m - 1) { const q = j * (seg + 1) + i; I.push(q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1); } } });
@@ -40,16 +41,16 @@ function knopf(p, n, r, farbe, an) {
   return t;
 }
 const innen = (t) => { t.roh.N = t.roh.N.map((v) => -v); return t; };          // nur von innen zu sehen
-const mund = (p, r, an, farbe = "#6a1838") => ({ ...kugel(p, r, 14), an, st: GLATT, a: farbe, leicht: true });
-const fest = (t, an) => spiegeln({ ...t, an }).map((q) => ({ ...q, an }));       // gespiegelt, beide Seiten am selben Gelenk
+export const mund = (p, r, an, farbe = "#6a1838") => ({ ...kugel(p, r, 14), an, st: GLATT, a: farbe, leicht: true });
+export const fest = (t, an) => spiegeln({ ...t, an }).map((q) => ({ ...q, an }));       // gespiegelt, beide Seiten am selben Gelenk
 
 // ---------- Ablauf, für alle gleich ----------
 // S: b fröhlich 0..1, p Weg, geh 0..1, hol Ausholen 0..1, hieb Zuschlagen 0..1, typ des Angriffs, frei Sekunden seit der Befreiung, taumel, zu (Schale), ph Abschnitt, roll Sturmlauf
-const TYP = { flusenregen: "ruf", flusenrolle: "lauf", wasserstrahl: "strahl", perlenregen: "ruf", ranken: "boden", dornenhieb: "schlag", anlauf: "lauf", geweihstoss: "schlag", steinrollen: "lauf", zermahlen: "boden", mehlstaub: "licht", fluegelschlag: "schlag", mehlsack: "ruf", mahlgang: "boden", funkenmehl: "licht", rufen: "ruf", phase: "phase", wackeln: "still", taumeln: "still", zuklappen: "still", aufklappen: "still" };
+const TYP = { flusenregen: "ruf", flusenrolle: "lauf", wasserstrahl: "strahl", perlenregen: "ruf", ranken: "boden", dornenhieb: "schlag", anlauf: "lauf", geweihstoss: "schlag", steinrollen: "lauf", zermahlen: "boden", mehlstaub: "licht", fluegelschlag: "schlag", mehlsack: "ruf", mahlgang: "boden", funkenmehl: "licht", rufen: "ruf", phase: "phase", walzgang: "lauf", laubsturm: "ruf", tenneauf: "strahl", hinsetzen: "boden", zungenhieb: "schlag", kroetensatz: "boden", dampfring: "licht", schirmschlag: "boden", lichtstrahl: "strahl", perlenschauer: "ruf", korkenknall: "lauf", zustoepseln: "boden", asselrolle: "lauf", lichtaus: "licht", einmachglas: "ruf", regalrutsch: "strahl", aufgegessen: "licht", wechseln: "still", wackeln: "still", taumeln: "still", zuklappen: "still", aufklappen: "still" };
 const MUSTER = [["lauf", /lauf|sturm|roll|ramm/], ["ruf", /ruf|regen|schwarm|brut|wurf/], ["licht", /licht|funk|staub|wolke/], ["strahl", /strahl|spuck/], ["boden", /stampf|beben|kreis|ring|welle|rank|mahl|sprung/]];
 const typVon = (a) => { if (TYP[a]) return TYP[a]; for (const [n, r] of MUSTER) if (r.test(a)) return n; return "schlag"; };
 const TREFF = .62;                                                               // Treffer bei tat.treff Sekunden, sonst hier
-const neuesS = () => ({ b: 0, soll: 0, p: 0, v: 0, geh: 0, hol: 0, hieb: 0, zitter: 0, typ: "schlag", tat: null, frei: 9, taumel: 0, zu: 0, wach: 0, roll: 0, ph: 1, war: false, neu: true, blink: 2, blitz: 0, fl: 0 });
+const neuesS = () => ({ b: 0, soll: 0, p: 0, v: 0, geh: 0, hol: 0, hieb: 0, zitter: 0, typ: "schlag", art: "", tat: null, frei: 9, taumel: 0, zu: 0, wach: 0, roll: 0, ph: 1, war: false, neu: true, blink: 2, blitz: 0, fl: 0 });
 function lage(S, w, dt) {
   const frei = w.zustand === "bunt" || w.seite === "freund", ziel = frei ? 1 : S.soll;
   if (ziel > .5 && !S.war) { S.war = true; S.frei = S.neu ? 9 : 0; } else if (ziel < .5) S.war = false;
@@ -58,27 +59,27 @@ function lage(S, w, dt) {
   S.v = v; S.p += v * dt; zug("geh", min(1, v / 1.6), 8); zug("taumel", !frei && (w.betaeubt > 0 || w.wackel > 0) ? 1 : 0, 6); zug("zu", w.schild && !frei ? 1 : 0, 9); zug("wach", w.zustand === "kaempft" || w.zustand === "jagt" ? 1 : 0, 4); zug("roll", v > 7 && !frei ? 1 : 0, 10); S.ph = w.phase || 1;
   const tat = frei ? null : w.tat;
   if (tat) {
-    if (tat !== S.tat) { S.typ = typVon(String(tat.art)); S.tat = tat; }
+    if (tat !== S.tat) { S.art = String(tat.art); S.typ = typVon(S.art); S.tat = tat; }
     const d = tat.dauer || 1, k = klemme(tat.t / d, 0, 1), e = S.typ === "phase" ? .8 : klemme((tat.treff ?? d * TREFF) / d, .2, 1), still = S.typ === "still" ? 0 : 1, a = min(.12, e * .3), nach = min(1, e + .35);
     S.hol = still * glatt(0, e * .5, k) * (1 - glatt(e - a, e, k)); S.hieb = still * glatt(e - a, e, k) * (e < .98 ? 1 - glatt(e + (nach - e) * .3, nach, k) : 1); S.zitter = d > .8 ? glatt(.3 * e, .8 * e, k) * S.hol : 0;
   } else { S.tat = null; S.hol = max(0, S.hol - dt * 6); S.hieb = max(0, S.hieb - dt * 2.6); S.zitter = 0; }
   S.neu = false; S.blink -= dt; if (S.blink < -.13) S.blink = 1.8 + Math.random() * 3;
 }
 // Befreiung: ducken, Sprung mit Drehung, federnd landen
-function befreit(I, S, eigen, hoch) {
+export function befreit(I, S, eigen, hoch) {
   const q = S.frei; if (q > 1.7) return; const h = glatt(0, .25, q) * (1 - glatt(.25, .4, q)), s = klemme((q - .3) / .8, 0, 1), y = sin(s * PI), l = q > 1.1 ? sin((q - 1.1) * 14) * .16 * (1 - (q - 1.1) / .6) : 0;
   I.position.y += y * hoch; I.rotation.y += glatt(0, 1, s) * PI * 2; I.scale.y *= 1 - h * .25 + y * .08 - l; I.scale.x *= 1 + h * .15 + l * .6; I.scale.z *= 1 + h * .15 + l * .6; eigen.uBlitz.value = max(eigen.uBlitz.value, .6 * (1 - glatt(0, .5, q)));
 }
 // Hülle, die sofort da ist und sich füllt, sobald das Netz gerechnet ist
-function spaeter(plan, baue, mehr, vorher) {
+export function spaeter(plan, baue, mehr, vorher) {
   const f = () => {
     const gruppe = new T.Group(), S = neuesS(); let X = null, bereit = !vorher; vorher?.().then(() => { bereit = true; }); bestelle(plan);
-    return { gruppe, hoehe: plan.hoehe, luft: 0, ...mehr, L: null, bunt(v) { S.soll = v; }, blitz(v = 1) { S.blitz = max(S.blitz, v); }, treffer(v = 1) { S.blitz = max(S.blitz, v); }, zurueck() { Object.assign(S, neuesS()); S.m = S.gr = undefined; if (X) X.L.eigen.uWeg.value = 0; },
+    return { gruppe, hoehe: plan.hoehe, luft: 0, ...mehr, L: null, bunt(v) { S.soll = v; }, blitz(v = 1) { S.blitz = max(S.blitz, v); }, treffer(v = 1) { S.blitz = max(S.blitz, v); }, zurueck() { for (const n in S) S[n] = undefined; Object.assign(S, neuesS()); if (X) X.L.eigen.uWeg.value = 0; },
       zeige(w, dt, zeit) { if (!X) { if (!istFertig(plan)) { arbeite(2); return; } if (!bereit) return; X = baue(gruppe, S); this.L = X.L; } lage(S, w, dt); X.zeige(w, dt, zeit); if (X.hoehe) this.hoehe = X.hoehe; } };
   };
   f.plan = plan; return f;
 }
-function gestalt(plan, bewege, { tanz = 1, grimm = .5, ...mehr } = {}) {
+export function gestalt(plan, bewege, { tanz = 1, grimm = .5, ...mehr } = {}) {
   return spaeter(plan, (gruppe, S) => {
     const L = leib(plan), { G, ruhe, eigen } = L, I = L.gruppe, namen = Object.keys(G); gruppe.add(I);
     return { L, zeige(w, dt, zeit) {
@@ -357,4 +358,5 @@ export const BOSSE = {
   mahlsteinA: gestalt(steinPlan(false), steinGeht(false), { breit: 1.4, lang: .7 }), mahlsteinB: gestalt(steinPlan(true), steinGeht(true), { breit: 1.4, lang: .7 }), mehlmotte: gestalt(MOTTE, motteGeht, { tanz: .4, grimm: .4, breit: 1.1, luft: 1 }), mueller: spaeter(MUELLER, muellerBauen, { breit: .9 }, () => lade("mueller")),
 };
 // Netz eines Bosses vorab einreihen, etwa beim Annehmen der Quest
-export const bestelleBoss = (art) => { bestelle(BOSSE[art].plan); if (art === "mueller") lade("mueller"); }, bossFertig = (art) => istFertig(BOSSE[art].plan);
+const zweite = ZWEI ? import("./bosse2.js").then((m) => { Object.assign(BOSSE, m.BOSSE2); }).catch((f) => console.error("Bosse 2", f)) : null;
+export const bestelleBoss = (art) => { if (!BOSSE[art]) { zweite?.then(() => { if (BOSSE[art]) bestelleBoss(art); }); return; } bestelle(BOSSE[art].plan); if (art === "mueller" || art === "vorrat") lade(art); }, bossFertig = (art) => !!BOSSE[art] && istFertig(BOSSE[art].plan);

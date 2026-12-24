@@ -36,7 +36,7 @@ export function grob(g, zelle = .1) {
 }
 export function lade(id) {
   if (!laeuft.has(id)) laeuft.set(id, (async () => { try {
-    const r = await fetch(new URL(`./figuren/${id}.bin?v=1`, import.meta.url)); if (!r.ok) throw 0; const b = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 20000); const r = await fetch(new URL(`./figuren/${id}.bin?v=1`, import.meta.url), { signal: ab.signal }); if (!r.ok) throw 0; const b = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); clearTimeout(uhr);
     const [a, f] = lies(b); nah.set(id, a); fern.set(id, f);
   } catch { /* dann rechnet die Figur selbst */ } })());
   return laeuft.get(id);

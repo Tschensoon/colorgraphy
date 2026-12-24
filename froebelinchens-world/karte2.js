@@ -66,9 +66,9 @@ export function hoeheRoh(x, z) {
   const berg = 1 - glatt(30, 47, hypot((x - BURG.x) * .95, z - BURG.z)); h += (15 - h) * berg;
   for (let i = 1; i < RAMPE.length; i++) { const a = RAMPE[i - 1], b = RAMPE[i], [d, t] = strecke(x, z, a, b), w = 1 - glatt(3.6, 10, d); if (w > 0) h += (a[2] + (b[2] - a[2]) * t - h) * w; }
   for (const p of PLAETZE) { const w = 1 - glatt(p.r, p.r + p.rand, hypot(x - p.x, z - p.z)); if (w > 0) h += (p.h - h) * w; }
-  // Wasser zuletzt: Mulden und Bachbett liegen tiefer als alles andere
+  // Wasser zuletzt: Mulden und Bachbett liegen tiefer als alles andere, an der Quelle (q) tritt der Bach aus dem Boden
   for (const t of TEICHE) { const d = hypot((x - t.x) / t.a, (z - t.z) / t.b); if (d < 1.6) { h += (min(h, t.h + .18) - h) * (1 - glatt(1.1, 1.6, d)); h += (t.h - t.t - h) * (1 - glatt(.55, 1.12, d)); } }
-  if (x > -72 && x < -24 && z > 20 && z < 156) { const [d, y] = bachSpiegel(x, z); if (d < 7) { h += (max(y + .3, min(h, y + .7)) - h) * (1 - glatt(2.6, 7, d)); h = min(h, h + (y - .5 - h) * (1 - glatt(.7, 2.3, d))); } }
+  if (x > -72 && x < -24 && z > 20 && z < 156) { const [d, y] = bachSpiegel(x, z); if (d < 7) { h += (max(y + .3, min(h, y + .7)) - h) * (1 - glatt(2.6, 7, d)); const q = .7 * (1 - glatt(1, 5, hypot(x - BACH[0][0], z - BACH[0][1]))); h = min(h, h + (y - .5 + q - h) * (1 - glatt(.7, 2.3, d))); } }
   return h;
 }
 export function kahlRoh(x, z) {

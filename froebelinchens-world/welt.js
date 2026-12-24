@@ -366,7 +366,7 @@ void main(){vec2 p=ort.xy;vec4 L=land(p),gr=grund(p);
  float h=(.55+.35*z+.15*L.x+.35*L.y+.75*L.z+.45*L.w)*g*(1.-.5*na),t=teil.x;
  float bg=wind(p,z);vec2 bi=(vec2(cos(z*40.),sin(z*40.))*.28+vec2(.3,.1)*bg*.6)*h+normalize(ab+.001)*na*.4;${z2("if(L.x>.5)t=t<.4?t*1.9:.72+(t-.43)*.36;")}
  vec3 w=vec3(p.x,gr.r,p.y);vec2 sv=normalize(vec2(-r.z,r.x));
- w.xz+=bi*t*t+sv*${z2("(L.x>.5&&teil.x>.4?sign(position.x)*(abs(position.x)>.18?1.:.7)*sqrt(max(0.,1.-pow(abs(teil.x-.745)/.36,2.)))*.92:position.x)", "position.x")}*(.13+.05*L.x+dist*.0042)*g;w.y+=t*h;
+ w.xz+=bi*t*t+sv*${z2("(L.x>.5&&teil.x>.4?sign(position.x)*step(.06,abs(position.x))*sqrt(max(0.,1.-pow(abs(teil.x-.745)/.36,2.)))*.44:position.x)", "position.x")}*(.13+.05*L.x+dist*.0042)*g;w.y+=t*h;
  vec3 bl=mix(uDunkel,uHell,.36+.5*t)+vec3(.05,-.05,.12);bl=mix(bl,mix(uA2,uHell,.35),smoothstep(.7,1.,t)*.35*step(.5,ort.w));
  vec3 lu=ort.w<.3?uA3:ort.w<.55?uA1:ort.w<.8?vec3(.28,.42,.96):vec3(1.,.55,.15);
  bl=bl*L.x+lu*L.y*(.85+.3*t)+mix(uHell,vec3(1.),.4)*L.z+mix(uA1,uA2,step(.8,ort.w))*(.6+.6*t)*L.w;
@@ -660,7 +660,7 @@ varying vec3 w;${lauf ? "varying vec3 vl;" : ""}
 void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float h=${lauf ? "grund(w.xz).r-w.y" : z2("w.z>-199.?grund(w.xz).r:-3.", "max(abs(w.x),abs(w.z))<199.?grund(w.xz).r:-3.")};float tief=clamp(-h/2.2,0.,1.);
  vec2 p=w.xz;${lauf ? "if(vl.y>0.)p=vec2(vl.x*2.6,vl.y-uUhr*2.2);" : ""}float a=texture2D(uRausch,p*.045+vec2(uUhr*.012,uUhr*.008)).g,b=texture2D(uRausch,p*.11-vec2(uUhr*.017,-uUhr*.011)).g,n=a+b-1.;
  vec3 N=normalize(vec3(n*.32,1.,(a-b)*.32));float s=max(dot(reflect(-V,N),uSun),0.),fr=pow(1.-max(dot(N,V),0.),3.);
- vec3 flach=mix(uA2,vec3(.35,.95,.80),.45),satt=mix(uOben,uA2,.3)*.86;vec3 c=mix(flach,satt,smoothstep(.1,1.,tief+n*.3));c=mix(c,mix(uHor,uSonne,.25),fr*${z2(".38", ".7")});
+ vec3 flach=mix(${z2("vec3(.07,.71,.66)", "uA2")},vec3(.35,.95,.80),.45),satt=mix(uOben,${z2("vec3(.07,.71,.66)", "uA2")},.3)*.86;vec3 c=mix(flach,satt,smoothstep(.1,1.,tief+n*.3));c=mix(c,mix(uHor,uSonne,.25),fr*${z2(".38", ".7")});
  float netz=1.-smoothstep(.0,.07,abs(texture2D(uRausch,p*.16+n*.06+uUhr*.006).g-.5));c+=vec3(.55,.75,.5)*netz*.3*(1.-tief)*(1.-smoothstep(14.,45.,t));   // Lichtnetz im Flachen
  c+=vec3(1.,.80,.45)*(pow(s,30.)*${z2(".32", ".9")}+smoothstep(.985,1.,s)*.7)*(1.-smoothstep(120.,260.,t));
  c=mix(c,vec3(1.,.97,.88),smoothstep(.36,.5,n+.1*sin(uUhr*.7+p.x*.3))*${z2(".16", ".25")}*(1.-tief*.5));
@@ -776,7 +776,7 @@ export function baueWelt(szene, q = {}) {
   for (let j = -30; j < 30; j++) for (let i = -30; i < 30; i++) {
     const x = (i + .15 + .7 * rnd()) * LX, z = (j + .15 + .7 * rnd()) * LX, u = rnd(), saat = rnd(), f = rnd(), dreh = rnd() * 6.283, gr = rnd(), dk = rnd(), G = gegend(x, z), l = G.indexOf(Math.max(...G)), h = hoehe(x, z);
     const hain = Math.sin(x * .07 + 1.7) * Math.sin(z * .063 + .6) + .5 * Math.sin(x * .19 + z * .15), am = Math.max(Math.abs(x), Math.abs(z)) > 165;
-    if (u > (am ? .6 : (ZWEI ? W2.DICHTE2 : [.17, .2, .13, .34])[l] + (hain > .25 ? .3 : 0)) || kahl(x, z) > .02 || kahl(x + 2, z) + kahl(x - 2, z) + kahl(x, z + 2) + kahl(x, z - 2) > .2 || h < .9) continue;
+    if (u > (am ? (ZWEI ? .44 : .6) : (ZWEI ? W2.DICHTE2 : [.17, .2, .13, .34])[l] + (hain > .25 ? .3 : 0)) || kahl(x, z) > .02 || kahl(x + 2, z) + kahl(x - 2, z) + kahl(x, z + 2) + kahl(x, z - 2) > .2 || h < .9) continue;
     if (platzNah(x, z, 3.5) || gesperrt(x, z, 1.2) || gegen(x, z, 2.6)) continue;
     const art = ZWEI ? W2.baumArt(l, saat) : PAARE[l][l === 2 ? 0 : saat < [.4, .3, 0, .4][l] ? 1 : 0], g = (.62 + .4 * gr) * (art === 6 && !ZWEI ? .75 + .5 * gr * gr : 1); setze(art, x, z, g, { dreh, saat, farbe: f, deko: dk });
   }
@@ -794,8 +794,8 @@ export function baueWelt(szene, q = {}) {
   const dampf = (st, n, gr, r) => B.kette(st, Array.from({ length: n }, () => [st.x + rf(-r, r), st.y + .1, st.z + rf(-r, r)]), 3, gr);
   function pflanze2(x, z, amWeg) { // Überberg: Tabellen aus welt2.js
     const h = hoehe(x, z), ufer = h < .55; if (Math.max(Math.abs(x), Math.abs(z)) > 176 || steg(x, z) > -50 || gesperrt(x, z, .6) || h < -1.3) return;
-    if (!ufer && (kahl(x, z) > .06 || platzNah(x, z, amWeg ? -1 : .5)) || ufer && platzNah(x, z, 0) || gegen(x, z, .7)) return;
-    const G = gegend(x, z), l = G.indexOf(Math.max(...G)), u = r3(), f = r3(), s = r3(), [, name, a, b, weit] = (ufer ? W2.UFER2 : W2.PFLANZEN2[l]).find((q) => u <= q[0]), g = rf(a, b); if (W2.imBlick(x, z, .8 * g, 1.2 * g)) return;
+    if (!ufer && (kahl(x, z) > .06 || platzNah(x, z, amWeg ? -1 : .5)) || ufer && platzNah(x, z, 0) || gegen(x, z, .7) || Math.hypot(hoehe(x + 1, z) - hoehe(x - 1, z), hoehe(x, z + 1) - hoehe(x, z - 1)) > 1.5) return;
+    const G = gegend(x, z), l = G.indexOf(Math.max(...G)), u = l === 2 && h > 2.4 ? .6 + .4 * r3() : r3(), f = r3(), s = r3(), [, name, a, b, weit] = (ufer ? W2.UFER2 : W2.PFLANZEN2[l]).find((q) => u <= q[0]), g = rf(a, b); if (W2.imBlick(x, z, .8 * g, 1.2 * g)) return;
     const st = B.dazu(name, x, z, g, f, { weit });
     if (name === "busch" && s < W2.KETTENBUSCH[l]) { ballonlicht(st, .85 * g, 1.1 * g, 26, s < .08 ? 2 : 1); st.hof = -1; st.hofr = 2.6; }
     else if (name === "leucht") { st.hof = f < .55 ? -1 : -2; st.hofr = 2.4; }

@@ -398,7 +398,7 @@ function menschPlan(wer) {
     teile.push({ f: (x, y, z) => ohne(rest, V(.05, ell(0, K - .06, .2, .235, .26, .22), kap(0, 1.1, .03, 0, 1.4, .05, .12, .12)), .03)(x, y, z) + w(x, y, z), lo: [-.42, K - .66, -.4], hi: [.42, K + .28, .24], h: .042, st: HAAR, an: "kopf", a: P.haar, b: P.haar2, weg: (x, y, z) => schaedel(x, y, z) < -.02 });
   }
   if (P.dutt) {                                                    // hochgesteckt: Nacken und Knoten
-    teile.push({ f: (x, y, z) => weichMax(schaedel(x, y, z) - .034, max(z + .01 + max(0, K - .05 - y) * .35, K - .27 - y), .03), lo: [-.36, K - .34, -.36], hi: [.36, K + .2, .06], h: .038, st: HAAR, an: "kopf", a: P.haar, b: P.haar2, weg: (x, y, z) => schaedel(x, y, z) < -.02 });
+    teile.push({ f: (x, y, z) => weichMax(schaedel(x, y, z) - .06, max(z + .01 + max(0, K - .05 - y) * .35, K - .27 - y), .03), lo: [-.4, K - .36, -.4], hi: [.4, K + .3, .08], h: .038, st: HAAR, an: "kopf", a: P.haar, b: P.haar2 });
     teile.push({ f: V(.03, ell(0, K + .43, -.06, .185, .15, .175), (x, y, z) => hypot(hypot(x, z + .06) - .12, y - K - .335) - .045), lo: [-.24, K + .24, -.3], hi: [.24, K + .63, .18], h: .034, st: HAAR, an: "kopf", a: P.haar, b: P.haar2 });
   }
   if (P.ohrring) teile.push({ f: spiegel((x, y, z) => hypot(hypot(y - K + .16, z - .1) - .03, x - .285) - .008), lo: [-.31, K - .21, .05], hi: [.31, K - .11, .15], h: .013, st: GLATT, an: "kopf", a: "#ffc84a", leicht: true });

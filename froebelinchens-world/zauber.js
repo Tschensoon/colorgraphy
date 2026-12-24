@@ -185,9 +185,15 @@ class Vorrat {
 function bandForm(n = 40) { const o = [], i = []; for (let k = 0; k <= n; k++) { o.push(k / n, -1, 0, k / n, 1, 0); if (k < n) { const m = k * 2; i.push(m, m + 1, m + 2, m + 1, m + 3, m + 2); } } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(o, 3)); g.setIndex(i); return g; }
 
 const HELD = { giraffe: 1, leo: 1, hase: 1 }, FB = { giraffe: BUNT, leo: [F.gold, F.orange, F.gruen], hase: [F.orange, F.rot, F.gold] };
-const FA = { klecks: F.rot, gelb: F.gold, welle: F.blau, bogen: F.violett, deckel: F.gold, panzer: F.tuerkis, stampfer: F.orange, fels: F.gruen, moehre: F.orange, haken: F.rot, wirbel: F.gold, recht: F.rot };
+const FA = { klecks: F.rot, gelb: F.gold, welle: F.blau, bogen: F.violett, deckel: F.gold, panzer: F.tuerkis, stampfer: F.orange, fels: F.gruen, moehre: F.orange, haken: F.rot, wirbel: F.gold, recht: F.rot, sternregen: F.tuerkis, gong: F.gold, doppelsprung: F.orange };
 // Farben je Gegnerart: [Hieb, Staub]
-const FG = { fluse: [F.rosa, F.violett], flusenkoenig: [F.rosa, F.violett], goldfluse: [F.gold, F.weiss], kraehe: [F.rost, F.gold], molch: [F.tuerkis, F.wasser], opalmolch: [F.rosa, F.wasser], muschel: [F.perle, F.wasser], klappe: [F.perle, F.wasser], bock: [F.gruen, F.staub], distelkoenigin: [F.rot, F.gruen], grauhirsch: [F.gold, F.violett], beisser: [F.blau, F.weiss], sturmbeisser: [F.violett, F.weiss], motte: [F.violett, F.pflaume], mondmotte: [F.weiss, F.violett], mehlmotte: [F.gold, F.perle], waechter: [F.gold, F.pflaume], mahlsteinA: [F.orange, F.staub], mahlsteinB: [F.tuerkis, F.staub], mueller: [F.gold, F.blau] }, FG0 = [F.violett, F.rosa];
+const FG = { fluse: [F.rosa, F.violett], flusenkoenig: [F.rosa, F.violett], goldfluse: [F.gold, F.weiss], kraehe: [F.rost, F.gold], molch: [F.tuerkis, F.wasser], opalmolch: [F.rosa, F.wasser], muschel: [F.perle, F.wasser], klappe: [F.perle, F.wasser], bock: [F.gruen, F.staub], distelkoenigin: [F.rot, F.gruen], grauhirsch: [F.gold, F.violett], beisser: [F.blau, F.weiss], sturmbeisser: [F.violett, F.weiss], motte: [F.violett, F.pflaume], mondmotte: [F.weiss, F.violett], mehlmotte: [F.gold, F.perle], waechter: [F.gold, F.pflaume], mahlsteinA: [F.orange, F.staub], mahlsteinB: [F.tuerkis, F.staub], mueller: [F.gold, F.blau],
+  // Überberg
+  raschler: [F.orange, F.gold], goldblatt: [F.gold, F.weiss], laubwalze: [F.orange, F.rot], kleber: [F.gold, F.perle], bimmler: [F.gold, F.rot], festglocke: [F.gold, F.violett], heuhuepfer: [F.gold, F.staub], heuschober: [F.gold, F.orange], ranke: [F.rosa, F.gruen], orchidranke: [F.violett, F.gruen], kroete: [F.rosa, F.perle], kroetenmutter: [F.rosa, F.gruen], krebs: [F.rot, F.gold], qualle: [F.tuerkis, F.rosa], prismaqualle: [F.violett, F.wasser], glaeserne: [F.tuerkis, F.rosa], korkenA: [F.rost, F.staub], korkenB: [F.orange, F.staub], kellerassel: [F.violett, F.gold], vorrat: [F.rot, F.perle] }, FG0 = [F.violett, F.rosa];
+
+// Warnflächen in Überberg: Rot bleibt die Regel, jeder Angriff bekommt seinen eigenen Ton. Auf goldenem Laub trägt Himbeere, auf Sand Koralle, im Keller Violett. Die Gläserne: nah w.hauch, fern Blauviolett (reines Blau gehört den eigenen Flächen)
+const FT = {}; for (const [f, l] of [["#FF3A5C", "laubwirbel walzgang laubsturm"], ["#E83AA8", "klebeband einmachglas zustoepseln"], ["#FF4A3A", "sturmlaeuten scherenzwick aufgegessen"], ["#F0406E", "heusprung tenneauf hinsetzen"], ["#F03AC0", "rankenschnapp zungenhieb kroetensatz"], ["#FF5A8C", "dampfwolke dampfring"], ["#B04CFF", "glasregen lichtaus asselrolle"], ["#FF5A2A", "korkenknall regalrutsch"], ["#7A4CFF", "lichtstrahl perlenschauer"]]) for (const a of l.split(" ")) FT[a] = farbe(f);
+const HAUCH = {}, hauch = (h) => HAUCH[h] ||= farbe(h);
 
 export function baueZauber(szene, R, kamera) {
   const spur = Array.from({ length: SPUR }, () => new T.Vector4()), sicher = Array.from({ length: 4 }, () => new T.Vector3()), eigen = { uT: { value: 0 }, uHeld: { value: new T.Vector3() }, uSpur: { value: spur }, uSicher: { value: sicher } };
@@ -240,8 +246,8 @@ export function baueZauber(szene, R, kamera) {
     klecks(v) { const g = v.w || 0, x = v.x - sin(g) * .8, z = v.z - cos(g) * .8, y = boden(v.x, v.z); licht(x, y + 1.5, z, 1.1, F.rot, .25); spritze(P.tropfen, 5, x, y + 1.4, z, 1.6, 1.6, .10, .45, BUNT); },
     gelb(v, z) { const w = z && z.seite && z.seite !== "grau" ? z : v, y = boden(w.x, w.z); fleck(B.sonne, w.x, w.z, 2.2, 1.5, F.gold, 2.1, 12); haften(w, "gelb", 1.5); licht(w.x, y + 1.1, w.z, 2.6, F.gold, .7); kreis(P.tropfen, 9, w.x, y + 1.9, w.z, 1, 2.2, .10, .9, [F.gold, F.weiss, F.orange], .35); kreis(P.funkel, 12, w.x, y + .3, w.z, 1.1, 1.8, .30, 1.1, F.gold, .5); },
     welle(v) { const g = v.w || 0, x = v.x - sin(g) * .8, z = v.z - cos(g) * .8, y = boden(v.x, v.z); licht(x, y + 1.5, z, 1.3, F.blau, .3); spritze(P.wasser, 8, x, y + 1.4, z, 1.6, 1.8, .11, .5, [F.blau, F.wasser]); },
-    bogen(v) {
-      const y = boden(v.x, v.z); band(S.bogen, v.x, y - .2, v.z, 0, 4.3, 1.7, F.weiss, .62); for (let i = 0; i < 6; i++) schock(v.x, v.z, 6.6 - i * .35, REGEN[i], 1.1, .9, i * .055);
+    bogen(v, z, klein) {
+      const y = boden(v.x, v.z); if (klein) { band(S.bogen, v.x, y - .2, v.z, 0, 2.6, 1.3, F.weiss, .4); for (let i = 0; i < 6; i++) schock(v.x, v.z, 4.4 - i * .3, REGEN[i], .8, .7, i * .04); kreis(P.funkel, 8, v.x, y + .5, v.z, 1.2, 2, .34, .9, REGEN); return; } band(S.bogen, v.x, y - .2, v.z, 0, 4.3, 1.7, F.weiss, .62); for (let i = 0; i < 6; i++) schock(v.x, v.z, 6.6 - i * .35, REGEN[i], 1.1, .9, i * .055);
       licht(v.x, y + 1.3, v.z, 4, F.weiss, .5); for (const f of REGEN) spritze(P.tropfen, 5, v.x, y + 2, v.z, 5.5, 4.5, .15, .95, f); kreis(P.bluete, 14, v.x, y + 2.6, v.z, 4.5, .3, .15, 1.9, BUNT, .4); rucke(.35);
     },
     deckel(v, z) { const g = z ? blick(v, z) : v.w || 0, x = v.x - sin(g) * 1.5, zz = v.z - cos(g) * 1.5, y = boden(x, zz); hieb(v, g, 1.45, 2.5, 1, .55, F.gold, .30); schock(x, zz, 1.9, F.gold, .8, .4, .06); for (let i = 0; i < 8; i++) { const q = i / 8 * TAU; teil(P.glut, x, y + 1.1, zz, sin(q) * 6 * cos(g), cos(q) * 6 + 1, -sin(q) * 6 * sin(g), .2, .4, i % 2 ? F.gold : F.weiss, 0, .05); } licht(x, y + 1.1, zz, 1.3, F.gold, .3, .05); rucke(.3); },
@@ -258,6 +264,24 @@ export function baueZauber(szene, R, kamera) {
       for (let k = 0; k < 6; k++) { const q = k / 6; teil(P.staub, sx + (ex - sx) * q, y + .2, sz + (ez - sz) * q, spanne(-1, 1), .8, spanne(-1, 1), .5, .7, F.staub, 0, q * .15); } schock(ex, ez, 1.8, F.rot, .8, .4, .15); rucke(.25);
     },
     wirbel(v) { const y = boden(v.x, v.z), fs = [F.orange, F.gold, F.rot, F.weiss]; for (let i = 0; i < 4; i++) band(S.umlauf, v.x, y, v.z, .5, 2.5 - i * .22, .8, fs[i], .5 + i * .32, .24, .58, -15 + i, i * .04, i / 4); schock(v.x, v.z, 3.4, F.orange, 1.4, .6); const n = zahl(16); for (let i = 0; i < n; i++) { const g = i / n * TAU; teil(P.bluete, v.x + sin(g) * 1.2, y + .8, v.z + cos(g) * 1.2, cos(g) * 5 + sin(g) * 2, 1.6, -sin(g) * 5 + cos(g) * 2, .15, .9, i % 2 ? F.orange : F.gruen); } rucke(.3); },
+    sternregen(v, z) {                                                             // drei Kleckse von oben, sie sitzen bei .35, .55 und .75 s
+      const k = z || v, x = k.x, zz = k.z, y = boden(x, zz), g = v.w || 0; spritze(P.funkel, 6, v.x - sin(g) * .6, boden(v.x, v.z) + 2, v.z - cos(g) * .6, 1.2, 3.4, .3, .6, BUNT); fleck(B.glanz, x, zz, 3.4, 1, F.gold, .5);
+      for (let i = 0; i < 3; i++) { const t = .35 + i * .2, f = [F.tuerkis, F.rot, F.gold][i], a = i * 2.1 + .6, px = x + sin(a) * 1, pz = zz + cos(a) * 1, d = t - .32;
+        teil(P.kopf, px, y + 8, pz, 0, -33, 0, 1.5, .34, f, 0, d); for (let j = 1; j < 6; j++) teil(P.tropfen, px + spanne(-.2, .2), y + 8 + j * .6, pz, 0, -22, 0, .26 - j * .03, .34, j % 2 ? f : F.weiss, 0, d);
+        fleck(B.klecks, px, pz, 2.1, 6, f, 0, 0, t); schock(px, pz, 3, f, 1.3, .55, t); spritze(P.tropfen, 13, px, y + .3, pz, 4.6, 6, .19, .9, [f, f, F.weiss], 0, t); licht(px, y + .8, pz, 2.2, f, .3, t); }
+      nachruck.t = .35; nachruck.v = .5;
+    },
+    gong(v) {                                                                      // der Topfdeckel dröhnt: Ringe hinaus, Funken herein
+      const y = boden(v.x, v.z), d = .28; for (let i = 0; i < 4; i++) schock(v.x, v.z, 9.4 - i * .6, [F.gold, F.rot, F.orange, F.weiss][i], 1.5, .95, d + i * .13); band(S.umlauf, v.x, y, v.z, 1, 3.4, .6, F.gold, 1.5, .5, 1, .5, d); band(S.umlauf, v.x, y, v.z, 1, 5.6, .8, F.orange, 1.1, .34, 1, -.5, d + .1);
+      licht(v.x, y + 1.5, v.z, 2, F.orange, .3, d); const n = zahl(20); for (let i = 0; i < n; i++) { const g = i / n * TAU, q = spanne(5, 8.5), px = v.x + sin(g) * q, pz = v.z + cos(g) * q; teil(P.funkel, px, boden(px, pz) + .5, pz, -sin(g) * q * 2, 1.5, -cos(g) * q * 2, .5, .9, i % 2 ? F.gold : F.orange, 0, d + q * .05); }
+      nachruck.t = d; nachruck.v = .55;
+    },
+    doppelsprung(v, z) {                                                           // Absprung, Bogen, Landung nach .45 s
+      const sx = v.x, sz = v.z, e = z ? hypot(z.x - sx, z.z - sz) || 1 : 1, s = z ? max(0, e - (z.r || .5) - 1) / e : 0, ex = z ? sx + (z.x - sx) * s : sx, ez = z ? sz + (z.z - sz) * s : sz, y = boden(sx, sz), ey = boden(ex, ez), d = .45, n = zahl(16);
+      spritze(P.staub, 8, sx, y + .2, sz, 3, 1, .7, .8, F.staub); schock(sx, sz, 1.8, F.gold, .8, .4); for (let k = 0; k < 9; k++) { const q = k / 8; teil(P.glut, sx + (ex - sx) * q, y + (ey - y) * q + .8 + 6 * q * (1 - q), sz + (ez - sz) * q, 0, .4, 0, .3, .5, k % 2 ? F.orange : F.gold, 0, q * d); }
+      fleck(B.klecks, ex, ez, 2, 4, F.orange, 0, 0, d); schock(ex, ez, 3.6, F.orange, 1.5, .55, d); schock(ex, ez, 2.8, F.gold, 1, .5, d + .08); licht(ex, ey + .4, ez, 1.2, F.orange, .22, d);
+      for (let i = 0; i < n; i++) { const g = i / n * TAU; teil(P.staub, ex + sin(g) * .7, ey + .2, ez + cos(g) * .7, sin(g) * 5.4, 1.1, cos(g) * 5.4, .65, .8, F.staub, 0, d); } spritze(P.splitter, 11, ex, ey + .2, ez, 4, 5.4, .13, .8, [F.erde, F.orange, F.gruen], 0, d); nachruck.t = d; nachruck.v = .65;
+    },
     recht(v) { haften(v, "recht", 8); const y = boden(v.x, v.z); schock(v.x, v.z, 3, F.rot, 1.2, .5); licht(v.x, y + 1.2, v.z, 3, F.orange, .45); spritze(P.glut, 18, v.x, y + .6, v.z, 3, 4, .17, .8, FB.hase); rucke(.3); },
   };
   function hieb(v, g, r, bogen, kipp, breite, f, leben, vz = 0, richtung = 1) { band(S.hieb, v.x, boden(v.x, v.z) + 1.05, v.z, g, r, leben, f, bogen * richtung, kipp, breite, 0, vz); }
@@ -281,6 +305,13 @@ export function baueZauber(szene, R, kamera) {
       case "beisser": case "sturmbeisser": for (let i = 0; i < 3; i++) hieb(v, g, r + i * .22, 1.9, (i - 1) * .8, .15, i === 1 ? s : f, .26, i * .03, i & 1 ? -1 : 1); break;
       case "motte": case "mondmotte": case "mehlmotte": spritze(P.staub, 5, x, yy, zz, 1.4, .3, .5, .9, s); spritze(P.funkel, 6, x, yy, zz, 1.6, .4, .24, .7, f); break;
       case "waechter": case "mahlsteinA": case "mahlsteinB": case "mueller": hieb(v, g, r + .3, 2.2, 1.6, .5, f, .32); schock(x, zz, 1.8, s, .8, .45, .1); spritze(P.splitter, 6, x, y + .1, zz, 2, 3, .11, .7, F.erde); break;
+      case "raschler": case "goldblatt": case "laubwalze": hieb(v, g, r + .1, 2, .6, .34, f, .26); hieb(v, g, r + .3, 1.6, -.7, .2, s, .26, .05, -1); spritze(P.bluete, 8, x, yy, zz, 2.4, 2, .17, 1, [F.orange, F.gold, F.rot]); break;
+      case "bimmler": case "festglocke": for (let i = 0; i < 3; i++) band(S.umlauf, x, y, zz, 1, .9 + i * .35, .35, i & 1 ? s : f, h, .16, 1, 2, i * .06); spritze(P.funkel, 4, x, yy, zz, 1.6, 1, .34, .5, F.gold); break;
+      case "heuhuepfer": case "heuschober": hieb(v, g, r, 1.7, .9, .32, f, .26); spritze(P.splitter, 8, x, yy, zz, 2.4, 2.6, .1, .8, [F.gold, F.staub]); break;
+      case "ranke": case "orchidranke": case "kroetenmutter": for (let i = -1; i < 2; i += 2) hieb(v, g, r + .25, 1.3, i * 1.2, .28, i > 0 ? f : s, .24, 0, i); spritze(P.bluete, 6, x, yy, zz, 2, 1.8, .15, .9, f); break;
+      case "krebs": for (let i = -1; i < 2; i += 2) hieb(v, g, r + .1, 1.2, i * .5, .3, f, .22, 0, i); spritze(P.wasser, 5, x, yy, zz, 1.8, 2, .08, .5, F.wasser); break;
+      case "kleber": case "kroete": case "qualle": case "prismaqualle": case "vorrat": spritze(P.staub, 5, x, yy, zz, 1.5, .7, .5, .7, s); spritze(P.tropfen, 6, x, yy, zz, 1.8, 2, .11, .6, f); break;
+      case "korkenA": case "korkenB": case "kellerassel": case "glaeserne": hieb(v, g, r + .3, 2.2, 1.4, .46, f, .32); schock(x, zz, 1.8, s, .8, .45, .1); break;
       default: spritze(P.staub, 6, x, yy, zz, 1.5, .5, .45, .7, s); hieb(v, g, r, 1.5, .3, .28, f, .24);
     }
   }
@@ -304,7 +335,7 @@ export function baueZauber(szene, R, kamera) {
   // ---------- Bodenfelder ----------
   const FORM = { kreis: B.kreis, linie: B.linie, ring: B.ring, kegel: B.kegel };
   function zeigeFeld(f) {
-    const seite = wes(f.von)?.seite, c = seite === "held" || seite === "freund" ? F.blau : F.warn, k = klemme(f.t / (f.dauer || 1.2), 0, 1), r = f.r || f.l || 2; let bx = r + .4, bz = r + .4, ab = 0, d1 = r, d2 = f.b || 0, saat = 0;
+    const seite = wes(f.von)?.seite, v = wes(f.von), c = seite === "held" || seite === "freund" ? F.blau : FT[f.art] || (v?.hauch ? hauch(v.hauch) : F.warn), k = klemme(f.t / (f.dauer || 1.2), 0, 1), r = f.r || f.l || 2; let bx = r + .4, bz = r + .4, ab = 0, d1 = r, d2 = f.b || 0, saat = 0;
     if (f.form === "linie") { d1 = f.l || 8; d2 = f.b || 1; bx = d2 + .4; bz = d1 / 2 + .4; ab = d1 / 2; } else if (f.form === "kegel") { d2 = f.b || .6; if (d2 < 1.5) { bx = r * sin(d2) + .5; bz = r / 2 + .4; ab = r / 2; } } else if (f.form === "ring") saat = f.luecke || 0;
     if (f.sicher) { saat = 1; for (let i = 0; i < 4; i++) { const q = f.sicher[i]; if (!q) { sicher[i].z = 0; continue; } sicher[i].set(q.x, q.z, q.r); bodenIn(VB.sofort(), B.sicher, q.x, q.z, 0, 0, q.r + .2, q.r + .2, 1e6, F.gold, 0, q.r); bandIn(VS.sofort(), S.saeule, q.x, boden(q.x, q.z), q.z, 0, W.value - 1, q.r * .95, 1e6, F.gold, i * .2, 5.5, 1); } }
     bodenIn(VB.sofort(), FORM[f.form] ?? B.kreis, f.x, f.z, f.w || 0, W.value - max(f.t, .001), bx, bz, 1e4, c, saat, d1, d2, k, ab);
@@ -312,7 +343,7 @@ export function baueZauber(szene, R, kamera) {
   const pkt = { x: 0, z: 0 };                                                       // zufälliger Punkt in einem Feld
   function imFeld(f) { const w = f.w || 0; let g, q; if (f.form === "linie") { const l = random() * (f.l || 8), s = spanne(-1, 1) * (f.b || 1); pkt.x = f.x - sin(w) * l + cos(w) * s; pkt.z = f.z - cos(w) * l - sin(w) * s; return pkt; }
     const r = f.r || 2; if (f.form === "kegel") { g = w + spanne(-1, 1) * (f.b || .6); q = r * sqrt(random()); } else { g = random() * TAU; q = r * sqrt(random()); } pkt.x = f.x - sin(g) * q; pkt.z = f.z - cos(g) * q; return pkt; }
-  const NASS = { nebelspucke: 1, perlenregen: 1, wasserstrahl: 1, schnappen: 1 };
+  const NASS = { nebelspucke: 1, perlenregen: 1, wasserstrahl: 1, schnappen: 1, dampfwolke: 1, dampfring: 1, kroetensatz: 1, scherenzwick: 1 };
   function feldAus(f, traf) {
     if (!f || !nah(f.x, f.z)) return; const v = wes(f.von), [f1, f2] = v && FG[v.art] || FG0, n = zahl(min(44, 24 + (f.r || 0) * 2));
     for (let i = 0; i < n; i++) { const p = imFeld(f), y = boden(p.x, p.z); if (i % 3) teil(P.staub, p.x, y + .15, p.z, spanne(-.8, .8), spanne(1, 2.6), spanne(-.8, .8), .62, .8, i % 2 ? f1 : f2); else teil(NASS[f.art] ? P.wasser : P.splitter, p.x, y + .15, p.z, spanne(-.8, .8), spanne(3, 5.5), spanne(-.8, .8), .14, .8, NASS[f.art] ? F.wasser : i % 2 ? f1 : F.pflaume); }
@@ -354,7 +385,10 @@ export function baueZauber(szene, R, kamera) {
   }
 
   // ---------- Nachrichten ----------
-  bus.hoere("wirken", (e) => { const v = wes(e.von); if (!v || !nah(v.x, v.z)) return; const z = wes(e.ziel); if (KANN[e.id]) KANN[e.id](v, z); });
+  bus.hoere("wirken", (e) => { const v = wes(e.von); if (!v || !nah(v.x, v.z)) return; const z = wes(e.ziel); if (KANN[e.id]) KANN[e.id](v, z, e.klein); });
+  bus.hoere("deckel", (e) => { const w = wes(e.wesen); if (!w || !nah(w.x, w.z)) return; const y = boden(w.x, w.z) + hoch(w); spritze(P.splitter, 9, w.x, y, w.z, 2.6, 6, .16, 1, [F.gold, F.weiss]); spritze(P.glut, 12, w.x, y, w.z, 4, 5, .16, .8, FUNKEN); band(S.umlauf, w.x, y - .5, w.z, 1, 1.5, .4, F.gold, .3, .2, 1, 5); schock(w.x, w.z, 2.4, F.gold, 1, .5); licht(w.x, y, w.z, 1.8, F.gold, .3); rucke(.3); });
+  bus.hoere("wechsel", (e) => { const w = wes(e.wesen); if (!w || !nah(w.x, w.z, 80)) return; const y = boden(w.x, w.z), f = hauch(e.farbe); schock(w.x, w.z, 7, f, 2.4, .8); schock(w.x, w.z, 4.6, F.weiss, 1, .6, .08); band(S.saeule, w.x, y, w.z, 0, 2.2, .9, f, 7); for (let i = 0; i < 3; i++) band(S.spirale, w.x, y, w.z, 0, 2, 1.4, i === 1 ? F.weiss : f, 3.6, .9, 3.4, .3, 0, i / 3); spritze(P.funkel, 14, w.x, y + 1.8, w.z, 4, 2.4, .46, 1, [f, F.weiss]); rucke(.35); });
+  bus.hoere("stoss", (e) => { if (!nah(e.x, e.z)) return; schock(e.x, e.z, e.r + 1, F.gruen, 2, .6); schock(e.x, e.z, e.r, F.gold, 1.2, .6, .08); spritze(P.splitter, 14, e.x, boden(e.x, e.z) + .2, e.z, 5, 5, .15, .9, [F.erde, F.gruen, F.gold]); rucke(.5); });
   bus.hoere("geschoss", (e) => { const v = wes(e.von), z = wes(e.an); if (v && z && nah(v.x, v.z)) schiesse(v, z, e.art, e.dauer); });
   bus.hoere("treffer", (e) => {
     const v = wes(e.von), z = wes(e.an); if (!z || !nah(z.x, z.z)) return; const h = held(), y = boden(z.x, z.z), g = v ? blick(z, v) : 0, r = min((z.r || .5) * .8, 1.2), x = z.x - sin(g) * r, zz = z.z - cos(g) * r, m = y + min(hoch(z) * .55, 1.7);
@@ -409,7 +443,10 @@ export function baueZauber(szene, R, kamera) {
     if (K) {
       if (K.felder) for (let i = 0; i < K.felder.length && i < 12; i++) if (nah(K.felder[i].x, K.felder[i].z, 80)) zeigeFeld(K.felder[i]);
       const z = K.ziel; if (z && z.zustand !== "weg" && z.zustand !== "bunt") zielring(z.x, z.z, (z.r || .5) + .5, z.seite === "grau" ? F.warn : F.gold);
-      if (K.wesen) for (let i = 0; i < K.wesen.length; i++) { const w = K.wesen[i]; if (w.zustand === "weg" || w.zustand === "bunt" || !(w.fest > 0 || w.betaeubt > 0 || w.zustand === "tot") || !nah(w.x, w.z, 40)) continue; const y = boden(w.x, w.z), r = (w.r || .5) + .65;
+      if (K.wesen) for (let i = 0; i < K.wesen.length; i++) { const w = K.wesen[i];
+        // Die Gläserne: Lichtkranz in der Farbe, die gerade gilt
+        if (w.hauch && w.zustand !== "weg" && w.zustand !== "bunt" && nah(w.x, w.z, 60)) { const f = hauch(w.hauch), y = boden(w.x, w.z), r = (w.r || 1) + .9; bodenIn(VB.sofort(), B.sonne, w.x, w.z, 0, W.value - 2, r * 1.5, r * 1.5, 12, f, 0, r * 1.4, 9); bandIn(VS.sofort(), S.umlauf, w.x, y, w.z, 0, W.value - 2, r, 10, f, 0, .5, .24, .7, 2.4); bandIn(VS.sofort(), S.umlauf, w.x, y, w.z, 0, W.value - 2, r * .8, 10, F.weiss, .5, 1.4 + .4 * sin(W.value * 2), .16, .6, -3); }
+        if (w.zustand === "weg" || w.zustand === "bunt" || !(w.fest > 0 || w.betaeubt > 0 || w.zustand === "tot") || !nah(w.x, w.z, 40)) continue; const y = boden(w.x, w.z), r = (w.r || .5) + .65;
         if (w.fest > 0) { bodenIn(VB.sofort(), B.wirbel, w.x, w.z, 0, 0, r * 1.15, r * 1.15, 1e6, F.blau, 0, r * 1.05, min(1, w.fest * 3)); for (let j = 0; j < 2; j++) bandIn(VS.sofort(), S.umlauf, w.x, y, w.z, 0, W.value - 2, r * .82, 10, j ? F.wasser : F.blau, j * .5, .3 + j * .35, .17, .6, 4.5); }
         if (w.betaeubt > 0 || w.zustand === "tot") for (let j = 0; j < 4; j++) { const k = VT.sofort(); if (k < 0) break; const g = W.value * 4 + j * PI / 2; vier(VT.a, k, w.x + sin(g) * .55, y + (w.zustand === "tot" ? 1.55 : hoch(w) + .2) + .08 * sin(g * 2), w.z + cos(g) * .55, W.value - .25); vier(VT.b, k, 0, 0, 0, 1); vier(VT.c, k, P.funkel, .34, .3, 0); vier(VT.d, k, F.gold.r, F.gold.g, F.gold.b, 0); } }
     }

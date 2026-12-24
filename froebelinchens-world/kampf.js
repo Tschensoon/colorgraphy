@@ -7,6 +7,7 @@ import * as W from "./werte.js";
 const { HELDEN, FAEHIGKEITEN, TALENTE, TALENTSTUFEN, GEGNER, ANGRIFFE } = W;
 const { hypot, sin, cos, atan2, min, max, abs, PI, floor } = Math;
 export const H = 1 / 60;
+// Bosse haben mehr Leine (stelle): sie rennen selbst weite Strecken und standen sonst kurz vor dem Ende wieder mit vollem Leben da
 const SCHEU = 3, FLUCHT = 4, FLUCHTWEG = 18;                                       // wer wegrennt, weckt nur noch auf 3 m; nach 4 s und 18 m lassen Verfolger ab
 const FERN = 55, AN = 60, AB = 75, DREH = 600 * PI / 180, STEHT = 3.6;
 export const lebt = (w) => w.zustand !== "tot" && w.zustand !== "weg" && w.zustand !== "bunt";
@@ -93,7 +94,7 @@ export class Kampf {
   // { art, x, z, stufe, gruppe, quest, einmal, lauf:{x,z}, n, leben, schlag (Faktoren), leine, raum:{x,z,r,kegel}, sofort (greift gleich an), kehrt (Sekunden bis zur Wiederkehr) }
   stelle(o) {
     const w = this.#neu(o.art, "grau", o.x, o.z, o.stufe || 1), g = GEGNER[o.art];
-    w.max = w.leben = Math.round(W.gegnerLeben(w.stufe) * g.leben * (o.leben || 1)); w.kraft = o.schlag || 1; w.mild = o.mild ?? 1; w.gruppe = o.gruppe ?? null; w.quest = o.quest || 0; w.einmal = !!o.einmal; w.n = o.n || 0; w.leine = o.leine || W.AUFGEBEN; w.raum = o.raum || null; w.beschworen = !!o.beschworen;
+    w.max = w.leben = Math.round(W.gegnerLeben(w.stufe) * g.leben * (o.leben || 1)); w.kraft = o.schlag || 1; w.mild = o.mild ?? 1; w.gruppe = o.gruppe ?? null; w.quest = o.quest || 0; w.einmal = !!o.einmal; w.n = o.n || 0; w.leine = o.leine || (w.boss ? 38 : W.AUFGEBEN); w.raum = o.raum || null; w.beschworen = !!o.beschworen;
     w.kehrt = o.kehrt ?? (w.quest && !w.boss ? 20 : W.WIEDERKEHR); w.w = w.tw = w.pw = w.aw = this.zufall() * 6.28; w.lauf = o.lauf || null; if (w.lauf) w.heim = { x: o.lauf.x, z: o.lauf.z }; w.warte = 1 + this.zufall() * 4; this.#abkStart(w);
     if (!w.einmal && this.umfeld.da && !this.umfeld.da(w)) w.zustand = "weg";
     this.wesen.push(w); this.nah?.push(w); if (o.sofort) this.bemerke(w, this.held, false); return w;
@@ -188,7 +189,7 @@ export class Kampf {
     if (krit) this.krit = true;
     if (an.seite === "grau") { if (an.offen) wert *= 1.5; if (an.deckel) wert *= .5; if (von?.haltung.fels > 0 && (o.art || "schlag") === "schlag" && this.hat(von, "lawine")) wert *= 1.5; }
     else {
-      if (an === h) wert *= 1 - this.zusatz.schutz; if (an.haltung.panzer > 0) { wert *= .5; if (von && !o.feld && this.hat(an, "gusseisen")) this.schaden(an, von, wert * .9, { art: "panzer", genau: true }); }
+      if (an === h) wert *= (1 - this.zusatz.schutz) * (HELDEN[h.art].haut || 1); if (an.haltung.panzer > 0) { wert *= .5; if (von && !o.feld && this.hat(an, "gusseisen")) this.schaden(an, von, wert * .9, { art: "panzer", genau: true }); }
       if (an.haltung.fels > 0 && this.hat(an, "granit")) wert *= .67; if (an === h && von?.fest > 0) wert *= this.#haken(h, "welle", "schwach") || 1; if (an !== h && h.haltung.panzer > 0 && dist(an, h) < this.#haken(h, "panzer", "gruppe")) wert *= .5; if (an !== h && o.feld) wert *= .7;
       if (an.schutz > 0) { const s = min(an.schutz, wert); an.schutz -= s; wert -= s; }
     }
@@ -286,7 +287,7 @@ export class Kampf {
   // ---------- Held ----------
   #uhren(w) {
     if (w.sperre > 0) w.sperre = max(0, w.sperre - H); for (const k in w.abk) if (w.abk[k] > 0) w.abk[k] = max(0, w.abk[k] - H); if (w.tat && (w.tat.t += H) >= w.tat.dauer) w.tat = null; w.t += H; if (w.fest > 0) w.fest = max(0, w.fest - H); if (w.zaeh > 0) w.zaeh = max(0, w.zaeh - H); if (w.betaeubt > 0 && (w.betaeubt -= H) <= 0) { w.betaeubt = 0; w.offen = false; }
-    if (w.seite === "grau") return; for (const k in w.haltung) if (w.haltung[k] > 0) { w.haltung[k] = max(0, w.haltung[k] - H); if (k === "fels" && !w.haltung.fels) { const s = this.#haken(w, k, "schub"); if (s) { for (const n of this.#umkreis(w.x, w.z, 5)) if (aktiv(n) && !n.boss) this.#schub(n, w.x, w.z, s); bus.sende("stoss", { von: w, x: w.x, z: w.z, r: 5 }); } } }
+    if (w.seite === "grau") return; for (const k in w.haltung) if (w.haltung[k] > 0) { w.haltung[k] = max(0, w.haltung[k] - H); if (k === "fels" && !w.haltung.fels) { const s = this.#haken(w, k, "schub"); if (s) { for (const n of this.#umkreis(w.x, w.z, 5)) if (aktiv(n) && !n.boss) { this.#schub(n, w.x, w.z, s); n.fest = max(n.fest, .8); } bus.sende("stoss", { von: w, x: w.x, z: w.z, r: 5 }); } } }
     if (w.ausweicht > 0) w.ausweicht -= H; if (w.zweitT > 0) w.zweitT -= H; if (w.nach) { const N = w.nach; N.t -= H; if ((N.uhr += H) >= 1) { N.uhr -= 1; this.heile(w, N.je, N.von); } if (N.t <= -.01) w.nach = null; } if (w.schutz > 0 && (w.schutzT -= H) <= 0) w.schutz = 0;
     if (w.haltung.fels > 0 && (w.felsT = (w.felsT || 0) + H) >= 1) { w.felsT -= 1; this.heile(w, w.max * FAEHIGKEITEN.fels.heil / 8 * (w === this.held ? 1 + this.zusatz.heil : .75), w); const g = this.#haken(w, "fels", "gruppe"); if (g) for (const f of this.gefaehrten()) if (dist(f, w) < 14) this.heile(f, f.max * FAEHIGKEITEN.fels.heil / 8 * g, w); }
     if (!this.imKampf && this.ruheT > 1 && w.leben < w.max && w.zustand !== "tot") w.leben = min(w.max, w.leben + w.max * H / 10);
