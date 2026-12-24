@@ -813,7 +813,7 @@ export function baueWelt(szene, q = {}) {
   const hof = (x, z, r, art) => { if (nh < 60) { const h = hoefe[nh++]; h[0] = x; h[1] = z; h[2] = r; h[3] = art; } };
 
   // ---------- Je Bild ----------
-  let deko = 1, ns = 0, weit = 150, neu = true, nMaske = -1, warte = 0; const alt = { x: 1e9, y: 0, z: 0, rx: 0, ry: 0, qu: 0 };
+  let deko = 1, dicht = 1, ns = 0, weit = 150, neu = true, nMaske = -1, warte = 0; const alt = { x: 1e9, y: 0, z: 0, rx: 0, ry: 0, qu: 0 };
   const fr = new T.Frustum(), pm = new T.Matrix4(), ku = new T.Sphere(), ri3 = new T.Vector3();
   function zeige(b, k, sp, dt) {
     const A = ARTEN[b.art], dx = b.x - k.position.x, dz = b.z - k.position.z, d2 = dx * dx + dz * dz; if (d2 > weit * weit) return; const d = Math.sqrt(d2);
@@ -832,7 +832,7 @@ export function baueWelt(szene, q = {}) {
   function siebe(k) { // Blickfeld übernehmen und alle Listen neu füllen
     const F = FELD, P = fr.planes; [P[0], P[1], P[2]].forEach((p, i) => { F.e[i * 4] = p.normal.x; F.e[i * 4 + 1] = p.normal.y; F.e[i * 4 + 2] = p.normal.z; F.e[i * 4 + 3] = p.constant; });
     F.x = k.position.x; F.y = k.position.y; F.z = k.position.z; F.rx = ri3.x; F.rz = ri3.z; F.qu = Math.tan(k.fov * PI / 360) * k.aspect; F.tief = Math.max(2, k.position.y - hoehe(k.position.x, k.position.z)) * .5;
-    const f = .35 + .65 * deko, R = bod.material.uniforms.uRast.value; R.set(Math.round(F.x / 12) * 12, Math.round(F.z / 12) * 12); bod.userData.siebe(R.x, R.y); wa.userData.siebe(0, 0);
+    const f = (.35 + .65 * deko) * dicht, R = bod.material.uniforms.uRast.value; R.set(Math.round(F.x / 12) * 12, Math.round(F.z / 12) * 12); bod.userData.siebe(R.x, R.y); wa.userData.siebe(0, 0);
     for (const m of wiese) m.userData.siebe(f); bl.userData.siebe(f); ri.userData.siebe(f);
     nh = 0; let l = B.siebe(deko, licht, hof); const Q = licht.userData.idx.array;
     for (const b of baeume) if (b.kn && b.weg < .3) { const dx = b.x - F.x, dz = b.z - F.z; if (dx * dx + dz * dz < 7200 && imFeld(b.x, b.y + 5 * b.g, b.z, 7)) { l = B.lichter(b, Q, l); hof(b.x, b.z + 1.2, (b.art === 8 ? 4.2 : 3.4) * b.g, -1); } }
@@ -852,5 +852,5 @@ export function baueWelt(szene, q = {}) {
     const f = sch.userData.ort.array; let n = ns; for (let i = 0; i < nh; i++, n++) f.set(hoefe[i], n * 4);
     sch.geometry.instanceCount = n; sch.userData.ort.needsUpdate = true;
   }
-  return { update, setDeko, raeume, groesse(h) { W.uBildH.value = h; neu = true; }, gruppe, baeume };
+  return { update, setDeko, setDichte(v) { if (v !== dicht) { dicht = v; neu = true; } }, raeume, groesse(h) { W.uBildH.value = h; neu = true; }, gruppe, baeume };
 }

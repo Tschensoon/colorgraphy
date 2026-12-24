@@ -6,7 +6,7 @@ import { T, U, bus } from "./kern.js";
 export const BRAUCHT_AA = true;
 const STUFEN = 3;
 const V = `varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-const KOPF = `varying vec2 uv0;uniform sampler2D tBild;uniform vec2 uPixel;\n`;
+const KOPF = `varying vec2 uv0;uniform highp sampler2D tBild;uniform vec2 uPixel;\n`;
 // Farbwelle: Ring um die Figur, der über das Bild läuft
 const WELLE = `uniform vec3 uA1,uA2,uA3;uniform float uWelle,uSeite;uniform vec2 uMitte;
 vec4 welle(vec2 uv){vec2 d=(uv-uMitte)*vec2(uSeite,1.);float r=length(d),k=r-uWelle*1.35;float b=smoothstep(-.42,-.02,k)*(1.-smoothstep(-.02,.05,k));
@@ -50,7 +50,7 @@ export function baueEffekte(renderer, szene, kamera) {
   const mStrahl = mat(`uniform vec2 uOrt;uniform vec3 uFarbe;void main(){vec2 d=(uOrt-uv0)*.058,p=uv0;float s=0.,g=1.;
    for(int i=0;i<15;i++){s+=(1.-texture2D(tBild,clamp(p,vec2(.002),vec2(.998))).a)*g;p+=d;g*=.94;}
    float e=length((uv0-uOrt)*vec2(.62,1.));gl_FragColor=vec4(uFarbe*s*.104*(1.-smoothstep(.12,.95,e)),1.);}`, strahlWerte);
-  const mEnde = mat(WELLE + `uniform sampler2D tGlanz,tStrahl;uniform float uGrau,uNacht;
+  const mEnde = mat(WELLE + `uniform highp sampler2D tGlanz,tStrahl;uniform float uGrau,uNacht;
    void main(){vec4 w=welle(uv0);vec2 u=uv0;if(w.a>.001)u-=normalize(uv0-uMitte+1e-4)*w.a*.018;
    vec3 st=texture2D(tStrahl,u).rgb,c=texture2D(tBild,u).rgb;c+=st*(1.-min(c,1.)*.55)+texture2D(tGlanz,u).rgb*mix(.42,.62,uNacht);
    // Überstrahltes läuft weich ins Weiße statt hart abzuschneiden

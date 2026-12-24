@@ -102,30 +102,33 @@ export function begehbar(x, z) {
 // Ein Schritt mit Gleiten an Hang, Wasser und Hindernis
 export function gehe(p, dx, dz, r) {
   const n = Math.max(1, Math.ceil(hypot(dx, dz) / .3)); let zu = false;
+  // Steht jemand, wo man gar nicht stehen kann (Stoß vom Steg ins tiefe Wasser), geht es zuerst zum nächsten festen Fleck
+  if (!begehbar(p.x, p.z)) { for (let q = .3; q < 9; q += .3) for (let i = 0; i < 16; i++) { const w = i * Math.PI / 8, x = p.x + sin(w) * q, z = p.z + cos(w) * q; if (!begehbar(x, z)) continue; const k = min(1, max(.12, hypot(dx, dz)) / q); p.x += (x - p.x) * k; p.z += (z - p.z) * k; if (k === 1) schiebe(p, r); return false; } }
   for (let i = 0; i < n; i++) { const x = p.x, z = p.z, a = dx / n, b = dz / n;
     if (begehbar(x + a, z + b)) { p.x += a; p.z += b; } else if (begehbar(x + a, z)) { p.x += a; zu = true; } else if (begehbar(x, z + b)) { p.z += b; zu = true; } else zu = true;
     if (schiebe(p, r)) { zu = true; if (!begehbar(p.x, p.z)) { p.x = x; p.z = z; } } }
   return zu;
 }
 // ---------- Wegsuche auf 2-m-Raster (A*) ----------
-const G = 200, frei = new Int8Array(G * G).fill(-1);
-export const rasterNeu = () => frei.fill(-1);
+const G = 200, frei = new Int8Array(G * G).fill(-1), kanten = new Int8Array(G * G * 9).fill(-1), kosten = new Float32Array(G * G), her = new Int32Array(G * G), zu = new Uint8Array(G * G);
+export const rasterNeu = () => { frei.fill(-1); kanten.fill(-1); };
 function offen(i, j) { if (i < 0 || j < 0 || i >= G || j >= G) return false; const k = j * G + i; if (frei[k] < 0) { const p = { x: i * 2 - 199, z: j * 2 - 199 }; let ok = begehbar(p.x, p.z); if (ok) { const q = { ...p }; schiebe(q, .5); ok = hypot(q.x - p.x, q.z - p.z) < .5; } frei[k] = ok ? 1 : 0; } return frei[k] === 1; }
 // Steht zwischen zwei Rasterpunkten etwas Dünnes (Mauer, Zaun, Netz)?
 const KP = { x: 0, z: 0 };
-function kante(i, j, a, b) { for (let t = .25; t < .8; t += .25) { const x = KP.x = (i + a * t) * 2 - 199, z = KP.z = (j + b * t) * 2 - 199; schiebe(KP, .42); if (hypot(KP.x - x, KP.z - z) > .35) return false; } return true; }
+function kante(i, j, a, b) { const k = (j * G + i) * 9 + a * 3 + b + 4; if (kanten[k] < 0) kanten[k] = kanteRoh(i, j, a, b) ? 1 : 0; return kanten[k] === 1; }
+function kanteRoh(i, j, a, b) { for (let t = .25; t < .8; t += .25) { const x = KP.x = (i + a * t) * 2 - 199, z = KP.z = (j + b * t) * 2 - 199; schiebe(KP, .42); if (hypot(KP.x - x, KP.z - z) > .35) return false; } return true; }
 export function weg(ax, az, bx, bz, grenze = 40000) {
   const zi = (v) => klemme(Math.round((v + 199) / 2), 0, G - 1); let si = zi(ax), sj = zi(az), ei = zi(bx), ej = zi(bz);
   const nah = (i, j) => { if (offen(i, j)) return [i, j]; for (let r = 1; r < 5; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (max(abs(a), abs(b)) === r && offen(i + a, j + b)) return [i + a, j + b]; return null; };
   const s = nah(si, sj), e = nah(ei, ej); if (!s || !e) return null; [si, sj] = s; [ei, ej] = e;
-  const start = sj * G + si, ziel = ej * G + ei, g = new Map([[start, 0]]), von = new Map(), zu = new Set(), H = [];
+  const start = sj * G + si, ziel = ej * G + ei, H = []; kosten.fill(1e9); her.fill(-1); zu.fill(0); kosten[start] = 0;
   const rein = (k, f) => { H.push([f, k]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
   const raus = () => { const o = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return o[1]; };
   const est = (k) => hypot(k % G - ei, ((k / G) | 0) - ej); rein(start, est(start));
   while (H.length && grenze-- > 0) {
-    const k = raus(); if (k === ziel) { const w = []; let q = k; while (q !== undefined) { w.push([(q % G) * 2 - 199, ((q / G) | 0) * 2 - 199]); q = von.get(q); } w.reverse(); w[w.length - 1] = [bx, bz]; w.shift(); return w; }
-    if (zu.has(k)) continue; zu.add(k); const i = k % G, j = (k / G) | 0;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b || !offen(i + a, j + b) || a && b && !(offen(i + a, j) && offen(i, j + b)) || !kante(i, j, a, b)) continue; const n = (j + b) * G + i + a, c = g.get(k) + hypot(a, b); if (c < (g.get(n) ?? 1e9)) { g.set(n, c); von.set(n, k); rein(n, c + est(n)); } }
+    const k = raus(); if (k === ziel) { const w = []; let q = k; while (q >= 0) { w.push([(q % G) * 2 - 199, ((q / G) | 0) * 2 - 199]); q = her[q]; } w.reverse(); w[w.length - 1] = [bx, bz]; w.shift(); return w; }
+    if (zu[k]) continue; zu[k] = 1; const i = k % G, j = (k / G) | 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b || !offen(i + a, j + b) || zu[(j + b) * G + i + a] || a && b && !(offen(i + a, j) && offen(i, j + b)) || !kante(i, j, a, b)) continue; const n = (j + b) * G + i + a, c = kosten[k] + (a && b ? Math.SQRT2 : 1); if (c < kosten[n] - 1e-4) { kosten[n] = c; her[n] = k; rein(n, c + est(n)); } }
   }
   return null;
 }

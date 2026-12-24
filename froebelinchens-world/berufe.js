@@ -76,7 +76,7 @@ export class Angeln {
   _patzer() { const l = this.lage; l.gut = false; if (++this.patzer > 2) this._phase("weg", WEG); else this._takt(); }
   _fang() {
     const { B } = this, id = this.lage.fisch; this._phase("fang", FANG); this.getippt = false;
-    if (B.R.sachen.gib(id)) B.R.quests?.melde?.("nimm", id, 1);
+    if (B.R.sachen.gib(id) || B.R.quests?.braucht?.("nimm", id)) B.R.quests?.melde?.("nimm", id, 1);   // für einen Auftrag zählt er auch bei voller Tasche
     B.uebe("angeln", id === "schillerwels" ? 3 : 1);
   }
   schritt(dt) {

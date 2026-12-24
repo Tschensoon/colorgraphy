@@ -2,6 +2,7 @@
 // GEGNERBILD[art]() → { gruppe, hoehe, zeige(wesen, dt, zeit), bunt(v), blitz(v) }; baueGegner(szene, R) verwaltet alle Exemplare samt Bossen.
 import { T, U, GLSL, bus, klemme } from "./kern.js";
 import { boden } from "./karte.js";
+import { grob } from "./netze.js";
 import { ANGRIFFE, VORLAUF } from "./werte.js";
 import { leib, bestelle, arbeite, istFertig, STOFF as S, V, ohne, schnitt, kette, wuchs, haut, rohr, linie, kugel, flaeche, augen, spiegeln, ell, kap, weichMax, glatt } from "./leib.js";
 const { sin, cos, abs, min, max, sqrt, hypot, exp, atan2, floor, PI } = Math, TAU = PI * 2;
@@ -275,6 +276,7 @@ export function baueGegner(szene, R) {
         // Die acht nächsten im Bild bewegen sich jedes Mal, die übrigen jedes vierte Bild
         e.stau = (e.stau || 0) + dt; if (sicht && (reg++ < BEWEGT || (bild + e.nr) % 4 === 0 || !(e.lief > 0))) { e.lief = 1; if (x.L && x.L.eigen.uBlick) { const a = atan2(-(h.x - w.x), -(h.z - w.z)) - e.w, u = x.L.eigen.uBlick.value; u.x += (klemme(-sin(a), -1, 1) * .34 * (cos(a) > -.2 ? 1 : 0) - u.x) * min(1, dt * 6); } x.zeige(w, min(e.stau, .1), zeit); e.stau = 0; }
         if (!sicht) continue;
+        if (x.L?.netz && !w.boss) { const n = x.L.netz, v = x.voll ||= n.geometry, z = w._d < 20 ? v : grob(v, .08); if (n.geometry !== z) n.geometry = z; }
         const frei = w.zustand === "bunt"; if (ns < MAXBILD) { const br = x.breit || w.r || .5; const vz = x.L?.G.wurzel?.position.z || 0; sch.f.iOrt.setXYZW(ns, e.px + sin(e.w) * vz, b, e.pz + cos(e.w) * vz, e.w); sch.f.iMass.setXYZW(ns++, br * 1.35 * gr, (x.lang || br) * 1.3 * gr, x.luft ? .3 : .46, ((x.lang || br) - br) * .35); }
         e.wirbel += ((frei || w.betaeubt > 0 ? 0 : 1) - e.wirbel) * min(1, dt * 14); e.wz += dt;
         if (nw < MAXBILD) { const wu = x.L?.G.wurzel?.position, vz = wu ? wu.z : 0, kx = e.px + sin(e.w) * vz, kz = e.pz + cos(e.w) * vz, ky = e.py + x.hoehe + (wu ? max(0, wu.y) + (x.Z ? x.Z.hol * .22 : 0) : 0) + (x.luft && x.Z ? .1 : 0) + .16 + sin(e.wz * 2) * .04; if (e.wirbel > .05) { wir.f.iOrt.setXYZW(nw, kx, ky, kz, (.17 + x.hoehe * .06) * (2 - e.wirbel) * gr); wir.f.iMass.setXYZW(nw++, e.wz, e.wirbel, 0, 0); } }

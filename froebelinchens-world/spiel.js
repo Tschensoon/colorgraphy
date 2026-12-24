@@ -1,6 +1,6 @@
 // Einstieg: Bild, Schleife, Eingabe, Szenen, Qualität. Die Regeln stehen in regeln.js, alles Sichtbare in den Bildmodulen.
 import { T, U, bus, farbe, Farbmaske, stimmung, klemme } from "./kern.js";
-import { boden, gegend, begehbar, weg } from "./karte.js";
+import { boden, gegend, begehbar, schiebe, weg } from "./karte.js";
 import { baueOrte } from "./orte.js";
 import { baueWelt } from "./welt.js";
 import { baueEffekte } from "./effekte.js";
@@ -16,6 +16,8 @@ import { baueGegner } from "./gegner.js";
 import { bestelleBoss } from "./bosse.js";
 import { baueDingeBild } from "./dinge-bild.js";
 import { baueZauber } from "./zauber.js";
+import { baueProben } from "./proben.js";
+import { reittier } from "./reittier.js";
 import { ton } from "./ton.js";
 import { baueOberflaeche } from "./oberflaeche.js";
 
@@ -39,8 +41,11 @@ const PR = min(devicePixelRatio || 1, 1.75);
 const STUFEN = [[PR, 1, true], [min(PR, 1.5), 1, true], [min(PR, 1.25), .85, true], [min(PR, 1.25), .6, true], [min(PR, 1.15), .4, true], [min(PR, 1.15), .35, false], [1, .2, false]];
 const startStufe = max(0, (parseInt(lies("bildstufe"), 10) || 0) - 1);
 let stufe = 0, guete = "auto", breite = 0, hoch = 0, pr = PR, sparen = 1;
-function setzeDeko() { const d = STUFEN[stufe][1] * sparen; q.deko = d; welt?.setDeko(d); orte?.deko(d); zauber?.deko(max(.25, d)); }
+function setzeDeko() { const d = STUFEN[stufe][1]; q.deko = d; welt?.setDeko(d); orte?.deko(d); zauber?.deko(max(.25, d)); }
 function setzeStufe(i) { stufe = klemme(i, 0, STUFEN.length - 1); const [p, , b] = STUFEN[stufe]; setzeDeko(); effekte.setBloom(b); if (p !== pr) { pr = p; groesse(true); } }
+// Budget: Wird ein Bild zu schwer, wächst die Wiese ein wenig lichter, bis es wieder passt
+let budgetUhr = 0;
+function budget(dt) { if ((budgetUhr += dt) < .3) return; budgetUhr = 0; const n = renderer.info.render.triangles, s = n > 176000 ? max(.6, sparen - .1) : n < 150000 ? min(1, sparen + .05) : sparen; if (s !== sparen) { sparen = s; welt.setDichte(s); } }
 function groesse(erzwingen) {
   const b = leinwand.clientWidth || innerWidth, h = leinwand.clientHeight || innerHeight; if (!erzwingen && b === breite && h === hoch) return;
   breite = b; hoch = h; renderer.setPixelRatio(pr); renderer.setSize(b, h, false); effekte?.groesse(b, h, pr); welt?.groesse(h * pr); kamera.aspect = b / h; kamera.updateProjectionMatrix();
@@ -57,22 +62,46 @@ function messen(dt) {
 function setzeGuete(w) { guete = w === "schoen" || w === "sparsam" ? w : "auto"; schreib("qualitaet", guete); mess.n = mess.summe = mess.takt = 0; mess.schonung = 2; mess.probe = -1; mess.spar = false; setzeStufe(guete === "sparsam" ? 4 : guete === "auto" ? startStufe : 0); }
 
 // ---------- Szenen, Gespräche, Ballonfahrt ----------
+const STELLEN = [[1, .75, 0], [1, .2, .5], [1, 1.6, .6], [-1, .75, .8], [-1, .2, 1], [-1, 1.6, 1.1], [1, -.5, 1.4], [-1, -.5, 1.6]], PROBE = { x: 0, z: 0 };   // Seite, Stück nach hinten, Abschlag
 const reihe = []; let film = null, rede = null, fahrt = null, pausiert = false;
 const HIN = { hoehen: "hoehen", dorf: "dorf", stegheim: "stegheim" };
 function naechsterSchnitt() {
   film.i++; const s = film.sz.schnitte[film.i]; if (!s) return filmAus(); film.t = 0; film.s = s;
   if (film.i) { kam.k.position.set(s.kamera.x, s.kamera.y, s.kamera.z); } kam.schau(s.kamera, s.blick, film.i ? .01 : .9);
   if (s.was === "feuerwerk") zauber.feuerwerk(0, 88, 7); if (/blumen-auf|funken-regnen|funken-steigen|herzbaum-funkelt/.test(s.was)) bus.sende("farbe", { x: s.blick.x, z: s.blick.z, r: 16 });
-  ui.szene(true, s.blase || null); if (s.blase) ton.sprich(s.blase.wer, s.blase.text);
+  if (s.was === "sack-glitzert") { const d = R.dinge.find((d) => d.id === "mehlsack"); if (d) { d.da = true; d.benutzt = false; } }
+  filmRede(s.blase?.wer, s.kamera); leute.fest(s.was === "feuerwerk"); ui.szene(true, s.blase || null); if (s.blase) ton.sprich(s.blase.wer, s.blase.text);
 }
-function filmAus() { film = null; ui.szene(false); kam.frei(); }
+// Wer in der Szene spricht, blickt zur Kamera
+let sprecher = null; function filmRede(id, ort) { if (sprecher) leute.rede(sprecher, false); sprecher = id && leute.personen.has(id) ? id : null; if (sprecher) leute.rede(sprecher, true, ort); }
+function filmAus() { film = null; held.puppe.gruppe.visible = true; filmRede(null); leute.fest(false); R.quests.frisch(); ui.szene(false); kam.frei(); }
+// Funken, die in Szenen fliegen: [von, nach], Höhen über dem Dorfplatz
+const FLUG = { "funke-in-quelle": [[5, 8.5, 90], [0, 2.1, 98], 1], "funke-fliegt-fort": [[0, 3, 95], [7, 17, 66], 1.3], "funke-ueber-berge": [[24, 27, -136], [44, 47, -196], 1.6] };
+function filmFunken() {
+  const s = film.s, t = film.t / s.dauer, f = FLUG[s.was], y = boden(0, 92), b = s.blick;
+  if (f) { const [v, n, gr] = f, k = min(1, t * 1.15), e = k * k * (3 - 2 * k), w = Math.sin(film.t * 5) * .5 * gr * (1 - k); zauber.funke(v[0] + (n[0] - v[0]) * e + w, y + v[1] + (n[1] - v[1]) * e + w * .6, v[2] + (n[2] - v[2]) * e, gr); }
+  else if (s.was === "funken-steigen") zauber.funken(2, b.x, boden(b.x, b.z) + 6, b.z, 9, 6, .9, 2.4); else if (s.was === "funken-regnen-aufs-dorf") zauber.funken(3, 0, y + 15, 88, 18, -3.4, .8, 3.2); else if (s.was === "sack-glitzert") { if (film.t % .2 < .03) zauber.funken(1, b.x, b.y, b.z, .7, .9, .4, 1.2); }
+}
+// Steht der Held zwischen Kamera und Geschehen, macht er kurz Platz
+function imWeg() { const { kamera: k, blick: b } = film.s, h = R.held, dx = b.x - k.x, dz = b.z - k.z, t = klemme(((h.x - k.x) * dx + (h.z - k.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return hypot(k.x + dx * t - h.x, k.z + dz * t - h.z) < (h.reitet ? 2.2 : 1.3); }
+// Das Fest der Lichter ist abends: Solange es läuft, wird es rund ums Dorf dunkel
+let abend = 0; const ABEND = [.34, 0, 0, .66], MISCH = [0, 0, 0, 0];
+function abendlich(dt, g) {
+  const q = R?.quests.status(39), nach = film?.sz.id === "ueber-die-berge" || reihe.includes("ueber-die-berge"), an = q === "an" || q === "bereit" || nach; if (R) R.quests.nachfest = nach; abend = klemme(abend + (an ? dt : -dt) / 5, 0, 1);
+  const k = abend * klemme((100 - hypot(sp.pos.x, sp.pos.z - 98)) / 45, 0, 1); if (k <= 0) return g; for (let i = 0; i < 4; i++) MISCH[i] = g[i] + (ABEND[i] - g[i]) * k; return MISCH;
+}
 function filmAn(id) { const sz = SZENEN.find((s) => s.id === id); if (!sz) return; film = { sz, i: -1, t: 0 }; daumen.los(); naechsterSchnitt(); }
 function redeAn(id) {
-  rede = id; const p = leute.kopf(id), h = R.held; daumen.los(); if (!p) return; leute.rede(id, true);
+  rede = id; leute.rede(id, true); const p = leute.kopf(id), h = R.held; daumen.los(); if (!p) return;
   // seitlich zur Linie zwischen beiden, möglichst von Süden: so zeigen beide ihr Gesicht im Profil
   const dx = p.x - h.x, dz = p.z - h.z, d = hypot(dx, dz) || 1; let nx = -dz / d, nz = dx / d; if (nz < -.12 || abs(nz) <= .12 && nx < 0) { nx = -nx; nz = -nz; }
   // dazu ein Stück hinter die eigene Figur: im Hochformat passen beide sonst nicht ins Bild
-  const vx = nx - dx / d * .75, vz = nz - dz / d * .75 + .2, l = hypot(vx, vz), w = 5.6 + min(3, d) * .55, mx = (p.x + h.x) / 2, mz = (p.z + h.z) / 2, y = max(boden(h.x, h.z), p.y - 1.5), kx = mx + vx / l * w, kz = mz + vz / l * w;
+  // steht dort etwas im Weg (Brunnen, Haus), nimmt sie die freieste andere Seite
+  const w = 5.6 + min(3, d) * .55 + (h.reitet ? 1.1 : 0), mx = (p.x + h.x) / 2, mz = (p.z + h.z) / 2, y = max(boden(h.x, h.z), p.y - 1.5); let kx = 0, kz = 0, best = 1e9;
+  for (const [s, r, g] of STELLEN) {
+    const vx = nx * s - dx / d * r, vz = nz * s - dz / d * r + .2, l = hypot(vx, vz) || 1; let zu = g; for (let t = 1; t > .3; t -= .1) { PROBE.x = mx + vx / l * w * t; PROBE.z = mz + vz / l * w * t; if (schiebe(PROBE, .45)) zu += t > .85 ? 2 : 1; }
+    if (zu < best) { best = zu; kx = mx + vx / l * w; kz = mz + vz / l * w; }
+  }
   kam.schau({ x: kx, y: max(y + 2.1, boden(kx, kz) + 1.2), z: kz }, { x: mx, y: y + .55, z: mz }, .55);
 }
 function redeAus() { if (!rede) return; leute.rede(rede, false); rede = null; kam.frei(); }
@@ -82,11 +111,11 @@ const ruht = () => !!(film || rede || fahrt || pausiert || spiegel || ui?.offen 
 // ---------- Eingabe ----------
 const lauf = { x: 0, z: 0 }, still = { x: 0, z: 0 }, P = new T.Vector3();
 const daumen = new Eingabe(leinwand, { an: () => !!R && !rede && !fahrt && !pausiert && !spiegel && !ui.offen, tipp });
-function aufBild(x, y, z, aus) { P.set(x, y, z).project(kamera); aus.x = (P.x * .5 + .5) * breite; aus.y = (.5 - P.y * .5) * hoch; aus.vorn = P.z < 1; return aus; }
+function aufBild(x, y, z, aus) { P.set(x, y, z).project(kamera); aus.x = (P.x * .5 + .5) * breite; aus.y = (.5 - P.y * .5) * hoch; aus.vorn = P.z < 1 && P.z > -1; return aus; }
 const A = {}, B = {};
 function getroffen(px, py) {
   let best = null, wert = 1; const pruefe = (o, x, z, h, vorrang = 0) => {
-    if (hypot(x - R.held.x, z - R.held.z) > 32) return; const y = boden(x, z); aufBild(x, y, z, A); if (!A.vorn) return; aufBild(x, y + h, z, B);
+    if (hypot(x - R.held.x, z - R.held.z) > 32) return; const y = boden(x, z); aufBild(x, y, z, A); if (!A.vorn) return; aufBild(x, y + h, z, B); if (!B.vorn) return;
     const g = max(1, A.y - B.y), t = klemme((A.y - py) / g, 0, 1), d = hypot(px - (A.x + (B.x - A.x) * t), py - (A.y + (B.y - A.y) * t)) / max(30, g * .38) - vorrang; if (d < wert) { wert = d; best = o; }
   };
   for (const w of R.kampf.wesen) if (w.seite === "grau" && w.zustand !== "weg" && w.zustand !== "bunt") pruefe(w, w.x, w.z, w.hoehe || 1.4, R.kampf.imKampf ? .3 : 0);
@@ -125,32 +154,42 @@ const tun = {
 function spurSchritt(dt) { if (spurZeit <= 0) return; spurZeit -= dt; if ((spurTakt -= dt) > 0) return; spurTakt = .28; const w = spurWeg, h = R.held; let l = 0, x = h.x, y = h.z; const soll = 2 + (3 - spurZeit) * 5; for (const p of w) { const a = p.x ?? p[0], b = p.z ?? p[1], d = hypot(a - x, b - y); if (l + d >= soll) { const t = (soll - l) / d; zauber.tipp(x + (a - x) * t, y + (b - y) * t, GOLD); return; } l += d; x = a; y = b; } }
 
 // ---------- Start ----------
+const uebersetze = () => Promise.race([renderer.compileAsync(szene, kamera).catch(() => {}), new Promise((f) => setTimeout(f, 9000))]);
+// Zeichnet jede Mischung aus Shader und Zustand einmal hinter der Blende: Metal baut seine Zeichenvorgaben erst beim ersten Aufruf
+function vorzeichnen() {
+  const da = new Map(), alt = [], setz = (o, k, w) => { if (o[k] === w) return; alt.push([o, k, o[k]]); o[k] = w; };
+  szene.traverse((o) => { const m = o.material, p = m && o.geometry && renderer.properties.get(m).currentProgram; if (p) da.set([p.id, m.blending, m.blendSrc, m.blendDst, m.side, m.depthWrite, m.depthTest, m.colorWrite].join(), o); });
+  for (const o of da.values()) { for (let q = o; q; q = q.parent) setz(q, "visible", true); setz(o, "frustumCulled", false); if (o.geometry.isInstancedBufferGeometry && !(o.geometry.instanceCount > 0)) setz(o.geometry, "instanceCount", 1); }
+  renderer.info.reset(); effekte.zeichne(0, sp); for (const [o, k, w] of alt.reverse()) o[k] = w;
+}
 async function starte(nr) {
   const s = Stand.lade(nr); if (!s) return false;
-  if (R) { Stand.sofort(); if (kurz.leg("start", String(nr))) location.reload(); return true; }
+  if (R) { if (nr === platz) platz = -1; else sichere(); if (kurz.leg("start", String(nr))) location.reload(); return true; }
   await ui?.schwarz?.(true); await atem(); platz = nr; menueR?.ende(); menueR = null; schreib("zuletzt", nr);
   const neu = new Regeln(s); held = baueHeld(szene, neu); leute = baueLeute(szene, neu); gegner = baueGegner(szene, neu); dinge = baueDingeBild(szene, neu); zauber = baueZauber(szene, neu, kamera); setzeDeko();
   maske.leeren(); for (const [x, z, r] of neu.quests.flaechen()) maske.male(x, z, r); kam.setze(neu.held.x, neu.held.z);
-  await Promise.all([held.bereit, leute.bereit(26)]); await atem(); R = neu; bossVoraus();
+  await Promise.all([held.bereit, leute.bereit(26), baueProben(szene, s.held, s.reittiere)]); await atem(); R = neu; bossVoraus();
   held.update(.016, R); kam.update(.016, R.held, null, false, still); sp.pos.set(R.held.x, boden(R.held.x, R.held.z), R.held.z); orte.update(.016, R, kamera);
-  try { await renderer.compileAsync(szene, kamera); } catch { renderer.compile(szene, kamera); } schritt(.016); mess.schonung = 3; vorher = 0;
+  await uebersetze(); vorzeichnen(); weg(0, 90, 90, -146); schritt(.016); mess.schonung = 3; vorher = 0;
   tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); return true;
 }
 // Netze der Bosse rechnen nebenbei, sobald ihre Quest läuft
 const BOSSQUEST = [];
 function bossVoraus() { for (const w of R.kampf.wesen) if (w.boss && w.zustand !== "weg" && !BOSSQUEST.includes(w.art)) { BOSSQUEST.push(w.art); bestelleBoss(w.art); } }
-bus.hoere("quest", () => { if (R) bossVoraus(); }); bus.hoere("welle", () => { if (R) bossVoraus(); });
+bus.hoere("quest", () => { if (!R) return; bossVoraus(); setTimeout(() => { for (const t of R.stand.reittiere) reittier(t); }, 900); }); bus.hoere("welle", () => { if (R) bossVoraus(); });
 bus.hoere("farbe", ({ x, z, r }) => maske.welle(x, z, r));
 bus.hoere("szene", ({ id }) => reihe.push(id));
 bus.hoere("reise", ({ nach }) => reiseAn(nach));
 bus.hoere("speichern", () => { if (R && platz >= 0) Stand.merke(platz, R.stand); });
 bus.hoere("tot", () => { redeAus(); daumen.los(); });
 const sichere = () => { if (R && platz >= 0) { Stand.merke(platz, R.stand); Stand.sofort(); } };
-document.addEventListener("visibilitychange", () => { if (document.hidden) { sichere(); daumen.los(); } vorher = 0; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { sichere(); daumen.los(); } else if (verloren) warteAufBild(); vorher = 0; });
 addEventListener("pagehide", sichere); addEventListener("pageshow", () => { vorher = 0; });
 
 let verloren = false, notfall = 0;
-leinwand.addEventListener("webglcontextlost", (e) => { e.preventDefault(); verloren = true; sichere(); notfall = setTimeout(() => { try { if (sessionStorage.getItem(VOR + "neu") === "1") return; sessionStorage.setItem(VOR + "neu", "1"); if (platz >= 0) sessionStorage.setItem(VOR + "start", platz); } catch { return; } if (!document.hidden) location.reload(); }, 5000); });
+leinwand.addEventListener("webglcontextlost", (e) => { e.preventDefault(); verloren = true; sichere(); warteAufBild(); });
+// Kommt das Bild nicht von selbst zurück, die Seite einmal neu laden; im Hintergrund erst nach der Rückkehr
+function warteAufBild() { clearTimeout(notfall); notfall = setTimeout(() => { if (!verloren || document.hidden) return; try { if (sessionStorage.getItem(VOR + "neu") === "1") return; sessionStorage.setItem(VOR + "neu", "1"); if (platz >= 0) sessionStorage.setItem(VOR + "start", platz); } catch { return; } location.reload(); }, 4000); }
 leinwand.addEventListener("webglcontextrestored", () => { clearTimeout(notfall); verloren = false; vorher = 0; maske.tex.needsUpdate = true; mess.schonung = 3; groesse(true); });
 
 // ---------- Schleife ----------
@@ -167,7 +206,7 @@ function schritt(dt) {
     daumen.richtung(kam.dreh, lauf); if (!steht && R.berufe.angeln.aktiv && hypot(lauf.x, lauf.z) > .3) R.berufe.angeln.abbruch();
     if (!steht && stopp <= 0) R.schritt(dt, lauf); else if (steht) h.tempoIst = 0;
     if (pausiert) { sp.zustand = "pause"; } else sp.zustand = "spiel";
-    held.update(dt, R);
+    held.update(dt, R); if (film) { filmFunken(); held.puppe.gruppe.visible = !imWeg(); }
     if (fahrt) { const s = fahrt.b.sitz; fahrt.t += dt; held.puppe.G?.gruppe.position.copy(s); sp.pos.copy(s); if (fahrt.t >= fahrt.dauer) { fahrt = null; ui.szene(false); kam.setze(h.x, h.z); } }
     else if (film) sp.pos.set(film.s.blick.x, boden(film.s.blick.x, film.s.blick.z), film.s.blick.z);   // Licht und Bäume richten sich nach dem Schauplatz
     else sp.pos.set(h.x, boden(h.x, h.z), h.z);
@@ -177,9 +216,9 @@ function schritt(dt) {
     if (daumen.zieht !== zog || zog) { zog = daumen.zieht; ui.ring?.(daumen.anker, daumen.ort, zog); } spurSchritt(dt);
     leute.update(dt, R, kamera); gegner.update(dt, R, kamera); dinge.update(dt, R, kamera); zauber.update(dt);
   }
-  const g = gegend(sp.pos.x, sp.pos.z); stimmung(g); maske.update(dt); U.uKraft.value = 1; welt.update(dt, sp.pos, kamera, g); orte.update(dt, R || menueR, kamera);
+  const g = gegend(sp.pos.x, sp.pos.z); stimmung(abendlich(dt, g)); maske.update(dt); U.uKraft.value = 1; welt.update(dt, sp.pos, kamera, g); orte.update(dt, R || menueR, kamera);
   ui?.update(dt, R, kamera); ton.update(dt, R);
-  if (!verloren) { renderer.info.reset(); effekte.zeichne(dt, sp); }
+  if (!verloren) { renderer.info.reset(); effekte.zeichne(dt, sp); if (R) budget(dt); }
 }
 let vorher = 0, pauseBild = 0, takt = 1 / 60; const hand = { halt: false };
 function bild(jetzt) {
@@ -195,10 +234,10 @@ async function los() {
   groesse(true); fortschritt(.08); await atem(); let n = 0; orte = await baueOrte(szene, q, async () => { fortschritt(.08 + .11 * ++n); await atem(); });
   welt = baueWelt(szene, q); for (const id in PERSONEN) { const p = PERSONEN[id]; if (p.x !== undefined) welt.raeume(p.x, p.z + .8, 3.6); } fortschritt(.8); await atem(); effekte = baueEffekte(renderer, szene, kamera); groesse(true);
   const alle = Stand.plaetze(), zuletzt = alle.findIndex(Boolean); menueR = new Regeln((zuletzt >= 0 && Stand.lade(zuletzt)) || Stand.neu("giraffe")); maske.male(0, 92, 26);
-  setzeGuete(lies("qualitaet") || "auto"); ui = baueOberflaeche(null, tun); try { await renderer.compileAsync(szene, kamera); } catch { /* übersetzt beim Zeichnen */ } fortschritt(1); schritt(.016);
+  setzeGuete(lies("qualitaet") || "auto"); ui = baueOberflaeche(null, tun); await uebersetze(); fortschritt(1); schritt(.016);
   document.documentElement.classList.add("bereit"); requestAnimationFrame(bild); try { sessionStorage.removeItem(VOR + "neu"); } catch { /* egal */ }
   const nr = parseInt(kurz.hol("start"), 10); if (nr >= 0 && Stand.lade(nr)) { ton.an(); await starte(nr); }
 }
 new ResizeObserver(() => groesse()).observe(leinwand); addEventListener("orientationchange", () => setTimeout(groesse, 250));
-if (TEST) window.FW = { get R() { return R; }, get ui() { return ui; }, get welt() { return welt; }, get orte() { return orte; }, get gegner() { return gegner; }, get leute() { return leute; }, get held() { return held; }, get zauber() { return zauber; }, get film() { return film; }, get rede() { return rede; }, bus, kam, kamera, szene, renderer, U, maske, daumen, schritt, starte, tun, Stand, hand, setzeStufe, tipp, get stufe() { return stufe; }, aufBild };
+if (TEST) window.FW = { get R() { return R; }, get ui() { return ui; }, get welt() { return welt; }, get orte() { return orte; }, get gegner() { return gegner; }, get leute() { return leute; }, get held() { return held; }, get zauber() { return zauber; }, get dinge() { return dinge; }, get effekte() { return effekte; }, get film() { return film; }, get rede() { return rede; }, bus, kam, kamera, szene, renderer, U, maske, daumen, schritt, starte, tun, Stand, hand, setzeStufe, tipp, get stufe() { return stufe; }, aufBild };
 los().catch((e) => { console.error(e); document.documentElement.classList.add("fehler"); });

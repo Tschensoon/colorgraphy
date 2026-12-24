@@ -168,17 +168,17 @@ void main(){float r=length(q),wi=atan(q.y,q.x),a=0.,gl=0.;vec3 c=f;
 // Fester Vorrat: vorn `fest` Plätze, die jedes Bild neu gesetzt werden, dahinter ein Ring für Einmaliges
 class Vorrat {
   constructor(basis, menge, fest, lebt) {
-    this.n = menge; this.fest = fest; this.lebt = lebt; this.z = fest; this.jetzt = 0; this.vorher = 0; this.bis = -1; this.lo = 1e9; this.hi = -1;
+    this.n = menge; this.fest = fest; this.lebt = lebt; this.z = fest; this.jetzt = 0; this.vorher = 0; this.bis = -1; this.endet = new Float64Array(menge); this.lo = 1e9; this.hi = -1;
     const g = this.g = new T.InstancedBufferGeometry(); g.index = basis.index; g.setAttribute("position", basis.attributes.position);
     this.at = ["a", "b", "c", "d"].map((k) => { const x = new T.InstancedBufferAttribute(new Float32Array(menge * 4), 4).setUsage(T.DynamicDrawUsage); g.setAttribute(k, x); x.stueck = { start: 0, count: 0 }; return x; });
     [this.a, this.b, this.c, this.d] = this.at.map((x) => x.array); this.at[3].onUpload(() => { this.lo = 1e9; this.hi = -1; }); g.instanceCount = menge;
   }
   schmutz(i) { if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i; }
-  einmal(ende) { const i = this.z; if (++this.z >= this.n) this.z = this.fest; if (ende > this.bis) this.bis = ende; this.schmutz(i); return i * 4; }
+  einmal(ende) { const i = this.z; if (++this.z >= this.n) this.z = this.fest; this.endet[i] = ende; if (ende > this.bis) this.bis = ende; this.schmutz(i); return i * 4; }
   sofort() { if (this.jetzt >= this.fest) return -1; const i = this.jetzt++; this.schmutz(i); return i * 4; }
   ende(netz, zeit, immer) {
     for (let i = this.jetzt; i < this.vorher; i++) { this.b[i * 4 + this.lebt] = 0; this.schmutz(i); } this.vorher = this.jetzt;
-    const alles = zeit < this.bis; this.g.instanceCount = alles ? this.n : max(1, this.jetzt); netz.visible = immer || alles || this.jetzt > 0;
+    const alles = zeit < this.bis; let n = max(1, this.jetzt); if (alles) { n = this.n; while (n > this.fest && this.endet[n - 1] <= zeit) n--; } else this.z = this.fest; this.g.instanceCount = n;   // nur bis zum letzten lebenden Platz netz.visible = immer || alles || this.jetzt > 0;
     if (this.hi >= this.lo) for (const x of this.at) { x.stueck.start = this.lo * 4; x.stueck.count = (this.hi - this.lo + 1) * 4; x.updateRanges.length = 0; x.updateRanges.push(x.stueck); x.needsUpdate = true; }
   }
 }
@@ -430,5 +430,8 @@ export function baueZauber(szene, R, kamera) {
     markiere(ding) { marke = ding || null; },
     feuerwerk(x, z, sekunden = 8) { feuer.x = x; feuer.z = z; feuer.t = sekunden; feuer.naechst = 0; },
     reite(an) { reitet = !!an; },
+    // Szenen: ein fliegender Funke mit Schweif, und Funken über einer Fläche (hoch < 0 fällt)
+    funke(x, y, z, gr = 1) { licht(x, y, z, .7 * gr, F.gold, .07); teil(P.funkel, x, y, z, 0, 0, 0, .8 * gr, .12, F.gold); teil(P.funkel, x + spanne(-.15, .15) * gr, y + spanne(-.15, .15) * gr, z, 0, -.3, 0, .55 * gr, 1.3, F.gold); },
+    funken(n, x, y, z, r, hoch, gr = .5, leben = 2.4) { kreis(P.funkel, n, x, y, z, r, hoch, gr, leben, random() < .6 ? F.gold : BUNT); },
   };
 }

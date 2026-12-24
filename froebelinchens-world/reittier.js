@@ -50,8 +50,11 @@ const VOR = { name: "schnecke", kopf: "uniform float uKriech,uEile;\n", teil: `{
  transformed.y+=.05*k*sin(uKriech*3.5+.8)*uEile+.012*sin(fZeit*2.);transformed.z+=st*(.05*sin(fZeit*2.3+position.x*3.)+.16*uEile);transformed.x+=st*.05*sin(fZeit*1.7+position.x*9.);
  transformed.z+=wi*uEile*.12;transformed.x+=step(1.7,y)*step(.5,z)*max(z-1.13,0.)*.4*sin(fZeit*9.-z*12.);}
 ` };
+const STALL = {};                                                               // je Tier ein Netz mit Stoff, sonst übersetzt jedes Aufsteigen neu
 /** art: Kennung aus stand.reittiere; alles mit „regenbogen“ ist bunt, sonst Blitz */
-export function reittier(art) {
-  const id = /regenbogen/.test(art) ? "regenbogen" : "blitz", uni = { uKriech: { value: 0 }, uEile: { value: 0 } }, m = new T.Mesh(NETZE[id] ||= netzVon(id), zeugStoff(undefined, VOR, uni)); m.frustumCulled = false;
-  return { netz: m, art: id, sitz: SITZ, zeige(dt, tempo) { uni.uKriech.value += tempo * dt * .55; uni.uEile.value += (min(1, tempo / 9) - uni.uEile.value) * min(1, dt * 5); return .02 * sin(uni.uKriech.value * 3.5) * uni.uEile.value; }, weg() { m.material.dispose(); m.removeFromParent(); } };
+export function reittier(art) { const id = /regenbogen/.test(art) ? "regenbogen" : "blitz"; return STALL[id] ||= baue(id); }
+reittier.muster = () => new T.Mesh(new T.PlaneGeometry(.01, .01), zeugStoff(undefined, VOR, { uKriech: { value: 0 }, uEile: { value: 0 } }));
+function baue(id) {
+  const uni = { uKriech: { value: 0 }, uEile: { value: 0 } }, m = new T.Mesh(NETZE[id] ||= netzVon(id), zeugStoff(undefined, VOR, uni)); m.frustumCulled = false;
+  return { netz: m, art: id, sitz: SITZ, zeige(dt, tempo) { uni.uKriech.value += tempo * dt * .55; uni.uEile.value += (min(1, tempo / 9) - uni.uEile.value) * min(1, dt * 5); return .02 * sin(uni.uKriech.value * 3.5) * uni.uEile.value; }, weg() { m.removeFromParent(); } };
 }

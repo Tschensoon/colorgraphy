@@ -92,6 +92,7 @@ export function lade(platz) { return gueltig(platz) ? beste(platz)?.stand || nul
 export function speichere(platz, stand) {
   if (!gueltig(platz) || !stand || !HELDEN_IDS.includes(stand.held) || !(stand.stufe >= 1) || !Number.isFinite(stand.ep) || !Array.isArray(stand.tasche)) return false;
   const f = beste(platz); if (f?.neuer) return false;                       // alter Programmstand darf keinen neueren Spielstand überschreiben
+  if (offen?.platz === platz && offen.stand !== stand) offen = null;          // ein eingespielter Stand gilt, der alte wird nicht mehr nachgeschrieben
   let text; try { text = JSON.stringify(stand); } catch { return false; }
   const n = auf[platz].n + 1, art = auf[platz].leer || auf[platz].art === "b" ? "a" : "b", ok = schreib(`platz${platz}-${art}`, `${n}|${summe(text)}|${text}`);
   const c = fassung(platz, "c"); if (!c || Math.abs((stand.gespielt || 0) - c.stand?.gespielt) > SICHERUNG || c.stand?.held !== stand.held) schreib(`platz${platz}-c`, `${n}|${summe(text)}|${text}`);

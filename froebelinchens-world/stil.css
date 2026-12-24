@@ -399,6 +399,7 @@ h1 span+span{font-weight:650;letter-spacing:-.05em;font-size:1.22em;color:#ffd26
   #staende button{min-height:116px}
   .blatt{gap:.7rem;padding-top:1.100rem}
 }
+@media (max-height:500px){#fenster>div{grid-auto-flow:column}}
 @media (prefers-reduced-motion:reduce){
   #weiser .bild,.fk.zeig::after,#schwimmer{animation:none}
   *,*::before,*::after{transition-duration:.01s!important}
@@ -432,4 +433,11 @@ h1 span+span{font-weight:650;letter-spacing:-.05em;font-size:1.22em;color:#ffd26
 #fund{bottom:calc(var(--u) + 160px)}
 #fund .taste{min-height:52px}
 .nebenan+.nebenan{margin-top:-.6rem}
-#seite:not(.karte):not(.ausruestung)::before{content:"";position:sticky;top:0;z-index:2;display:block;height:calc(var(--o) - .4rem);margin-bottom:calc(.4rem - var(--o));background:var(--papier)}
+#menue:not(:has(#seite.karte,#seite.ausruestung))::before{content:"";position:absolute;top:0;left:0;right:0;z-index:2;height:calc(var(--o) - .9rem);background:var(--papier)}
+#fenster .ding{background-color:rgb(var(--papier-rgb)/.9)}
+#laden #ladelinks{padding:0;white-space:nowrap;font-size:.92rem}
+#laden #ladelinks a{padding:.8rem .6rem}
+#ladeweg{width:11rem;height:6px;border-radius:3px;background:rgb(255 255 255/.18);overflow:hidden}
+#ladebalken{display:block;height:100%;border-radius:3px;background:var(--gold);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+#laden.fehler #ladeweg{visibility:hidden}
+#staende .bild{overflow:hidden}

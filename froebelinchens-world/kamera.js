@@ -4,7 +4,7 @@ import { hoehe, boden } from "./karte.js";
 export const EIN = { abstand: 9, hoch: 6, voraus: 5.5, ziel: 1.2, fov: 56, schwenk: .42 };
 const { sin, cos, exp, max, min, abs } = Math;
 export class Kamera {
-  constructor(k) { this.k = k; this.p = new T.Vector3(); this.dreh = 0; this.vx = 0; this.vz = 0; this.weite = 1; this.blick = new T.Vector3(); this.szene = null; this.ruck = 0; this.uhr = 0; this.mischung = 0; this.vonP = new T.Vector3(); this.vonB = new T.Vector3(); }
+  constructor(k) { this.k = k; this.p = new T.Vector3(); this.dreh = 0; this.vx = 0; this.vz = 0; this.weite = 1; this.heb = 0; this.blick = new T.Vector3(); this.szene = null; this.ruck = 0; this.uhr = 0; this.mischung = 0; this.vonP = new T.Vector3(); this.vonB = new T.Vector3(); }
   setze(x, z) { this.p.set(x, boden(x, z), z); this.vx = this.vz = 0; this.dreh = 0; this.mischung = 0; this.szene = null; }
   // Szene oder Gespräch: feste Stellung, weich angefahren. ort/blick = {x,y,z}
   schau(ort, blick, zeit = .7) { if (!this.szene && this.mischung <= .001) { this.vonP.copy(this.k.position); this.vonB.copy(this.blick); } else { this.vonP.copy(this.k.position); this.vonB.copy(this.blick); this.mischung = 0; } this.szene = { ort: { ...ort }, blick: { ...blick }, zeit }; }
@@ -13,12 +13,19 @@ export class Kamera {
     this.uhr += dt; const E = EIN, kl = (r) => 1 - exp(-dt * r);
     const vx = tempo.x, vz = tempo.z; this.vx += (vx - this.vx) * kl(2.2); this.vz += (vz - this.vz) * kl(2.2);
     // seitliches Laufen schwenkt sanft mit, Laufen nach Süden zieht den Blick zurück
-    const soll = klemme(-this.vx * .055, -E.schwenk, E.schwenk) * (imKampf ? .4 : 1); this.dreh += (soll - this.dreh) * kl(1.5);
-    let mx = held.x, mz = held.z, w = 1;
-    if (ziel) { const dx = ziel.x - held.x, dz = ziel.z - held.z, d = Math.hypot(dx, dz); if (d < 16) { mx += dx * .32; mz += dz * .32; w = 1 + klemme((d - 4) / 22, 0, .35) + (ziel.boss ? .3 : .06); } }
-    this.weite += (w - this.weite) * kl(1.8); const y = boden(held.x, held.z);
+    let soll = klemme(-this.vx * .055, -E.schwenk, E.schwenk) * (imKampf ? .4 : 1);
+    let mx = held.x, mz = held.z, w = 1, hb = 0;
+    if (ziel) { const dx = ziel.x - held.x, dz = ziel.z - held.z, d = Math.hypot(dx, dz); if (d < 16) {
+      // Hochformat ist schmal: Steht der Gegner seitlich, dreht sie sich, bis er eher über oder unter der Figur zu sehen ist, und geht so weit zurück, dass beide ins Bild passen
+      let a = Math.atan2(-dx, -dz); if (abs(a) > Math.PI / 2) a = Math.sign(a) * (Math.PI - abs(a)); soll += klemme(a, -.85, .85) * klemme((d - 2.5) / 3, 0, 1);
+      const quer = abs(dx * cos(this.dreh) - dz * sin(this.dreh)), v = .32 + .16 * klemme(quer / 6, 0, 1); mx += dx * v; mz += dz * v;
+      if (dx * sin(this.dreh) + dz * cos(this.dreh) < 0) hb = klemme(1.3 - quer / 3, 0, 1) * klemme((9 - d) / 4, 0, 1);   // von der Figur verdeckt: von weiter oben darüber schauen
+      w = max(1 + klemme((d - 4) / 22, 0, .35) + (ziel.boss ? .3 : .06), min(1.7, (quer * (1 - v) + (ziel.boss ? 1.9 : .9)) / (Math.tan(E.fov * Math.PI / 360) * this.k.aspect * 10.2)));
+    } }
+    this.dreh += (soll - this.dreh) * kl(1.5);
+    this.weite += (w - this.weite) * kl(1.8); this.heb += (hb - this.heb) * kl(1.8); const y = boden(held.x, held.z);
     this.p.x += (mx - this.p.x) * kl(9); this.p.z += (mz - this.p.z) * kl(9); this.p.y += (y - this.p.y) * kl(5);
-    const a = E.abstand * this.weite, h = E.hoch * this.weite, s = sin(this.dreh), c = cos(this.dreh), vor = E.voraus + klemme(-this.vz * .22, -1.8, 1.2);
+    const a = E.abstand * this.weite, h = E.hoch * this.weite * (1 + .38 * this.heb), s = sin(this.dreh), c = cos(this.dreh), vor = E.voraus + klemme(-this.vz * .22, -1.8, 1.2);
     let px = this.p.x + s * a, pz = this.p.z + c * a, py = this.p.y + h; py = max(py, hoehe(px, pz) + 1.7, hoehe(px - s * a * .4, pz - c * a * .4) + 2.1);
     let bx = this.p.x - s * vor + this.vx * .1, bz = this.p.z - c * vor, by = this.p.y + E.ziel + (this.hang = (this.hang || 0) + (klemme(boden(this.p.x - s * 9, this.p.z - c * 9) - this.p.y, -3, 6) * .42 - (this.hang || 0)) * kl(2.5));   // am Hang schaut sie mit hinauf
     this.blickN ||= new T.Vector3(); const B = this.blickN.set(bx, by, bz), K = this.k;

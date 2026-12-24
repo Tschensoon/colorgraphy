@@ -25,7 +25,7 @@ export class Regeln {
     this.ab = ["quest", "aufstieg", "beute", "knoepfe", "anlegen", "beruf", "auferstanden", "kampfaus"].map((n) => bus.hoere(n, () => { this.sichern = true; }));
     this.ab.push(bus.hoere("treffer", (d) => { if (d.an === this.held && d.wert) this.#brichAb(); }), bus.hoere("tot", () => this.#brichAb())); this.#gleicheAb();
   }
-  ende() { for (const f of this.ab) f(); this.ab = []; }                          // vor einem anderen Spielstand
+  ende() { for (const f of this.ab) f(); this.ab = []; this.quests.ende(); }                          // vor einem anderen Spielstand
   get held() { return this.kampf.held; }
 
   // ---------- Orte ----------

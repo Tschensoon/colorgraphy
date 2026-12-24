@@ -43,7 +43,7 @@ export class Questlauf {
       if (+k === 29) e.n[0] = min(5, (e.d.weg || []).length);
       e.z = this.erfuellt(q, e) ? "bereit" : "an";
     }
-    if (this.s.verfolgt && !this.laeuft(this.s.verfolgt)) this.s.verfolgt = null;
+    if (this.s.verfolgt && !this.laeuft(this.s.verfolgt) && !this.tagLaeuft(this.s.verfolgt)) this.s.verfolgt = null;
   }
   wuerfel(n) { return min(n - 1, Math.floor(this.zufall() * n)); }
   gemischt(l) { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = this.wuerfel(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; }
@@ -366,7 +366,8 @@ export class Questlauf {
 
   // ---------- Personen ----------
   gast(id) { const e = this.stand(35); return !!e?.d.wer?.includes(id); }
-  trifft(w, id) { const z = this.status(w.nr); return w.z.includes(z) && (!w.bis || this.status(w.bis) !== "fertig") && (!w.ziel || (this.stand(w.nr)?.n || []).filter((n, i) => n >= QUESTS[w.nr].ziele[i].n).length >= w.ziel) && (!w.gast || this.gast(id)); }
+  trifft(w, id) { const z = this.nachfest && w.nr === 39 ? "an" : this.status(w.nr);   // nachfest: Bis die Schlussszene vorbei ist, bleiben alle auf dem Platz
+    return w.z.includes(z) && (!w.bis || this.status(w.bis) !== "fertig") && (!w.ziel || (this.stand(w.nr)?.n || []).filter((n, i) => n >= QUESTS[w.nr].ziele[i].n).length >= w.ziel) && (!w.gast || this.gast(id)); }
   personen() {
     const s = this.s, l = this.leute ||= Object.keys(PERSONEN).filter((id) => PERSONEN[id].figur).map((id) => ({ id, figur: PERSONEN[id].figur })), drin = this.R.instanz?.gefaehrten?.length > 0;
     for (const p of l) {
@@ -377,15 +378,17 @@ export class Questlauf {
   }
 
   // ---------- Wegweiser ----------
-  verfolge(nr) { this.s.verfolgt = nr ? +nr : null; return true; }
+  verfolge(nr) { this.s.verfolgt = NACH_ID[nr] ? nr : +nr || null; return true; }
+  /** Täglicher Auftrag von heute, der noch offen ist */
+  tagLaeuft(id) { return this.tagDa() && this.s.tag.liste.some((e) => e.id === id && !e.fertig); }
   /** Ohne eigene Wahl zeigt der Wegweiser immer die Hauptgeschichte. */
   aktuelle() {
-    const s = this.s; if (s.verfolgt && this.laeuft(s.verfolgt)) return s.verfolgt; const haupt = NUMMERN.filter((n) => !QUESTS[n].frei);
+    const s = this.s; if (s.verfolgt && (this.laeuft(s.verfolgt) || this.tagLaeuft(s.verfolgt))) return s.verfolgt; const haupt = NUMMERN.filter((n) => !QUESTS[n].frei);
     return haupt.find((n) => this.stand(n)?.z === "bereit") || haupt.find((n) => this.stand(n)?.z === "an") || haupt.find((n) => this.status(n) === "offen") || NUMMERN.find((n) => this.laeuft(n)) || NUMMERN.find((n) => this.status(n) === "offen") || null;
   }
   ort(id) { if (id === "flasche") return { x: PERSONEN.flasche.x, z: PERSONEN.flasche.z, r: 3 }; const p = this.personen().find((x) => x.id === id); return p && p.da ? { x: p.x, z: p.z, r: 3 } : null; }
   ziel() {
-    const nr = this.aktuelle(); if (!nr) { const o = [...this.offeneZiele()].find((x) => x.tag); return o ? { ...this.zielOrt(o), nr: o.tag.id } : null; }
+    const nr = this.aktuelle(), tag = !!NACH_ID[nr]; if (!nr || tag) { const o = [...this.offeneZiele()].find((x) => x.tag && (!tag || x.tag.id === nr)); return o ? { ...this.zielOrt(o), nr: o.tag.id } : null; }
     const st = this.status(nr); if (st === "bereit") return { ...this.ort(this.abgabe(nr)), nr }; if (st === "offen") return { ...(this.ort(QUESTS[nr].von) || {}), nr };
     const o = [...this.offeneZiele()].find((x) => x.nr === nr); return o ? { ...this.zielOrt(o), nr } : null;
   }

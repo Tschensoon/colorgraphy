@@ -2,14 +2,14 @@
 // Requisiten werden in das Figurennetz eingeschmolzen und hängen an dessen Gelenken: eine Person ist ein Zeichenaufruf.
 import { T, U, GLSL, bus, klemme } from "./kern.js";
 import { boden, steg } from "./karte.js";
-import { lade, fertigFern } from "./netze.js";
+import { lade, fertigFern, grob } from "./netze.js";
 import { freund } from "./figur-freunde.js";
 import { froebelinchen } from "./figur-giraffe.js";
 import { fell } from "./fell.js";
 import { Bau } from "./bau.js";
 import { PERSONEN } from "./personen.js";
 const { sin, cos, abs, min, max, hypot, exp, PI, atan2 } = Math;
-const SICHT = 45, NAH = 14, LADEN = 75, BEWEGT = 6, NAHZAHL = 4;
+const SICHT = 45, NAH = 14, WEIT = 20, LADEN = 75, BEWEGT = 6, NAHZAHL = 4;
 const wickel = (a) => a - PI * 2 * Math.round(a / (PI * 2));
 const stufe = (a, b, x) => { x = klemme((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // 0 → 1 → 0 innerhalb eines Takts: auf bei a, zu bei b (Anteile), weich über s
@@ -193,7 +193,7 @@ export function ausstatten(G, figur) {
 }
 
 // ---------- Material: das der Figuren, dazu Leuchtendes, der Waldgeist und der Mantel des Müllers ----------
-function stoffDazu(m, eigen, geist, tracht) {
+export function stoffDazu(m, eigen, geist, tracht) {
   const alt = m.onBeforeCompile, uGeist = eigen.uGeist = { value: geist ? 1 : 0 }, uTracht = eigen.uTracht = { value: tracht ? 1 : 0 }, uGold = eigen.uGold = { value: 0 };
   m.onBeforeCompile = (sh, r) => {
     alt(sh, r); Object.assign(sh.uniforms, { uGeist, uTracht, uGold });
@@ -252,7 +252,7 @@ function schatten(szene) {
 const ZEICHEN = { neu: 0, "neu-klein": 0, bereit: 1, laeuft: 2 };
 
 export function baueLeute(szene, R) {
-  const alle = new Map(), reihe = [], sterne = schilder(szene), schatt = schatten(szene), Z = haltung(), kopfOrt = new T.Vector3(), START = { x: 0, z: 98 };
+  let blickZu = null; const alle = new Map(), reihe = [], sterne = schilder(szene), schatt = schatten(szene), Z = haltung(), kopfOrt = new T.Vector3(), START = { x: 0, z: 98 };
   let zeit = 0, frage = 0, feiern = false; const held = () => R.held || START;
   bus.hoere("quest", () => { frage = 0; });
   function neu(d) {
@@ -262,7 +262,9 @@ export function baueLeute(szene, R) {
   function personen() {                                                          // Stand vom Questlauf holen, zweimal je Sekunde
     const l = R.quests?.personen?.() || []; for (const p of reihe) p.gesehen = false;
     for (const d of l) { if (!d.figur) continue;
-      const p = alle.get(d.id) || neu(d), w = d.w ?? PI; p.gesehen = true; p.da = d.da !== false; if (p.x !== d.x || p.z !== d.z) { p.x = d.x; p.z = d.z; p.y = boden(p.x, p.z); p.gr = 0; p.wIst = w; } p.w = w; const hier = PERSONEN[p.id]; p.fort = !!hier && hypot(hier.x - p.x, hier.z - p.z) > 1; p.zeichen = R.quests.zeichen?.(d.id) || null;
+      const p = alle.get(d.id) || neu(d), w = d.w ?? PI; p.gesehen = true;
+      if (p.rede && p.da && !blickZu) { const h = held(); if (hypot(d.x - h.x, d.z - h.z) > hypot(p.x - h.x, p.z - h.z) + 4) continue; }   // mitten im Gespräch geht niemand fort
+      p.da = d.da !== false; if (p.x !== d.x || p.z !== d.z) { p.x = d.x; p.z = d.z; p.y = boden(p.x, p.z); p.gr = 0; p.wIst = w; } p.w = w; const hier = PERSONEN[p.id]; p.fort = !!hier && hypot(hier.x - p.x, hier.z - p.z) > 1; p.zeichen = R.quests.zeichen?.(d.id) || null;
       if (p.figur === "koala") { const s = R.quests.status?.(6); p.wach = s === "fertig" || s === "bereit"; } if (p.figur === "mueller") p.froh = R.quests.status?.(38) === "fertig";
     }
     for (const p of reihe) if (!p.gesehen) p.da = false;
@@ -305,8 +307,8 @@ export function baueLeute(szene, R) {
     sterne.los(); schatt.los();
     for (let i = 0; i < reihe.length; i++) {
       const p = reihe[i]; if (!p.G) continue; const sicht = p.ab < SICHT; p.wurzel.visible = sicht; if (!sicht) { p.gr = p.da ? 1 : 0; continue; }
-      p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || !p.gestellt || p.rede) { bewege(p, p.gestellt ? dt : 1, he); p.gestellt = true; }
-      const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.fernNetz; if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
+      p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || !p.gestellt || p.rede) { bewege(p, p.gestellt ? dt : 1, p.rede && blickZu || he); p.gestellt = true; }
+      const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.ab < WEIT || p.rede ? p.fernNetz : grob(p.fernNetz, .08); if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
       const s = max(.001, stufe(0, 1, p.gr) * (1 + .12 * sin(p.gr * PI)) * stufe(SICHT, SICHT - 3, p.ab)), geist = p.art.geist, hebt = geist ? p.h.y : 0; p.wurzel.position.set(p.x, p.y, p.z); p.wurzel.rotation.y = p.wIst; p.wurzel.scale.setScalar(s);
       schatt.setze(p.x, p.y, p.z, (p.figur === "affe" && !p.fort ? 1.3 : .85) * p.G.mass, (geist ? .22 : .5) * s, steg(p.x, p.z) > -90);
       if (geist) sterne.setze(p.x, p.y + 1.1 + hebt, p.z - .2, 1.9 * s, 4, 0); if (p.figur === "igel") { v3.set(0, -.42 * p.G.mass, -.1).applyMatrix4(p.G.handR.matrixWorld); sterne.setze(v3.x, v3.y - .12, v3.z, 1.05 * s, 3, 2); }
@@ -317,7 +319,8 @@ export function baueLeute(szene, R) {
   personen();
   return {
     update,
-    rede(id, an) { const p = alle.get(id); if (p) p.rede = !!an; },
+    // zu = {x,z}: spricht dorthin statt zum Helden (Szenen blicken zur Kamera)
+    rede(id, an, zu = null) { blickZu = an ? zu : null; const p = alle.get(id); if (!p) return; p.rede = !!an; personen(); },
     fest(an) { feiern = !!an; },
     // Punkt zwischen den Augen, ruhig, ohne Wippen; derselbe Vektor wird wiederverwendet
     kopf(id) { const p = alle.get(id); return p ? kopfOrt.set(p.x, p.y + (p.G ? p.G.kopfhoehe : 1.5) + (p.art.geist ? .42 : 0), p.z) : null; },

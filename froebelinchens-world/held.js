@@ -158,7 +158,7 @@ export class Puppe {
     P1.set(0, 1.65, -.05).applyMatrix4(this.griff.matrixWorld); const z = l.ding || this, r = l.phase === "wurf" ? min(1, max(0, l.t / (l.dauer || .9) - .5) * 2) : 1, zx = z.x ?? this.px - sin(this.w) * 4, zz = z.z ?? this.pz - cos(this.w) * 4, biss = l.phase === "biss" || l.phase === "drill" || l.zupft, zy = max(0, boden(zx, zz)) + .03 + .02 * sin(this.uhr * 2) - (biss ? .09 + .06 * sin(this.uhr * 17) : 0);
     this.schwimmer.position.set(P1.x + (zx - P1.x) * r, P1.y - .5 + (zy - P1.y + .5) * r + 1.2 * sin(r * PI), P1.z + (zz - P1.z) * r);
   }
-  entferne() { this.gruppe.removeFromParent(); this.sterne?.geometry.dispose(); this.rute?.geometry.dispose(); this.zeug?.geometry.dispose(); this.stoff?.dispose(); this.tier?.weg(); }
+  entferne() { this.gruppe.removeFromParent(); this.G?.gruppe.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.dispose(); o.material.dispose(); } }); this.gestell?.dispose(); this.umhang?.n.material.dispose(); this.fleck?.n.material.dispose(); this.sterne?.geometry.dispose(); this.rute?.geometry.dispose(); this.zeug?.geometry.dispose(); this.stoff?.dispose(); this.tier?.weg(); }
 }
 const NICHTS = {}, P1 = new T.Vector3();
 

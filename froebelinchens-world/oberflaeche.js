@@ -118,7 +118,8 @@ export function baueOberflaeche(R0, tun = {}) {
   function zeige(n) {
     const vorher = sicht; sicht = n; for (const a of ["titel", "helden", "gespraech", "menue", "szene"]) an(el[a], a === n);
     klasse(el.hud, "da", n === "spiel"); el.hud.inert = n !== "spiel";
-    if (n !== "spiel") { angelAlt = ""; an(el.angeln, false); ring(null, null, false); klasse(el.auftragtext, "da", false); klasse(el.fund, "da", false); fundZeit = 0; loslassen(); }
+    if (n === "menue" && vorher === "spiel") for (const m of mReihe) m.t = 0;          // alte Meldungen verdecken sonst die Seite
+    if (n !== "spiel") { angelAlt = ""; an(el.angeln, false); ring(null, null, false); klasse(el.auftragtext, "da", false); klasse(el.fund, "da", false); fundZeit = 0; loslassen(); if (grossZeit > 0 && n !== "gespraech") { if (grossZeit > 1.5) grossReihe.unshift(grossJetzt); grossZeit = 0; klasse(el.gross, "da", false); } }
     else if (vorher !== n) { questAlt = null; questUhr = 0; grossWeiter(); }
   }
   const handeln = {};                                                                // data-tu "name:wert" → Funktion(wert)
@@ -225,7 +226,7 @@ ${ab && moegl.length ? `<div class="auswahl">${moegl.map((id) => `<button type="
   // Quests: einheitliche Sicht auf eine Nummer. { q, z: Stand, ziele: [{ symbol, text, n, ist, ort|wer }] }
   const alleTage = () => R.quests?.tagewerk?.() || [], laufende = () => NUMMERN.filter((n) => ["an", "bereit"].includes(R.stand.quests[n]?.z));
   function info(nr) {
-    const q = QUESTS[nr]; if (!q) return null; const s = R.stand.quests[nr], zu = R.quests.abgabe?.(nr) || q.an, hin = (wer, t) => [{ symbol: "sprich", text: `${t} ${personName(wer)}`, n: 1, ist: 0, wer }];
+    const q = QUESTS[nr]; if (!q) { const t = alleTage().find((x) => x.id === nr); return t ? { q: t, z: "an", ziele: [{ ...t.ziel, ist: Math.min(t.ziel.n, t.n) }] } : null; } const s = R.stand.quests[nr], zu = R.quests.abgabe?.(nr) || q.an, hin = (wer, t) => [{ symbol: "sprich", text: `${t} ${personName(wer)}`, n: 1, ist: 0, wer }];
     if (!s) return { q, z: "offen", ziele: hin(q.von, "Sprich mit") }; if (s.z === "bereit") return { q, z: "bereit", ziele: hin(zu, "Zurück zu") };
     return { q, z: s.z, ziele: q.ziele.map((z, i) => ({ ...z, ist: Math.min(z.n, s.n?.[i] || 0) })).filter((z, i) => !z.dann || q.ziele.slice(0, i).every((y, j) => (s.n?.[j] || 0) >= y.n)) };
   }
@@ -244,7 +245,7 @@ ${ab && moegl.length ? `<div class="auswahl">${moegl.map((id) => `<button type="
       const akt = R.quests?.aktuelle?.();
       for (const p of R.quests?.personen?.() || []) if (p.da && R.quests.zeichen(p.id) === "neu") setz(p.x, p.z, `<div class="platz">${symbol("sprich")}</div>`);
       for (const nr of laufende()) { const z = erstes(info(nr)), o = z.wer ? R.quests.ort(z.wer) : z.ort; if (!o) continue; if (o.r > 9) setz(o.x, o.z, `<div class="kreisziel" data-r="${o.r}"></div>`); setz(o.x, o.z, `<div class="platz ${nr === akt ? "verfolgt" : ""}">${bild(z.symbol)}</div>`); }
-      for (const t of alleTage()) if (!t.fertig && t.ziel.ort) setz(t.ziel.ort.x, t.ziel.ort.z, `<div class="platz">${bild(t.ziel.symbol)}</div>`);
+      for (const t of alleTage()) if (!t.fertig && t.ziel.ort) setz(t.ziel.ort.x, t.ziel.ort.z, `<div class="platz ${t.id === akt ? "verfolgt" : ""}">${bild(t.ziel.symbol)}</div>`);
     }
     const h = R.held; setz(h.x, h.z, `<div class="ich">${symbol("held-" + s.held)}</div>`);
     K.B = feld.clientWidth; K.H = feld.clientHeight; const deck = Math.max(K.B, K.H) / 1000; K.min = reise ? K.B / 1000 : deck; K.s = reise ? K.min : deck * 1.05; K.finger.clear(); K.weit = 0; handeln.mitte();
@@ -268,12 +269,12 @@ ${ab && moegl.length ? `<div class="auswahl">${moegl.map((id) => `<button type="
     const s = R.stand, akt = R.quests.aktuelle(), leute = [...new Set(R.quests.personen().filter((p) => p.da && /^neu/.test(R.quests.zeichen(p.id) || "")).map((p) => personName(p.id)))], f = fertigZahl(s), tage = alleTage();
     const zeile = (kl, tu, sy, t, ziele, mehr = "") => `<button type="button" class="quest ${kl}" ${tu ? `data-tu="${tu}"` : "disabled"} ${mehr}>${bild(sy)}<h3>${sicher(t)}</h3><p>${ziele.map((z) => `<span class="${z.ist >= z.n ? "fertig" : ""}">${sicher(z.text)}${z.n > 1 ? ` <b>${z.ist}/${z.n}</b>` : ""}</span>`).join("")}</p></button>`;
     el.seite.innerHTML = `<div class="inhalt"><div class="kopfzeile"><h2>Quests</h2><span class="klein">${f} von ${NUMMERN.length} Lichtern an</span></div>${kette(f)}
-<div class="liste">${laufende().map((nr) => { const i = info(nr); return zeile(`${i.z} ${nr === akt ? "verfolgt" : ""}`, "verfolge:" + nr, erstes(i).symbol, i.q.titel, i.ziele, `aria-pressed="${nr === akt}"`); }).join("") || "<p>Gerade hast du nichts vor.</p>"}</div>
+<div class="liste">${laufende().map((nr) => { const i = info(nr); return zeile(`${i.z} ${nr === akt ? "verfolgt" : ""}`, "verfolge:" + nr, erstes(i).symbol, i.q.titel, i.ziele, `aria-pressed="${nr === akt}"`); }).join("") || (tage.length ? "" : "<p>Gerade hast du nichts vor.</p>")}</div>
 ${leute.length ? `<p class="inzeile">${symbol("funke")}<span>Neues gibt es bei ${sicher(leute.join(", ").replace(/, ([^,]*)$/, " und $1"))}.</span></p>` : ""}
-${tage.length ? `<h3>Heute</h3><div class="liste">${tage.map((t) => zeile(t.fertig ? "erledigt" : "", "", t.fertig ? "funke" : t.ziel.symbol, t.titel, [{ text: t.ziel.text, n: t.ziel.n, ist: t.n }])).join("")}</div>` : ""}
+${tage.length ? `<h3>Heute</h3><div class="liste">${tage.map((t) => zeile(t.fertig ? "erledigt" : t.id === akt ? "verfolgt" : "", t.fertig ? "" : "verfolge:" + t.id, t.fertig ? "funke" : t.ziel.symbol, t.titel, [{ text: t.ziel.text, n: t.ziel.n, ist: t.n }], t.fertig ? "" : `aria-pressed="${t.id === akt}"`)).join("")}</div>` : ""}
 <div class="kapitel">${KAPITEL.map((k) => { const q = NUMMERN.filter((n) => QUESTS[n].kapitel === k.nr), da = q.filter((n) => s.quests[n]); return da.length ? `<button type="button" data-tu="kapitel:${k.nr}" aria-expanded="${auf === k.nr}"><h3>${sicher(k.name)}</h3><span class="inzeile">${da.filter((n) => s.quests[n].z === "fertig").length}/${q.length}${symbol("runter")}</span></button>${auf === k.nr ? `<ul>${da.map((n) => `<li>${symbol(s.quests[n].z === "fertig" ? "funke" : "mitte")}${sicher(QUESTS[n].titel)}</li>`).join("")}</ul>` : ""}` : ""; }).join("")}</div></div>`;
   };
-  handeln.verfolge = (nr) => { R.quests.verfolge(+nr); questAlt = null; mal(); }; handeln.kapitel = (n) => { auf = auf === +n ? null : +n; mal(); };
+  handeln.verfolge = (nr) => { R.quests.verfolge(nr); questAlt = null; mal(); }; handeln.kapitel = (n) => { auf = auf === +n ? null : +n; mal(); };
 
   // Ausrüstung
   MALE.ausruestung = () => {
@@ -361,13 +362,13 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   handeln.ruehre = (id) => { klang(R.berufe.ruehre(id) ? "kauf" : "nein"); mal(); };
 
   // ---------- Meldungen, große Ansagen, Funde ----------
-  const mReihe = [], grossReihe = [], fundReihe = []; let grossZeit = 0, fundZeit = 0;
+  const mReihe = [], grossReihe = [], fundReihe = []; let grossZeit = 0, grossJetzt = null, fundZeit = 0;
   function meldung(text, sy, bildHtml) {
     if (!text) return; const v = mReihe.find((m) => m.text === text && m.t > .3); if (v) { v.t = 2.6; return; }
     const p = document.createElement("p"); p.innerHTML = `${bildHtml || (sy ? bild(sy) : "")}<span>${sicher(text)}</span>`; el.meldungen.append(p); mReihe.push({ p, text, t: 2.6 + text.length * .02 }); while (mReihe.length > 3) mReihe.shift().p.remove();
   }
   const ansage = (html, d = 3) => { grossReihe.push([html, d]); grossWeiter(); };
-  function grossWeiter() { if (grossZeit > 0 || !grossReihe.length || sicht !== "spiel") return; const [h, d] = grossReihe.shift(); grossZeit = d; el.gross.innerHTML = h; el.gross.style.setProperty("--d", d + "s"); el.gross.classList.remove("da"); void el.gross.offsetWidth; el.gross.classList.add("da"); }
+  function grossWeiter() { if (grossZeit > 0 || !grossReihe.length || sicht !== "spiel") return; const [h, d] = grossJetzt = grossReihe.shift(); grossZeit = d; el.gross.innerHTML = h; el.gross.style.setProperty("--d", d + "s"); el.gross.classList.remove("da"); void el.gross.offsetWidth; el.gross.classList.add("da"); }
   const aufstieg = (st, neu = [], talent) => ansage(`<div class="stern">${symbol("funke")}<b>${st}</b></div><h2>Stufe ${st}</h2>${neu.length || talent ? `<div class="neu">${neu.map((f) => `<span style="--f:${FARBE_F[f]}">${symbol(f)}</span>`).join("")}</div><p>${neu.length ? FAEHIGKEITEN[neu[0]].name : "Du darfst dir ein Talent aussuchen"}</p>` : ""}`, neu.length || talent ? 4 : 3);
   function kapitel(nr) { const k = KAPITEL.find((x) => x.nr === nr); if (k) ansage(`<p>${k.nr}. Kapitel</p><h2>${sicher(k.name)}</h2>${lichterkette(10, 10, "#fff")}`, 4); }
   function fund(id) { if (DINGE[id] && !fundReihe.includes(id)) fundReihe.push(id); }
@@ -398,7 +399,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   hoere("treffer", (d) => { if (d.wert > 0) ueber(d.an, d.wert, d.an === R.held ? "selbst" : d.krit ? "krit" : "schaden"); });
   hoere("heilung", (d) => { if (d.wert >= 1) ueber(d.an, d.wert, "heil"); }); hoere("ep", (d) => ueber(R.held, d.wert, "ep"));
   hoere("aufstieg", (d) => aufstieg(d.stufe, d.neu, d.talent)); hoere("meldung", (d) => (d.teil ? textZeigen(2.5) : meldung(d.text, d.symbol)));
-  hoere("gegend", (d) => { const n = NAMEN[d.name] || d.name; if (n) ansage(`<h2>${sicher(n)}</h2>${lichterkette(10, 10, "#fff")}`, 2.6); });
+  hoere("gegend", (d) => { const n = NAMEN[d.name] || d.name; if (!n) return; if (R.kampf?.imKampf) meldung(n, "karte"); else ansage(`<h2>${sicher(n)}</h2>${lichterkette(10, 10, "#fff")}`, 2.6); });
   hoere("welle", (d) => ansage(d.boss ? "<h2>Jetzt wird es ernst</h2>" : `<h2>Welle ${d.nr}</h2><p>von ${d.von}</p>`, 2));
   hoere("beute", ({ id, n = 1, post }) => { const d = DINGE[id]; if (!d || post || (sicht === "menue" && (seite === "laden" || seite === "faerben"))) return; if (istTeil(d) && (d.guete >= 2 || R.sachen.besser(id))) fund(id); else meldung(n > 1 ? `${n} × ${d.name}` : d.name, "", dingbild(d)); });
   let kn = 0, knZeit = 0; hoere("knoepfe", (d) => { if (d.n > 0 && sicht !== "menue") { kn += d.n; knZeit = .5; } });
@@ -416,11 +417,11 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     trank: () => { const id = R.sachen.heilmittel(); if (id) tun.trank ? tun.trank(id) : R.sachen.trinke(id); }, reiten: () => (tun.reiten ? tun.reiten() : R.reite?.()),
   };
   LAGE.forEach((_, i) => { HTUN["fk" + i] = () => { const id = fks[i].id; if (!id) return; if (!gelernt.koennen) lerne("koennen"); tun.faehigkeit ? tun.faehigkeit(id) : R.wirke ? R.wirke(id) : R.kampf.wirke(id); }; });
-  let griff = null; const gib = (type, e, x = e.clientX, y = e.clientY) => tun.ziehen?.({ type, pointerId: e.pointerId, clientX: x, clientY: y, timeStamp: e.timeStamp });
-  function loslassen() { if (!griff) return; const g = griff; griff = null; if (g.zieht) gib("pointercancel", { pointerId: g.id, clientX: g.x, clientY: g.y, timeStamp: performance.now() }); klasse(g.k, "druck", false); }
-  el.hud.addEventListener("pointerdown", (e) => { const k = e.target.closest("[data-h]"); if (!k || griff) return; e.preventDefault(); griff = { k, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, zieht: false }; klasse(k, "druck", true); try { k.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ } });
-  el.hud.addEventListener("pointermove", (e) => { if (e.pointerId !== griff?.id) return; if (!griff.zieht && Math.hypot(e.clientX - griff.x, e.clientY - griff.y) > 12) { griff.zieht = true; klasse(griff.k, "druck", false); gib("pointerdown", e, griff.x, griff.y); } if (griff.zieht) gib("pointermove", e); });
-  for (const n of ["pointerup", "pointercancel"]) el.hud.addEventListener(n, (e) => { if (e.pointerId !== griff?.id) return; const g = griff; griff = null; klasse(g.k, "druck", false); if (g.zieht) gib("pointercancel", e); else if (n === "pointerup" && e.timeStamp - g.t < 700) HTUN[g.k.dataset.h]?.(); });
+  const griffe = new Map(), gib = (type, e, x = e.clientX, y = e.clientY) => tun.ziehen?.({ type, pointerId: e.pointerId, clientX: x, clientY: y, timeStamp: e.timeStamp });
+  function loslassen() { for (const g of griffe.values()) { griffe.delete(g.id); if (g.zieht) gib("pointercancel", { pointerId: g.id, clientX: g.x, clientY: g.y, timeStamp: performance.now() }); klasse(g.k, "druck", false); } }
+  el.hud.addEventListener("pointerdown", (e) => { const k = e.target.closest("[data-h]"); if (!k || griffe.has(e.pointerId)) return; e.preventDefault(); griffe.set(e.pointerId, { k, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, zieht: false }); klasse(k, "druck", true); try { k.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ } });
+  el.hud.addEventListener("pointermove", (e) => { const griff = griffe.get(e.pointerId); if (!griff) return; if (!griff.zieht && Math.hypot(e.clientX - griff.x, e.clientY - griff.y) > 12) { griff.zieht = true; klasse(griff.k, "druck", false); gib("pointerdown", e, griff.x, griff.y); } if (griff.zieht) gib("pointermove", e); });
+  for (const n of ["pointerup", "pointercancel"]) el.hud.addEventListener(n, (e) => { const g = griffe.get(e.pointerId); if (!g) return; griffe.delete(e.pointerId); klasse(g.k, "druck", false); if (g.zieht) gib("pointercancel", e); else if (n === "pointerup" && e.timeStamp - g.t < 700) HTUN[g.k.dataset.h]?.(); });
   el.hud.addEventListener("keydown", (e) => { const k = e.target.closest("[data-h]"); if (k && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); HTUN[k.dataset.h]?.(); } });
   el.hud.addEventListener("touchstart", (e) => { if (e.target.closest("[data-h]")) e.preventDefault(); }, { passive: false });
   el.angeln.addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) { e.preventDefault(); R.berufe.angeln.tipp(); } }); handeln.angelzu = () => R.berufe.angeln.abbruch();
@@ -462,7 +463,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   function fuehreEin(dt, h, k) {
     const weg = letzter ? Math.hypot(h.x - letzter.x, h.z - letzter.z) : 0; letzter ||= { x: 0, z: 0 }; letzter.x = h.x; letzter.z = h.z; if (weg > .02) { stillZeit = 0; gegangen += Math.min(weg, 1); } else stillZeit += dt;
     klasse(fks[0].k, "zeig", !gelernt.koennen && k.imKampf && fks[0].rest <= 0);
-    if (!gelernt.ziehen) { if (gegangen > 2.5) lerne("ziehen"); else { zeigeHand(stillZeit > 2 && !k.imKampf ? "ziehen" : "", B / 2 - 30, H * .7); return; } }
+    if (!gelernt.ziehen) { if (gegangen > 2.5) lerne("ziehen"); else { zeigeHand(stillZeit > 2 && !k.imKampf && fundZeit <= 0 ? "ziehen" : "", B / 2 - 30, H * .77); return; } }
     if (!gelernt.tippen) {
       if (!nochmal && Object.keys(R.stand.quests).length) lerne("tippen"); else { let best = null, bd = 9; for (const p of R.quests?.personen?.() || []) { const d = Math.hypot(p.x - h.x, p.z - h.z); if (p.da && d < bd && (nochmal || R.quests.zeichen(p.id) === "neu")) { bd = d; best = p; } } if (best && stillZeit > .6) { const p = aufBild(best.x, boden(best.x, best.z) + 1.1, best.z); if (p.da) { zeigeHand("tippen", p.x - 18, p.y); return; } } }
     }
