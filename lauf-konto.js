@@ -55,12 +55,17 @@ export function kontoStarten({ db, rahmen }) {
 
   const lokalerStand = () => { const s = {}; for (const [k, key] of Object.entries(TEILE)) { const v = lesen(key); if (v !== undefined) s[k] = v; } s.zeit = +lesen(ZEIT) || 0; return s; };
   const standSchreiben = (s) => { for (const [k, key] of Object.entries(TEILE)) setzen(key, s[k]); setzen(ZEIT, +s.zeit || 0); };
+  // Fröbeldorf: je Gebäude die höhere Stufe
+  function dorfVereinen(a, b) {
+    if (!a && !b) return {}; const h = {}; for (const d of [a, b]) for (const [k, n] of Object.entries((d && d.h) || {})) h[k] = Math.max(h[k] || 0, +n || 0);
+    return { dorf: { ...b, ...a, h } };
+  }
   // alter Gerätestand ohne Konto + Kontostand: von allem das Bessere behalten
   function vereinen(a, b) {
     const ka = a.konto || {}, kb = b.konto || {};
     return { ...b, ...a,
       erfahrung: Math.max(+a.erfahrung || 0, +b.erfahrung || 0), rekord: Math.max(+a.rekord || 0, +b.rekord || 0),
-      konto: { ...kb, ...ka, sterne: Math.max(+ka.sterne || 0, +kb.sterne || 0), figuren: [...new Set([...(ka.figuren || []), ...(kb.figuren || [])])] },
+      konto: { ...kb, ...ka, sterne: Math.max(+ka.sterne || 0, +kb.sterne || 0), figuren: [...new Set([...(ka.figuren || []), ...(kb.figuren || [])])], ...dorfVereinen(ka.dorf, kb.dorf) },
       tutorial: !!(a.tutorial || b.tutorial), zeit: Date.now() };
   }
 
