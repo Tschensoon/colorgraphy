@@ -8,7 +8,7 @@ export function bueroWelt(T, W) {
   // --- Raum: helle Dielen, mintgrüne Wand, hohe Bogenfenster mit Blick ins Tal, Schreibtisch links, Tür rechts (dort kommt Anke zurück) ---
   function raum() {
     const g = new T.Group(), b = new Bau(), gl = new Bau(), WZ = -1.25;
-    g.add(SO.dielenBoden(18, 16, ["#eec092", "#e6b283", "#f4cda2", "#e2ab7c"], "rgba(130,80,90,.32)", 2.1)); g.children[0].position.z = 6;
+    g.add(SO.dielenBoden(18, 16, ["#eec092", "#e6b283", "#f4cda2", "#e2ab7c"], "rgba(130,80,90,.32)", 2.1)); g.children[0].position.z = 6; g.children[0].spiegel(WZ, [[0, 2.42, 2.7, 3.5], [2.75, 1.02, 1.6, 4.5], [-3.55, 2.6, 2.2, 3.2]], "#fff0d0");
     SO.wand(b, 18, 9.5, "#5fa79f", "#c9e6c4", { z: WZ });
     for (const s of [-1, 1]) SO.wand(b, 14, 9.5, "#5b9c9a", "#b4dcc0", { x: s * 7.5, z: 5, ry: -s * Math.PI / 2 });
     b.add(rbox(18, .2, .08, .035), "#f2dcc0", { y: .1, z: WZ + .04, oben: "#fff0d8" });
@@ -28,7 +28,7 @@ export function bueroWelt(T, W) {
     b.add(kapsel(.03, 2.9, 7), "#fff0d4", { x: 2.75, y: 5.78, z: WZ + .16, rz: Math.PI / 2, ao: 0 });
     // Sideboard mit Fächern und Kisten unter dem Fenster
     const sb = SO.matrix(2.75, 0, -1);
-    b.add(rbox(1.94, .74, .45, .06), "#d98a5a", { in: sb, y: .4, oben: "#ffc890" }).add(rbox(2.02, .06, .5, .028), "#fff0d8", { in: sb, y: .78, ao: 0 });
+    b.add(rbox(1.94, .74, .45, .06), "#d98a5a", { art: 2, in: sb, y: .4, oben: "#ffc890" }).add(rbox(2.02, .06, .5, .028), "#fff0d8", { in: sb, y: .78, ao: 0 });
     for (let i = 0; i < 4; i++) for (let r = 0; r < 2; r++) {
       gl.add(rbox(.4, .28, .06, .025), BUNT[(i * 2 + r * 3) % 6][0], { in: sb, x: -.68 + i * .453, y: .22 + r * .32, z: .215, oben: BUNT[(i * 2 + r * 3) % 6][1] });
       gl.add(kugel(.022, 8, 6), "#fff4d8", { in: sb, x: -.68 + i * .453, y: .25 + r * .32, z: .255, ao: 0 });
@@ -36,7 +36,7 @@ export function bueroWelt(T, W) {
     for (const x of [-.8, .8]) for (const z of [-.14, .14]) b.add(rzyl(.025, .035, .08, .01, 8), "#b4684a", { in: sb, x, y: .04, z });
     // Schreibtisch mit zwei Bildschirmen, Tasse, Papier und Stuhl
     const ti = SO.matrix(-3.55, 0, -.62);
-    b.add(rbox(1.98, .07, .86, .03), "#f8dcb4", { in: ti, y: .74, oben: "#fff2d8" });
+    b.add(rbox(1.98, .07, .86, .03), "#f8dcb4", { art: 2, in: ti, y: .74, oben: "#fff2d8" });
     for (const x of [-.85, .85]) for (const z of [-.33, .33]) b.add(rzyl(.028, .04, .72, .015, 10), "#d98a5a", { in: ti, x, y: .36, z });
     for (const x of [-.34, .32]) { gl.add(rbox(.6, .38, .05, .024), "#5a5f9c", { in: ti, x, y: 1.08, z: -.22, ry: x < 0 ? .12 : -.12, oben: "#8088c8" }); gl.add(rzyl(.09, .03, .16, .01, 12), "#6a70ac", { in: ti, x, y: .84, z: -.24 }); }
     gl.add(rbox(.48, .03, .17, .012), "#8088c8", { in: ti, y: .785, z: .12, oben: "#c4caf6" }).add(rzyl(.04, .05, .11, .015, 14), "#e8586a", { in: ti, x: .62, y: .83, z: .05, oben: "#ffa08c" });
@@ -55,7 +55,7 @@ export function bueroWelt(T, W) {
     for (const s of [-1, 1]) b.add(rbox(.12, 2.3, .16, .045), "#fff0d8", { x: TX + s * .55, y: 1.13, z: -1.18, oben: "#fffaf0" });
     b.add(rbox(1.3, .14, .18, .05), "#fff6e6", { x: TX, y: 2.27, z: -1.18, ao: 0 }).add(new T.PlaneGeometry(1, 2.2), "#5a4a86", { x: TX, y: 1.1, z: WZ + .01, oben: "#8a74b8", ao: 0 });
     const tuerAngel = new T.Group(); tuerAngel.position.set(-.48, 0, .02); tuerRahmen.add(tuerAngel);
-    const tb = new Bau().add(rbox(.95, 2.12, .06, .028), "#f28a5c", { x: .48, y: 1.07, oben: "#ffc48a" });
+    const tb = new Bau().add(rbox(.95, 2.12, .06, .028), "#f28a5c", { art: 2, x: .48, y: 1.07, oben: "#ffc48a" });
     for (const [y, h] of [[.55, .72], [1.5, .9]]) tb.add(rbox(.66, h, .02, .009), "#f8a070", { x: .48, y, z: .03, oben: "#ffd6a4", ao: .1 });
     tb.add(kugel(.045, 12, 8), "#fff0c8", { x: .85, y: 1.02, z: .07, ao: 0 }); tuerAngel.add(tb.netz(M.glanz));
     for (let i = 0; i < 4; i++) { const h = .36 + (i % 3) * .07, m = SO.matrix(3.88 + (i % 2) * .3, 0, -.98 + Math.floor(i / 2) * .3, Math.sin(i * 5) * .4); b.add(rbox(.27, h, .19, .03), BUNT[(i * 2 + 2) % 6][0], { in: m, y: h / 2, oben: BUNT[(i * 2 + 2) % 6][1] }); b.add(new T.TorusGeometry(.055, .009, 5, 12, Math.PI), "#fff0d4", { in: m, y: h, ao: 0 }); }
@@ -66,20 +66,20 @@ export function bueroWelt(T, W) {
     }
     [[1.75, "#f2795c"], [1.55, "#ffd890"], [1.3, "#f59a78"], [.9, "#ffe8b8"], [.55, "#8fd0b4"]].forEach(([r, f], i) => b.add(rzyl(r, r, .02, .008, 40), f, { x: .25, y: .008 + i * .004, z: 1.5, ao: 0 }));
     const n1 = b.netz(M.matt); n1.castShadow = false; g.add(n1, gl.netz(M.glanz));
-    const f1 = SO.lichtfleck(3, 4.2, "#ffd9a0", .3, .3); f1.position.set(.35, .035, 1.6); const f2 = SO.lichtfleck(1.7, 3.6, "#ffd9a0", .26, .3); f2.position.set(3.4, .012, 1.4);
-    g.add(f1, f2, SO.strahl([[-.6, 5.6, -1.1, .5, .3, .1, 2.6, 1], [.7, 5.4, -1.1, .4, 2, .1, 2.8, .9], [2.75, 5.2, -1.1, .6, 4.2, .1, 2.6, 1.1]], "#ffe2b0", .13), SO.schweben(34, 8, 5, 3, "#ffe6b8", .022, .55));
+    const f1 = SO.lichtfleck(3, 4.2, "#ffd9a0", .44, .3); f1.position.set(.35, .035, 1.6); const f2 = SO.lichtfleck(1.7, 3.6, "#ffd9a0", .26, .3); f2.position.set(3.4, .012, 1.4);
+    g.add(f1, f2, SO.strahl([[-.6, 5.6, -1.1, .5, .3, .1, 2.6, 1], [.7, 5.4, -1.1, .4, 2, .1, 2.8, .9], [2.75, 5.2, -1.1, .6, 4.2, .1, 2.6, 1.1]], "#ffe2b0", .22), SO.schweben(34, 8, 5, 3, "#ffe6b8", .022, .55));
     return { gruppe: g, tuerAngel, zeiger: [] };
   }
 
   // --- Schrank mit übereinanderliegenden Fächern; jedes Fach hat eine eigene Tür und kann das Versteck sein ---
   const ART = { akten: { k: ["#6a78d4", "#a8b8f8"], t: ["#7d8ae0", "#b4c4fb"], f: ["#96a4f0", "#cfdaff"] }, holz: { k: ["#e08a52", "#ffc488"], t: ["#ee9c60", "#ffcf96"], f: ["#f8b078", "#ffe0b0"] }, weiss: { k: ["#e8b8a8", "#fff0dc"], t: ["#f0c8b4", "#fff4e2"], f: ["#f8d8c4", "#fffaf0"] } };
   function schrank(art, faecher) {
-    const g = new T.Group(), b = art === "akten" ? .95 : 1.05, h = 2.05, t = .55, w = .045, F = ART[art], k = new Bau(), z = Math.random();
+    const g = new T.Group(), b = art === "akten" ? .95 : 1.05, h = 2.05, t = .55, w = .045, F = ART[art], k = new Bau(), z = Math.random(), HO = art === "akten" ? 0 : 2;
     const innen = { ao: .25 };
     k.add(rbox(b - w, h - .1, .04, .01, 1), "#7a5486", { y: h / 2 + .02, z: -t / 2 + .03, oben: "#b0809c", ...innen });
-    for (const s of [-1, 1]) k.add(rbox(w, h - .08, t - .004, .02), F.k[0], { x: s * (b / 2 - w / 2), y: h / 2 - .01, oben: F.k[1] });
+    for (const s of [-1, 1]) k.add(rbox(w, h - .08, t - .004, .02), F.k[0], { art: HO, x: s * (b / 2 - w / 2), y: h / 2 - .01, oben: F.k[1] });
     k.add(rbox(b - .06, .1, t - .08, .03), "#6a4a7c", { y: .05, z: -.02, ao: .3 }).add(rbox(b - .02, .05, t - .02, .018), F.k[0], { y: .1, z: -.008, ao: 0 });
-    k.add(rbox(b + .06, .075, t + .06, .035), F.k[1], { y: h - .03, ao: .05 });
+    k.add(rbox(b + .06, .075, t + .06, .035), F.k[1], { art: HO, y: h - .03, ao: .05 });
     const fachH = (h - .08 - .035 * 2) / faecher, verstecke = [];
     // etwas Leben oben auf dem Schrank
     const oy = h + .008; if (z < .4) SO.pflanze(k, zufall(-.2, .2), oy, 0, .8, "#f2795c", "#2f8f6a", "#b4e07a", z * 9);
@@ -90,9 +90,9 @@ export function bueroWelt(T, W) {
       if (i > 0) k.add(rbox(b - w * 2 + .01, .035, t - .05, .01, 1), F.k[0], { y: y0, z: -.005, oben: F.k[1], ao: 0 });
       const links = (i + (art === "weiss" ? 1 : 0)) % 2 === 0;           // Scharniere abwechselnd links und rechts
       const angel = new T.Group(); angel.position.set(links ? -b / 2 : b / 2, y0 + fachH / 2, t / 2); g.add(angel);
-      const tm = M.glanz.clone(), breit = b - .012, hh = fachH - .016, x = links ? breit / 2 : -breit / 2; tm.userData.einzel = true;
+      const tm = SO.klon(M.glanz), breit = b - .012, hh = fachH - .016, x = links ? breit / 2 : -breit / 2; tm.userData.einzel = true;
       const kx = links ? breit / 2 - .085 : -breit / 2 + .085;
-      const tb = new Bau().add(rbox(breit, hh, .036, .017), F.t[0], { oben: F.t[1] }).add(rbox(breit - .2, hh - .2, .016, .007), F.f[0], { z: .018, oben: F.f[1], ao: .12 });
+      const tb = new Bau().add(rbox(breit, hh, .036, .017), F.t[0], { art: HO, oben: F.t[1] }).add(rbox(breit - .2, hh - .2, .016, .007), F.f[0], { art: HO, z: .018, oben: F.f[1], ao: .12 });
       tb.add(rzyl(.02, .02, .03, .005, 10), "#fff0c8", { x: kx, z: .03, rx: Math.PI / 2, ao: 0 }).add(kugel(.036, 14, 10), "#ffc64a", { x: kx, z: .06, oben: "#fff0b4", ao: .15 });
       if (art === "akten") tb.add(rbox(.26, .1, .012, .005, 1), "#fff8e8", { y: hh * .27, z: .027, ao: 0 }).add(rbox(.16, .016, .006, .002, 1), "#8a8fd0", { y: hh * .27, z: .034, ao: 0 });
       else if (art === "holz") tb.add(SO.sternForm(.075, .55, .02), "#fff0cc", { y: hh * .22, z: .026, ao: 0 });

@@ -51,14 +51,16 @@ vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
  if(uPiste>.5){                                             // Skipiste: gewalzter Schnee mit feinen Rillen, Walzbahnen und Carvingspuren
   float x=p.x,rand=8.8+(fr*.9)+.5*sin(p.y*.09),in1=1.-smoothstep(rand-.35,rand+.25,abs(x)),t=length(p-cameraPosition.xz);
   float li=clamp(.30+dot(N*vec3(1.6,.3,1.),uSun)*1.0+(a.r-.5)*.9+(b.g-.5)*.14,0.,1.);
-  vec3 blau=mix(vec3(.55,.69,.97),uDunkel,.12)*uTon,hell=mix(vec3(.97,.98,1.),uSonne,.12)*uTon;
+  vec3 blau=mix(vec3(.47,.63,.95),uDunkel,.08)*uTon,hell=mix(vec3(.95,.965,1.),uSonne,.26)*uTon;
+  // lange blaue Schatten der Bäume quer über die Piste, dazwischen Sonne
+  vec2 sq=vec2(p.x*.035+p.y*.02,p.y*.105-p.x*.055);float schat=smoothstep(.50,.60,texture2D(uRausch,sq).r+.10*(texture2D(uRausch,sq*4.1).g-.5))*.56;li=clamp(li*1.12-schat,0.,1.);
   float rille=sin(x*22.)*smoothstep(26.,5.,t),bahn=fract((x+.2*sin(p.y*.05))/4.4),naht=smoothstep(.035,.0,min(bahn,1.-bahn));
-  vec3 pis=mix(blau,hell,clamp(li*.78+.12+rille*.12-naht*.22+(step(1.,mod((x+.2*sin(p.y*.05))/4.4+20.,2.))-.5)*.07,0.,1.));
+  vec3 pis=mix(blau,hell,clamp(li*.84+.10+rille*(.10+.09*li)-naht*.26+(step(1.,mod((x+.2*sin(p.y*.05))/4.4+20.,2.))-.5)*.07,0.,1.));
   float cs=0.;for(int i=0;i<4;i++){float f=float(i),cx=(f-1.5)*4.1+(1.5+.3*f)*sin(p.y*(.16+.023*f)+f*2.3);cs+=smoothstep(.10+t*.002,.03,abs(abs(x-cx)-.16))*(.6+.4*sin(p.y*.05+f));}
   pis=mix(pis,blau*.93,min(cs,1.)*.5*smoothstep(75.,30.,t));
   vec3 tief=mix(blau,hell,clamp(li*.9+.12+(b.r-.5)*.5+(w2.g-.5)*.25,0.,1.));
   c=mix(tief,pis,in1);c=mix(c,blau*.9,.45*smoothstep(.5,.0,abs(abs(x)-rand-.1)));
-  c+=vec3(1.,.97,.9)*step(.86,texture2D(uRausch,p*5.3).g*.6+texture2D(uRausch,p*7.7+.4).r*.5)*.3*smoothstep(16.,5.,t);return c;}
+  c+=vec3(1.,.97,.9)*step(.80,texture2D(uRausch,p*5.3).g*.6+texture2D(uRausch,p*7.7+.4).r*.5)*(.35+.65*sin(uUhr*3.+p.x*9.+p.y*7.))*(.25+.5*li)*smoothstep(22.,5.,t);return c;}
  float lf=lichtfleck(p);return mix(c,sand,weg)*mix(vec3(lf),vec3(1.),vec3(0.,.05,.16)*step(lf,1.));}
 float amWeg(vec2 p){return smoothstep(2.95,3.75,wegAbstand(p));} // 0 auf dem Weg: keine Pflanzen
 float amWegRand(vec2 p){return 1.-smoothstep(2.6,4.,wegAbstand(p));}

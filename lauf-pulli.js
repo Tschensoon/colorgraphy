@@ -41,11 +41,11 @@ export function pulliWelt(T, W, handy) {
   let glut = null;
   function buehne() {
     const g = new T.Group(), b = new Bau(), gl = new Bau(), li = new Bau(), WZ = -6.4, eng = handy;
-    const boden = SO.dielenBoden(30, 26, ["#b8705c", "#ac6658", "#c67c64", "#a46056"], "rgba(70,30,70,.5)", 2); boden.position.z = 4; g.add(boden);
+    const boden = SO.dielenBoden(30, 26, ["#b8705c", "#ac6658", "#c67c64", "#a46056"], "rgba(70,30,70,.5)", 2); boden.position.z = 4; boden.spiegel(WZ, [[0, 1.75, 2.9, 4.4], [-5.2, 1.75, 1.9, 3.6], [5.2, 1.75, 1.9, 3.6]], "#c98aa8"); g.add(boden);
     SO.wand(b, 26, 10, "#5c3a80", "#a4588e", { z: WZ });
     for (const s of [-1, 1]) SO.wand(b, 14, 10, "#54357a", "#8e4c86", { x: s * 7.6, z: -1, ry: -s * Math.PI / 2.3 });
     // Sockel mit Kassetten
-    for (let i = 0; i < 16; i++) b.add(rbox(1.14, 1.15, .1, .04), "#7a4478", { x: -8.7 + i * 1.16, y: .6, z: WZ + .05, oben: "#b86a86", ao: .3 }).add(rbox(.8, .74, .03, .013, 1), "#8c4e80", { x: -8.7 + i * 1.16, y: .62, z: WZ + .1, oben: "#cc7e90", ao: .2 });
+    for (let i = 0; i < 16; i++) b.add(rbox(1.14, 1.15, .1, .04), "#7a4478", { art: 2, x: -8.7 + i * 1.16, y: .6, z: WZ + .05, oben: "#b86a86", ao: .3 }).add(rbox(.8, .74, .03, .013, 1), "#8c4e80", { x: -8.7 + i * 1.16, y: .62, z: WZ + .1, oben: "#cc7e90", ao: .2 });
     b.add(rbox(19, .1, .2, .045), "#f0b490", { y: 1.22, z: WZ + .09, ao: .1 });
     // Fenster: [x, unten, Breite, Höhe]
     const fenster = [[0, 1.75, 2.9, 4.4], [-5.2, 1.75, 1.9, 3.6], [5.2, 1.75, 1.9, 3.6]], sicht = new Bau();
@@ -60,16 +60,16 @@ export function pulliWelt(T, W, handy) {
     }
     g.add(SO.aussicht(sicht.geo(), { ...SO.AUSSICHT.winter, heben: .09 }));
     // Tannengirlande mit Kugeln über dem Fenster und auf dem Sockel
-    const tanne = (pk, r, n) => b.add(SO.rohr(pk, r, n, 8), "#1f5f5c", { oben: "#4f9f78", ao: .3, fn: (f, o) => f.multiplyScalar(.8 + .34 * Math.abs(Math.sin(o.x * 23 + o.y * 19) * Math.sin(o.y * 31 - o.x * 9))) });
+    const tanne = (pk, r, n) => b.add(SO.rohr(pk, r, n, 8), "#1f5f5c", { art: 1, oben: "#4f9f78", ao: .3, fn: (f, o) => f.multiplyScalar(.8 + .34 * Math.abs(Math.sin(o.x * 23 + o.y * 19) * Math.sin(o.y * 31 - o.x * 9))) });
     const bogenPkt = []; for (let i = 0; i <= 26; i++) { const w = Math.PI * (1.06 - i / 26 * 1.12); bogenPkt.push([Math.cos(w) * 1.68, 4.7 + Math.sin(w) * 1.68, WZ + .34]); } tanne(bogenPkt, .13, 90);
     for (let i = 1; i < 26; i += 3) { const [x, y, z] = bogenPkt[i], f = BUNT[i % 6]; gl.add(kugel(.085, 14, 10), f[0], { x, y: y - .05, z: z + .12, oben: f[1] }); }
     // Weihnachtsbaum und Geschenke links, Kamin rechts
     const baumX = eng ? -2.15 : -3.7, kaminX = eng ? 2.3 : 3.7;
     const tb = W.weihnachtsbaum(); tb.position.set(baumX, 0, -5.35); tb.scale.setScalar(.92); g.add(tb); const gs = W.geschenke(); gs.position.set(baumX + .35, 0, -4.35 + (eng ? .1 : 0)); gs.scale.setScalar(.7); if (!eng) g.add(gs);
     const km = SO.matrix(kaminX, 0, WZ + .42);
-    b.add(rbox(1.75, .16, .95, .06), "#a4607c", { in: km, y: .08, z: .1, oben: "#e09a92" });
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.add(rbox(.4, .33, .7, .07), i % 2 ? "#d08a80" : "#c47a7a", { in: km, x: s * (.62 + (i % 2) * .02), y: .32 + i * .335, oben: "#f4b8a0", ao: .15 });
-    b.add(rbox(1.75, .34, .74, .08), "#cc8078", { in: km, y: 1.62, oben: "#f4b8a0" }).add(rbox(1.95, .13, .88, .055), "#f0b48a", { in: km, y: 1.84, oben: "#ffe0b8" }).add(rbox(1.2, 7, .6, .1), "#b06a80", { in: km, y: 5.4, z: -.05, oben: "#d08a94", ao: .1 });
+    b.add(rbox(1.75, .16, .95, .06), "#a4607c", { art: 5, in: km, y: .08, z: .1, oben: "#e09a92" });
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.add(rbox(.4, .33, .7, .07), i % 2 ? "#d08a80" : "#c47a7a", { art: 5, in: km, x: s * (.62 + (i % 2) * .02), y: .32 + i * .335, oben: "#f4b8a0", ao: .15 });
+    b.add(rbox(1.75, .34, .74, .08), "#cc8078", { art: 5, in: km, y: 1.62, oben: "#f4b8a0" }).add(rbox(1.95, .13, .88, .055), "#f0b48a", { art: 2, in: km, y: 1.84, oben: "#ffe0b8" }).add(rbox(1.2, 7, .6, .1), "#b06a80", { in: km, y: 5.4, z: -.05, oben: "#d08a94", ao: .1 });
     li.add(new T.PlaneGeometry(.95, 1.2, 6, 8), "#ff8a3a", { in: km, y: .82, z: -.2, ao: 0, fn: (f, o) => { const d = Math.hypot((o.x - kaminX) * 1.5, o.y - .3); f.set("#ffb45a").lerp(c1.set("#4a1c3c"), Math.min(1, d * 1.05)); } });
     for (const s of [-1, 1]) b.add(kapsel(.07, .6, 8), "#8a4a4a", { in: km, x: 0, y: .25 + (s > 0 ? .1 : 0), z: .05 * s, rz: Math.PI / 2, ry: s * .3, oben: "#d0826a" });
     glut = new Bau(); for (const [x, h, r] of [[-.2, .42, .12], [.02, .62, .16], [.24, .38, .11]]) { const f = new T.SphereGeometry(r, 10, 10), p = f.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) / r + 1) / 2; p.setXYZ(i, p.getX(i) * (1.15 - t), t * h, p.getZ(i) * (1.1 - t) * .5); } glut.add(f, "#fff0a0", { x, ao: 0, oben: "#ff6a2a" }); }
@@ -80,7 +80,7 @@ export function pulliWelt(T, W, handy) {
     const tz = -4.6, th = .78, lampen = [];
     b.add(rbox(6.4, .07, 1.36, .03), "#fff0e2", { y: th, z: tz, ao: 0 });
     { const g2 = new T.PlaneGeometry(6.4, .62, 128, 6), p = g2.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = .5 - p.getY(i) / .62; p.setXYZ(i, x, -t * (.5 + .1 * Math.abs(Math.sin(x * Math.PI / .64))), Math.sin(x * Math.PI * 2 / .64) * .045 * t); } g2.computeVertexNormals();
-      b.add(g2, "#b82a48", { y: th + .01, z: tz + .69, oben: "#f0667a", ao: .2, fn: (f, o) => { const t = (th - o.y) / .6, x = Math.abs(((o.x / .32) % 1 + 1) % 1 - .5); if (t > .62 + x * .28) f.lerp(c1.set("#ffe2b0"), .9); } }); }
+      b.add(g2, "#b82a48", { art: 3, y: th + .01, z: tz + .69, oben: "#f0667a", ao: .2, fn: (f, o) => { const t = (th - o.y) / .6, x = Math.abs(((o.x / .32) % 1 + 1) % 1 - .5); if (t > .62 + x * .28) f.lerp(c1.set("#ffe2b0"), .9); } }); }
     for (let i = 0; i < 9; i++) {
       const x = -2.72 + i * .68, f = BUNT[i % 6];
       gl.add(rzyl(.15, .17, .03, .012, 20), "#ffe6d0", { x, y: th + .05, z: tz + .36, oben: "#ffffff", ao: 0 }).add(rzyl(.1, .1, .012, .004, 18), f[1], { x, y: th + .068, z: tz + .36, ao: 0 });

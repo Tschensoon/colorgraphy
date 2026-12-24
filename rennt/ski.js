@@ -53,11 +53,11 @@ function gipfel() {
   const m = new T.Mesh(g, mat(/* glsl */`varying vec3 p,n;void main(){p=position;n=normal;vec3 w=cameraPosition+position-vec3(cameraPosition.x*.35,0.,0.);vec4 c=projectionMatrix*viewMatrix*vec4(w,1.);c.z=c.w*(.9984+.0013*clamp((length(position.xz)-260.)/390.,0.,1.));gl_Position=c;}`, /* glsl */`varying vec3 p,n;
 void main(){vec3 N=normalize(n);vec4 a=texture2D(uRausch,p.xz*.0041+p.y*.002),b=texture2D(uRausch,vec2(p.x*.013+p.z*.006,p.y*.017));
  float l=smoothstep(-.35,.75,dot(N,normalize(vec3(-.72,.42,.38)))+(b.g-.5)*.4);
- vec3 schnee=mix(mix(vec3(.50,.62,.93),uOben,.18),mix(vec3(1.),uSonne,.35),l)*uTon,fels=mix(uDunkel*.72,mix(uDunkel,uHor,.42),l)*uTon;
+ vec3 schnee=mix(mix(vec3(.36,.50,.88),uOben,.2),mix(vec3(1.),uSonne,.45),l*l*(3.-2.*l))*uTon,fels=mix(uDunkel*.72,mix(uDunkel,uHor,.42),l)*uTon;
  float f=smoothstep(.60,.44,N.y+(b.r-.5)*.5+(a.g-.5)*.25)*smoothstep(-60.,20.,p.y);
  vec3 c=mix(schnee,fels,f*.85);float wald=smoothstep(12.,-28.,p.y+(b.g-.5)*40.);c=mix(c,mix(uDunkel,uA2,.25)*.9*uTon,wald*.55*smoothstep(.35,.6,b.r+.1));
  float fern=(length(p.xz)-260.)/390.,s=max(dot(normalize(p),uSun),0.);vec3 du=mix(uNebel,uHor,.4);du=mix(du,uSonne,.5*pow(s,8.));
- c=mix(c,du,clamp(.12+.34*fern+.75*smoothstep(35.,-75.,p.y),0.,1.));c+=uSonne*.16*pow(s,5.);gl_FragColor=vec4(c,1.);}`, {}, { side: T.DoubleSide }));
+ c=mix(c,du,clamp(.03+.27*fern+.75*smoothstep(35.,-75.,p.y),0.,1.));c+=uSonne*.16*pow(s,5.);gl_FragColor=vec4(c,1.);}`, {}, { side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 14; return m;
 }
 // ---------- Bänder, die dem Gelände folgen ----------

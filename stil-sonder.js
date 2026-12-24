@@ -1,5 +1,6 @@
 // Baukasten für die Sonderlevel im Farbenwind-Look: weiche Grundformen, die mit Vertexfarben zu wenigen Netzen verschmolzen
 // werden, gemalte Aussicht (Himmel, Sonne, Wolken, Bergketten), Sonnenflecken, Gras und Blumen. Dazu das Licht je Sonderlevel.
+import { U as LU } from "./rennt/kern.js";
 let S = null;
 export function sonder(T, STIL) {
   if (S) return S;
@@ -9,7 +10,30 @@ export function sonder(T, STIL) {
     zwei: std({ vertexColors: true, roughness: .92, side: T.DoubleSide }), licht: new T.MeshBasicMaterial({ vertexColors: true }),
     metall: std({ vertexColors: true, roughness: .25, metalness: .35 }),
   };
+  // Oberflächen je Ecke (Attribut art, siehe Bau): 0 lackiert, 1 Laub, 2 Holz, 3 Stoff, 4 Putz, 5 Stein, 6 Pappe. Struktur aus Rauschen und gemaltem Laub, Relief über die Höhe.
+  const HOEHE = `float sH = 0.0, sG = 1.0; { vec3 q = vO, k = abs( vNo ); vec2 u = k.y > max( k.x, k.z ) ? q.xz : k.x > k.z ? q.zy : q.xy; float a = floor( vArt + .5 );
+      if ( a == 1.0 ) { vec3 g = k * k; g *= g; g /= g.x + g.y + g.z; vec4 l = texture2D( uLaub, q.zy * .8 ) * g.x + texture2D( uLaub, q.xz * .8 ) * g.y + texture2D( uLaub, q.xy * .8 ) * g.z;
+        sH = l.b * .045; diffuseColor.rgb *= .45 + .95 * l.b + .25 * ( l.a - .5 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.25, 1.12, .6 ), step( .75, l.a ) * .5 ); }
+      else if ( a == 2.0 ) { float ein = texture2D( uRau, u * vec2( .33, .06 ) ).r, m = texture2D( uRau, u * vec2( 2.6, .16 ) + ein * .35 ).a, f = texture2D( uRau, u * vec2( 9.0, .5 ) ).a; m = smoothstep( .3, .7, m );
+        sH = m * .0035 + f * .003; diffuseColor.rgb *= .80 + .26 * m + .16 * ( f - .5 ); sG = 1.15 - .3 * m; }
+      else if ( a == 3.0 ) { float w = sin( u.x * 260.0 ) * sin( u.y * 260.0 ), n = texture2D( uRau, u * .9 ).a, nah = 1.0 - smoothstep( 3.0, 8.0, length( vViewPosition ) ); sH = w * .0008 * nah; diffuseColor.rgb *= .92 + .16 * n + .06 * w * nah; }
+      else if ( a == 4.0 ) { float n = texture2D( uRau, u * .55 ).a, f = texture2D( uRau, u * 2.7 ).a, g = texture2D( uRau, u * .06 ).r; sH = n * .02 + f * .008; diffuseColor.rgb *= .90 + .2 * g + .08 * ( f - .5 ); }
+      else if ( a == 5.0 ) { float n = texture2D( uRau, u * 1.6 ).a, f = texture2D( uRau, u * 5.0 ).a; sH = n * .03 + f * .01; diffuseColor.rgb *= .72 + .4 * n + .16 * f; }
+      else if ( a == 6.0 ) { float w = sin( u.x * 95.0 ), n = texture2D( uRau, u * 1.4 ).a; sH = w * .0008 + n * .004; diffuseColor.rgb *= .92 + .035 * w + .12 * ( n - .3 ); }
+      else { float n = texture2D( uRau, u * 1.3 ).a; diffuseColor.rgb *= .97 + .06 * n; sG = .85 + .35 * n; } }`;
+  const RELIEF = `{ vec3 dx = dFdx( - vViewPosition ), dy = dFdy( - vViewPosition ), r1 = cross( dy, normal ), r2 = cross( normal, dx ); float d = dot( dx, r1 ), h1 = dFdx( sH ), h2 = dFdy( sH ); normal = normalize( abs( d ) * normal - sign( d ) * ( h1 * r1 + h2 * r2 ) * .8 ); }`;
+  function stoff(m) {
+    m.onBeforeCompile = function (sh) {
+      STIL.haken.call(this, sh); sh.uniforms.uLaub = LU.uLaub; sh.uniforms.uRau = { value: RAUSCH };
+      sh.vertexShader = "attribute float art; varying float vArt; varying vec3 vO, vNo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vArt = art; vO = position; vNo = normal;");
+      sh.fragmentShader = "varying float vArt; varying vec3 vO, vNo; uniform sampler2D uLaub, uRau;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + HOEHE)
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughnessFactor * sG, .08, 1.0 );").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + RELIEF);
+    };
+    m.customProgramCacheKey = () => "sonder-stoff"; return m;
+  }
+  const klon = (m) => stoff(m.clone());                    // clone() übernimmt die Oberflächen nicht von selbst
 
+  for (const k of ["matt", "glanz", "zwei", "metall"]) stoff(M[k]);
   for (const k of ["matt", "glanz", "zwei", "metall"]) M[k].envMapIntensity = k === "metall" ? .8 : k === "glanz" ? .4 : .25;   // Himmelsspiegelung nur zart, sonst bleichen helle Farben aus
 
   // ---------- Grundformen ----------
@@ -47,7 +71,7 @@ export function sonder(T, STIL) {
     // Naht schließen: erste und letzte Spalte bekommen dieselbe Normale
     const n = g.attributes.normal, w = d * 7 + 1;
     for (let y = 0; y <= d * 5; y++) { const a = y * w, b = a + w - 1, x = n.getX(a) + n.getX(b), yy = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, yy, z) || 1; n.setXYZ(a, x / l, yy / l, z / l); n.setXYZ(b, x / l, yy / l, z / l); }
-    return g;
+    g.userData.art = 1; return g;
   }
   const bogenForm = (b, h, F = T.Shape) => { const s = new F(), r = b / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r); s.absarc(0, h - r, r, 0, Math.PI, false); s.lineTo(-r, 0); return s; };
   const bogen = (b, h) => new T.ShapeGeometry(bogenForm(b, h), 20);
@@ -62,7 +86,7 @@ export function sonder(T, STIL) {
       const u = p.getX(i) + .5, t = .5 - p.getY(i), eng = 1 - raffen * Math.sin(Math.min(1, t / .62) * Math.PI / 2) + raffen * .55 * Math.max(0, t - .62) / .38;
       p.setXYZ(i, u * b * eng, -t * h, Math.sin(u * falten * Math.PI * 2 + t * 1.2) * tief * (.5 + .5 * t));
     }
-    g.computeVertexNormals(); return g;
+    g.computeVertexNormals(); g.userData.art = 3; return g;
   }
   const rohr = (pkt, r, seg = 40, rund = 6) => new T.TubeGeometry(new T.CatmullRomCurve3(pkt.map(q => new T.Vector3(...q))), seg, r, rund, false);
   function sternForm(r, innen = .5, tief = .1) {
@@ -75,12 +99,12 @@ export function sonder(T, STIL) {
   const c1 = new T.Color(), c2 = new T.Color(), nm = new T.Matrix3(), eu = new T.Euler(), qu = new T.Quaternion(), ve = new T.Vector3(), sk = new T.Vector3(), nn = new T.Vector3();
   const VIOLETT = new T.Color("#5a4a9a");
   class Bau {
-    constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.m = null; }
+    constructor() { this.p = []; this.a = []; this.n = []; this.c = []; this.i = []; this.m = null; }
     // o: x y z, rx ry rz, s oder sx sy sz, oben (Farbe oben, Verlauf), ao (Verschattung unten), fn(farbe, ort, normale)
     add(g, farbe, o = {}) {
       const m = new T.Matrix4().compose(ve.set(o.x || 0, o.y || 0, o.z || 0), qu.setFromEuler(eu.set(o.rx || 0, o.ry || 0, o.rz || 0, "YXZ")), sk.set(o.sx ?? o.s ?? 1, o.sy ?? o.s ?? 1, o.sz ?? o.s ?? 1));
       if (o.in) m.premultiply(o.in);
-      nm.getNormalMatrix(m);
+      nm.getNormalMatrix(m); const art = o.art ?? g.userData.art ?? 0;
       const p = g.attributes.position, n = g.attributes.normal, b = this.p.length / 3; let y0 = Infinity, y1 = -Infinity; const ort = [];
       for (let k = 0; k < p.count; k++) { ve.fromBufferAttribute(p, k).applyMatrix4(m); ort.push(ve.x, ve.y, ve.z); y0 = Math.min(y0, ve.y); y1 = Math.max(y1, ve.y); }
       const h = Math.max(1e-4, y1 - y0), ao = o.ao ?? .22; c1.set(farbe); c2.set(o.oben || farbe); const grund = c1.clone(), kopf = c2.clone(), f = new T.Color();
@@ -89,7 +113,7 @@ export function sonder(T, STIL) {
         f.copy(grund).lerp(kopf, t * t * (3 - 2 * t));
         if (ao) { const d = ao * (1 - Math.min(1, t / .45)) + ao * .6 * Math.max(0, -nn.y); f.lerp(c1.copy(f).multiply(VIOLETT), Math.min(1, d)); }
         if (o.fn) o.fn(f, ve.set(x, y, z), nn);
-        this.p.push(x, y, z); this.n.push(nn.x, nn.y, nn.z); this.c.push(f.r, f.g, f.b);
+        this.p.push(x, y, z); this.a.push(art); this.n.push(nn.x, nn.y, nn.z); this.c.push(f.r, f.g, f.b);
       }
       const drehen = m.determinant() < 0;
       const idx = g.index; if (idx) for (let k = 0; k < idx.count; k += 3) this.i.push(b + idx.getX(k), b + idx.getX(k + (drehen ? 2 : 1)), b + idx.getX(k + (drehen ? 1 : 2)));
@@ -97,7 +121,7 @@ export function sonder(T, STIL) {
       g.dispose(); return this;
     }
     geo() {
-      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3)); g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3));
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3)); g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3)); g.setAttribute("art", new T.Float32BufferAttribute(this.a, 1));
       g.setIndex(this.i); g.userData.geteilt = true; return g;
     }
     netz(mat = M.matt, schatten = true) { const k = new T.Mesh(this.geo(), mat); k.castShadow = schatten; k.receiveShadow = mat !== M.licht; return k; }
@@ -126,28 +150,26 @@ export function sonder(T, STIL) {
   function aussicht(geo, o) {
     const m = new T.Mesh(geo, new T.ShaderMaterial({
       side: T.DoubleSide, fog: false,
-      uniforms: { rau: { value: RAUSCH }, zeit: STIL.U.sZeit, oben: f3(o.oben), mitte: f3(o.mitte), hor: f3(o.horizont), son: f3(o.sonne), nah: f3(o.nah), fern: f3(o.fern), ort: { value: new T.Vector2(...o.ort) }, heb: { value: o.heben || 0 }, nacht: { value: o.nacht || 0 }, gr: { value: o.gross || .058 }, wo: { value: o.wolken ?? 1 } },
+      uniforms: { rau: { value: RAUSCH }, zeit: STIL.U.sZeit, oben: f3(o.oben), mitte: f3(o.mitte), hor: f3(o.horizont), son: f3(o.sonne), nah: f3(o.nah), fern: f3(o.fern), ort: { value: new T.Vector2(...o.ort) }, heb: { value: o.heben || 0 }, nacht: { value: o.nacht || 0 }, uWolken: LU.uWolken, uLaub: LU.uLaub, gr: { value: o.gross || .036 }, wo: { value: o.wolken ?? 1 } },
       vertexShader: "varying vec3 w; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }",
-      fragmentShader: `varying vec3 w; uniform sampler2D rau; uniform vec3 oben, mitte, hor, son, nah, fern; uniform vec2 ort; uniform float zeit, heb, nacht, gr, wo;
+      fragmentShader: `varying vec3 w; uniform sampler2D rau, uWolken, uLaub; uniform vec3 oben, mitte, hor, son, nah, fern; uniform vec2 ort; uniform float zeit, heb, nacht, gr, wo;
         float zuf(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() {
           vec3 d = normalize(w - cameraPosition); float a = atan(d.x, -d.z), e = asin(clamp(d.y, -1., 1.)) - heb, r = length(vec2(a, e) - ort), h = max(e, 0.);
           vec3 c = mix(hor, mitte, 1. - exp(-h * 6.)); c = mix(c, oben, 1. - exp(-h * h * 7.));
           if (nacht > 0.) { vec2 g = vec2(a, e) * 26., z = floor(g); float q = zuf(z); c += vec3(1., .95, .9) * nacht * smoothstep(.09 * fract(q * 37.) + .03, 0., length(fract(g) - .3 - .4 * vec2(zuf(z + 7.), zuf(z + 3.)))) * step(.55, q) * smoothstep(.08, .4, e) * (.7 + .3 * sin(zeit * (1. + q * 2.) + q * 60.)); }
-          vec3 hell = mix(mix(son, vec3(1.), .4), hor, .25), dunkel = mix(hor, oben, .4);
-          for (int i = 0; i < 2; i++) { float q = float(i);
-            vec2 u = vec2(a * (1.5 - .5 * q) + zeit * .0012 * (1. + q) + q * .37, e * (1.9 - .5 * q) + q * .3);
-            float g = texture2D(rau, vec2(a * (.62 - .2 * q) + q * .53 + zeit * .0009, .21 + q * .4)).r - .22 * exp(-r * r * 40.), ball = texture2D(rau, u).b, fein = texture2D(rau, u * 2.3).a;
-            float hoch = .1 + .13 * q + (.24 + .1 * q) * smoothstep(.44, .8, g), fuss = .06 + .14 * q;
-            float hh = (hoch - e) * 11. + ball * 1.5 + fein * .4 - 1.25, dw = smoothstep(0., .12, hh) * smoothstep(.42, .52, g) * smoothstep(fuss - .03, fuss + .05, e + .03 * ball);
-            vec3 f = mix(dunkel, hell, clamp(ball * 1.1 + fein * .4 + (e - fuss) / (hoch - fuss + .04) * .6 - .75, 0., 1.)) + son * (.3 * exp(-r * r * 12.) + .25 * (1. - smoothstep(0., .4, hh)) * (.25 + exp(-r * 3.)));
-            c = mix(c, f, dw * (.85 - .2 * q) * wo); }
-          c += son * (.3 * exp(-r * r * 22.) + .1 * exp(-r * 3.));
+          vec3 hell = mix(mix(son, vec3(1.), .55), hor, .15), dunkel = mix(hor, oben, .45);
+          for (int i = 0; i < 2; i++) { float q = float(i);   // Haufenwolken aus der gemalten Kachel der Laufwelt
+            vec2 u = vec2(a * (.62 - .16 * q) + zeit * (.0006 + q * .0007) + q * .37 + .08, (e - .03 - .13 * q) / (.36 + .22 * q)); if (u.y < 0. || u.y > 1.) continue;
+            vec4 k = texture2D(uWolken, u); float dw = k.a * smoothstep(0., .14, u.y) * (1. - .7 * exp(-r * r * 160.));
+            vec3 f = mix(dunkel, hell, smoothstep(.5, .95, k.r)) + son * (1. - k.a) * k.a * 1.6 * exp(-r * 2.6); c = mix(c, f, dw * (.92 - .15 * q) * wo); }
+          c += son * (.5 * exp(-r * r * 60.) + .22 * exp(-r * 4.5));
           c = mix(c, mix(son, vec3(1.), .75) * 1.12, smoothstep(gr + .003, gr - .003, r));
           for (int i = 0; i < 4; i++) { float f = 1. - float(i) / 3., k = float(i);
             float b = .115 - .036 * k + (.05 - .006 * k) * sin(a * (3.1 + k * .6) + k * 2.7 + .6) + (.022 - .002 * k) * sin(a * (7.7 + k) + k * 5.1) + .006 * sin(a * 19. + k * 3.);
             b *= 1. - .35 * exp(-pow((a - ort.x) * 3.5, 2.));
             float v = b - e; vec3 q = mix(nah, fern, f); q += (texture2D(rau, vec2(a * 1.6 + k * .3, e * 5.)).r - .5) * .12 * (1. - f * .6);
+            { vec4 l = texture2D(uLaub, vec2(a * 3.4 + k * .4, e * 5.5)); q *= 1. + (l.b - .55) * (.75 - .2 * k) * smoothstep(-.1, .25, texture2D(rau, vec2(a * .9 + k * .3, e * 2.)).r - .42); }
             q = mix(q, mix(hor, fern, .35), smoothstep(.0, .17, v) * (.3 + .45 * f)); q += son * exp(-v * 130.) * (.22 + .5 * exp(-r * 2.6));
             c = mix(c, q, smoothstep(-.0014, .0014, v)); }
           c += (zuf(gl_FragCoord.xy) - .5) * .008;
@@ -205,28 +227,51 @@ export function sonder(T, STIL) {
 
   // ---------- Gemalte Flächen ----------
   const leinwand = (w, h, malen, wdh) => { const c = document.createElement("canvas"); c.width = w; c.height = h; malen(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (wdh) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
-  // Breite Dielen, jede mit eigenem weichen Verlauf, keine Körnung
-  const dielen = (farben, fuge) => leinwand(512, 512, (g, w, h) => {
-    const n = 6, bh = w / n;
+  // Breite Dielen mit gemalter Maserung: feine Fasern, die um Astlöcher herumlaufen
+  const dielen = (farben, fuge) => leinwand(1024, 1024, (g, w, h) => {
+    const n = 6, bw = w / n; let s = 4711; const z = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) {
-      const stoss = h * ((i * .37) % 1);
-      for (const [y0, y1, k] of [[0, stoss, 0], [stoss, h, 1]]) {
-        const f = farben[(i * 2 + (stoss && y0 === 0 ? 1 : 0)) % farben.length], v = g.createLinearGradient(i * bh, 0, (i + 1) * bh, 0); g.fillStyle = f; g.fillRect(i * bh, y0, bh, y1 - y0);
-        v.addColorStop(0, "rgba(255,240,210,.22)"); v.addColorStop(.3, "rgba(255,240,210,0)"); v.addColorStop(1, "rgba(90,50,90,.14)"); g.fillStyle = v; g.fillRect(i * bh, y0, bh, y1 - y0);
+      const stoss = Math.round(h * ((i * .37 + .06) % 1)), x0 = i * bw;
+      for (const [y0, y1, k] of [[stoss - h, stoss, 0], [stoss, stoss + h, 0]]) {   // je Spalte eine lange Diele, nahtlos über den Rand
+        s = 900 + i * 77; g.save(); g.beginPath(); g.rect(x0, y0, bw, y1 - y0); g.clip(); g.fillStyle = farben[(i * 2 + k) % farben.length]; g.fillRect(x0, y0, bw, h);
+        const aeste = i % 2 ? [[x0 + bw * (.3 + .4 * z()), y0 + h * (.2 + .5 * z()), 9 + 8 * z()]] : [];
+        for (let f = 0; f < 46; f++) {
+          const u = (f + z() * .8) / 46, a = z(), dunkel = a > .35; g.strokeStyle = dunkel ? `rgba(104,48,40,${.05 + .15 * z()})` : `rgba(255,236,200,${.06 + .13 * z()})`; g.lineWidth = .8 + 2.6 * z() * z(); g.beginPath();
+          for (let q = 0; q <= 32; q++) { const y = y0 + h * q / 32, p = q / 32 * Math.PI * 2; let x = x0 + u * bw + Math.sin(p + i) * 5 + Math.sin(p * 2 + i * 2 + u * 2) * 3; for (const [ax, ay, r] of aeste) { const d = x - ax, e = Math.exp(-(((y - ay) / (r * 4.5)) ** 2)); x += Math.sign(d || 1) * r * 1.4 * e * Math.exp(-Math.abs(d) / (r * 2.2)); } q ? g.lineTo(x, y) : g.moveTo(x, y); }
+          g.stroke();
+        }
+        for (const [ax, ay, r] of aeste) for (const [m, c] of [[1.1, "rgba(120,56,40,.35)"], [.7, "rgba(96,40,36,.45)"], [.35, "rgba(60,24,30,.5)"]]) { g.fillStyle = c; g.beginPath(); g.ellipse(ax, ay, r * m * .75, r * m * 1.5, 0, 0, 7); g.fill(); }
+        const v = g.createLinearGradient(x0, 0, x0 + bw, 0); v.addColorStop(0, "rgba(255,240,210,.20)"); v.addColorStop(.12, "rgba(255,240,210,0)"); v.addColorStop(.88, "rgba(70,30,60,0)"); v.addColorStop(1, "rgba(70,30,60,.22)"); g.fillStyle = v; g.fillRect(x0, y0, bw, h);
+        g.restore(); g.fillStyle = fuge; g.fillRect(x0, y0 - 2, bw, 4);
       }
-      g.fillStyle = fuge; g.fillRect(i * bh - 1.5, 0, 3, h); g.fillRect(i * bh, stoss - 1.5, bh, 3);
-      g.strokeStyle = "rgba(110,60,60,.1)"; g.lineWidth = 3; g.lineCap = "round";
-      for (let k = 0; k < 3; k++) { const x = (i + .25 + k * .25) * bh, y = h * ((i * .29 + k * .31) % .7); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 9, y + 70, x, y + 140); g.stroke(); }
+      g.fillStyle = fuge; g.fillRect(x0 - 2, 0, 4, h); if (!i) g.fillRect(w - 2, 0, 4, h);
     }
   }, true);
   function dielenBoden(b, t, farben = ["#e8a86c", "#e09a60", "#f0b67c", "#dc9560"], fuge = "rgba(120,60,70,.42)", kachel = 2.4) {
     const g = new T.PlaneGeometry(b, t).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * b / kachel, uv.getY(i) * t / kachel);
-    const m = new T.Mesh(g, std({ map: dielen(farben, fuge), roughness: .62, envMapIntensity: .35 })); m.receiveShadow = true; return m;
+    const mat = std({ map: dielen(farben, fuge), roughness: .5, envMapIntensity: .35 }), fen = { value: [0, 1, 2].map(() => new T.Vector4()) }, wz = { value: -5 }, fl = { value: new T.Color("#ffe2b8") };
+    // gewachste Dielen: Maserung, Relief in den Fugen und das Fenster als weicher Spiegel (fenster: [x, unten, Breite, Höhe] in Weltmaßen)
+    mat.onBeforeCompile = function (sh) {
+      STIL.haken.call(this, sh); Object.assign(sh.uniforms, { uRau: { value: RAUSCH }, uFen: fen, uWZ: wz, uFL: fl });
+      sh.vertexShader = "varying vec3 vWe;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vWe = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
+      sh.fragmentShader = "varying vec3 vWe; uniform sampler2D uRau; uniform vec4 uFen[3]; uniform float uWZ; uniform vec3 uFL;\n" + sh.fragmentShader
+        .replace("#include <map_fragment>", `float sBrett = 0.0, sH = 0.0; { vec3 roh = texture2D( map, vMapUv ).rgb; float m = texture2D( uRau, vWe.xz * .11 ).r; sBrett = smoothstep( .15, .6, dot( roh, vec3( .3, .59, .11 ) ) ); sH = dot( roh, vec3( .3, .59, .11 ) ) * .009 * ( 1.0 - smoothstep( 4.0, 11.0, length( vViewPosition ) ) ); diffuseColor.rgb *= roh * ( .84 + .3 * m ); }`)
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness * ( 1.15 - .35 * sBrett );")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + RELIEF)
+        .replace("#include <opaque_fragment>", `{ vec3 V = normalize( vWe - cameraPosition ), N = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ), R = reflect( V, normalize( mix( vec3( 0.0, 1.0, 0.0 ), N, .35 ) ) ); float fr = .24 + .60 * pow( 1.0 - max( - V.y, 0.0 ), 2.5 ), licht = 0.0;
+          if ( R.z < - .02 ) { float t = ( uWZ - vWe.z ) / R.z; vec2 h = vWe.xy + R.xy * t; float w = .12 + .05 * max( t, 0.0 );
+            for ( int i = 0; i < 3; i ++ ) { vec4 f = uFen[ i ]; if ( f.z <= 0.0 ) continue; vec2 q = vec2( abs( h.x - f.x ), h.y - f.y ); float r = f.z * .5, d = q.y > f.w - r ? r - length( vec2( q.x, q.y - f.w + r ) ) : min( r - q.x, q.y );
+              float sp = smoothstep( 0.0, .10, abs( abs( h.x - f.x ) - r / 3.0 ) ); licht += smoothstep( - w, w, d ) * ( .72 + .28 * sp ) * step( 0.0, t ); } }
+          outgoingLight += uFL * licht * fr * ( .55 + .45 * sBrett ); }\n #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => "sonder-dielen";
+    const m = new T.Mesh(g, mat); m.receiveShadow = true;
+    m.spiegel = (z, liste, farbe) => { wz.value = z; liste.slice(0, 3).forEach((f, i) => fen.value[i].set(...f)); fl.value.set(farbe); return m; }; return m;
   }
   // Wand mit Verlauf (unten dunkler, oben heller) in einem Netz
   function wand(bau, b, h, unten, oben, o = {}) {
     const g = new T.PlaneGeometry(b, h, 8, 12).translate(0, h / 2, 0);
-    return bau.add(g, unten, { oben, ao: 0, ...o });
+    return bau.add(g, unten, { oben, ao: 0, art: 4, ...o });
   }
 
   // ---------- Pflanzen ----------
@@ -244,7 +289,7 @@ export function sonder(T, STIL) {
   // Runder Laubbaum: Stamm und Krone aus mehreren Buckelkugeln
   function baum(bau, x, z, gr = 1, unten = "#2f8a6a", oben = "#c4e67c", stamm = "#8a5a6a", saat = 1) {
     const mm = matrix(x, 0, z, saat * 2.1, gr);
-    bau.add(rzyl(.2, .11, 1.7, .05, 9), stamm, { in: mm, y: .8, oben: "#c48a74" });
+    bau.add(rzyl(.2, .11, 1.7, .05, 9), stamm, { in: mm, y: .8, art: 2, oben: "#c48a74" });
     for (const [a, b, c, r] of [[0, 2.35, 0, .95], [-.62, 1.95, .1, .66], [.64, 2.05, -.05, .7], [.12, 3.05, .02, .66], [-.1, 1.9, .5, .6]]) bau.add(busch(r, saat + a * 3 + b, 2.6 | 0, .2), unten, { in: mm, x: a, y: b, z: c, sy: .92, oben, ao: .4 });
   }
   // Gras: Büschel aus gebogenen Halmen, wiegt im Wind. Rechteck x0..x1, z0..z1; frei(x, z) = true lässt Stellen aus
@@ -276,7 +321,7 @@ export function sonder(T, STIL) {
     const bau = new Bau();
     for (let i = 0; i < 5; i++) { const w = i / 5 * Math.PI * 2; bau.add(new T.SphereGeometry(1, 5, 3), "#ffffff", { x: Math.cos(w) * .62, z: Math.sin(w) * .62, y: .06, sx: .46, sy: .12, sz: .46, ao: 0 }); }
     const geo = bau.geo(), n = geo.attributes.position.count, mitte = new Bau().add(new T.SphereGeometry(.3, 6, 3), "#ffc93a", { y: .14, sy: .6, ao: 0 });
-    const alle = new Bau(); alle.p.push(...geo.attributes.position.array, ...mitte.p); alle.n.push(...geo.attributes.normal.array, ...mitte.n); alle.c.push(...geo.attributes.color.array, ...mitte.c); alle.i.push(...geo.index.array, ...mitte.i.map(k => k + n));
+    const alle = new Bau(); alle.p.push(...geo.attributes.position.array, ...mitte.p); alle.n.push(...geo.attributes.normal.array, ...mitte.n); alle.c.push(...geo.attributes.color.array, ...mitte.c); alle.a.push(...geo.attributes.art.array, ...mitte.a); alle.i.push(...geo.index.array, ...mitte.i.map(k => k + n));
     const g = alle.geo(), m = new T.InstancedMesh(g, M.blume ||= (() => {   // nur die weißen Blätter nehmen die Instanzfarbe an
       const b = std({ vertexColors: true, roughness: .9 }); b.onBeforeCompile = (sh) => { STIL.haken(sh); sh.vertexShader = sh.vertexShader.replace("#include <color_vertex>", "vColor = color; if (color.b > .5) vColor.rgb *= instanceColor.rgb;"); }; b.customProgramCacheKey = () => "sonder-blume"; return b; })(), anzahl);
     const ma = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), z = Math.random, c = new T.Color(); let k = 0, v = 0;
@@ -356,7 +401,7 @@ export function sonder(T, STIL) {
       wand(b, 44, 15, "#e58f86", "#f8c9a0", { z: WZ });
       for (const s of [-1, 1]) wand(b, 30, 15, "#c97f92", "#eeb69a", { x: s * 16, z: 8, ry: -s * Math.PI / 2 });
       // Holzsockel mit runder Leiste
-      for (let i = 0; i < 22; i++) b.add(rbox(1.94, 1.5, .12, .05), "#b8697e", { x: -20.5 + i * 1.96, y: .75, z: WZ + .06, oben: i % 2 ? "#e39a86" : "#dc917f", ao: .3 });
+      for (let i = 0; i < 22; i++) b.add(rbox(1.94, 1.5, .12, .05), "#b8697e", { x: -20.5 + i * 1.96, y: .75, z: WZ + .06, art: 2, oben: i % 2 ? "#e39a86" : "#dc917f", ao: .3 });
       b.add(rbox(44, .14, .26, .06), "#fbe3c0", { y: 1.55, z: WZ + .1, ao: .1 });
       // drei Bogenfenster
       for (const [x, br, h] of [[0, 6, 7], [-9.4, 5, 6], [9.4, 5, 6]]) {
@@ -374,7 +419,7 @@ export function sonder(T, STIL) {
       b.add(kapsel(.07, 11.5, 8), "#ffd9a0", { y: 11.3, z: WZ + .36, rz: Math.PI / 2, ao: 0 });
       // Sprossenwände, Matten- und Kissenstapel, Bälle
       for (const s of [-1, 1]) {
-        for (const x of [2.55, 3.95]) b.add(rbox(.12, 3, .14, .04), "#d98a5e", { x: s * x, y: 1.55, z: WZ + .3, oben: "#f4b980" });
+        for (const x of [2.55, 3.95]) b.add(rbox(.12, 3, .14, .04), "#d98a5e", { x: s * x, y: 1.55, z: WZ + .3, art: 2, oben: "#f4b980" });
         for (let i = 0; i < 9; i++) b.add(kapsel(.035, 1.3, 7), "#ffd9a4", { x: s * 3.25, y: .4 + i * .3, z: WZ + .33, rz: Math.PI / 2, ao: .1 });
       }
       const mf = [["#f2705c", "#ff9c7c"], ["#ffb444", "#ffd884"], ["#57b8a8", "#9ce0c4"], ["#7a6cd8", "#aca0f4"]];
@@ -392,16 +437,16 @@ export function sonder(T, STIL) {
       for (let i = 0; i < 74; i++) { const x = -19.8 + i * .54, s = new T.Shape(); s.moveTo(-.19, 0); s.lineTo(.19, 0); s.quadraticCurveTo(.13, -.24, 0, -.4); s.quadraticCurveTo(-.13, -.24, -.19, 0); wi.add(new T.ShapeGeometry(s, 5), wf[i % 6], { x, y: hoehe(x) + .005, z: WZ + .63, oben: "#ffffff", ao: 0, ry: Math.sin(i * 1.7) * .25, fn: (f, o) => f.lerp(c2.set(wf[i % 6]), .78) }); }
       if (fest) {   // Tannengirlande über dem Sockel und Schneerand auf den Fensterbänken
         const pk = []; for (let i = 0; i <= 60; i++) { const x = -15 + i * .5; pk.push([x, 1.75 - Math.abs(Math.sin(x * Math.PI / 4)) * .42, WZ + .4]); }
-        b.add(rohr(pk, .15, 200, 7), "#1f6a5a", { ao: .3, oben: "#5cb07a", fn: (f, o) => f.multiplyScalar(.86 + .22 * Math.abs(Math.sin(o.x * 21 + o.y * 17))) });
+        b.add(rohr(pk, .15, 200, 7), "#1f6a5a", { art: 1, ao: .3, oben: "#5cb07a", fn: (f, o) => f.multiplyScalar(.86 + .22 * Math.abs(Math.sin(o.x * 21 + o.y * 17))) });
         for (let i = 0; i < 15; i++) { const x = -14 + i * 2; gl.add(kugel(.13, 12, 9), wf[i % 3], { x: x + .5, y: 1.52 - Math.abs(Math.sin((x + .5) * Math.PI / 4)) * .42, z: WZ + .52, oben: "#ffe2b0" }); }
       }
       const n1 = b.netz(M.matt), n2 = gl.netz(M.glanz), n3 = wi.netz(M.zwei, false); n1.castShadow = false;
       const aus = [[0, 6, 7], [-9.4, 5, 6], [9.4, 5, 6]].map(([x, br, h]) => { const q = bogen(br, h); q.translate(x, 3.7, WZ + .02); return q; });
       const sm = new Bau(); aus.forEach(q => sm.add(q, "#ffffff", { ao: 0 }));
       const au = aussicht(sm.geo(), { ...AUSSICHT[fest ? "schneeabend" : "abend"], heben: .115 });
-      const bo = dielenBoden(44, 34); bo.position.z = 10;
-      const fl = lichtfleck(6.4, 8.5, "#ffa860", .3, -.12); fl.position.set(.3, .015, .6);
-      const st = strahl([[-1.9, 9.6, -4.6, .8, -1.2, .1, 3, 1.5], [0, 10.4, -4.6, .8, .6, .1, 3.4, 1.5], [1.9, 9.6, -4.6, .8, 2.6, .1, 3, 1.5]], "#ffc890", .15);
+      const bo = dielenBoden(44, 34); bo.position.z = 10; bo.spiegel(WZ, [[0, 3.7, 6, 7], [-9.4, 3.7, 5, 6], [9.4, 3.7, 5, 6]], "#ffc99a");
+      const fl = lichtfleck(6.4, 8.5, "#ffa860", .46, -.12); fl.position.set(.3, .015, .6);
+      const st = strahl([[-1.9, 9.6, -4.6, .8, -1.2, .1, 3, 1.5], [0, 10.4, -4.6, .8, .6, .1, 3.4, 1.5], [1.9, 9.6, -4.6, .8, 2.6, .1, 3, 1.5]], "#ffc890", .27);
       halleVorlage = [bo, n1, n2, n3, au, fl, st];
     }
     for (const o of halleVorlage) g.add(o.clone());
@@ -438,5 +483,5 @@ export function sonder(T, STIL) {
     const g = new T.Group(); g.add(new Bau().add(rzyl(.085, .085, .96, .03, 16), "#f0a860", { oben: "#ffd49a" }).add(rzyl(.105, .105, .05, .02, 16), "#e85f6a", { y: .46, ao: 0 }).add(rzyl(.105, .105, .05, .02, 16), "#e85f6a", { y: -.46, ao: 0 }).netz(M.glanz));
     const f = new T.Mesh(rzyl(.19, .19, .78, .03, 22), std({ color: "#cfeaff", roughness: .15, transparent: true, opacity: .62, emissive: "#9cc8ff", emissiveIntensity: .15 })); g.add(f); return g;
   }
-  return S = { M, rbox, rzyl, kugel, kapsel, busch, bogen, bogenRahmen, vorhang, rohr, sternForm, Bau, matrix, aussicht, AUSSICHT, lichtfleck, strahl, schweben, leinwand, dielen, dielenBoden, wand, pflanze, baum, gras, blumen, lichter, licht, aus, halle, kissen, stuhl, folienRolle, folienLage };
+  return S = { M, klon, rbox, rzyl, kugel, kapsel, busch, bogen, bogenRahmen, vorhang, rohr, sternForm, Bau, matrix, aussicht, AUSSICHT, lichtfleck, strahl, schweben, leinwand, dielen, dielenBoden, wand, pflanze, baum, gras, blumen, lichter, licht, aus, halle, kissen, stuhl, folienRolle, folienLage };
 }

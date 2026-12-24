@@ -21,17 +21,17 @@ export function pfeilWelt(T, W, handy) {
     for (let i = 0; i < 23; i++) { const x = -12 + i * 1.09, s = Math.sin(i * 2.7) * .5 + .5; b.add(SO.busch(.92, i * 1.7, 2, .15), "#1f7a62", { x, y: .72 + s * .12, z: -11 + s * .3, sy: .98 + s * .14, oben: s > .5 ? "#a4d868" : "#8ccf74", ao: .45 }); }
     for (const [x, z, s, u, o] of [[4.6, -14.5, 1.45, "#b8506e", "#ffb0bc"], [-6.6, -15, 1.7, "#2a8460", "#a4dc5c"], [2.4, -19, 1.5, "#3f9474", "#b4e07c"], [8.6, -17, 1.9, "#2f8a62", "#9ad850"], [-10.5, -18, 1.8, "#c0647e", "#ffc4cc"], [-1.6, -21, 1.35, "#c8788c", "#ffdadc"]]) SO.baum(b, x, z, s, u, o, "#8a5a6a", x);
     const hm = SO.matrix(-3.6, 0, -16.5, .22, 1.15);   // Kita-Häuschen mit rundem Dach
-    b.add(rbox(3.6, 2.6, 2.6, .25, 3), "#ffcf9a", { in: hm, y: 1.3, oben: "#fff0cc" });
+    b.add(rbox(3.6, 2.6, 2.6, .25, 3), "#ffcf9a", { art: 4, in: hm, y: 1.3, oben: "#fff0cc" });
     { const d = new T.Shape(); d.moveTo(-2.2, 0); d.quadraticCurveTo(-1.3, .5, 0, 1.9); d.quadraticCurveTo(1.3, .5, 2.2, 0); d.quadraticCurveTo(0, -.14, -2.2, 0); b.add(new T.ExtrudeGeometry(d, { depth: 2.9, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -1.45), "#e0586a", { in: hm, y: 2.5, oben: "#ff9f86", ao: .15 }); }
     for (const x of [-1, 1]) { b.add(SO.bogenRahmen(.66, .95, .1, .08), "#fffaf0", { in: hm, x, y: .95, z: 1.3, ao: 0 }); b.add(SO.bogen(.66, .95), "#5a9ad8", { in: hm, x, y: .95, z: 1.32, oben: "#ffe6b0", ao: 0 }); }
-    b.add(rzyl(.2, .2, 1, .05, 12), "#f0a07a", { in: hm, x: 1.1, y: 4, z: -.3, oben: "#ffd0a8" });
+    b.add(rzyl(.2, .2, 1, .05, 12), "#f0a07a", { art: 5, in: hm, x: 1.1, y: 4, z: -.3, oben: "#ffd0a8" });
     // Pfosten, Zielscheiben auf Staffeleien
     const pz = -9.6, ph = 3.15;
-    for (const s of [-1, 1]) { b.add(rzyl(.1, .075, ph, .03, 12), "#d98a5a", { x: s * px, y: ph / 2, z: pz, oben: "#ffc890" }); gl.add(kugel(.13, 14, 10), "#ffb93e", { x: s * px, y: ph + .06, z: pz, oben: "#ffe89c" }); }
+    for (const s of [-1, 1]) { b.add(rzyl(.1, .075, ph, .03, 12), "#d98a5a", { art: 2, x: s * px, y: ph / 2, z: pz, oben: "#ffc890" }); gl.add(kugel(.13, 14, 10), "#ffb93e", { x: s * px, y: ph + .06, z: pz, oben: "#ffe89c" }); }
     const sx = handy ? 3.35 : 5.6;
     for (const s of [-1, 1]) {
       const m = SO.matrix(s * sx, 0, -9, -s * .25, handy ? .82 : 1);
-      for (const q of [-1, 1]) b.add(rzyl(.035, .045, 1.95, .015, 9), "#d98a5a", { in: m, x: q * .38, y: .94, z: -.13, rz: q * .12, rx: .1, oben: "#ffc890" });
+      for (const q of [-1, 1]) b.add(rzyl(.035, .045, 1.95, .015, 9), "#d98a5a", { art: 2, in: m, x: q * .38, y: .94, z: -.13, rz: q * .12, rx: .1, oben: "#ffc890" });
       ["#fff4e2", "#f2604e", "#fff4e2", "#f2604e", "#ffc23e"].forEach((f, i) => gl.add(rzyl(.57 - i * .115, .57 - i * .115, .07, .03, 24), f, { in: m, y: 1.45, z: i * .013, rx: Math.PI / 2, ao: .05 }));
       for (let i = 0; i < 3; i++) pfeilBau(gl, new T.Matrix4().multiplyMatrices(m, new T.Matrix4().compose(new T.Vector3(zufall(-.3, .3), 1.45 + zufall(-.3, .3), .24), new T.Quaternion().setFromEuler(new T.Euler(zufall(-.2, .2), Math.PI + zufall(-.2, .2), 0)), new T.Vector3(1.5, 1.5, 1.5))));
     }
@@ -40,10 +40,10 @@ export function pfeilWelt(T, W, handy) {
     deckungen.forEach(({ x, b: br, h }, i) => {
       const unten = h * .62, oben = h - unten, m = SO.matrix(x, 0, DZ), [p0, p1] = pappe[i], dreh = [.16, -.12, -.2][i], m2 = m.clone().multiply(SO.matrix([-.08, .06, .1][i], unten, 0, dreh));
       const karton = (mm, w, hh, t, y) => {
-        b.add(rbox(w, hh, t, .03), p0, { in: mm, y, oben: p1, ao: .3 }).add(rbox(w * .17, hh + .004, t + .008, .012, 1), "#ffe2ae", { in: mm, y, ao: .12 });
+        b.add(rbox(w, hh, t, .03), p0, { art: 6, in: mm, y, oben: p1, ao: .3 }).add(rbox(w * .17, hh + .004, t + .008, .012, 1), "#ffe2ae", { in: mm, y, ao: .12 });
       };
       karton(m, br, unten, .8, unten / 2); karton(m2, br * .72, oben, .62, oben / 2);
-      for (const s of [-1, 1]) b.add(rbox(br * .7, .022, .3, .01, 1), "#ffd096", { in: m2, y: oben + .06, z: s * .38, rx: s * -.5, ao: .1 });
+      for (const s of [-1, 1]) b.add(rbox(br * .7, .022, .3, .01, 1), "#ffd096", { art: 6, in: m2, y: oben + .06, z: s * .38, rx: s * -.5, ao: .1 });
       b.add(rbox(br * .62, .01, .5, .004, 1), "#8a5254", { in: m2, y: oben + .002, ao: 0 });
       // Aufdruck: Stern, Herz aus Kugeln oder Pfeil nach oben
       const ax = br * .3, ay = unten * .5, az = .405;

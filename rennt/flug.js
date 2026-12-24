@@ -57,23 +57,28 @@ const meerInsel = (nah, i) => {
 // ---------- Flächen ----------
 const KOPF = /* glsl */`float wh(vec2 p){return texture2D(uRausch,p*.0105).a*3.8+texture2D(uRausch,p*.027+.3).a*1.5+texture2D(uRausch,p*.0042+.1).r*2.8;}\n`;
 const wolkenMeer = (form) => new T.Mesh(form, mat(KOPF + /* glsl */`uniform vec3 uRast;varying vec3 w;void main(){w=position;w.xz+=uRast.xy;w.y=wh(w.xz)-7.2;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, KOPF + /* glsl */`varying vec3 w;
-void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float e=.55+t*.012,h=wh(w.xz);
+void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float e=.55+t*.012,h=wh(w.xz);float nah=exp(-t*.022);
  vec3 N=normalize(vec3(wh(w.xz-vec2(e,0.))-wh(w.xz+vec2(e,0.)),1.5*e,wh(w.xz-vec2(0.,e))-wh(w.xz+vec2(0.,e))));
- vec3 licht=mix(mix(uSonne,vec3(1.),.45),uHor,.22),schatten=mix(mix(uHor,uOben,.62),uA3,.12);licht=mix(licht,mix(uHor,uSonne,.45),uNacht*.75);
- float tief=smoothstep(2.2,6.2,h),l=smoothstep(-.12,.95,dot(N,uSun)*.62+N.y*.42);
+ // kleine Ballen auf den großen: feines Relief in der Nähe
+ vec2 q=w.xz*.06;float d=.016,k0=texture2D(uRausch,q).g;N=normalize(N+(vec3(texture2D(uRausch,q-vec2(d,0.)).g-texture2D(uRausch,q+vec2(d,0.)).g,0.,texture2D(uRausch,q-vec2(0.,d)).g-texture2D(uRausch,q+vec2(0.,d)).g)*1.5)*(.3+.7*nah));h+=(k0-.5)*2.2;
+ vec3 licht=mix(mix(uSonne,vec3(1.),.45),uHor,.22),schatten=mix(mix(uHor,uOben,.80),uA3,.14)*.93;licht=mix(licht,mix(uHor,uSonne,.45),uNacht*.75);
+ float tief=smoothstep(2.2,6.2,h),l=smoothstep(.0,.92,dot(N,uSun)*.72+N.y*.36);
  vec3 c=mix(schatten,licht,clamp(l*(.18+.9*tief),0.,1.));c=mix(c*.88,c,tief);
- float ra=1.-max(dot(N,V),0.);c+=uSonne*(ra*ra*ra*.34*smoothstep(-.2,.5,dot(N,uSun)+.2)+.14*pow(max(dot(-V,uSun),0.),6.))*(1.-.5*uNacht);
+ float ra=1.-max(dot(N,V),0.);c+=uSonne*(ra*ra*ra*.42*smoothstep(-.2,.5,dot(N,uSun)+.2)+.14*pow(max(dot(-V,uSun),0.),6.))*(1.-.5*uNacht);
  gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3() } }));
 const meer = (form) => new T.Mesh(form, mat(/* glsl */`uniform vec3 uRast;varying vec3 w;void main(){w=position;w.xz+=uRast.xy;w.y=0.;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, /* glsl */`varying vec3 w;
 void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=r/t;vec2 p=w.xz;float ruhe=exp(-t*.02);
  float a=texture2D(uRausch,p*vec2(.03,.06)+vec2(uUhr*.012,uUhr*.02)).r,b=texture2D(uRausch,p*vec2(.09,.2)-vec2(uUhr*.018,uUhr*.012)).g,g=texture2D(uRausch,p*.011).r;
  float wl=sin(p.y*.9+p.x*.35+a*7.+uUhr*1.4)*.5+sin(p.y*1.7-p.x*.8+b*5.-uUhr*1.9)*.3;
- vec3 N=normalize(vec3((a-.5)*.26+(b-.5)*.2,1.,(b-.5)*.34+wl*.05*ruhe));
+ vec2 kr=texture2D(uRausch,p*vec2(.31,.5)+vec2(uUhr*.03,-uUhr*.045)).rg-.5+texture2D(uRausch,p*vec2(.47,.7)-vec2(uUhr*.04,uUhr*.02)).gr-.5;
+ vec3 N=normalize(vec3((a-.5)*.30+(b-.5)*.24+kr.x*.22*ruhe,1.,(b-.5)*.40+wl*.07*ruhe+kr.y*.26*ruhe));
  vec3 R=reflect(V,N);R.y=abs(R.y);vec3 sp=himmelFarbe(normalize(R));float fr=.16+.84*pow(1.-max(dot(-V,N),0.),3.);
  vec3 tief=mix(mix(uA2,uOben,.45),uDunkel,.2+.3*uNacht),flach=mix(uA2,vec3(.55,.95,.88),.32)*uTon;
- vec3 c=mix(tief,flach,smoothstep(.35,.75,g+wl*.10)*.8);c=mix(c,sp,fr*.6);
+ vec3 c=mix(tief,flach,smoothstep(.35,.75,g+wl*.10)*.8);c=mix(c,sp,fr*.72);c=mix(c,c*vec3(.55,.72,.86),smoothstep(.05,-.28,wl+(b-.5)*1.6)*.42*ruhe);
  vec2 k=p*.10+(vec2(a,b)-.5)*.2;float ka=1.-abs(texture2D(uRausch,k+uUhr*.011).r-texture2D(uRausch,k*1.17-uUhr*.009+.4).g)*5.;c+=mix(vec3(.6,1.,.92),uSonne,.4)*uTon*pow(max(ka,0.),3.)*.26*ruhe;
- c+=uSonne*smoothstep(.66,.84,a*.5+b*.45+.34*pow(max(dot(normalize(R),uSun),0.),30.))*.38;
+ // Sonnenstraße: viele kleine Blitze unter der Sonne, dazu Schaumkronen
+ float so=max(dot(normalize(R),uSun),0.);c+=mix(uSonne,vec3(1.),.35)*min(pow(so,220.)*.7+pow(so,30.)*.05,.42);c=min(c,vec3(1.02));c=mix(c,vec3(.96,1.,1.)*uTon,smoothstep(.66,.84,b*.7+a*.3+wl*.13+kr.x*.35)*.55*ruhe);
+ c+=uSonne*smoothstep(.72,.90,a*.5+b*.45+.22*pow(so,40.))*.18;
  vec2 s=(p-uSpieler.xz-vec2(-.25,.5))*vec2(.62,.3);c*=1.-.4*exp(-dot(s,s)*1.6);
  gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3() } }));
 

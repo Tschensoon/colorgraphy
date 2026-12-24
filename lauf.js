@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=68"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=2"), import("./lauf-pfeile.js?v=4"), import("./lauf-pulli.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=69"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
         .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
@@ -1905,7 +1905,7 @@ if (rahmen) {
     else { renderer.setRenderTarget(null); renderer.render(szene, kamera); }
   }
   // Licht und Bildstimmung der aktuellen Welt (bzw. Sonnenuntergang in der Luftwelt), weich überblendet
-  const HALLE_STIMMUNG = { farbe: "#fff6ec", saett: 1.12, kontrast: 1.07, glanz: .32, licht: 1.5, himmel: .8 };   // Kissenschlacht und Einpacken
+  const HALLE_STIMMUNG = { farbe: "#fff6ec", saett: 1.12, kontrast: 1.17, glanz: .32, licht: 1.5, himmel: .8 };   // Kissenschlacht und Einpacken
   const lichtZiel = { sonne: 2.8, himmel: .85, laterne: 0, scheibe: null };
   function stimmungSetzen(sofort) {
     const st = BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? W.zonen[FL.art === "schlitten" ? WINTER() : flugHimmel()].stimmung : W.zonen[aktZone].stimmung;
@@ -2420,7 +2420,7 @@ if (rahmen) {
     { schraenke: [["weiss", 2], ["akten", 2], ["holz", 2]], zeit: 20 },
     { schraenke: [["holz", 3], ["akten", 3], ["weiss", 2]], zeit: 18 },
   ];
-  const BUERO_STIMMUNG = { farbe: "#fffaf0", saett: 1.12, kontrast: 1.06, glanz: .3, licht: 1.4, himmel: .8 };
+  const BUERO_STIMMUNG = { farbe: "#fffaf0", saett: 1.12, kontrast: 1.17, glanz: .3, licht: 1.4, himmel: .8 };
   const BU = { an: false, runde: 0, zeit: 0, dauer: 20, intro: 0, ende: 0, ausblenden: 0, zwischen: 0, falsch: 0, wahl: 0, kichern: 0, wackeln: 0, schritt: 0,
     erwischt: false, tasten: false, tuer: 0, pop: 0, versteck: null, gefunden: null, breite: 2, kamX: 0, blitz: 0, sieg: false };
   let BW = null, bBuehne = null, bRaum, bMoebel, bGiraffe, bOhr, bueroUI, anke = null, verstecke = [], bStrahl = null;
@@ -2681,7 +2681,7 @@ if (rahmen) {
   // Man spielt Anja: Sie steht mit einem Spielzeug-Blaster im Kita-Garten. Aylin versteckt sich hinter Kartons, guckt hervor
   // und rennt hin und her. Zielen mit Maus/Finger (oder ← →), schießen per Klick/Tippen (oder ↑, Leertaste, Enter).
   // Kopftreffer geben viele Punkte, der Pfeil bleibt mit der Saugspitze auf dem Kopf kleben. Nach 30 Sekunden geht die Runde weiter.
-  const PFEIL_STIMMUNG = { farbe: "#fff8ea", saett: 1.1, kontrast: 1.07, glanz: .4, licht: 2, himmel: .8 };
+  const PFEIL_STIMMUNG = { farbe: "#fff8ea", saett: 1.1, kontrast: 1.13, glanz: .4, licht: 2, himmel: .8 };
   const PF = { an: false, zeit: 0, dauer: 30, intro: 0, ende: 0, ausblenden: 0, kopf: 0, koerper: 0, schuesse: 0, magazin: 6, laden: 0, pause: 0, sieg: false,
     zielX: 0, zielY: 1.7, tasten: false, ax: 0, tief: .9, zielTief: .9, plan: "versteckt", planZeit: 1.2, nach: 0, deckung: 1, lauf: 0, au: 0, spruch: 0 };
   const PF_SPRUECHE = ["Daneben!", "Hihi, verfehlt!", "Zu langsam, Anja!", "Hier bin ich!", "Nicht getroffen!"];
@@ -2948,7 +2948,7 @@ if (rahmen) {
   // Weihnachtsfeier: Aylin trägt einen weißen Pulli und läuft über den Laufsteg vor der Festtafel. Ein Fließband bringt Bastelkram
   // (und Unsinn wie Fischstäbchen). Tippen/Klicken wirft das vorderste Teil dorthin, es klebt, wo es Aylin trifft.
   // Nach 30 Sekunden zeigt Aylin den Pulli, die Jury (Anja, Anke und die eigene Figur) hält Wertungen hoch.
-  const PULLI_STIMMUNG = { farbe: "#fff0e4", saett: 1.12, kontrast: 1.07, glanz: .5, licht: 1.4, himmel: .7 };
+  const PULLI_STIMMUNG = { farbe: "#fff0e4", saett: 1.12, kontrast: 1.17, glanz: .5, licht: 1.4, himmel: .7 };
   const PU = { an: false, zeit: 0, dauer: 30, intro: 0, ende: 0, ausblenden: 0, teile: 0, zaehl: {}, pause: 0, ax: 0, nach: 0, plan: "pose", planZeit: 1, blick: Math.PI,
     lauf: 0, au: 0, nies: 0, spruch: 0, reif: 0, hoch: false, tasten: false, zielX: 0, jury: 0, abst: .42 };
   const PU_GEWICHT = { stern: 3, kugel: 3, bommel: 3, glocke: 2, auge: 2.5, schleife: 2, lametta: 2, reif: 1.1, fisch: 1.3, socke: 1.2, ente: 1.2, glitzer: .9 };
