@@ -9,7 +9,7 @@ export function baueSpur(szene) {
   const netz = new T.Mesh(g, material(`attribute vec3 art;varying vec3 w,d;void main(){w=position;d=art;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position.z-=.0012*gl_Position.w;}`, /* glsl */`uniform float uT,uStark,uGlut;varying vec3 w,d;
 void main(){float l=d.x,v=d.y,wl=v+.16*sin(l*9.-uT*7.);vec3 c=mix(uA1,uA2,smoothstep(-.5,-.16,wl));c=mix(c,uA3,smoothstep(.16,.5,wl));
  float faser=.5+.5*sin(v*17.+sin(l*7.-uT*5.)*2.);c=mix(c,vec3(1.),.08+.16*faser*(1.-l));c+=c*uGlut*.3;
- float a=(1.-smoothstep(.35,1.,abs(v)))*smoothstep(0.,.06,l)*pow(1.-l,1.15)*uStark*.86;a*=smoothstep(.8,2.6,length(w-cameraPosition));
+ float a=(1.-smoothstep(.35,1.,abs(v)))*smoothstep(0.,.06,l)*pow(max(1.-l,0.),1.15)*uStark*.86;a*=smoothstep(.8,2.6,length(w-cameraPosition));
  gl_FragColor=vec4(nebel(c,w)*a,a*.92);}`, eigen, { side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
   netz.frustumCulled = false; netz.renderOrder = 4.4; szene.add(netz); let da = false;
   // an: läuft gerade, kraft 0..1 für Tempo/Booster, yaw Laufrichtung

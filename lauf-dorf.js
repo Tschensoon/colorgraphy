@@ -5,18 +5,24 @@
 
 export const STUFEN = 3, BONUS = 2;                    // Prozent mehr Sterne je Runde und Gebäudestufe
 export const GEBAEUDE = [
-  { id: "garten", name: "Garten", x: -6.3, z: 0, ry: 0.7, h: 2.6, preise: [150, 600, 2500], texte: ["Zwei Hochbeete mit Möhren, Salat und Tulpen.", "Dazu ein Gewächshaus und Sonnenblumen.", "Dazu ein Brunnen und ein Apfelbaum."] },
-  { id: "spielplatz", name: "Spielplatz", x: 6.3, z: -4.6, ry: -0.7, h: 3.4, preise: [300, 1200, 5000], texte: ["Schaukel und Sandkasten. Deine Figuren schaukeln wirklich.", "Dazu ein Turm mit Rutsche.", "Dazu ein Karussell, das sich dreht."] },
-  { id: "teich", name: "Ententeich", x: -6.3, z: -13, ry: 0.7, h: 2.6, preise: [400, 1500, 6000], texte: ["Ein Teich mit Schilf und einer Entenfamilie.", "Dazu ein Steg und ein Ruderboot.", "Dazu eine Bogenbrücke mit Laternen und ein Entenhaus."] },
-  { id: "cafe", name: "Törtchen-Café", x: 6.3, z: -17.6, ry: -0.7, h: 4.2, preise: [500, 2000, 8000], texte: ["Ein Stand mit frischen Törtchen.", "Ein richtiges Café mit Tisch im Freien.", "Ein zweites Stockwerk und ein Riesentörtchen auf dem Dach."] },
-  { id: "werkstatt", name: "Malwerkstatt", x: -6.3, z: -26, ry: 0.7, h: 4.0, preise: [650, 2500, 9000], texte: ["Ein Maltisch mit Farbtöpfen und zwei Staffeleien.", "Dazu ein Häuschen mit Farbklecksen.", "Riesige Buntstifte tragen einen Regenbogen."] },
-  { id: "baumhaus", name: "Baumhaus", x: 6.3, z: -30.6, ry: -0.7, h: 5.6, preise: [800, 3000, 12000], texte: ["Ein großer Baum mit Leiter und Aussichtsplattform.", "Oben kommt ein Häuschen dazu.", "Dazu ein zweiter Baum mit Hängebrücke."] },
-  { id: "musik", name: "Musikpavillon", x: -6.3, z: -39, ry: 0.7, h: 4.6, preise: [1000, 3500, 13000], texte: ["Eine Bühne mit Schlagzeug und Xylofon.", "Dazu ein gestreiftes Dach auf Säulen.", "Dazu Klavier, Lichterketten und eine goldene Note."] },
-  { id: "tiere", name: "Streichelhof", x: 6.3, z: -43.6, ry: -0.7, h: 3.4, preise: [1200, 4000, 14000], texte: ["Eine Weide mit zwei Schafen.", "Dazu ein roter Stall.", "Dazu ein Pony und Hühner."] },
-  { id: "ballon", name: "Heißluftballon", x: -6.3, z: -52, ry: 0.7, h: 6.6, preise: [1500, 5000, 16000], texte: ["Ein Startplatz mit Korb und Windrädern.", "Der Ballon ist aufgeblasen, eine Figur steigt ein.", "Ein größerer Ballon mit Sternen, ein zweiter fliegt daneben."] },
-  { id: "sternwarte", name: "Sternwarte", x: 6.3, z: -56.6, ry: -0.7, h: 5.4, preise: [2000, 7000, 20000], texte: ["Ein großes Fernrohr unter freiem Himmel.", "Dazu ein Turm mit drehbarer Kuppel.", "Der Turm wird höher, Planeten kreisen um die Kuppel."] },
+  { id: "garten", aktion: "Gießen", bunt: ["#7fd4ff", "#bff0ff", "#ffffff"], name: "Garten", x: -6.3, z: 0, ry: 0.7, h: 2.6, preise: [150, 600, 2500], texte: ["Zwei Hochbeete mit Möhren, Salat und Tulpen.", "Dazu ein Gewächshaus und Sonnenblumen.", "Dazu ein Brunnen und ein Apfelbaum."] },
+  { id: "spielplatz", aktion: "Anschubsen", bunt: ["#ffd24a", "#ff6a8c", "#6fd3c4"], name: "Spielplatz", x: 6.3, z: -4.6, ry: -0.7, h: 3.4, preise: [300, 1200, 5000], texte: ["Schaukel und Sandkasten. Deine Figuren schaukeln wirklich.", "Dazu ein Turm mit Rutsche.", "Dazu ein Karussell, das sich dreht."] },
+  { id: "teich", aktion: "Enten füttern", bunt: ["#ffe08a", "#fff1d6", "#ffc45a"], name: "Ententeich", x: -6.3, z: -13, ry: 0.7, h: 2.6, preise: [400, 1500, 6000], texte: ["Ein Teich mit Schilf und einer Entenfamilie.", "Dazu ein Steg und ein Ruderboot.", "Dazu eine Bogenbrücke mit Laternen und ein Entenhaus."] },
+  { id: "cafe", aktion: "Törtchen für alle", bunt: ["#ffb3c4", "#fff1d6", "#e8506a"], name: "Törtchen-Café", x: 6.3, z: -17.6, ry: -0.7, h: 4.2, preise: [500, 2000, 8000], texte: ["Ein Stand mit frischen Törtchen.", "Ein richtiges Café mit Tisch im Freien.", "Ein zweites Stockwerk und ein Riesentörtchen auf dem Dach."] },
+  { id: "werkstatt", aktion: "Farben werfen", bunt: ["#ee6a5c", "#ffbe45", "#7cc35a", "#35aaa2", "#8a6ad0"], name: "Malwerkstatt", x: -6.3, z: -26, ry: 0.7, h: 4.0, preise: [650, 2500, 9000], texte: ["Ein Maltisch mit Farbtöpfen und zwei Staffeleien.", "Dazu ein Häuschen mit Farbklecksen.", "Riesige Buntstifte tragen einen Regenbogen."] },
+  { id: "baumhaus", aktion: "Konfetti werfen", bunt: ["#ffd24a", "#a9d957", "#ff6a8c", "#8a6ad0"], name: "Baumhaus", x: 6.3, z: -30.6, ry: -0.7, h: 5.6, preise: [800, 3000, 12000], texte: ["Ein großer Baum mit Leiter und Aussichtsplattform.", "Oben kommt ein Häuschen dazu.", "Dazu ein zweiter Baum mit Hängebrücke."] },
+  { id: "musik", aktion: "Konzert geben", bunt: ["#ffd24a", "#c9a8ff", "#ffffff"], name: "Musikpavillon", x: -6.3, z: -39, ry: 0.7, h: 4.6, preise: [1000, 3500, 13000], texte: ["Eine Bühne mit Schlagzeug und Xylofon.", "Dazu ein gestreiftes Dach auf Säulen.", "Dazu Klavier, Lichterketten und eine goldene Note."] },
+  { id: "tiere", aktion: "Streicheln", bunt: ["#ff6a8c", "#ff9ab4", "#ffffff"], name: "Streichelhof", x: 6.3, z: -43.6, ry: -0.7, h: 3.4, preise: [1200, 4000, 14000], texte: ["Eine Weide mit zwei Schafen.", "Dazu ein roter Stall.", "Dazu ein Pony und Hühner."] },
+  { id: "ballon", aktion: "Mitfliegen", bunt: ["#ff6a8c", "#ffd24a", "#ffffff"], name: "Heißluftballon", x: -6.3, z: -52, ry: 0.7, h: 6.6, preise: [1500, 5000, 16000], texte: ["Ein Startplatz mit Korb und Windrädern.", "Der Ballon ist aufgeblasen, eine Figur steigt ein.", "Ein größerer Ballon mit Sternen, ein zweiter fliegt daneben."] },
+  { id: "sternwarte", aktion: "Sternschnuppen rufen", bunt: ["#ffe08a", "#ffffff", "#9fb4ff"], name: "Sternwarte", x: 6.3, z: -56.6, ry: -0.7, h: 5.4, preise: [2000, 7000, 20000], texte: ["Ein großes Fernrohr unter freiem Himmel.", "Dazu ein Turm mit drehbarer Kuppel.", "Der Turm wird höher, Planeten kreisen um die Kuppel."] },
 ];
 const REIHE = 13, QUERWEGE = [0, 1, 2, 3, 4].map((i) => -2.3 - i * REIHE), ENDE = -4 * REIHE - 4.6;   // je Querweg ein Bauplatz links und einer rechts
+// Herzen gibt es für erfüllte Wünsche der Bewohner. Mit ihnen wächst das Dorf von selbst, danach gibt es alle fünf Herzen Sterne.
+export const WACHSEN = [
+  { ab: 1, text: "Blumenkübel am Weg" }, { ab: 3, text: "Laternen, die abends leuchten" }, { ab: 6, text: "Wimpelketten über dem Weg" }, { ab: 10, text: "Eine goldene Fröbelinchen-Statue" },
+  { ab: 15, text: "Ein Bänderbaum, der sich dreht" }, { ab: 21, text: "Ein Regenbogen über dem Tal" }, { ab: 28, text: "Jeden Abend Feuerwerk" },
+];
+const LETZTE = WACHSEN[WACHSEN.length - 1].ab, WEITER = 5, HERZLOHN = 150;
 export const stufen = (konto) => { const h = (konto.dorf && konto.dorf.h) || {}; return GEBAEUDE.reduce((n, g) => n + Math.max(0, Math.min(STUFEN, h[g.id] | 0)), 0); };
 
 export function dorf(K) {
@@ -24,6 +30,7 @@ export function dorf(K) {
   const { sin, cos, PI, min, max, hypot, abs, random } = Math, zahl = (n) => Math.floor(n).toLocaleString("de-DE");
   if (!konto.dorf || typeof konto.dorf !== "object") konto.dorf = { h: {} };
   konto.dorf.h ||= {};
+  const D = konto.dorf; D.e ||= {}; D.herz = Math.max(0, D.herz | 0);   // e: wann ein Gebäude zuletzt geleert wurde, herz: Zahl der Herzen, w: laufender Wunsch { id, von, ok }
   const stufe = (g) => max(0, min(STUFEN, konto.dorf.h[g.id] | 0));
   const boden = (z) => LK.wegHoehe(z);
 
@@ -391,6 +398,43 @@ export function dorf(K) {
     p.teile = r.teile || []; for (const t of p.teile) p.o.add(t.g); p.balkon = r.balkon || null;
     p.sitze = (r.sitze || []).map((s) => ({ ...s, p, eltern: s.eltern || p.o, wer: null })); p.gebaut = n;
   }
+
+  // ---------- Was mit den Herzen dazukommt ----------
+  const schmuck = new T.Group(); wurzel.add(schmuck); let schmuckStand = -1, drehBaum = null, himmel = null;
+  const gewachsen = () => WACHSEN.filter((q) => D.herz >= q.ab).length;
+  function schmuecken() {
+    const n = gewachsen(); if (n === schmuckStand) return; schmuckStand = n; drehBaum = null;
+    for (const k of [...schmuck.children]) { schmuck.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } if (!n) return;
+    const b = new Bau(), l = new Bau(), y = (z) => boden(z), zwischen = [0, 1, 2, 3].map((i) => -8.8 - i * REIHE);
+    for (const z of [4.6, ...zwischen]) for (const u of [-1, 1]) {
+      const x = u * 4.1, Y = y(z); b.add(rzyl(.34, .46, .5, .05, 10), u > 0 ? TUERKIS : KORALLE, { x, y: Y + .25, z, oben: CREME }).add(busch(.42, z + u, 1, .22), GRUEN, { x, y: Y + .68, z, sy: .7, oben: HELL });
+      for (let i = 0; i < 6; i++) { const w = i * 1.05; b.add(kugel(.1, 6, 5), [KORALLE, GOLD, "#ff9ab4", CREME, LILA, GOLD][i], { x: x + cos(w) * .3, y: Y + .9 + (i % 2) * .08, z: z + sin(w) * .3, ao: 0 }); }
+    }
+    if (n > 1) for (const z of zwischen) for (const u of [-1, 1]) {
+      const x = u * 3.9, Z = z + 1.5, Y = y(Z); b.add(rzyl(.13, .2, .3, .03, 9), "#4a3a5a", { x, y: Y + .15, z: Z }).add(rzyl(.05, .06, 3.1, .02, 7), "#4a3a5a", { x, y: Y + 1.6, z: Z }).add(new T.ConeGeometry(.34, .26, 8), TUERKIS, { x, y: Y + 3.72, z: Z, ao: 0 }).add(rzyl(.2, .2, .07, .02, 8), GOLD, { x, y: Y + 3.15, z: Z, ao: 0 }); l.add(kugel(.22, 10, 8), "#ffe2a0", { x, y: Y + 3.4, z: Z, sy: 1.15, ao: 0 });
+    }
+    if (n > 2) for (const [k, z] of zwischen.entries()) {
+      const Z = z + 1.5, Y = y(Z) + 3.2, tief = (t) => sin(t * PI) * .55; b.add(F.rohr(Array.from({ length: 9 }, (_, i) => [-3.9 + i * 7.8 / 8, Y - tief(i / 8), Z]), .018, 16, 4), CREME, { ao: 0 });
+      for (let i = 0; i < 13; i++) { const t = (i + .5) / 13; b.add(new T.ConeGeometry(.2, .42, 3).rotateX(PI), [KORALLE, GOLD, TUERKIS, LILA, "#7cc35a"][(i + k) % 5], { x: -3.9 + t * 7.8, y: Y - tief(t) - .23, z: Z, sz: .12, ao: 0 }); }
+    }
+    if (n > 3) {                                          // goldene Giraffe mit Stern auf einem Sockel
+      const m = matrix(0, y(ENDE - 5), ENDE - 5, 0), G = "#ffc13d", o = { in: m, oben: "#ffe9a0", ao: .15 };
+      b.add(rzyl(1.25, 1.25, .3, .06, 16), STEIN, { in: m, y: .1, oben: "#f3e6de", art: 5 }).add(rzyl(.85, .95, .8, .06, 14), STEIN, { in: m, y: .65, oben: "#fff2ea", art: 5 }).add(sternForm(.22, .5, .05), GOLD, { in: m, y: .68, z: .93, ao: 0 });
+      b.add(kugel(.42, 12, 8), G, { ...o, y: 1.75, sy: 1.25 }); for (const u of [-1, 1]) { b.add(rzyl(.14, .16, .5, .04, 8), G, { ...o, x: u * .2, y: 1.25 }); stange(b, [u * .34, 1.95, .05], u > 0 ? [.62, 2.6, .15] : [-.62, 1.6, .2], .1, G, { in: m, art: 0 }); }
+      stange(b, [0, 2.1, 0], [0, 2.95, .06], .19, G, { in: m, r2: .16, art: 0, n: 10 }); b.add(kugel(.31, 12, 8), G, { ...o, y: 3.12, z: .1 }).add(kugel(.22, 10, 7), "#ffd97a", { ...o, y: 3.02, z: .36, sx: 1.15, sy: .8 });
+      for (const u of [-1, 1]) b.add(kugel(.13, 8, 6), G, { ...o, x: u * .38, y: 3.2, sx: 1.4, sz: .5 }).add(rzyl(.035, .035, .26, .01, 6), G, { ...o, x: u * .12, y: 3.5, z: .05 }).add(kugel(.07, 7, 5), G, { ...o, x: u * .12, y: 3.64, z: .05 }).add(kugel(.045, 7, 5), "#7a4326", { in: m, x: u * .15, y: 3.2, z: .36, ao: 0 });
+      b.add(sternForm(.34, .5, .1), "#fff0b0", { in: m, x: .66, y: 2.95, z: .18, ao: 0 });
+    }
+    const bogen = new Bau(); if (n > 5) for (const [i, f] of ["#ff7a72", "#ffb35c", "#ffe07a", "#8fd68a", "#6fc4e8", "#a893ea"].entries()) bogen.add(new T.TorusGeometry(25 - i * 1.0, .52, 5, 44, PI), f, { y: y(-88) - 3, z: -88, ao: 0 });
+    schmuck.add(b.netz(M.matt)); W.schattenSparen(schmuck); if (l.p.length) schmuck.add(l.netz(M.licht, false));
+    himmel = null; if (n > 5) { himmel = bogen.netz(M.licht, false); schmuck.add(himmel); }
+    if (n > 4) {                                          // Bänderbaum: der Kranz dreht sich mit den Bändern
+      const c = new Bau(), f = [KORALLE, GOLD, TUERKIS, LILA, "#ff9ab4", "#7cc35a"], g = new T.Group(); c.add(rzyl(.1, .13, 4.4, .03, 9), CREME, { y: 2.2 }).add(rzyl(.95, .95, .22, .06, 14), STEIN, { y: .08, oben: "#f3e6de", art: 5 }).add(new T.TorusGeometry(.72, .13, 6, 18).rotateX(PI / 2), GRUEN, { y: 3.9, oben: HELL, art: 1 }).add(kugel(.2, 9, 7), GOLD, { y: 4.5, ao: 0 });
+      for (let i = 0; i < 12; i++) { const w = i * PI / 6; c.add(kugel(.1, 6, 5), f[i % 6], { x: cos(w) * .78, y: 4.0, z: sin(w) * .78, ao: 0 }); if (i % 2 === 0) c.add(F.rohr([[cos(w) * .72, 3.85, sin(w) * .72], [cos(w + .5) * 1.15, 2.4, sin(w + .5) * 1.15], [cos(w + .9) * 1.9, .8, sin(w + .9) * 1.9]], .055, 9, 4), f[(i / 2) % 6], { ao: 0, art: 3 }); }
+      g.add(c.netz(M.matt)); g.position.set(-5.2, y(ENDE - 3), ENDE - 3); schmuck.add(g); drehBaum = g;
+    }
+  }
+
   // Ab dieser Entfernung reicht die Fernfassung, noch weiter hinten entfallen die Schatten
   const FERN = handy ? 21 : 46, OHNE = handy ? 44 : 70;
   function sparen(kam) {
@@ -403,7 +447,7 @@ export function dorf(K) {
   }
 
   // ---------- Bewohner ----------
-  const leute = [], fertig = {}, HOECHSTENS = handy ? 7 : 10; let warteschlange = [], geschenkBei = null;
+  const leute = [], fertig = {}, HOECHSTENS = handy ? 7 : 10; let warteschlange = [], geschenkBei = null, wunschBei = null;
   const SAETZE = ["Schön hier!", "Bauen wir weiter?", "Heute gibt es Törtchen!", "Hallo!", "Wer schaukelt mit?", "Ich wohne so gern hier.", "Lauf eine Runde für uns!"];
   const wahl = (a) => a[Math.floor(random() * a.length)];
   // Am Handy wirft eine einfache Kapsel mit Kugelkopf den Schatten, denn eine Figur hat rund 18.000 Dreiecke. Ebene 1 zeichnet nur die Schattenkarte.
@@ -455,7 +499,7 @@ export function dorf(K) {
   function bewohner(dt, t) {
     if (warteschlange.length && (K.takt = (K.takt || 0) + 1) % 3 === 0) einziehen(warteschlange.shift());
     for (const w of leute) {
-      if (w === geschenkBei && (w.tun === "gehen" || w.tun === "stehen")) {   // wartet mit dem Geschenk, schaut zur Kamera, winkt und hüpft
+      if ((w === geschenkBei || w === wunschBei && D.w && D.w.ok) && (w.tun === "gehen" || w.tun === "stehen")) {   // wartet mit dem Geschenk, schaut zur Kamera, winkt und hüpft
         w.tun = "stehen"; w.ziele = []; w.schau = null; w.winken = 1; if (!w.huepf && (w.zeit -= dt) < 0) { w.huepf = .9; w.zeit = 1.6; } w.yaw = drehe(w.yaw, PI, min(1, dt * 5));
       } else if (w.tun === "gehen") {
         const [zx, zz] = w.ziele[0], dx = zx - w.x, dz = zz - w.z, d = hypot(dx, dz), s = w.tempo * dt;
@@ -478,42 +522,99 @@ export function dorf(K) {
   // ---------- Oberfläche ----------
   const ui = document.createElement("div"); ui.className = "lauf-dorf"; ui.hidden = true;
   ui.innerHTML = `<div class="ld-schleier"></div><div class="ld-pins"></div>
-    <div class="ld-kopf"><p class="ld-titel">Fröbeldorf</p><p class="ld-werte"><b class="ld-sterne"></b><span class="ld-bonus"></span></p></div>
+    <div class="ld-kopf"><p class="ld-titel">Fröbeldorf</p><p class="ld-werte"><b class="ld-sterne"></b><button type="button" class="ld-herzen"></button></p></div>
     <button type="button" class="lauf-rund ld-zurueck" aria-label="Dorf verlassen">✕</button>
     <button type="button" class="ld-gruss" hidden><i>🎁</i><span><b></b><small>Hier tippen und Sterne abholen</small></span></button>
+    <div class="ld-wunsch" hidden><p></p><button type="button" class="pill">Loslaufen</button></div>
     <p class="ld-tipp">Tipp auf einen Bauplatz. Wischen bewegt dich durchs Dorf.</p>
-    <div class="ld-karte" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><p class="ld-hinweis" role="status"></p></div>`;
+    <div class="ld-karte" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><button type="button" class="pill ghost ld-aktion"></button><p class="ld-hinweis" role="status"></p></div>`;
   rahmen.append(ui);
   const $ = (s) => ui.querySelector(s), karte = $(".ld-karte"), tipp = $(".ld-tipp");
   const pin = (klasse) => { const k = document.createElement("button"); k.type = "button"; k.className = "ld-pin " + klasse; $(".ld-pins").append(k); return k; };
-  for (const p of plaetze) { p.pin = pin(""); p.pin.addEventListener("click", () => oeffnen(p)); }
+  for (const p of plaetze) { p.pin = pin(""); p.pin.addEventListener("click", () => (ernte(p) >= ERNTE_AB ? ernten(p) : oeffnen(p))); }
+  const wunschPin = pin("ld-herz"); wunschPin.addEventListener("click", () => wunschBei && antippen(wunschBei));
   const geschenkPin = pin("ld-geschenk"); geschenkPin.innerHTML = `<span class="ld-paket"><i>🎁</i><b>Tipp mich an!</b></span>`; geschenkPin.setAttribute("aria-label", "Geschenk abholen"); geschenkPin.addEventListener("click", () => geschenkBei && antippen(geschenkBei));
   const gruss = $(".ld-gruss"); gruss.addEventListener("click", () => { if (!geschenkBei) return; blick.zz = max(ENDE + 8, min(8, geschenkBei.z + 9)); antippen(geschenkBei); });
   const rede = document.createElement("p"); rede.className = "ld-rede"; rede.hidden = true; $(".ld-pins").append(rede); let redner = null, redeZeit = 0;
   const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  // Gebäude sammeln Sterne: je Stufe einer pro Stunde, nach zwölf Stunden ist voll
+  const ERNTE_AB = 3, ERNTE_STD = 12;
+  function ernte(p) { const s = stufe(p.g); if (!s) return 0; const jetzt = Date.now(); let e = +D.e[p.g.id]; if (!e) e = D.e[p.g.id] = jetzt - 4 * 36e5; if (e > jetzt) e = D.e[p.g.id] = jetzt; return Math.floor(min(ERNTE_STD, (jetzt - e) / 36e5) * s); }
+  let folge = 0;
+  function plus() { const st = $(".ld-werte"); st.classList.remove("plus"); void st.offsetWidth; st.classList.add("plus"); }
+  function ernten(p) { const n = ernte(p); if (n < 1) return; D.e[p.g.id] = Date.now(); konto.sterne += n; K.speichern(); ton.stern(folge++); K.funken(p.g.x, p.o.position.y + p.g.h * .7, p.g.z, ["#ffd24a", "#ffe9a0"], 12); anzeigen(); plus(); }
+  // Wünsche: ein Bewohner wünscht sich etwas für den nächsten Lauf. Geprüft wird am Rundenende in lauf.js (DORF_WUENSCHE).
+  const wunschText = () => K.wuensche.find((q) => D.w && q.id === D.w.id);
+  function wunschNeu() { const alt = D.w && D.w.id, r = K.wuensche.filter((q) => q.id !== alt && D.herz >= q.ab), w = leute.filter((q) => q !== geschenkBei && q.tun !== "balkon"); if (!r.length || !w.length) return; const andere = w.filter((q) => q.id !== K.figur()), q = wahl(andere.length ? andere : w); D.w = { id: wahl(r).id, von: q.id, ok: false }; K.speichern(); }
+  const wunschLeiste = $(".ld-wunsch"); wunschLeiste.querySelector("button").addEventListener("click", () => K.laufen());
+  function wunschTippen(w) {
+    if (!D.w.ok) { const q = wunschText(); wunschLeiste.querySelector("p").textContent = `${K.name(w.id)} wünscht sich: ${q.text}`; wunschLeiste.hidden = false; tipp.hidden = true; ton.spur(); return; }
+    const q = wunschText(), lohn = q ? q.lohn : 20, vorher = gewachsen(); D.herz++; konto.sterne += lohn; let text = `Danke! Hier ist ein Herz und ${lohn}\u00A0★.`;
+    if (D.herz > LETZTE && (D.herz - LETZTE) % WEITER === 0) { konto.sterne += HERZLOHN; text = `Danke! Ein Herz und ${lohn + HERZLOHN}\u00A0★ vom ganzen Dorf.`; }
+    wunschBei = null; D.w = { id: D.w.id, ok: false, alt: true }; schmuecken(); K.speichern(); ton.booster(); w.g.getWorldPosition(v0); K.funken(v0.x, v0.y + 1.2, v0.z, ["#ff6a8c", "#ff9ab4", "#ffffff"]); sagen(w, text); redeZeit = 3.5; for (const q of leute) if (q.tun !== "sitzen") q.huepf = 1.35;
+    if (gewachsen() > vorher) { ton.rekord(); setTimeout(() => { if (an) { buch = true; anzeigen(); } }, 1700); blick.zz = [4, 5].includes(gewachsen()) ? ENDE + 8 : gewachsen() > 5 ? 0 : 7; } anzeigen(); plus();
+  }
+  // Aktionen: das Gebäude dreht ein paar Sekunden auf, der Ballon fliegt einmal übers Dorf
+  let fest = null, buch = false;
+  function feiern(p) { fest = { p, t: 0, dauer: p.g.id === "ballon" && stufe(p.g) > 1 ? 15 : 5.5, n: 0 }; ui.classList.add("schau"); karte.hidden = true; ton[p.g.id === "ballon" ? "abflug" : "ring"](); for (const w of leute) { w.winken = 3; if (w.tun !== "sitzen") w.huepf = 1.35; } }
+  function festEnde() { if (!fest) return; const p = fest.p; fest = null; p.o.scale.setScalar(1); ui.classList.remove("schau"); if (offen === p) karte.hidden = false; }
+  function festSchritt(dt) {
+    if (!fest) return; fest.t += dt; const { p, t } = fest, flug = fest.dauer > 10; if (t > fest.dauer) return festEnde();
+    if (t > fest.n * (flug ? 1.5 : .42)) { const i = fest.n++, w = i * 2.4; if (flug) K.funken(sin(w) * 6, 9, blick.ziel.z - 6, p.g.bunt, 14); else { K.funken(p.g.x + cos(w) * 1.2, p.o.position.y + p.g.h * (.5 + (i % 3) * .2), p.g.z + sin(w) * 1.2, p.g.bunt, 24); ton.stern([0, 2, 1, 3, 2, 0, 3, 1][i % 8]); } }
+  }
+  // Feuerwerk: jede Rakete ist eine einzige Punktwolke, höchstens vier zugleich
+  const raketen = []; const F_ZAHL = 150;
+  function rakete(x, y, z, farben) {
+    let r = raketen.find((q) => q.t >= q.dauer);
+    if (!r) {
+      if (raketen.length > 3) return;
+      const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), v = g.createRadialGradient(32, 32, 0, 32, 32, 32); v.addColorStop(0, "#fff"); v.addColorStop(.25, "rgba(255,255,255,.85)"); v.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = v; g.fillRect(0, 0, 64, 64);
+      const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(new Float32Array(F_ZAHL * 3), 3)); geo.setAttribute("color", new T.BufferAttribute(new Float32Array(F_ZAHL * 3), 3));
+      const n = new T.Points(geo, new T.PointsMaterial({ size: .62, map: new T.CanvasTexture(c), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false })); n.frustumCulled = false; wurzel.add(n); r = { n, v: new Float32Array(F_ZAHL * 3) }; raketen.push(r);
+    }
+    const f = new T.Color(), col = r.n.geometry.attributes.color, a = farben.map((q) => q);
+    for (let i = 0; i < F_ZAHL; i++) { const strahl = Math.floor(i / 3), h = 1 - 2 * (strahl + .5) / (F_ZAHL / 3), q = Math.sqrt(1 - h * h), w = strahl * 2.4, v = (strahl % 3 ? 10 : 6) * (1 - (i % 3) * .1); r.v.set([cos(w) * q * v, h * v, sin(w) * q * v], i * 3); f.set(a[strahl % a.length]).multiplyScalar(.75 - (i % 3) * .2); col.setXYZ(i, f.r, f.g, f.b); }
+    col.needsUpdate = true; r.n.position.set(x, y, z); r.t = 0; r.dauer = 1.9; r.n.visible = true;
+  }
+  function raketenSchritt(dt) {
+    for (const r of raketen) { if (r.t >= r.dauer) continue; r.t += dt; const u = min(1, r.t / r.dauer), weg = (1 - Math.exp(-2.6 * r.t)) / 2.2, p = r.n.geometry.attributes.position; for (let i = 0; i < F_ZAHL * 3; i += 3) p.setXYZ(i / 3, r.v[i] * weg, r.v[i + 1] * weg - r.t * r.t * .9, r.v[i + 2] * weg); p.needsUpdate = true; r.n.material.opacity = 1 - u * u; r.n.visible = u < 1; }
+  }
+  let knallZeit = 2; const dunkel = () => { const h = new Date().getHours(); return h >= 17 || h < 6; };
+  function feuerwerk(dt) { raketenSchritt(dt); if (gewachsen() < WACHSEN.length || !(pruefen.dunkel ?? dunkel()) || (knallZeit -= dt) > 0) return; knallZeit = .7 + random() * 1.5; rakete((random() - .5) * 22, boden(blick.z) + 13 + random() * 7, blick.z - 26 - random() * 10, wahl(GEBAEUDE).bunt); }
+  const pruefen = {};
   let offen = null;
   function anzeigen() {
-    const n = stufen(konto); $(".ld-sterne").textContent = `★ ${zahl(konto.sterne)}`; $(".ld-bonus").textContent = n ? `+${n * BONUS} % Sterne je Runde` : "";
-    for (const p of plaetze) { const s = stufe(p.g), preis = p.g.preise[s]; p.pin.innerHTML = s ? `<i class="ld-pfeil"></i>` : `<b></b><span></span>`; if (!s) { p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = `${zahl(preis)} ★`; } p.zeigen = !s || s < STUFEN && konto.sterne >= preis; p.pin.classList.toggle("hoch", s > 0); p.pin.setAttribute("aria-label", `${p.g.name}, ${s ? `Stufe ${s} von ${STUFEN}` : "noch nicht gebaut"}${s < STUFEN ? `, ${s ? "ausbauen" : "bauen"} für ${zahl(preis)} Sterne` : ""}`); p.pin.classList.toggle("geht", s < STUFEN && konto.sterne >= preis); }
-    const zeig = !!geschenkBei && !offen; if (!zeig) gruss.hidden = true; else gruss.querySelector("b").textContent = `${K.name(geschenkBei.id)} hat ein Geschenk für dich!`; tipp.hidden = zeig || !!offen || n > 0;
+    const n = stufen(konto); $(".ld-sterne").textContent = `★ ${zahl(konto.sterne)}`; const naechste = WACHSEN.find((q) => q.ab > D.herz), hz = $(".ld-herzen"); hz.textContent = `♥\uFE0E ${D.herz}${naechste ? "/" + naechste.ab : ""}`; hz.setAttribute("aria-label", `${D.herz} Herzen, Dorfstufe ansehen`);
+    ui.classList.toggle("liest", !!offen || buch); if (offen || buch) wunschLeiste.hidden = true;
+    for (const p of plaetze) { const s = stufe(p.g), preis = p.g.preise[s]; const reif = ernte(p) >= ERNTE_AB; p.reif = reif; p.pin.innerHTML = reif ? `<i class="ld-ernte">★</i>` : s ? `<i class="ld-pfeil"></i>` : `<b></b><span></span>`; if (!s) { p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = `${zahl(preis)} ★`; } p.zeigen = reif || !s || s < STUFEN && konto.sterne >= preis; p.pin.classList.toggle("hoch", s > 0); p.pin.setAttribute("aria-label", reif ? `${p.g.name}: ${ernte(p)} Sterne abholen` : `${p.g.name}, ${s ? `Stufe ${s} von ${STUFEN}` : "noch nicht gebaut"}${s < STUFEN ? `, ${s ? "ausbauen" : "bauen"} für ${zahl(preis)} Sterne` : ""}`); p.pin.classList.toggle("geht", s < STUFEN && konto.sterne >= preis); }
+    const zeig = !!geschenkBei && !offen && !buch; if (!zeig) gruss.hidden = true; else gruss.querySelector("b").textContent = `${K.name(geschenkBei.id)} hat ein Geschenk für dich!`; tipp.hidden = zeig || !!offen || buch || n > 0 || !wunschLeiste.hidden;
+    karte.hidden = !offen && !buch || !!fest; $(".ld-aktion").hidden = true;
+    if (buch && !offen) {                                 // Karte zur Dorfstufe: was mit den nächsten Herzen dazukommt
+      const da = gewachsen(), ab = max(0, min(da - 1, WACHSEN.length - 3)), liste = WACHSEN.slice(ab, ab + 3); $(".ld-name").textContent = "Dein Dorf wächst"; $(".ld-stufe").textContent = da < WACHSEN.length ? `Noch ${WACHSEN[da].ab - D.herz} ♥\uFE0E bis zur nächsten Überraschung` : `Alle ${WEITER} ♥\uFE0E gibt es ${HERZLOHN} ★ vom ganzen Dorf`;
+      $(".ld-weg").innerHTML = liste.map((q, i) => `<li class="${ab + i < da ? "da" : ab + i === da ? "jetzt" : ""}"><i>${ab + i < da ? "✓" : q.ab}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = liste[i].text; });
+      $(".ld-nutzen").textContent = n ? `Deine Gebäude bringen +${n * BONUS} % Sterne je Runde` : ""; $(".ld-bauen").hidden = true; $(".ld-hinweis").textContent = "Herzen bekommst du für erfüllte Wünsche der Bewohner."; return;
+    }
     if (!offen) return; const g = offen.g, s = stufe(g), voll = s >= STUFEN, preis = g.preise[s], fehlt = voll ? 0 : preis - konto.sterne, k = $(".ld-bauen");
     $(".ld-name").textContent = g.name; $(".ld-stufe").textContent = voll ? "Fertig ausgebaut" : s ? `Stufe ${s} von ${STUFEN}, du kannst weiter ausbauen` : "Noch nicht gebaut"; $(".ld-weg").innerHTML = g.texte.map((_, i) => `<li class="${i < s ? "da" : i === s ? "jetzt" : ""}"><i>${i < s ? "✓" : i + 1}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = g.texte[i]; });
     $(".ld-nutzen").textContent = voll ? `Bringt dir +${STUFEN * BONUS} % Sterne je Runde` : `Bringt +${BONUS} % Sterne in jeder Runde`;
-    k.hidden = voll; k.disabled = fehlt > 0; k.textContent = voll ? "" : `${s ? `Auf Stufe ${s + 1} ausbauen` : "Bauen"} · ${zahl(preis)} ★`; $(".ld-hinweis").textContent = fehlt > 0 ? `Dir fehlen noch ${zahl(fehlt)} ★. Sammle sie beim Laufen.` : "";
+    k.hidden = voll; k.disabled = fehlt > 0; k.textContent = voll ? "" : `${s ? `Auf Stufe ${s + 1} ausbauen` : "Bauen"} · ${zahl(preis)} ★`; $(".ld-hinweis").textContent = fehlt > 0 ? `Dir fehlen noch ${zahl(fehlt)} ★. Sammle sie beim Laufen.` : ""; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
   }
-  function oeffnen(p) { offen = p; karte.hidden = false; ui.classList.add("nah"); ton.spur(); anzeigen(); }
-  function schliessen() { offen = null; karte.hidden = true; ui.classList.remove("nah"); anzeigen(); }
+  function oeffnen(p) { festEnde(); buch = false; if (ernte(p) >= ERNTE_AB) ernten(p); offen = p; karte.hidden = false; ui.classList.add("nah"); ton.spur(); anzeigen(); }
+  function schliessen() { festEnde(); buch = false; wunschLeiste.hidden = true; offen = null; karte.hidden = true; ui.classList.remove("nah"); anzeigen(); }
   $(".ld-x").addEventListener("click", schliessen); $(".ld-zurueck").addEventListener("click", () => K.verlassen());
+  $(".ld-aktion").addEventListener("click", () => { if (offen && !fest && offen.pop >= 1) feiern(offen); });
+  $(".ld-herzen").addEventListener("click", () => { if (offen) schliessen(); buch = !buch; ton.spur(); anzeigen(); });
   $(".ld-bauen").addEventListener("click", () => {
     if (!offen || offen.pop < 1) return; const g = offen.g, s = stufe(g), preis = g.preise[s]; if (s >= STUFEN || konto.sterne < preis) return;
-    konto.sterne -= preis; konto.dorf.h[g.id] = s + 1; K.speichern(); ton.rekord(); if (navigator.vibrate) navigator.vibrate(40);
+    konto.sterne -= preis; konto.dorf.h[g.id] = s + 1; if (!s) D.e[g.id] = Date.now(); K.speichern(); ton.rekord(); if (navigator.vibrate) navigator.vibrate(40);
     bauen(offen); offen.pop = 0; K.funken(offen.o.position.x, offen.o.position.y + 1.2, offen.o.position.z);
     for (const w of leute) if (w.tun !== "sitzen") { w.huepf = 1.35; } anzeigen();
   });
   function sagen(w, text) { redner = w; redeZeit = 2.6; rede.textContent = text; rede.hidden = false; }
   function antippen(w) {
     w.winken = 1.6; if (w.tun !== "sitzen") w.huepf = .9;
-    if (w === geschenkBei) { const n = 10 + 5 * stufen(konto); geschenkBei = null; konto.dorf.tag = heute(); konto.sterne += n; K.speichern(); ton.booster(); sagen(w, `Für dich: ${n} ★! Morgen habe ich wieder etwas.`); redeZeit = 4; w.g.getWorldPosition(v0); K.funken(v0.x, v0.y + 1.2, v0.z); anzeigen(); const st = $(".ld-werte"); st.classList.remove("plus"); void st.offsetWidth; st.classList.add("plus"); }
+    if (w === geschenkBei) { const n = 10 + 5 * stufen(konto); geschenkBei = null; konto.dorf.tag = heute(); konto.sterne += n; K.speichern(); ton.booster(); sagen(w, `Für dich: ${n} ★! Morgen habe ich wieder etwas.`); redeZeit = 4; w.g.getWorldPosition(v0); K.funken(v0.x, v0.y + 1.2, v0.z); anzeigen(); plus(); }
+    else if (w === wunschBei && D.w && !D.w.alt) wunschTippen(w);
     else { ton.stern(Math.floor(random() * 4)); sagen(w, wahl(SAETZE)); }
   }
 
@@ -527,7 +628,8 @@ export function dorf(K) {
   });
   addEventListener("pointercancel", () => { finger = null; });
   addEventListener("pointerup", (e) => {
-    if (!finger || e.pointerId !== finger.id) return; const tippte = finger.weit < 12; finger = null; if (!an || !tippte || !huelle.contains(e.target)) return;
+    if (!finger || e.pointerId !== finger.id) return; const tippte = finger.weit < 12; finger = null; if (!an || !tippte || !huelle.contains(e.target) || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return;
+    if (fest) { festEnde(); return; } if (buch || !wunschLeiste.hidden) { schliessen(); return; }
     const r = huelle.getBoundingClientRect(); p2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); strahl.setFromCamera(p2, K.kamera());
     let beste = null, weite = 1e9; for (const w of leute) { w.g.getWorldPosition(kugelL.center); kugelL.center.y += .8; kugelL.radius = .95; if (strahl.ray.intersectSphere(kugelL, treffer)) { const d = treffer.distanceTo(strahl.ray.origin); if (d < weite) { weite = d; beste = () => antippen(w); } } }
     for (const p of plaetze) if (strahl.ray.intersectBox(p.box, treffer)) { const d = treffer.distanceTo(strahl.ray.origin) + 1.5; if (d < weite) { weite = d; beste = () => oeffnen(p); } }
@@ -537,10 +639,11 @@ export function dorf(K) {
   const zp = new T.Vector3(), zz = new T.Vector3();
   function kameraSchritt(dt, kam) {
     const hoch = kam.aspect < .8, k = blick.neu ? 1 : min(1, dt * 5); blick.z += (blick.zz - blick.z) * min(1, dt * 9); blick.yaw += (blick.zy - blick.yaw) * min(1, dt * 9);
-    if (offen) { const g = offen.g, y = boden(g.z), w = offen.o.rotation.y * .38 + sin(performance.now() / 5000) * .1, r = hoch ? 11.6 + g.h * .75 : 9 + g.h; zp.set(g.x + sin(w) * r, y + 3.6 + g.h * .55, g.z + cos(w) * r); zz.set(g.x, y + g.h * .42, g.z); }
+    if (fest && fest.dauer > 10) { const u = fest.t / fest.dauer, e = u * u * (3 - 2 * u), z = 12 + (ENDE - 18) * sin(e * PI), y = 7 + 9 * sin(e * PI); zp.set(sin(u * 6.3) * 6, boden(0) + y, z); zz.set(sin(u * 6.3 + .6) * 3, boden(0) + 1.5, z - 17); }
+    else if (offen) { const g = offen.g, y = boden(g.z), w = offen.o.rotation.y * .38 + sin(performance.now() / 5000) * .1, r = hoch ? 11.6 + g.h * .75 : 9 + g.h; zp.set(g.x + sin(w) * r, y + 3.6 + g.h * .55, g.z + cos(w) * r); zz.set(g.x, y + g.h * .42, g.z); }
     else { const r = hoch ? 24 : 18, zy = boden(blick.z); zp.set(sin(blick.yaw) * r, zy + (hoch ? 12.5 : 8), blick.z - 8 + cos(blick.yaw) * r); zz.set(-sin(blick.yaw) * 3, zy + .6, blick.z - 11); }
     if (blick.neu) { blick.pos.copy(zp); blick.ziel.copy(zz); blick.neu = false; } blick.pos.lerp(zp, min(1, k * .7)); blick.ziel.lerp(zz, min(1, k * .7)); if (offen !== blick.p) blick.p = offen;
-    ui.classList.toggle("breit", !hoch); blick.nah += ((offen ? 1 : 0) - blick.nah) * min(1, dt * 4);
+    ui.classList.toggle("breit", !hoch); blick.nah += ((offen && !fest ? 1 : 0) - blick.nah) * min(1, dt * 4);
     kam.position.copy(blick.pos); kam.position.y = max(kam.position.y, LK.hoehe(kam.position.x, kam.position.z) + 1.2); kam.lookAt(blick.ziel);
     const b = huelle.clientWidth || 1, h = huelle.clientHeight || 1; if (blick.nah > .01) kam.setViewOffset(b, h, hoch ? 0 : min(b * .22, 190) * blick.nah, hoch ? h * .17 * blick.nah : 0, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateMatrixWorld();
   }
@@ -556,30 +659,38 @@ export function dorf(K) {
   return {
     strecke, sperre, mitte,
     auf() {
-      an = true; wurzel.visible = true; ui.hidden = false; blick.neu = true; blick.z = blick.zz = 5.5; blick.yaw = blick.zy = 0; blick.nah = 0; schliessen();
+      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); folge = 0; blick.neu = true; blick.z = blick.zz = 5.5; blick.yaw = blick.zy = 0; blick.nah = 0; schliessen();
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; }
       const alle = K.bewohner(), ich = K.figur(), rest = alle.filter((x) => x !== ich).sort(() => random() - .5); warteschlange = [...rest.slice(0, HOECHSTENS - 1), ich].reverse();
     },
-    zu() { an = false; for (const w of leute) { aufstehen(w); wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of p.sitze) s.wer = null; warteschlange = []; geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; finger = null; },
+    zu() { festEnde(); buch = false; wunschBei = null; an = false; for (const w of leute) { aufstehen(w); wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of p.sitze) s.wer = null; warteschlange = []; geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; finger = null; },
     schritt(dt, t, kam) {
       bewohner(dt, t); if (!geschenkBei && leute.length > 1 && !warteschlange.length && konto.dorf.tag !== heute()) {
         const nah = leute.filter((w) => (w.tun === "gehen" || w.tun === "stehen") && !w.will && abs(w.x) < 3.2).sort((a, b) => abs(a.z - blick.z + 9) - abs(b.z - blick.z + 9))[0]; if (nah) { geschenkBei = nah; nah.zeit = 0; anzeigen(); }
       }
-      for (const p of plaetze) { for (const [i, q] of p.teile.entries()) q.schritt(t, p.sitze[i] && p.sitze[i].wer && p.sitze[i].wer.sitz === p.sitze[i]); if (p.pop < 1) { p.pop = min(1, p.pop + dt / .9); const u = p.pop, s = 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; p.o.scale.set(.75 + .25 * s, max(.02, s), .75 + .25 * s); } }
-      for (const p of plaetze) p.o.visible = !offen || p === offen || p.g.z < offen.g.z + 6;   // in der Nahsicht steht sonst der vordere Nachbar im Bild
+      if (!warteschlange.length && leute.length > 1 && (!wunschBei || !leute.includes(wunschBei))) {
+        if (!D.w || D.w.alt && !redner || !D.w.alt && !wunschText()) wunschNeu();
+        if (D.w && !D.w.alt) { const frei = leute.filter((w) => w !== geschenkBei && w.tun !== "balkon" && !w.will); wunschBei = (D.w.ok ? frei.filter((w) => w.tun !== "sitzen" && abs(w.x) < 3.2).sort((a, b) => abs(a.z + 5) - abs(b.z + 5))[0] : frei.find((w) => w.id === D.w.von) || frei[0]) || null; if (wunschBei) { wunschBei.zeit = 0; if (!D.w.ok) D.w.von = wunschBei.id; } }
+      }
+      festSchritt(dt); feuerwerk(dt); if (drehBaum) drehBaum.rotation.y = t * .5;
+      for (const p of plaetze) { p.uhr = (p.uhr ?? t) + dt * (fest && fest.p === p ? 3.2 : 1); for (const [i, q] of p.teile.entries()) q.schritt(p.uhr, p.sitze[i] && p.sitze[i].wer && p.sitze[i].wer.sitz === p.sitze[i]); if (p.pop < 1) { p.pop = min(1, p.pop + dt / .9); const u = p.pop, s = 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; p.o.scale.set(.75 + .25 * s, max(.02, s), .75 + .25 * s); } }
+      for (const p of plaetze) p.o.visible = !offen || fest && fest.dauer > 10 || p === offen || p.g.z < offen.g.z + 6;   // in der Nahsicht steht sonst der vordere Nachbar im Bild
+      const frei = !offen || fest && fest.dauer > 10; for (const k of schmuck.children) k.visible = frei || k === himmel;   // Laternen und Kübel stehen sonst vor dem Gebäude
+      if (fest && fest.dauer < 10) { const u = Math.abs(sin(fest.t * 5.6)) * .05 * min(1, fest.dauer - fest.t); fest.p.o.scale.set(1 - u * .4, 1 + u, 1 - u * .4); }
       kameraSchritt(dt, kam); sparen(kam); mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
     },
     nachBild(dt, kam) {                                  // Schilder erst setzen, wenn die Kamera feststeht
       const belegt = []; if (geschenkBei) { geschenkBei.g.getWorldPosition(zz); zp.set(zz.x, zz.y + 1.8, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, geschenkPin.offsetWidth / 2, geschenkPin.offsetHeight]); }
+      const herzOk = wunschBei && D.w && !D.w.alt, still = !!offen || buch; if (herzOk) { const w = wunschBei; w.g.getWorldPosition(zz); const y = zz.y + 1.85; wunschPin.className = "ld-pin ld-herz" + (D.w.ok ? " da" : ""); if (wunschPin.dataset.a !== String(D.w.ok)) { wunschPin.dataset.a = String(D.w.ok); wunschPin.innerHTML = `<i>♥\uFE0E</i>`; wunschPin.setAttribute("aria-label", D.w.ok ? "Herz abholen" : "Wunsch ansehen"); } setzePin(wunschPin, zz.x, y, zz.z, kam, !still && w !== redner); zp.set(zz.x, y, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, 24, 48]); } else wunschPin.style.visibility = "hidden";
       const reihe = [...plaetze].sort((a, b) => b.g.z - a.g.z);   // vorn zuerst, verdeckte Schilder dahinter warten, bis man näher ist
       for (const p of reihe) {
         const y = p.o.position.y + (stufe(p.g) ? p.g.h * (.55 + .15 * stufe(p.g)) + .7 : 2.1); zp.set(p.g.x, y, p.g.z).project(kam);
         const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = p.zeigen && kam.position.z - p.g.z < (stufe(p.g) ? 58 : 36) && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
-        setzePin(p.pin, p.g.x, y, p.g.z, kam, !offen && frei); if (frei && zp.z < 1) belegt.push([x, Y, br, H]);
+        setzePin(p.pin, p.g.x, y, p.g.z, kam, !still && frei); if (frei && zp.z < 1) belegt.push([x, Y, br, H]);
       }
-      const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, true); zp.set(zz.x, y, zz.z).project(kam); gruss.hidden = !!offen || (zp.z < 1 && abs(zp.x) < .95 && zp.y < .8 && zp.y > -.9); } else geschenkPin.style.visibility = "hidden";
+      const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, !still); zp.set(zz.x, y, zz.z).project(kam); gruss.hidden = still || !wunschLeiste.hidden || (zp.z < 1 && abs(zp.x) < .95 && zp.y < .8 && zp.y > -.9); } else geschenkPin.style.visibility = "hidden";
       if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner); setzePin(rede, zz.x, y, zz.z, kam, true); } }
     },
-    pruefen: { plaetze, vereinfachen, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei },
+    pruefen: Object.assign(pruefen, { ernte, ernten, feiern, wunsch: () => wunschBei, plaetze, vereinfachen, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei }),
   };
 }

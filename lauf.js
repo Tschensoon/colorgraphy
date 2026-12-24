@@ -21,7 +21,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=3")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=4")).kontoStarten({ db: DB, rahmen });
   await KONTO.bereit();
   // Weihnachtszeit (bis einschließlich 31.12.2026): leiser Schneefall über der Seite und ein Gruß im Startmenü
   const weihnachtszeit = (() => {
@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=71"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=71"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js")])
         .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
@@ -566,7 +566,7 @@ if (rahmen) {
     if (neuerRekord) { rekord = p; schreib("froebelinchen-rennt-rekord", rekord); }
     const dorfPlus = Math.round(sternZahl * dorfBonus());   // Bonus aus dem Fröbeldorf
     konto.sterne += sternZahl + dorfPlus; schreib("froebelinchen-rennt-konto", konto);
-    const geschafft = aufgabenPruefen();
+    const geschafft = aufgabenPruefen(), dorfHerz = dorfWunschPruefen(); dorfMarke();
     ueberTitel.textContent = grund;
     if (geschafft.length) {                              // kurz: eine Zeile mit Anzahl und Sternen, darunter die Aufgaben klein
       const lohn = geschafft.reduce((n, a) => n + a.lohn, 0), klein = document.createElement("small");
@@ -574,6 +574,7 @@ if (rahmen) {
       klein.textContent = geschafft.map(a => a.text).join(" · "); ueberText.append(klein);
     } else ueberText.textContent = `Rekord ${rekord} · Sterne gesamt ${konto.sterne}`;
     if (dorfPlus) { const d = document.createElement("small"); d.textContent = `Dorf-Bonus: +${dorfPlus} ★`; ueberText.append(d); }
+    if (dorfHerz) { const d = document.createElement("small"); d.textContent = "Wunsch erfüllt! Im Dorf wartet ein ♥\uFE0E auf dich."; ueberText.append(d); }
     ergebnis.hidden = false; ueber.classList.add("ergebnis");
     ergebnis.querySelector(".le-punkte b").textContent = p;
     ergebnis.querySelector(".le-sterne").textContent = sternZahl;
@@ -3343,6 +3344,20 @@ if (rahmen) {
 
   // ---------- Fröbeldorf: Gebäude, Bewohner und Bedienung stehen in lauf-dorf.js, hier nur Betreten, Licht und Bild ----------
   const DO = { an: false, m: null, laedt: false, neu: false }, dorfKnopf = $(".lauf-dorf-knopf");
+  // Wünsche der Bewohner: nach jeder Runde geprüft, ab = nötige Herzen, damit die schweren erst später kommen. Kennungen nicht ändern (Spielstände).
+  const DORF_WUENSCHE = [
+    { id: "s20", text: "Sammle 20 Sterne in einer Runde.", lohn: 15, ab: 0, ok: () => sternZahl >= 20 }, { id: "m400", text: "Lauf 400 Meter in einer Runde.", lohn: 15, ab: 0, ok: () => strecke >= 400 },
+    { id: "b1", text: "Schnapp dir einen Booster.", lohn: 15, ab: 0, ok: () => R.booster >= 1 }, { id: "w1", text: "Lauf bis zum Bauernhof.", lohn: 20, ab: 1, ok: () => R.welt >= 1 },
+    { id: "s50", text: "Sammle 50 Sterne in einer Runde.", lohn: 30, ab: 2, ok: () => sternZahl >= 50 }, { id: "m900", text: "Lauf 900 Meter in einer Runde.", lohn: 30, ab: 2, ok: () => strecke >= 900 },
+    { id: "b3", text: "Schnapp dir drei Booster in einer Runde.", lohn: 30, ab: 3, ok: () => R.booster >= 3 }, { id: "w2", text: "Lauf bis an den See.", lohn: 35, ab: 3, ok: () => R.welt >= 2 },
+    { id: "f1", text: "Flieg in die Luftwelt.", lohn: 60, ab: 6, ok: () => R.flug >= 1 }, { id: "w3", text: "Lauf bis in den Herbstwald.", lohn: 45, ab: 6, ok: () => R.welt >= 3 },
+    { id: "s100", text: "Sammle 100 Sterne in einer Runde.", lohn: 60, ab: 8, ok: () => sternZahl >= 100 }, { id: "m1600", text: "Lauf 1600 Meter in einer Runde.", lohn: 60, ab: 8, ok: () => strecke >= 1600 },
+  ];
+  function dorfWunschPruefen() {
+    const w = konto.dorf && konto.dorf.w; if (!w || w.ok || w.alt) return false; const q = DORF_WUENSCHE.find(q => q.id === w.id); if (!q || !q.ok()) return false;
+    w.ok = true; schreib("froebelinchen-rennt-konto", konto); return true;
+  }
+  const dorfMarke = () => { if (dorfKnopf) dorfKnopf.classList.toggle("wartet", !!(konto.dorf && konto.dorf.w && konto.dorf.w.ok)); };   // Punkt am Knopf: ein Herz wartet
   // Je Gebäudestufe 2 % mehr Sterne am Rundenende (BONUS in lauf-dorf.js); geht auch, ohne dass das Dorf geladen ist
   function dorfBonus() { const h = (konto.dorf && konto.dorf.h) || {}; return ["garten", "spielplatz", "teich", "cafe", "werkstatt", "baumhaus", "musik", "tiere", "ballon", "sternwarte"].reduce((n, k) => n + Math.max(0, Math.min(3, h[k] | 0)), 0) * .02; }
   async function dorfAuf() {
@@ -3351,9 +3366,9 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=3");
+        const m = await import("./lauf-dorf.js?v=4");
         DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id),
-          speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken });
+          speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
       if (zustand !== "start" && zustand !== "aus") return;   // während des Ladens wurde schon losgelaufen
       if (RN.an) rennenAus();
@@ -3370,11 +3385,11 @@ if (rahmen) {
     if (!DO.an) return;
     DO.an = false; DO.m.zu(); rahmen.classList.remove("im-dorf"); T.musikStop(); delete LK.LANDSCHAFTEN[0].sperre;
     LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.sofort = LS.sp.fahrt = false; spieler.gruppe.visible = true; if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
-    neu(); figurKnoepfeZeigen(); ueber.hidden = false;
+    neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false;
   }
-  function dorfFunken(x, y, z) {
-    for (let i = 0; i < 26; i++) {
-      const k = teilchenHolen("funke", ["#ffd24a", "#ff6a8c", "#6fd3c4", "#ffffff"][i % 4]), w = i * 2.4, v = 2 + Math.random() * 2.6; k.position.set(x + Math.cos(w) * 1.4, y, z + Math.sin(w) * 1.4); k.scale.setScalar(.3); szene.add(k);
+  function dorfFunken(x, y, z, farben = ["#ffd24a", "#ff6a8c", "#6fd3c4", "#ffffff"], zahl = 26, kraft = 1) {
+    for (let i = 0; i < zahl; i++) {
+      const k = teilchenHolen("funke", farben[i % farben.length]), w = i * 2.4, v = (2 + Math.random() * 2.6) * kraft; k.position.set(x + Math.cos(w) * 1.4, y, z + Math.sin(w) * 1.4); k.scale.setScalar(.3 * kraft); szene.add(k);
       teilchen.push({ k, v: new THREE.Vector3(Math.cos(w) * v, 3.5 + Math.random() * 3, Math.sin(w) * v), t: 0, dauer: 1.1 + Math.random() * .5, schwer: 7 });
     }
   }
@@ -3388,7 +3403,7 @@ if (rahmen) {
     landschaftSchritt(dt, p.x, p.y, p.z, erst); LS.sp.sofort = false;
     W.wetterSchritt(dt, kamera.position, zeit, 0, 0); teilchenSchritt(dt); zeichnen(); m.nachBild(dt, kamera);
   }
-  if (dorfKnopf) { dorfKnopf.hidden = false; dorfKnopf.addEventListener("click", dorfAuf); }
+  if (dorfKnopf) { dorfKnopf.hidden = false; dorfMarke(); dorfKnopf.addEventListener("click", dorfAuf); }
 
   // ---------- Level 2: Luftwelt ----------
   // Ab 3000 Punkten fliegt Fröbelinchen eine Minute lang in ihrem Spielzeug-Flugzeug nach Norden (-z). Finger ziehen bzw. Pfeiltasten lenken

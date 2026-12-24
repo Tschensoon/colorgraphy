@@ -538,7 +538,22 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-kopf p { margin: 0; }
 .ld-titel { font-weight: 300; font-size: 1.75rem; line-height: 1.15; letter-spacing: -.025em; }
 .ld-werte { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .7rem; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ld-bonus { font-weight: 500; }
+.ld-werte .ld-herzen { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; }
+.ld-herzen::after { content: ""; position: absolute; inset: -14px -16px; }
+.lauf-dorf.liest .ld-pin { pointer-events: none; }
+.lauf-dorf.schau :is(.ld-pin, .ld-gruss, .ld-wunsch) { visibility: hidden !important; }
+.ld-pin.ld-herz { min-width: 48px; min-height: 48px; padding: 0 0 8px; background: none; box-shadow: none; display: grid; place-items: center; z-index: 1; }
+.ld-herz i { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50% 50% 50% 8px; font-style: normal; font-size: 1.15rem; line-height: 1; color: #e2466c; background: var(--papier); box-shadow: 0 2px 8px rgb(42 36 72 / .35); }
+.ld-herz.da i { width: 46px; height: 46px; border-radius: 50%; font-size: 1.7rem; color: #fff; background: linear-gradient(100deg, #ff8f7a, #f0426f); border: 2px solid #fff; animation: ld-huepf 1.1s ease-in-out infinite; }
+.ld-pin .ld-ernte { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; font-style: normal; font-size: 1.25rem; line-height: 1; color: #7a4600; background: linear-gradient(160deg, #ffe58a, #ffb83d); box-shadow: 0 2px 8px rgb(42 36 72 / .35); animation: ld-huepf 1.8s ease-in-out infinite; }
+.ld-wunsch { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.1rem); max-width: 24rem; margin: 0 auto; padding: .9rem 1rem 1rem; border-radius: 22px; background: var(--papier); color: var(--tinte); text-align: center; pointer-events: auto; box-shadow: 0 6px 22px rgb(42 36 72 / .35); }
+.ld-wunsch[hidden] { display: none; }
+.ld-wunsch p { margin: 0 0 .7rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.ld-wunsch .pill { width: 100%; min-height: 54px; }
+.ld-karte .ld-aktion { width: min(100%, 22rem); min-height: 48px; }
+.lauf-dorf-knopf { position: relative; }
+.lauf-dorf-knopf.wartet::after { content: "♥\FE0E"; position: absolute; top: -6px; right: 10px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: .95rem; line-height: 1; color: #fff; background: #d83a63; }
+@media (prefers-reduced-motion: reduce) { .ld-herz.da i, .ld-pin .ld-ernte { animation: none; } }
 .lauf-rund.ld-zurueck { position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); }
 .ld-tipp { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.4rem); margin: 0; text-align: center; font-weight: 600; text-shadow: var(--hof); text-wrap: balance; }
 .ld-pin, .ld-rede { position: absolute; top: 0; left: 0; will-change: transform; }
@@ -585,4 +600,4 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-nutzen { font-weight: 600; font-size: .92rem; color: var(--stern); }
 .ld-karte .ld-bauen { margin-top: .4rem; width: min(100%, 22rem); min-height: 60px; font-size: 1.15rem; }
 .ld-hinweis { min-height: 1.3em; font-size: .88rem; color: var(--leise); }
-@media (hover: hover) { .ld-pin:not(.hoch, .ld-geschenk):hover { background: var(--papier); } }
+@media (hover: hover) { .ld-pin:not(.hoch, .ld-geschenk, .ld-herz):hover { background: var(--papier); } }
