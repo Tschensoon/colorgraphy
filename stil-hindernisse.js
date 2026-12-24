@@ -602,21 +602,19 @@ export function stilHindernisse(T, H) {
     b.dazu(schale, ["#d9822e", "#ffd98a"], { glut: .28 });
     b.dazu(dreh(fern ? [[.2, .06], [.15, .18], [0, .315]] : [[.19, .055], [.205, .1], [.15, .15], [.15, .19], [.1, .235], [.09, .265], [0, .315]], fern ? 9 : 13), (x, y) => mische("#ff5f9a", "#ffe9f2", klemme((y - .06) * 3.6 + (fern ? 0 : .14 * sin(y * 75)))), { glut: .34 });
     b.dazu(fern ? kugel(5, 4) : kugel(8, 6), ["#d3123a", "#ff5a55"], { y: .345, s: .062, glanz: 1, glut: .3 });
-    const g = b.fertig(); g.translate(0, -.14, 0); g.scale(1.45, 1.45, 1.45); g.computeBoundingSphere(); return g;
+    const g = b.fertig(); g.translate(0, -.14, 0); g.scale(1.62, 1.62, 1.62); g.computeBoundingSphere(); return g;
   }
-  function plaetzchenForm(fern) {
-    const b = bau();
-    b.dazu(kissen(sternUmriss(.31, 5, .40), .075, fern ? 10 : 20, fern ? 1 : 2), (x, y, z) => mische("#ffcf86", "#c8742c", klemme(hypot(x, y) * 3.4 - .1)), { y: .05, glut: .3 });
-    const guss = kissen(sternUmriss(.24, 5, .40), .035, fern ? 10 : 20, fern ? 1 : 2), PF = ["#ff4f5e", "#25bf94", "#ffc62e", "#2fa8ff", "#ff7ab0"], perle = new T.OctahedronGeometry(1);
-    for (const s of [-1, 1]) {
-      b.dazu(guss, "#fff8f0", { y: .05, z: s * .05, glanz: .5, glut: .42 });
-      if (!fern) for (let i = 0; i < 6; i++) { const w = i / 5 * PI * 2, r = i < 5 ? .115 : 0; b.dazu(perle, PF[i % 5], { x: sin(w) * r, y: .05 + cos(w) * r, z: s * (i < 5 ? .078 : .087), s: .026, glanz: .8, glut: .4 }); }
-    }
+  function plaetzchenForm(fern) {                          // Sternplätzchen: kräftiges Gold mit dunklem Beerenrand, damit es auf hellem Pflaster auffällt
+    const b = bau(), n = fern ? 10 : 20, r = fern ? 1 : 2;
+    b.dazu(kissen(sternUmriss(.43, 5, .38), .06, n, r), "#6e0f3c", { y: .05, glut: .12 });
+    b.dazu(kissen(sternUmriss(.345, 5, .40), .115, n, r), (x, y) => mische("#ffd21f", "#ff9100", klemme(hypot(x, y - .05) * 3 - .1)), { y: .05, glanz: .5, glut: .38 });
+    if (!fern) { const PF = ["#e8203a", "#0f9a6c", "#7a35e8", "#1f86f0", "#f0408a"], perle = new T.OctahedronGeometry(1);
+      for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const w = i / 5 * PI * 2; b.dazu(perle, PF[i], { x: sin(w) * .13, y: .05 + cos(w) * .13, z: s * .1, s: .032, glanz: .8, glut: .3 }); } }
     return b.fertig();
   }
   const VORRAT = 120, WEIT = 42, NAH = 7, sammel = [];
   const vForm = weihnachten ? plaetzchenForm : toertchenForm;
-  const vNetz = new T.InstancedMesh(vForm(false), farbe, VORRAT), vFern = new T.InstancedMesh(fernForm(vForm(true), .03, 60), farbe, VORRAT), vSchein = new T.InstancedMesh(scheinForm([[0, .05, 0, .72, weihnachten ? "#ffc85a" : "#ffb44a"]]), schein, VORRAT);
+  const vNetz = new T.InstancedMesh(vForm(false), farbe, VORRAT), vFern = new T.InstancedMesh(fernForm(vForm(true), .02, 1), farbe, VORRAT), vSchein = new T.InstancedMesh(scheinForm([[0, .05, 0, .66, "#b8300c"]]), schein, VORRAT);
   const vSchatten = new T.InstancedMesh(schattenForm(vForm(true), .04), matSchatten, VORRAT); vSchatten.instanceMatrix = vNetz.instanceMatrix; vSchatten.castShadow = true; vSchatten.layers.set(1); vSchein.renderOrder = 3;   // Schatten nur von den nahen, mit der groben Form
   for (const k of [vNetz, vFern, vSchein, vSchatten]) { k.frustumCulled = false; k.count = 0; k.instanceMatrix.setUsage(T.DynamicDrawUsage); k.name = "toertchen-vorrat"; }
   function toertchen() { const o = new T.Object3D(); o.userData.neu = true; sammel.push(o); return o; }   // Platzhalter: lauf.js bewegt ihn, gezeichnet wird der Vorrat

@@ -212,8 +212,8 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
   float decke=smoothstep(.62,.30,ho+(f.r-.5)*.5+.35-sn*.62)*sn;                       // Schnee liegt in den Fugen und auf manchen Steinen
   vec3 p=mix(fuge,sc,stein);p=mix(p,vec3(.95,.97,1.)*uTon*fl,decke);p+=uA1*uPfl.w*(1.-smoothstep(.05,.5,ho))*smoothstep(.42,.7,gr.r+.18*sin(uUhr*.8+w.z*.5))*.75;
   bunt=mix(bunt,p,da);
-  vec3 R=reflect(-V,M);float gl=pow(max(dot(R,normalize(uSun+vec3(0.,.10,0.))),0.),26.);bunt+=mix(uSonne,vec3(1.),.15)*gl*uPfl.z*(.25+.75*stein)*da*fl*(1.-decke*.6)*mix(.45,.85,fern);
-  bunt=mix(bunt,himmelFarbe(vec3(R.x,abs(R.y),R.z)),pow(1.-max(dot(V,M),0.),4.)*uPfl.z*.45*da);}
+  vec3 R=reflect(-V,M);float gl=pow(max(dot(R,normalize(uSun+vec3(0.,.10,0.))),0.),26.);bunt+=mix(uSonne,vec3(1.),.15)*gl*uPfl.z*(.25+.75*stein)*da*fl*(1.-decke*.6)*mix(.16,.75,fern);
+  bunt=mix(bunt,himmelFarbe(vec3(R.x,abs(R.y),R.z)),pow(1.-max(dot(V,M),0.),4.)*uPfl.z*.28*da);}
  bunt+=uSonne*.22*pow(1.-max(dot(N,V),0.),4.);
  if(uFern.y>.01){vec2 kp=w.xz*.13+(f.rg-.5)*.12;float ka=1.-abs(texture2D(uRausch,kp+uUhr*.011).r-texture2D(uRausch,kp*1.17-uUhr*.009+.4).g)*5.;bunt+=uSonne*uFern.y*pow(max(ka,0.),3.)*.30*nah;}
  bunt=mix(bunt,bunt*mix(vec3(.62,.45,.66),uDunkel,.25),schlag(w)*.8);
