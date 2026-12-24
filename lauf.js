@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=69"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=70"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
         .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
@@ -210,7 +210,7 @@ if (rahmen) {
     if (NB) NB.groesse();
     if (LS.fx) LS.fx.groesse(w, h, renderer.getPixelRatio());
     if (LS.welt) LS.welt.groesse(h * renderer.getPixelRatio());
-    kamera.fov = w / h < .8 ? 64 : 56; kamera.updateProjectionMatrix();
+    kamera.fov = w / h < .8 ? 68 : 58; kamera.updateProjectionMatrix();
   }
 
   // Automatische Qualität: ruckelt es, sinkt zuerst die Zahl der Bildpunkte (1,5 → 1,2), dann fallen Schatten, Leuchten und Wetter weg
@@ -1735,7 +1735,7 @@ if (rahmen) {
     }
     for (const bo of booster) { bo.mesh.userData.innen.rotation.y += dt * 3; bo.mesh.position.y = wegY(bo.mesh.position.z) + 1.05 + Math.sin(performance.now() / 300 + bo.s) * .1; }
     const tempoRun = zustand === "laeuft" ? .12 + (tempoFaktor() - 1) / .2 * .68 : 0; tempoZiel = tempoRun;
-    kamera.fov += (((kamera.aspect < .8 ? 64 : 56) + tempoRun * 6) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
+    kamera.fov += (((kamera.aspect < .8 ? 68 : 58) + tempoRun * 5) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
     // neue Welt erreicht: Boden, Farben, Wetter und Musik wechseln, Namen einblenden
     if (ab.zone !== aktZone) {
       aktZone = ab.zone; W.zoneWechsel(aktZone); stimmungSetzen(); R.welt = Math.max(R.welt, Math.floor(S.idx / 3));
@@ -1751,13 +1751,13 @@ if (rahmen) {
     const hoch = kamera.aspect < .8, neuKam = !kamPos;   // Handy hochkant
     if (fang) kamYaw += dt * .9; else kamYaw = kamPos ? winkel(kamYaw, yaw, Math.min(1, dt * 6.5)) : yaw;
     const sin = Math.sin(kamYaw), cos = Math.cos(kamYaw);
-    // Wie in Farbenwind: tief hinter ihr, Blick weit voraus ins Tal. An der Ecke schwenkt die Kamera um die Wegmitte herum.
-    const abst = hoch ? 6.9 : 6.6, weit = 13;
+    // Hoch genug, dass Hindernisse und Sterne auf dem Weg nicht hintereinander verschwinden (Neigung rund 17 Grad), Himmel und Berge bleiben oben im Bild. An der Ecke schwenkt die Kamera um die Wegmitte herum.
+    const abst = hoch ? 7.5 : 7, weit = 13;
     LS.u = neuKam ? S.x : LS.u + (S.x - LS.u) * Math.min(1, dt * 7);
     const rand = .6 * Math.max(1, kamera.aspect * 1.6), neben = S.x - LS.u * .9, seitlich = LS.u * .9 + neben - LK.klemme(neben, -rand, rand);   // sie bleibt nahe der Bildmitte
     const kx = mx + sin * abst + cos * seitlich, kz = mz + cos * abst - sin * seitlich, vx = mx - sin * weit + cos * seitlich, vz = mz - cos * weit - sin * seitlich;
-    let ziel2 = new THREE.Vector3(kx, wegY(kz) * .5 + py * .5 + (hoch ? 3.75 : 3.3), kz);
-    const vy = wegY(vz) * .55 + py * .45 + (hoch ? 1.15 : 1.25); LS.blickY = neuKam ? vy : LS.blickY + (vy - LS.blickY) * Math.min(1, dt * 6);
+    let ziel2 = new THREE.Vector3(kx, wegY(kz) * .5 + py * .5 + (hoch ? 5.2 : 4.4), kz);
+    const vy = wegY(vz) * .55 + py * .45 + (hoch ? -1.05 : -.3); LS.blickY = neuKam ? vy : LS.blickY + (vy - LS.blickY) * Math.min(1, dt * 6);
     if (fang) ziel2.set(px + sin * abst * .8, py + 2.6, pz + cos * abst * .8);
     if (leerlauf) {                                     // langsamer Schwenk vor ihr hin und her
       const w = yaw + Math.sin(performance.now() / 4000) * .45, r = hoch ? 5.6 : 4.6;
