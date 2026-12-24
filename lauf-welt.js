@@ -3,9 +3,9 @@
 import { stil } from "./stil-kern.js?v=2";
 import { wildnis } from "./stil-wildnis.js?v=1";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
-import { sonder } from "./stil-sonder.js?v=3";
+import { sonder } from "./stil-sonder.js?v=4";
 import { luftwerk } from "./stil-luft.js?v=1";
-import { figuren } from "./stil-figuren.js?v=4";
+import { figuren } from "./stil-figuren.js?v=5";
 import { farbregie } from "./stil-farben.js?v=2";
 import { landschaft } from "./stil-landschaft.js?v=1";
 import { saisonDeko } from "./stil-saison.js?v=1";

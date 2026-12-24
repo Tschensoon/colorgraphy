@@ -346,9 +346,9 @@ export function sonder(T, STIL) {
   }
 
   // eine Lage Folie oder Geschenkpapier: weich gewölbtes Band mit sanften Falten, Radius 1 (lauf.js skaliert es auf die Figur)
-  function folienLage(h) {
+  function folienLage(h, radius) {   // radius: Umriss der Figur auf dieser Höhe, 48 Richtungen ab +x gegen +z
     const g = new T.CylinderGeometry(1, 1, h * 1.12, 48, 6, true), p = g.attributes.position, s = Math.random() * 6;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), t = p.getY(i) / h * 1.8, w = Math.atan2(z, x), r = 1.05 - .07 * t * t + .014 * Math.sin(w * 7 + s + t * 1.5) + .01 * Math.sin(w * 11 - s); p.setXYZ(i, x * r, p.getY(i), z * r); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), t = p.getY(i) / h * 1.8, w = Math.atan2(z, x), q = (w / Math.PI / 2 + 1) % 1 * radius.length, a = Math.floor(q) % radius.length, f = q - Math.floor(q), r = (radius[a] * (1 - f) + radius[(a + 1) % radius.length] * f) * (1.07 - .05 * t * t + .012 * Math.sin(w * 7 + s + t * 1.5) + .008 * Math.sin(w * 11 - s)); p.setXYZ(i, x * r, p.getY(i), z * r); }
     g.computeVertexNormals(); return g;
   }
 

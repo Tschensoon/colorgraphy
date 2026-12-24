@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=70"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=71"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js"), import("./rennt/flug.js")])
         .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
@@ -433,7 +433,7 @@ if (rahmen) {
       if (zustand === "laeuft" && (art === "links" || art === "rechts")) folieWisch((art === "links" ? -1 : 1) * Math.max(40, huelle.clientWidth * .08));
       return;
     }
-    if (zustand !== "laeuft" || FL.an || DU.an) return;
+    if (zustand !== "laeuft" || FL.an || DU.an || SL.an) return;
     const ab = abschnitte.find(a => a.nr === S.idx);
     if (art === "links" || art === "rechts") {
       const d = art === "links" ? -1 : 1;
@@ -476,6 +476,7 @@ if (rahmen) {
     if (zustand === "laeuft") e.preventDefault();
     if (!wisch) return;
     if (FO.an) { const t = e.touches[0]; folieWisch(t.clientX - wisch.lx); wisch.lx = t.clientX; return; }
+    if (zustand !== "laeuft" || BU.an || PF.an || PU.an || DU.an) return;   // hier zählt nur das Antippen, ein verrutschter Finger soll nicht zusätzlich eine Tür öffnen oder werfen
     if (FL.an) {                      // im Flug folgt das Flugzeug dem Finger (relativ, egal wo man hinfasst)
       const t = e.touches[0], k = 18 / Math.max(300, huelle.clientWidth);
       FL.zx = Math.max(-FX, Math.min(FX, FL.zx + (t.clientX - wisch.lx) * k));
@@ -501,7 +502,7 @@ if (rahmen) {
   function pauseUm() {
     if (zustand === "laeuft") { zustand = "pause"; pauseFeld.hidden = false; T.musikStop(); }
     else if (zustand === "pause") {
-      zustand = "laeuft"; pauseFeld.hidden = true; uhr.getDelta(); T.musik(FL.an ? flugMusik() : zoneMusik());
+      zustand = "laeuft"; pauseFeld.hidden = true; uhr.getDelta(); T.musik(aktuelleMusik());
       if (handy && vollbild && !document.fullscreenElement) vollbildAn();   // nach Bildschirmsperre wieder ins Vollbild
     }
   }
@@ -557,6 +558,8 @@ if (rahmen) {
     wackeln = .5;
   }
   function ende(grund) {
+    SL.an = false; if (slotUI) slotUI.hidden = true;
+    blende.style.opacity = 0;                           // nie mit Slot oder weißer Blende hinter dem Ergebnis stehen bleiben
     zustand = "aus"; window.froebelAktiv = null; T.musikStop(); T.fahrt(null); warnung.classList.remove("an");
     const p = Math.floor(punkte), neuerRekord = p > rekord && p > 0;
     if (neuerRekord) { rekord = p; schreib("froebelinchen-rennt-rekord", rekord); }
@@ -699,10 +702,11 @@ if (rahmen) {
     figurKnoepfeZeigen();
   }
   function blasePassen(f) { blase.scale.setScalar(spieler.blaseS * f); blase.position.y = spieler.blaseY; }
-  function figurWechseln(neu) {
-    if (neu === figur || (zustand !== "start" && zustand !== "aus")) return;
-    figur = neu; schreib("froebelinchen-rennt-figur", figur); figurKnoepfeZeigen();
+  function figurWechseln(gewaehlt) {
+    if (gewaehlt === figur || (zustand !== "start" && zustand !== "aus")) return;
+    figur = gewaehlt; schreib("froebelinchen-rennt-figur", figur); figurKnoepfeZeigen();
     if (!spieler) return;                                   // 3D noch nicht geladen: wird beim Aufbau gebaut
+    if (zustand === "aus" && !RN.an && (DU.an || FO.an || BU.an || PF.an || PU.an)) neu();   // Runde endete im Sonderlevel: zurück auf den Weg, sonst stünde die neue Figur mitten in der Szene
     const alt = spieler.gruppe;
     spieler = W.figurBauen(figur);
     const eltern = alt.parent || szene;                     // im Ergebnis nach einem Flug sitzt die Figur im Flugzeug
@@ -1301,7 +1305,7 @@ if (rahmen) {
   function hudZeigen() {
     let t = `${Math.floor(punkte)} Punkte · ★ ${sternZahl}`;
     if (komboFaktor() > 1) t += ` · 🔥×${komboFaktor()}`;
-    if (FL.an) t += FL.art === "schlitten" ? ` · 🛷 ${tempoKmh()} km/h` + (handy ? "" : ` · ${Math.max(0, Math.ceil(FL.dauer - FL.zeit))} s`) : ` · ✈ ${Math.max(0, Math.ceil(FL.dauer - FL.zeit))} s`;
+    if (FL.an) t += FL.art === "schlitten" ? ` · 🛷 ${tempoKmh()} km/h` + (handy ? "" : ` · ${Math.max(0, Math.ceil(FL.dauer - FL.zeit))} s`) : ` · ${FL.art === "wasser" ? "🚤" : "✈"} ${Math.max(0, Math.ceil(FL.dauer - FL.zeit))} s`;
     if (B.magnet > 0) t += ` · 🧲 ${Math.ceil(B.magnet)}`;
     if (B.doppelt > 0) t += ` · ×2 ${Math.ceil(B.doppelt)}`;
     if (B.schild > 0) t += ` · 🛡 ${Math.ceil(B.schild)}`;
@@ -1526,7 +1530,7 @@ if (rahmen) {
     spieler.koerper.rotation.set(0, 0, 0); FL.trudeln = 0; wackeln = 0;
     if (sz.art === "hecke") S.abbiegen = abschnitte.find(a => a.nr === S.idx).dreh;   // sonst stünde sie gleich wieder vor dem Gebüsch
     if (sz.art === "duell") { DU.ende = .6; DU.sieg = false; }                       // die Kissenschlacht ist damit vorbei, es geht zurück in die Laufwelt
-    T.musik(FL.an ? flugMusik() : zoneMusik()); hudZeigen();
+    T.musik(DU.an ? zoneMusik() : aktuelleMusik()); hudZeigen();
     meldung("Weiter geht's!", `${WEITER_SCHUTZ} Sekunden geschützt · noch ${(konto.sterne + sternZahl).toLocaleString("de-DE")} ★`);
   }
   weiterKnoepfe[0].addEventListener("click", weiterSpielen);
@@ -2263,29 +2267,46 @@ if (rahmen) {
     huelleTeile(o => {
       const pos = o.geometry && o.geometry.attributes.position;
       if (!pos) return;
-      const weite = Math.max(1, Math.floor(pos.count / 400));
+      const weite = Math.max(1, Math.floor(pos.count / 3000));
       for (let i = 0; i < pos.count; i += weite) {
         v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
         punkteListe.push(v.x, v.y, v.z); unten = Math.min(unten, v.y); oben = Math.max(oben, v.y);
       }
     });
-    netzPunkte(p => { punkteListe.push(p.x, p.y, p.z); unten = Math.min(unten, p.y); oben = Math.max(oben, p.y); }, 3);
+    netzPunkte(p => { punkteListe.push(p.x, p.y, p.z); unten = Math.min(unten, p.y); oben = Math.max(oben, p.y); }, 1);
     FO.unten = unten; FO.oben = oben + .04;
     const schritt = (FO.oben - FO.unten) / FOLIE_LAGEN;
-    const scheiben = Array.from({ length: FOLIE_LAGEN }, () => ({ x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }));
+    // Je Lage die Hülle aller Punkte auf ihrer Höhe (auch Arme, Schnauze und Mütze), als Radius je Richtung
+    const RI = 48, scheiben = Array.from({ length: FOLIE_LAGEN }, () => []), halb = schritt * .9;
     for (let i = 0; i < punkteListe.length; i += 3) {
-      const k = scheiben[Math.min(FOLIE_LAGEN - 1, Math.floor((punkteListe[i + 1] - FO.unten) / schritt))];
-      k.x0 = Math.min(k.x0, punkteListe[i]); k.x1 = Math.max(k.x1, punkteListe[i]);
-      k.z0 = Math.min(k.z0, punkteListe[i + 2]); k.z1 = Math.max(k.z1, punkteListe[i + 2]);
+      const y = punkteListe[i + 1] - FO.unten, mitte0 = Math.min(FOLIE_LAGEN - 1, Math.floor(y / schritt));
+      for (let k = Math.max(0, mitte0 - 1); k <= Math.min(FOLIE_LAGEN - 1, mitte0 + 1); k++) if (Math.abs(y - (k + .5) * schritt) <= halb) scheiben[k].push([punkteListe[i], punkteListe[i + 2]]);
     }
+    const kreuz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const huelle2 = (l) => {   // konvexe Hülle (Andrew)
+      l.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const kette = (q) => { const r = []; for (const p of q) { while (r.length > 1 && kreuz(r[r.length - 2], r[r.length - 1], p) <= 0) r.pop(); r.push(p); } r.pop(); return r; };
+      return [...kette(l), ...kette([...l].reverse())];
+    };
     FO.profil = [];
-    let vorher = null;
-    scheiben.forEach((k, i) => {
-      if (k.x0 === Infinity && vorher) Object.assign(k, vorher);
-      else if (k.x0 === Infinity) Object.assign(k, { x0: -.3, x1: .3, z0: -.3, z1: .3 });
-      vorher = k;
-      FO.profil.push({ y: FO.unten + (i + .5) * schritt, h: schritt * 1.35, x: (k.x0 + k.x1) / 2, z: (k.z0 + k.z1) / 2, rx: (k.x1 - k.x0) / 2 + .05, rz: (k.z1 - k.z0) / 2 + .05 });
+    scheiben.forEach((l, i) => {
+      const y = FO.unten + (i + .5) * schritt, vorher = FO.profil[i - 1];
+      const rand = l.length > 2 ? huelle2(l) : [];
+      if (rand.length < 3) { FO.profil.push(vorher ? { ...vorher, y } : { y, h: schritt * 1.35, x: 0, z: 0, rx: .35, rz: .35, r: new Array(RI).fill(.35) }); return; }
+      const xs = rand.map(p => p[0]), zs = rand.map(p => p[1]), x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
+      const r = Array.from({ length: RI }, (_, k) => {   // Strahl aus der Mitte bis zum Rand der Hülle
+        const w = k / RI * Math.PI * 2, c = Math.cos(w), s = Math.sin(w); let weit = 0;
+        for (let j = 0; j < rand.length; j++) {
+          const A = rand[j], B = rand[(j + 1) % rand.length], ex = B[0] - A[0], ez = B[1] - A[1], n = c * ez - s * ex; if (Math.abs(n) < 1e-9) continue;
+          const ax = A[0] - x, az = A[1] - z, weg = (ax * ez - az * ex) / n, u = (ax * s - az * c) / n; if (weg > 0 && u >= -.001 && u <= 1.001) weit = Math.max(weit, weg);
+        }
+        return weit + .045;
+      });
+      const rund = r.map((v, k) => Math.max(v, (r[(k + RI - 2) % RI] + r[(k + RI - 1) % RI] + v + r[(k + 1) % RI] + r[(k + 2) % RI]) / 5));   // Ecken weich, nie nach innen
+      FO.profil.push({ y, h: schritt * 1.35, x, z, rx: Math.max(rund[0], rund[RI / 2]), rz: Math.max(rund[RI / 4], rund[RI * 3 / 4]), r: rund });
     });
+    // Die Lagen hängen an der Haltung beim Messen und wackeln mit der Figur mit
+    if (!FO.huelle) { FO.huelle = new THREE.Group(); FO.huelle.matrixAutoUpdate = false; }
+    fBuehne.add(FO.huelle); g.updateMatrix(); FO.zurueck = g.matrix.clone().invert(); FO.huelle.matrix.identity();
   }
   function folieStart() {
     FO.an = true; FL.art = "folie";
@@ -2305,10 +2326,11 @@ if (rahmen) {
     T.welt(); T.musik(1);
     meldung("Fröbelinchen muss eingepackt werden!", handy ? "Wisch hin und her, so schnell du kannst" : "Pfeiltasten im Wechsel oder mit der Maus hin und her ziehen");
   }
-  function folieLageWeg(l) { fBuehne.remove(l.mesh); l.mesh.children.forEach(k => k.geometry.dispose()); l.mesh.geometry.dispose(); }
+  function folieLageWeg(l) { l.mesh.removeFromParent(); l.mesh.children.forEach(k => k.geometry.dispose()); l.mesh.geometry.dispose(); }
   function folieLagenWeg() { FO.lagen.forEach(folieLageWeg); FO.lagen = []; }
   function folieAus() {
     if (!fBuehne) return;
+    if (FO.f && FO.f.schal && FO.f.schal.enden) FO.f.schal.enden(true);
     if (FO.an || fBuehne.visible) {
       W.sonder.aus();
       fGiraffe.gruppe.visible = false; spieler.gruppe.visible = true;
@@ -2325,9 +2347,9 @@ if (rahmen) {
   function folieLage() {
     const i = FO.lagen.length;
     if (i >= FOLIE_LAGEN) return;
-    const p = FO.profil[i], m = new THREE.Mesh(W.sonder.folienLage(p.h), W.folieStoff);
-    m.position.set(p.x, p.y, p.z); m.rotation.set((Math.random() - .5) * .1, Math.random() * 6, (Math.random() - .5) * .1); m.renderOrder = 5;
-    fBuehne.add(m);
+    const p = FO.profil[i], m = new THREE.Mesh(W.sonder.folienLage(p.h, p.r), W.folieStoff);
+    m.position.set(p.x, p.y, p.z); m.renderOrder = 5;
+    FO.huelle.add(m);
     FO.lagen.push({ mesh: m, p, neu: 1 });
     punkte += 50; FO.ruhe = 0; FO.zappeln = .22; T.folie(); folieAnzeige();
     if (FO.lagen.length >= FOLIE_LAGEN) folieFertig(true);
@@ -2374,16 +2396,18 @@ if (rahmen) {
   function folieBild(dt) {
     const t = performance.now() / 1000, g = FO.f.gruppe;
     FO.zappeln = Math.max(0, FO.zappeln - dt);
+    if (FO.f.schal && FO.f.schal.enden) FO.f.schal.enden(!FO.lagen.length);   // flatternde Schalenden ragten sonst durchs Papier
     // Sie zappelt, wenn eine neue Lage kommt, und freut sich oder staunt am Ende
-    const z = FO.zappeln > 0 ? Math.sin(t * 34) * FO.zappeln * .22 : Math.sin(t * 1.6) * .012;
+    const z = FO.zappeln > 0 ? Math.sin(t * 34) * FO.zappeln * .22 : Math.sin(t * 1.6) * .012 + (FO.sieg && FO.ende ? Math.sin(t * 16) * .025 : 0);
     g.rotation.z = z;
-    FO.f.hals.rotation.x = FO.hals + Math.sin(t * 1.7) * .05 + (FO.sieg && FO.ende ? Math.sin(t * 16) * .06 : 0);
+    FO.f.hals.rotation.x = FO.hals + Math.sin(t * 1.7) * .05 * Math.max(0, 1 - FO.lagen.length / 6);   // sobald der Hals umwickelt ist, hält sie den Kopf still
+    g.updateMatrix(); FO.huelle.matrix.multiplyMatrices(g.matrix, FO.zurueck); FO.huelle.matrixWorldNeedsUpdate = true;
     if (FO.f.schwanz) FO.f.schwanz.rotation.x = Math.sin(t * 4) * .15;
     // Neue Lagen legen sich von außen eng an die Figur
     for (const l of FO.lagen) {
       l.neu = Math.max(0, l.neu - dt * 5.5);
       const k = 1 + l.neu * l.neu * .75;
-      l.mesh.scale.set(l.p.rx * k, 1, l.p.rz * k);
+      l.mesh.scale.set(k, 1, k);
     }
     // Die Rolle läuft auf Höhe der obersten Lage um die Figur, ein Folienstreifen führt zur Figur
     FO.winkel += (FO.winkelZiel - FO.winkel) * Math.min(1, dt * 14);
@@ -2468,7 +2492,7 @@ if (rahmen) {
     spieler.gruppe.visible = false; blase.visible = false;
     bBuehne.visible = true;
     leuteBauen("buero");
-    anke.gruppe.position.set(5.0, 0, -.35); anke.gruppe.rotation.set(0, Math.PI + .45, 0);   // steht im Raum vor der Tür und schaut zur Schrankwand anke.gruppe.visible = true;
+    anke.gruppe.position.set(5.0, 0, -.35); anke.gruppe.rotation.set(0, Math.PI + .45, 0);   // steht im Raum vor der Tür und schaut zur Schrankwand
     Object.assign(BU, { runde: 0, intro: 3, ende: 0, ausblenden: 0, zwischen: 0, erwischt: false, tasten: false, kamX: 0, blitz: 0, sieg: false });
     bueroRunde(0); BU.tuer = 1;
     bueroUI.hidden = false; bueroUI.classList.remove("fertig", "eilig"); bueroAnzeige();
@@ -3330,6 +3354,7 @@ if (rahmen) {
   const anjaFahrzeug = () => FL.art === "wasser" ? anjaBoot : FL.art === "schlitten" ? anjaSchlitten : anjaFlieger;
   const WINTER = () => W.zonen.findIndex(z => z.hecke === "schnee");
   const zoneMusik = () => W.zonen[aktZone].musik ?? aktZone;
+  const aktuelleMusik = () => DU.an || FO.an ? 1 : BU.an ? 9 : PF.an || PU.an ? 6 : FL.an ? flugMusik() : zoneMusik();   // nach der Pause dasselbe Lied wie vorher
   const flugMusik = () => FL.art === "schlitten" ? 7 : FL.art === "wasser" ? 2 : 6;
   const tempoKmh = () => Math.round(FL.v * 2.6);
   const cockpitOrt = () => FL.art === "luft" && W.weihnachten ? "schlitten" : FL.art;   // Weihnachten: im Flug sitzt man im Rentierschlitten
@@ -3403,6 +3428,7 @@ if (rahmen) {
     duellAus(); folieAus(); bueroAus(); pfeileAus(); pulliAus(); flugAus();
     for (const ab of abschnitte) { szene.remove(ab.gruppe); W.entsorgen(ab.gruppe); }
     abschnitte = []; hindernisse = []; sterne = []; booster = [];
+    if (B.schubs) { B.schubs = null; B.ruhe = 10; }     // ein angefangener Schubser gilt als geschafft
     startNr = S.idx + 1;
     Object.assign(S, { idx: startNr, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
     while (abschnitte.length < 4) abschnittNeu();
@@ -3543,7 +3569,7 @@ if (rahmen) {
     if (RE.schutz > 0) return;
     komboWeg();
     if (R.anjaPhase || (A.nah && A.abstand < 7)) { verlieren(o.typ === "gewitter" ? `Blitz und Donner, ${JAGD()} hat dich!` : `${JAGD()} hat dich eingeholt!`, "anja"); return; }
-    FL.trudeln = .8; FL.v = Math.max(16, FL.v * .85);
+    FL.trudeln = .8; FL.v = Math.min(FL.v, Math.max(FL.art === "schlitten" ? SCHLITTEN_MIN : 16, FL.v * .85));
     wackeln = .35; T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
     if (A.nah) meldung({ ballon: "Bumm, ein Ballon!", gewitter: "Blitz und Donner!", voegel: "Huch, Vögel!", pylon: "Bumm, eine Pylone!", fahne: "Autsch, die Fahne!", schneemann: "Bumm, ein Schneemann!" }[o.typ], `Pass auf, ${JAGD()} ist ganz nah!`);
     anjaKommt(6);

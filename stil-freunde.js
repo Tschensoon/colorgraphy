@@ -1,7 +1,7 @@
 // Fröbelinchens Freunde: alle übrigen Figuren im selben Stil wie Fröbelinchen aus Farbenwind (stil-froebelinchen.js):
 // ein Netz aus weichen Formen, große Augen, Strickpulli, dasselbe Licht. Modellraum wie dort: Blick +z, Arme zur Seite.
 import { T, farbe as hex, klemme } from "./rennt/kern.js";
-import { ell, kap, weichMin, weichMax, glatt, TEILE, netz, LICHT, LICHTWERTE } from "./stil-froebelinchen.js?v=2";
+import { ell, kap, weichMin, weichMax, glatt, TEILE, netz, LICHT, LICHTWERTE } from "./stil-froebelinchen.js?v=3";
 const { sin, cos, abs, min, max, sqrt, hypot, PI } = Math;
 const fc = {}, F = (h) => fc[h] ||= hex(h.replace("#", "")).toArray();
 const V = (k, ...p) => (x, y, z) => { let d = p[0](x, y, z); for (let i = 1; i < p.length; i++) d = weichMin(d, p[i](x, y, z), k); return d; };

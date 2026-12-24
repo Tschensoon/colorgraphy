@@ -370,6 +370,7 @@ export function froebelinchen(_, STIL, fell) {
     vor.copy(an);
   };
   G.schal = (an) => { eigen.fSchal.value = an ? 1 : 0; band.visible = an; };
+  G.schal.enden = (an) => { if (an) band.layers.enable(0); else band.layers.disable(0); };   // beim Einpacken stecken die Enden unter dem Papier
   // lauf.js blinzelt über scale.y (1 offen, .12 zu, 1.25 erschrocken)
   let wert = 1; G.augen = [{ userData: { y: 1 }, scale: { get y() { return wert; }, set y(v) { wert = v; eigen.uLid.value = v > 1 ? 0 : klemme(.13 + (1 - v) / .88 * .87, 0, 1); } } }];
   return G;
