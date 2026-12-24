@@ -41,9 +41,9 @@ let orte = null, welt = null, effekte = null, ui = null, R = null, platz = -1, h
 
 // ---------- Qualität ----------
 // Stufen der Reihe nach: erst Bildpunkte, dann Pflanzen, dann Leuchten.
-const PR = min(devicePixelRatio || 1, 1.75);
-const STUFEN = [[PR, 1, true], [min(PR, 1.5), 1, true], [min(PR, 1.25), .85, true], [min(PR, 1.25), .6, true], [min(PR, 1.15), .4, true], [min(PR, 1.15), .35, false], [1, .2, false]];
-const startStufe = max(0, (parseInt(lies("bildstufe2"), 10) || 0) - 1);
+const PR = min(devicePixelRatio || 1, 2.25);
+const STUFEN = [[PR, 1, true], [min(PR, 2), 1, true], [min(PR, 1.75), 1, true], [min(PR, 1.5), 1, true], [min(PR, 1.25), .85, true], [min(PR, 1.25), .6, true], [min(PR, 1.15), .4, true], [min(PR, 1.15), .35, false], [1, .2, false]];
+const startStufe = max(0, (parseInt(lies("bildstufe3"), 10) || 0) - 1);
 let stufe = 0, guete = "auto", breite = 0, hoch = 0, pr = PR, sparen = 1;
 function setzeDeko() { const d = STUFEN[stufe][1]; q.deko = d; welt?.setDeko(d); orte?.deko(d); zauber?.deko(max(.25, d)); }
 function setzeStufe(i) { stufe = klemme(i, 0, STUFEN.length - 1); const [p, , b] = STUFEN[stufe]; setzeDeko(); effekte.setBloom(b); if (p !== pr) { pr = p; groesse(true); } }
@@ -59,24 +59,26 @@ function groesse(erzwingen) {
   const b = leinwand.clientWidth || innerWidth, h = leinwand.clientHeight || innerHeight; if (!erzwingen && b === breite && h === hoch) return;
   breite = b; hoch = h; renderer.setPixelRatio(pr); renderer.setSize(b, h, false); effekte?.groesse(b, h, pr); welt?.groesse(h * pr); kamera.aspect = b / h; kamera.updateProjectionMatrix();
 }
-// Mittelwert über 30 Bilder. Gleichmäßige 30 Bilder je Sekunde heißen entweder Stromsparmodus oder zu viel Arbeit:
+// Schaut auf je 30 Bilder und zählt die langsamen; ein einzelner Ladehänger zählt nicht. Gleichmäßige 30 Bilder je Sekunde heißen entweder Stromsparmodus oder zu viel Arbeit:
 // kurz nichts zeichnen (das letzte Bild bleibt stehen) und schauen, ob der Bildschirm dann schneller taktet.
-const ZIEL = 11, mess = { n: 0, summe: 0, takt: 0, schonung: 3, still: 0, leer: [], spar: false };
+const ZIEL = 11, mess = { n: 0, summe: 0, takt: 0, schonung: 3, still: 0, leer: [], spar: false, lang: 0, ruhig: 0, beste: 0, hoch: 2 };
 function messen(dt) {
   if (mess.still) { if (--mess.still < 6) mess.leer.push(dt); if (mess.still) return true; const m = mess.leer.sort((a, b) => a - b)[2]; mess.leer.length = 0; mess.schonung = .3; if (m > .026) mess.spar = true; else runter(2); return false; }
-  if (guete !== "auto" || (mess.schonung -= dt) > 0) return false; mess.n++; mess.summe += dt; if (abs(dt - 1 / 30) < .0035) mess.takt++; if (mess.n < 30) return false;
-  const m = mess.summe / mess.n, takt30 = mess.takt >= 25; mess.n = mess.summe = mess.takt = 0;
+  if (guete !== "auto" || (mess.schonung -= dt) > 0) return false; mess.n++; mess.summe += dt; if (dt > .0195) mess.lang++; if (abs(dt - 1 / 30) < .0035) mess.takt++; if (mess.n < 30) return false;
+  const m = mess.summe / mess.n, takt30 = mess.takt >= 25, lang = mess.lang; mess.lang = mess.n = mess.summe = mess.takt = 0;
   if (takt30) { if (!mess.spar && stufe < STUFEN.length - 1) mess.still = 10; return false; }
-  mess.spar = false; if (m > .0195) runter(m > .026 ? 2 : 1); return false;
+  mess.spar = false; if (lang >= 10) { runter(lang > 20 && m > .026 ? 2 : 1); return false; }
+  // Eine halbe Minute ruhig: wieder eine Stufe schöner, höchstens zweimal
+  mess.ruhig = lang > 2 ? 0 : mess.ruhig + 1; if (mess.ruhig > 60 && mess.hoch > 0 && stufe > mess.beste) { mess.hoch--; mess.ruhig = 0; setzeStufe(stufe - 1); mess.schonung = 1; } return false;
 }
-function runter(n) { if (stufe >= STUFEN.length - 1) return; setzeStufe(stufe + n); schreib("bildstufe2", stufe); mess.schonung = .4; }
+function runter(n) { if (stufe >= STUFEN.length - 1) return; setzeStufe(stufe + n); schreib("bildstufe3", stufe); mess.schonung = .4; mess.ruhig = 0; }
 // Hinter der Blende: Stufen der Reihe nach zeichnen und auf die Grafikkarte warten, bis eine schnell genug ist
 function eichen() {
   if (guete !== "auto") return; const gl = renderer.getContext(), p = new Uint8Array(4), ende = performance.now() + 1500;
   const bild = () => { effekte.zeichne(0, sp); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); };
-  for (let s = startStufe; s < STUFEN.length; s++) { setzeStufe(s); schritt(.001); bild(); bild(); const t = performance.now(); for (let i = 0; i < 4; i++) bild(); if ((performance.now() - t) / 4 <= ZIEL || performance.now() > ende) return; }
+  for (let s = startStufe; s < STUFEN.length; s++) { setzeStufe(s); schritt(.001); mess.beste = s; bild(); bild(); const t = performance.now(); for (let i = 0; i < 4; i++) bild(); if ((performance.now() - t) / 4 <= ZIEL || performance.now() > ende) return; }
 }
-function setzeGuete(w) { guete = w === "schoen" || w === "sparsam" ? w : "auto"; schreib("qualitaet", guete); mess.n = mess.summe = mess.takt = mess.still = mess.leer.length = 0; mess.schonung = 2; mess.spar = false; setzeStufe(guete === "sparsam" ? 4 : guete === "auto" ? startStufe : 0); }
+function setzeGuete(w) { guete = w === "schoen" || w === "sparsam" ? w : "auto"; schreib("qualitaet", guete); mess.n = mess.summe = mess.takt = mess.still = mess.leer.length = 0; mess.schonung = 2; mess.spar = false; setzeStufe(guete === "sparsam" ? 6 : guete === "auto" ? startStufe : 0); }
 
 // ---------- Szenen, Gespräche, Ballonfahrt ----------
 const STELLEN = [[1, .75, 0], [1, .2, .5], [1, 1.6, .6], [-1, .75, .8], [-1, .2, 1], [-1, 1.6, 1.1], [1, -.5, 1.4], [-1, -.5, 1.6]], PROBE = { x: 0, z: 0 };   // Seite, Stück nach hinten, Abschlag

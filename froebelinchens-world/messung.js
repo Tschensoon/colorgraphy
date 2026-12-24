@@ -16,7 +16,7 @@ export function baueMessung({ renderer, effekte, szene, hand, schritt, stand, se
       const v = ui.map((u) => u.style.visibility); ui.forEach((u) => u.style.visibility = "hidden"); dazu("ohne Knöpfe " + await raten(voll) + " /s"); ui.forEach((u, i) => u.style.visibility = v[i]);
       dazu("Bild jetzt    " + await dauer(zeichne) + " ms");
       const k = szene.children.map((c) => c.visible); szene.children.forEach((c) => c.visible = false); dazu("ohne Welt     " + await dauer(zeichne) + " ms"); szene.children.forEach((c, i) => c.visible = k[i]);
-      for (const s of [0, 2, 4, 6]) { setzeStufe(s); voll(); dazu(`Stufe ${s}       ${await dauer(zeichne)} ms`); }
+      for (const s of [0, 1, 2, 4, 8]) { setzeStufe(s); voll(); dazu(`Stufe ${s}       ${await dauer(zeichne)} ms`); }
       setzeStufe(0); voll(); effekte.setBloom(false); dazu("0 ohne Glanz  " + await dauer(zeichne) + " ms");
     } catch (f) { dazu("Fehler " + f.message); }
     setzeStufe(alt); hand.halt = false; laeuft = false; fest += "\nfertig, antippen misst neu"; zeig();
