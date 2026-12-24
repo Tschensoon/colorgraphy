@@ -188,7 +188,8 @@ export class Sachen {
   }
   /** Ein Fundstück nahe der Stufe, das der Held tragen kann, am liebsten eins, das er noch nicht hat. */
   _teil(stufe, guete) {
-    const alle = FUND.filter((id) => { const d = DINGE[id]; return (!d.held || d.held === this.s.held) && d.guete <= guete && Math.abs(d.stufe - stufe) <= 2 && d.stufe <= this.s.stufe + 1; });
+    const nah = (weit) => FUND.filter((id) => { const d = DINGE[id]; return (!d.held || d.held === this.s.held) && d.guete <= guete && Math.abs(d.stufe - stufe) <= weit && d.stufe <= this.s.stufe + 1; });
+    let alle = nah(2); for (let w = 3; !alle.length && w <= 6; w++) alle = nah(w);   // für manche Stufen (13, 20) liegt nichts näher
     if (!alle.length) return null; const neu = alle.filter((id) => !this.hat(id)), topf = neu.length ? neu : alle;
     const hoch = Math.max(...topf.map((id) => DINGE[id].guete)), gut = guete > 1 ? topf.filter((id) => DINGE[id].guete === hoch) : topf;
     return gut[Math.floor(this.zufall() * gut.length)];

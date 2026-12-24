@@ -29,7 +29,7 @@ export const DINGPLAETZE2 = [
   ...reihe("wagenspur", [[-122, 26, { text: "Zwei Räder, zwei Stiefel. Daneben ein Klecks Himbeere." }], [-118, 38, { text: "Hier hat jemand Pause gemacht und ein Etikett geübt." }], [-130, 48, { text: "Ein Deckel im Flaum. Nummer elftausend und vier." }], [-128, 58, { text: "Die Spur dreht um. Richtung Glashäuser, bergab." }]], { quest: 52, r: 2.6, dauer: 1.4 }),
   ...reihe("kurbel", [[-98, 26], [-134, 24], [-150, 30]], { quest: 54, r: 2.6, dauer: 1.8 }),
   ...reihe("murmeltier", [[-90, 30], [-144, 10], [-154, 58], [-112, 64], [-132, -10], [-96, 60], [-160, 18]], { quest: 55, r: 2.4, dauer: 1.4 }),
-  ...reihe("alphorn", [[-158.5, 25.5, { ton: 0 }], [-153.5, 25.5, { ton: 1 }], [-159, 29.5, { ton: 2 }], [-153, 29, { ton: 3 }]], { quest: 56, was: "echo", r: 2, dauer: 0 }),
+  ...reihe("alphorn", [[-157.9, 25.2, { ton: 0 }], [-154.1, 25.2, { ton: 1 }], [-158.7, 28, { ton: 2 }], [-153.3, 28, { ton: 3 }]], { quest: 56, was: "echo", r: 9, dauer: 0 }),
   ...reihe("angelplatz", [[-137.8, -18, { wasser: "himmelssee" }], [-140, -28, { wasser: "himmelssee" }], [-144, -11, { wasser: "himmelssee" }], [-72, -101, { wasser: "hafen" }], [100, -93, { wasser: "bucht" }], [-112, -96, { wasser: "sandbank" }]], { r: 3, dauer: 0 }),
   ...reihe("bildglas", [[-124, -40, { bild: 1, text: "Eine leere Bank. Niemand schaut hinaus. Ein langes, müdes Jahr." }], [-120, -46, { bild: 2, text: "Eine Frau mit Schürze trägt Gläser von Hütte zu Hütte." }], [-116, -40, { bild: 3, text: "Alle feiern. Sie steht am Rand und zählt die leeren Gläser." }]], { quest: 59, r: 2.6, dauer: 1.6 }),
   { id: "u-rutsche", art: "rutsche", x: -84, z: -6, r: 3, dauer: .6, d: { ziel: { x: 98, z: 18 }, sek: 10 } },

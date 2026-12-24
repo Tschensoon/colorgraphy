@@ -121,11 +121,14 @@ export function baueOberflaeche(R0, tun = {}) {
   const an = (e, ja) => { klasse(e, "da", ja); e.inert = !ja; };
 
   // ---------- Welche Ansicht ist offen: titel | helden | spiel | gespraech | menue | szene ----------
-  let sicht = "", platz = 0, rufe = null;
+  let sicht = "", platz = -1, rufe = null;
   function zeige(n) {
     const vorher = sicht; sicht = n; for (const a of ["titel", "helden", "gespraech", "menue", "szene"]) an(el[a], a === n);
     klasse(el.hud, "da", n === "spiel"); el.hud.inert = n !== "spiel";
     if (n === "menue" && vorher === "spiel") for (const m of mReihe) m.t = 0;          // alte Meldungen verdecken sonst die Seite
+    if (n === "szene") {                                                                // Szenen bleiben frei von Meldungen: Halbgelesenes kommt danach noch einmal
+      for (const m of mReihe) { if (m.t > 1) wartend.push([m.text, m.sy, m.bildHtml]); m.p.remove(); } mReihe.length = 0; if (fundZeit > 1.5 && fundJetzt) fundReihe.unshift(fundJetzt);
+    }
     if (n !== "spiel") { angelAlt = ""; an(el.angeln, false); ring(null, null, false); klasse(el.auftragtext, "da", false); klasse(el.fund, "da", false); fundZeit = 0; loslassen(); if (grossZeit > 0) { if (grossZeit > 1.5) grossReihe.unshift(grossJetzt); grossZeit = 0; klasse(el.gross, "da", false); } }
     else if (vorher !== n) { questAlt = null; questUhr = 0; grossWeiter(); }
   }
@@ -150,9 +153,9 @@ ${loeschen ? "" : `<p class="nebenan">${s ? leise("loeschfrage", "Spielstand lö
   handeln.los = () => { platz = wahlPlatz; if (STAND.plaetze()[platz]) beginne(null); else { zeige("helden"); malHelden(); } };
   handeln.loeschfrage = () => { loeschen = true; malTitel(); }; handeln.loeschnein = () => { loeschen = false; malTitel(); };
   handeln.loeschja = () => { STAND.loesche(wahlPlatz); loeschen = false; malTitel(); };
-  function leere() { schluss = null; rufe = null; redeNr++; offeneReden = 0; fundReihe.length = grossReihe.length = 0; grossZeit = 0; klasse(el.gross, "da", false); homeTipp = false; el.gespraech.innerHTML = ""; hA = {}; zA = {}; faehigAlt = trankAlt = ""; letzter = null; gegangen = 0; textZeit = 0; }
+  function leere() { schluss = null; rufe = null; redeNr++; offeneReden = 0; fundReihe.length = grossReihe.length = wartend.length = 0; grossZeit = 0; klasse(el.gross, "da", false); homeTipp = false; el.gespraech.innerHTML = ""; hA = {}; zA = {}; faehigAlt = trankAlt = ""; letzter = null; gegangen = 0; textZeit = 0; }
   function beginne(held) { leere(); postNeu = true; zeige("spiel"); tun.start?.(platz, held); }
-  function titel() { leere(); const st = STAND.plaetze(); wahlPlatz = st[platz] ? platz : Math.max(0, st.findIndex(Boolean)); loeschen = false; malTitel(); zeige("titel"); }
+  function titel() { leere(); const st = STAND.plaetze(); wahlPlatz = st[platz] ? platz : st[STAND.letzter()] ? STAND.letzter() : Math.max(0, st.findIndex(Boolean)); loeschen = false; malTitel(); zeige("titel"); }
 
   // ---------- Heldenwahl ----------
   const HIDS = Object.keys(HELDEN); let wahlHeld = HIDS[0], wischX = null;
@@ -379,10 +382,10 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   handeln.ruehre = (id) => { klang(R.berufe.ruehre(id) ? "kauf" : "nein"); mal(); };
 
   // ---------- Meldungen, große Ansagen, Funde ----------
-  const mReihe = [], grossReihe = [], fundReihe = []; let grossZeit = 0, grossJetzt = null, fundZeit = 0;
+  const mReihe = [], wartend = [], grossReihe = [], fundReihe = []; let grossZeit = 0, grossJetzt = null, fundZeit = 0, fundJetzt = null;
   function meldung(text, sy, bildHtml) {
-    if (!text) return; const v = mReihe.find((m) => m.text === text && m.t > .3); if (v) { v.t = 2.6; return; }
-    const p = document.createElement("p"); p.innerHTML = `${bildHtml || (sy ? bild(sy) : "")}<span>${sicher(text)}</span>`; el.meldungen.append(p); mReihe.push({ p, text, t: 2.6 + text.length * .02 }); while (mReihe.length > 3) mReihe.shift().p.remove();
+    if (!text) return; if (sicht === "szene") { if (!wartend.some((x) => x[0] === text)) wartend.push([text, sy, bildHtml]); return; } const v = mReihe.find((m) => m.text === text && m.t > .3); if (v) { v.t = 2.6; return; }
+    const p = document.createElement("p"); p.innerHTML = `${bildHtml || (sy ? bild(sy) : "")}<span>${sicher(text)}</span>`; el.meldungen.append(p); mReihe.push({ p, text, sy, bildHtml, t: 2.6 + text.length * .02 }); while (mReihe.length > 3) mReihe.shift().p.remove();
   }
   const ansage = (html, d = 3) => { grossReihe.push([html, d]); grossWeiter(); };
   function grossWeiter() { if (grossZeit > 0 || !grossReihe.length || sicht !== "spiel") return; const [h, d] = grossJetzt = grossReihe.shift(); grossZeit = d; el.gross.innerHTML = h; el.gross.style.setProperty("--d", d + "s"); el.gross.classList.remove("da"); void el.gross.offsetWidth; el.gross.classList.add("da"); }
@@ -390,7 +393,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   function kapitel(nr) { const k = KAPITEL.find((x) => x.nr === nr); if (k) ansage(`<p>${k.nr}. Kapitel</p><h2>${sicher(k.name)}</h2>${lichterkette(10, 10, "#fff")}`, 4); }
   function fund(id) { if (DINGE[id] && !fundReihe.includes(id)) fundReihe.push(id); }
   function fundZeigen() {
-    const id = fundReihe.shift(), d = DINGE[id]; if (!R.sachen.zahl(id)) return; fundZeit = 7; el.fund.className = "g" + d.guete;
+    const id = fundJetzt = fundReihe.shift(), d = DINGE[id]; if (!R.sachen.zahl(id)) return; fundZeit = 7; el.fund.className = "g" + d.guete;
     el.fund.innerHTML = `<span class="ding gross g${d.guete}">${dingbild(d)}</span><div><h3>${d.name}</h3><span class="guete">${GUETE[d.guete].name}</span>${vergleichHtml(id) || werteHtml(id)}</div><div class="knoepfe">${taste("fundzu", "Einstecken", "hell")}${R.sachen.tragbar(id) ? taste("fundan:" + id, "Anziehen") : ""}</div>`; void el.fund.offsetWidth; el.fund.classList.add("da");
   }
   handeln.fundzu = () => { fundZeit = 0; klasse(el.fund, "da", false); }; handeln.fundan = (id) => { if (R.sachen.anlegen(id)) klang("anlegen"); handeln.fundzu(); };
@@ -514,6 +517,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   function update(dt, R1, kamera) {
     if (R1) R = R1; if (kamera) kam = kamera; if (!bereit) { bereit = true; document.getElementById("laden")?.classList.add("weg"); setTimeout(karteVorbereiten, 2500); }
     for (let i = mReihe.length - 1; i >= 0; i--) { const m = mReihe[i]; m.t -= dt; if (m.t < .3) klasse(m.p, "weg", true); if (m.t <= 0) { m.p.remove(); mReihe.splice(i, 1); } }
+    if (wartend.length && sicht === "spiel" && mReihe.length < 2 && grossZeit <= 0) meldung(...wartend.shift());
     if (knZeit > 0 && sicht === "spiel" && (knZeit -= dt) <= 0) { meldung(kn === 1 ? "1 Knopf" : `${punkt(kn)} Knöpfe`, "knopf"); kn = 0; }
     if (grossZeit > 0 && (grossZeit -= dt) <= 0) { klasse(el.gross, "da", false); grossWeiter(); }
     if (sicht !== "spiel" || !R?.kampf || !R.stand || !kam) return; if (angle()) return; const h = R.held, s = R.stand, k = R.kampf;

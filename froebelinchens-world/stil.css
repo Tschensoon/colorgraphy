@@ -145,6 +145,7 @@ h3{font-weight:650;font-size:1.06rem;line-height:1.2}
 #meldungen p.weg{opacity:0;transition:opacity .3s}
 #meldungen .bild{width:30px;height:30px}
 #gross{position:absolute;left:0;right:0;top:27%;display:grid;justify-items:center;text-align:center;opacity:0;color:#fff;text-shadow:0 1px 4px rgb(var(--tinte-rgb)/.9),0 0 22px rgb(var(--tinte-rgb)/.75)}
+#ui:has(#aufgabe.da) #gross{top:max(27%,calc(var(--o) + 200px))}
 #gross.da{animation:gross var(--d,3s) ease both}
 #gross h2{font-size:2.500rem;font-weight:350;max-width:88vw;text-wrap:balance}
 #gross p{font-weight:600;font-size:1.1rem;max-width:80vw}

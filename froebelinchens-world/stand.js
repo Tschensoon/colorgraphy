@@ -106,7 +106,7 @@ export function speichere(platz, stand) {
   let text; try { text = JSON.stringify(stand); } catch { return false; }
   const n = auf[platz].n + 1, art = auf[platz].leer || auf[platz].art === "b" ? "a" : "b", ok = schreib(`platz${platz}-${art}`, `${n}|${summe(text)}|${text}`);
   const c = fassung(platz, "c"); if (!c || Math.abs((stand.gespielt || 0) - c.stand?.gespielt) > SICHERUNG || c.stand?.held !== stand.held) schreib(`platz${platz}-c`, `${n}|${summe(text)}|${text}`);
-  return ok;
+  if (ok) schreib("letzter", String(platz)); return ok;
 }
 
 let offen = null, uhr = 0;
@@ -116,6 +116,8 @@ export function merke(platz, stand, warte = 600) { if (offen && offen.platz !== 
 export function sofort() { clearTimeout(uhr); uhr = 0; const o = offen; offen = null; return o ? speichere(o.platz, o.stand) : true; }
 if (globalThis.document) { addEventListener("pagehide", sofort); document.addEventListener("visibilitychange", () => { if (document.hidden) sofort(); }); }
 
+/** Zuletzt gespielter Platz für die Vorauswahl im Titelbild, -1 wenn unbekannt */
+export function letzter() { const t = lies("letzter"), p = t ? +t : -1; return gueltig(p) ? p : -1; }
 /** Kurzfassung für die Auswahl: je Platz { held, stufe, gespielt, quests, gebiet } oder null, { neuer:true } bei einem Stand aus einer neueren Fassung */
 export function plaetze() {
   return Array.from({ length: ANZAHL }, (_, p) => { const f = beste(p); if (!f) return null; if (f.neuer) return { neuer: true }; const s = f.stand; return { held: s.held, stufe: s.stufe, gespielt: s.gespielt, gebiet: s.gebiet, quests: Object.values(s.quests).filter((q) => q.z === "fertig").length, an: s.an }; });

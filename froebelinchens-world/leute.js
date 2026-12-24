@@ -437,7 +437,7 @@ export function baueLeute(szene, R) {
     for (let i = 0; i < reihe.length; i++) {
       const p = reihe[i]; if (!p.G) continue; const sicht = p.ab < SICHT; p.wurzel.visible = sicht; if (!sicht) { p.gr = p.da ? 1 : 0; continue; }
       p.gr = min(1, p.gr + dt * 2.5); p.t += dt; if (i < BEWEGT || feiern || p.imBild || p.sp > .02 || !p.gestellt || p.rede || p.geht) { bewege(p, p.gestellt ? dt : 1, F && p.imBild ? hin(p) : p.rede && blickZu || he); p.gestellt = true; }
-      const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (F ? 2 : feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.ab < WEIT || p.rede ? p.fernNetz : grob(p.fernNetz, .08); if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
+      const n = p.G.netz, g = p.rede || (p.ab < NAH && i < (F ? NAHZAHL >> 1 : feiern ? 1 : NAHZAHL)) ? p.nahNetz : p.ab < (NAHZAHL < 4 ? NAH : WEIT) || p.rede ? p.fernNetz : grob(p.fernNetz, .08); if (n.geometry !== g) { n.geometry = g; if (p.vor) p.vor.geometry = g; }
       const s = max(.001, stufe(0, 1, p.gr) * (1 + .12 * sin(p.gr * PI)) * stufe(SICHT, SICHT - 3, p.ab)), geist = p.art.geist, hebt = geist ? p.h.y : 0; p.wurzel.position.set(p.x, p.y, p.z); p.wurzel.rotation.y = p.wIst; p.wurzel.scale.setScalar(s * p.mass);
       schatt.setze(p.x, p.y, p.z, (p.figur === "affe" && !p.fort ? 1.3 : .85) * p.G.mass * p.mass, (geist ? .22 : .5) * s, steg(p.x, p.z) > -90);
       if (geist) sterne.setze(p.x, p.y + 1.1 + hebt, p.z - .2, 1.9 * s, 4, 0); if ((p.figur === "igel" && p.id !== "tilda") || p.figur === "otter") { v3.set(0, -.42 * p.G.mass, -.1).applyMatrix4(p.G.handR.matrixWorld); sterne.setze(v3.x, v3.y - .12, v3.z, 1.05 * s, 3, 2); }

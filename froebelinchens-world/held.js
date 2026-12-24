@@ -5,7 +5,7 @@
 import { T, U, GLSL, farbe, bus, klemme } from "./kern.js";
 import { boden } from "./karte.js";
 import { mat } from "./welt.js";
-import { lade } from "./netze.js";
+import { lade, grob } from "./netze.js";
 import { fell } from "./fell.js";
 import { froebelinchen, LICHT, LICHTWERTE } from "./figur-giraffe.js";
 import { freund } from "./figur-freunde.js";
@@ -96,10 +96,15 @@ export class Puppe {
   trage(an) {
     if (!this.G) { this.warte = an; return; } const s = JSON.stringify([an.waffe, an.hut, an.gewand, an.schuhe]);
     if (s !== this.schluessel) {
-      this.schluessel = s; const g = kleide(this.id, an); if (this.zeug) { this.zeug.geometry.dispose(); this.zeug.removeFromParent(); this.zeug = null; }
+      this.schluessel = s; const g = kleide(this.id, an); this.fein(true); this.istFein = undefined; if (this.zeug) { this.zeug.geometry.dispose(); this.zeug.removeFromParent(); this.zeug = null; }
       if (g) { const n = this.zeug = new T.SkinnedMesh(g, this.stoff); n.bind(this.gestell, new T.Matrix4()); n.frustumCulled = false; n.boundingSphere = g.boundingSphere; n.raycast = () => {}; this.G.gruppe.add(n); }
     }
     const u = an.umhang, m = this.umhang; m.n.visible = !!u; if (u) { m.uni.uF.value.copy(farbe(u.farbe)); m.uni.uF2.value.copy(farbe(u.farbe2 || "#ffd860")); m.uni.uMuster.value = MUSTER[u.form] ?? 0; m.uni.uGuete.value = u.guete || 0; }
+  }
+  /** false: gröbere Netze, wenn die Figur in einer Szene weit hinten steht */
+  fein(an) {
+    if (!this.G || an === this.istFein) return; this.istFein = an;
+    for (const n of [this.G.netz, this.zeug]) if (n) { const voll = n.userData.voll || n.geometry; n.userData.voll = voll; n.geometry = an ? voll : grob(voll, .04); }
   }
   /** einmalige Bewegung von außen, etwa benutzen oder jubeln */
   tu(art, dauer) { this.extra = art ? { art, t: 0, dauer: dauer ?? DAUER[art] ?? 1.6 } : null; }
@@ -202,14 +207,18 @@ export function baueHeld(szene, R) {
   }
   bus.hoere("anlegen", () => { neu = true; }); bus.hoere("treffer", ({ an, wert }) => { const q = wessen(an); if (q) q.treffer(klemme(.25 + (wert || 0) / (an.max || 100) * 3, .25, 1)); });
   bus.hoere("aufstieg", () => p.tu("jubeln", 2.4)); bus.hoere("quest", (d) => { if (d.was === "fertig") p.tu("jubeln", 1.7); }); bus.hoere("auferstanden", () => { p.setze(); p.lag = false; p.tu("aufstehen"); });
+  // Gefährten kosten beim Bauen ein langes Bild je Figur. Sie entstehen darum, sobald die Instanz offen ist, einzeln und nicht erst am Tor. Nach dem Verlassen warten sie versteckt
+  const warten = new Map(); let vorabUhr = 0;
+  const vorabEiner = () => { if (r.instanz?.darf?.()) for (const id in HALT) if (id !== r.held.art && id !== r.stand?.held && !warten.has(id) && ![...freunde.keys()].some((w) => w.art === id)) { const q = gefaehrte(id); q.gruppe.visible = false; warten.set(id, q); szene.add(q.gruppe); return true; } return false; };
   return {
-    get puppe() { return p; }, get bereit() { return p.bereit; }, tu: (art, dauer) => p.tu(art, dauer),
+    get puppe() { return p; }, get bereit() { return p.bereit; }, async vorab(R2) { r = R2; while (vorabEiner()) await [...warten.values()].at(-1).bereit.catch(() => {}); }, tu: (art, dauer) => p.tu(art, dauer),
     update(dt, R2 = r) {
       r = R2; hol(); if (neu) { neu = false; p.trage(kleidung(r)); }
       lage.kampf = !!r.kampf?.imKampf; const a = r.berufe?.angeln; lage.angeln = a?.aktiv ? a.lage : null; const b = r.tut || r.arbeit; lage.arbeit = b ? (/hagebutte|lavendel|pigment|salat|knopf|schluessel/.test(b.ding?.art) ? "pfluecken" : "benutzen") : null;
-      lage.film = imFilm(dt); p.zeige(dt, r.held, lage); lageF.kampf = lage.kampf; for (const q of freunde.values()) q.da = false;
-      for (const w of r.kampf?.wesen || []) if (w.seite === "freund" && HALT[w.art]) { let q = freunde.get(w); if (!q) { q = gefaehrte(w.art); freunde.set(w, q); szene.add(q.gruppe); } q.da = true; q.zeige(dt, w, lageF); }
-      for (const [w, q] of freunde) if (!q.da) { q.entferne(); freunde.delete(w); }
+      lage.film = imFilm(dt); p.zeige(dt, r.held, lage); p.fein(!F || hypot(F.kamera.x - r.held.x, F.kamera.z - r.held.z) < 7); lageF.kampf = lage.kampf; for (const q of freunde.values()) q.da = false;
+      for (const w of r.kampf?.wesen || []) if (w.seite === "freund" && HALT[w.art]) { let q = freunde.get(w); if (!q) { q = warten.get(w.art); if (q) { warten.delete(w.art); q.gruppe.visible = true; q.setze(); q.lag = false; } else { q = gefaehrte(w.art); szene.add(q.gruppe); } freunde.set(w, q); } q.da = true; q.zeige(dt, w, lageF); }
+      for (const [w, q] of freunde) if (!q.da) { freunde.delete(w); if (warten.has(w.art)) q.entferne(); else { q.gruppe.visible = false; warten.set(w.art, q); } }
+      if ((vorabUhr += dt) > .8) { vorabUhr = 0; if (!lage.kampf) vorabEiner(); }
     },
   };
 }

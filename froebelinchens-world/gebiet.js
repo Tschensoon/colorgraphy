@@ -2,7 +2,7 @@
 import "./fassung.js";
 const VOR = "froebelinchens-world-", adr = new URLSearchParams(globalThis.location?.search || "");
 /** Ist Überberg freigegeben? Bis dahin endet das Spiel nach Quest 40. Zum Testen ?g2=1 in der Adresse, in Node globalThis.FW_G2 oder FW_GEBIET setzen. */
-const FREIGABE = false;
+const FREIGABE = true;
 export const FERTIG2 = FREIGABE || adr.get("g2") === "1" || !!globalThis.FW_G2 || globalThis.FW_GEBIET === 2;
 function lies() { for (const s of ["sessionStorage", "localStorage"]) { try { const w = +globalThis[s].getItem(VOR + "gebiet"); if (w) return w; } catch { /* gesperrt */ } } return 1; }
 const probe = adr.has("test") && +adr.get("gebiet");                              // ?test=1&g2=1&gebiet=2

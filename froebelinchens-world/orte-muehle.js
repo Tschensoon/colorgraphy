@@ -1,4 +1,5 @@
 // Wundermühle: Tor, drei Räume mit Mosaikböden, Zahnräder, Mahlwerk und der Turm mit den bemalten Flügeln (nah und fern).
+import { grob } from "./netze.js";
 import { T, bus } from "./kern.js";
 import { hoehe, hindernis } from "./karte.js";
 import { mat } from "./welt.js";
@@ -169,13 +170,13 @@ export function baue(szene, q = {}) {
     for (const [x, z] of [[62, -128], [90, -146], [66, -160]]) for (let i = 0; i < 10; i++) SF.hof(x + 9 * sin(i * 2.4), Y + .4, z + 9 * cos(i * 2.4), .2, GLAS[i % 6], 6, i * 1.3); }
   const nah = new T.Group(), fest = new T.Group(), rumpf = B.netz(M), boden = boeden(), schein = S.netz(), grund = L.netz(); fest.add(F.netz(M), SF.netz()); fest.visible = false; nah.add(rumpf, boden, grund, schein, ...gitter, fest);
   const W = new Dreh({ fern: .9 }); turm(W, null, true); for (const c of [A, C]) { const v = Array.from({ length: 13 }, (_, i) => ort(c, .9 + i * .37)); W.flaeche((u, t) => { const p = v[round(t * 12)]; return [p[0], Y - .5 + u * 3, p[1]]; }, 1, 12, MAUER, { unten: false, f2: "#e8b9dc" }); }
-  const fern = W.netz(M); gruppe.add(nah, fern); let weit = 100, handToren = null;
+  const fern = W.netz(M); gruppe.add(nah, fern); const bau = nah.children.reduce((a, o) => (o.isMesh && (o.geometry.index?.count || 0) > (a?.geometry.index.count || 0) ? o : a), null), voll = bau.geometry, mittel = grob(voll, .32); let weit = 100, handToren = null;
   const kegel = (nr, v) => schein.material.uniforms.uKegel.value.setComponent(nr, v), glanz = (v) => { fest.visible = v > 0; schein.material.uniforms.uStark.value = 1 + .3 * v; };
   const tore = (n) => { handToren = n; gitter[0].userData.soll = n > 1 ? 1 : 0; gitter[1].userData.soll = n > 2 ? 1 : 0; };   // 1 Eingang, 2 und 3 innere Durchgänge offen
   let quests = null, neu = true; for (const n of ["quest", "speichern"]) bus.hoere(n, () => { neu = true; });
   return { gruppe, x: 72, z: -150, r: 40, kegel, tore, bunt: glanz, deko(d) { weit = 78 + 22 * d; },
     update(dt, Rg, k) {
-      const d = hypot(k.position.x - 72, k.position.z + 146), da = d < weit; nah.visible = da; fern.visible = !da; M.uniforms.uDreh.value = (M.uniforms.uDreh.value + dt) % (PI * 200);
+      const d = hypot(k.position.x - 72, k.position.z + 146), da = d < weit; nah.visible = da; fern.visible = !da; bau.geometry = d > 62 ? mittel : voll; M.uniforms.uDreh.value = (M.uniforms.uDreh.value + dt) % (PI * 200);
       if (Rg?.quests?.status && (neu || quests !== Rg.quests)) { neu = false; quests = Rg.quests; glanz(quests.status(38) === "fertig" ? 1 : quests.status(37) === "fertig" ? .6 : 0); }
       if (!da) return; const T3 = Rg?.instanz?.tore; if (T3 && handToren === null) for (const t of T3) { if (t.id === "tor1") gitter[0].userData.soll = t.offen; else if (t.id === "tor2") gitter[1].userData.soll = t.offen; }
       for (const g of gitter) { const u = g.userData; u.offen += (u.soll - u.offen) * min(1, dt * 5); g.position.y = Y - 3.4 * u.offen; g.visible = u.offen < .98; }

@@ -47,9 +47,14 @@ const startStufe = max(0, (parseInt(lies("bildstufe"), 10) || 0) - 1);
 let stufe = 0, guete = "auto", breite = 0, hoch = 0, pr = PR, sparen = 1;
 function setzeDeko() { const d = STUFEN[stufe][1]; q.deko = d; welt?.setDeko(d); orte?.deko(d); zauber?.deko(max(.25, d)); }
 function setzeStufe(i) { stufe = klemme(i, 0, STUFEN.length - 1); const [p, , b] = STUFEN[stufe]; setzeDeko(); effekte.setBloom(b); if (p !== pr) { pr = p; groesse(true); } }
-// Budget: Wird ein Bild zu schwer, wächst die Wiese ein wenig lichter, bis es wieder passt
-let budgetUhr = 0;
-function budget(dt) { if ((budgetUhr += dt) < .3) return; budgetUhr = 0; const n = renderer.info.render.triangles, s = n > 176000 ? max(.55, sparen - max(.1, (n - 170000) / 45000)) : n < 150000 ? min(1, sparen + .05) : sparen; if (s !== sparen) { sparen = s; welt.setDichte(s); leute.knapp(s < .7); } }
+// Budget: Wird ein Bild zu schwer, wächst die Wiese ein wenig lichter, bis es wieder passt. Über 172.000 Dreiecken sofort, sonst in Ruhe. Szenen beginnen schon ausgedünnt, weil jeder Schnitt ein ganz neues Bild bringt
+let budgetUhr = 0, imFilm = false;
+function setzeDichte(s) { if (s === sparen) return; sparen = s; welt.setDichte(s); leute.knapp(s < .8); }
+function budget(dt) {
+  if (!!film !== imFilm) { imFilm = !!film; if (imFilm) setzeDichte(min(sparen, .6)); }
+  budgetUhr += dt; const n = renderer.info.render.triangles; if (budgetUhr < (n > 172000 ? .03 : .3)) return; budgetUhr = 0;
+  setzeDichte(n > 168000 ? max(film ? .3 : .45, sparen - max(.1, (n - 162000) / 45000)) : n < 146000 ? min(film ? .6 : 1, sparen + .05) : sparen);
+}
 function groesse(erzwingen) {
   const b = leinwand.clientWidth || innerWidth, h = leinwand.clientHeight || innerHeight; if (!erzwingen && b === breite && h === hoch) return;
   breite = b; hoch = h; renderer.setPixelRatio(pr); renderer.setSize(b, h, false); effekte?.groesse(b, h, pr); welt?.groesse(h * pr); kamera.aspect = b / h; kamera.updateProjectionMatrix();
@@ -113,7 +118,7 @@ function redeAus() { if (!rede) return; leute.rede(rede, false); rede = null; ka
 // Fahrzeuge der Ortsmodule: { sitz, reise(nach, dauer) → Sekunden oder 0 }. Das erste, das die Strecke kennt, fährt.
 function fahrzeug(nach, dauer) { if (!ZWEI) { const b = orte.hoehen?.ballon, s = b?.reise(HIN[nach] || nach, dauer); return s ? { b, t: 0, dauer: s } : null; } for (const o of Object.values(orte)) for (const n of ["ballon", "gondel"]) { const b = o?.[n], s = b?.reise?.(nach, dauer); if (s) return { b, t: 0, dauer: s }; } return null; }
 function reiseAn(nach, gebiet) {
-  if (gebiet && gebiet !== GEBIET) { if (gebiet === 2 && !FERTIG2 || fahrt) return; if (!ZWEI && orte.hoehen?.ballon) orte.hoehen.ballon.STATIONEN.ueberberg = { x: 170, z: -70 }; }   // hinter dem Bergkamm
+  if (gebiet && gebiet !== GEBIET) { if (gebiet === 2 && !FERTIG2 || fahrt) return; if (!ZWEI && orte.hoehen?.ballon) orte.hoehen.ballon.STATIONEN.ueberberg = { x: 128, z: -36 }; }   // hinter dem Bergkamm
   const f = fahrzeug(nach, gebiet ? 8 : 7); if (!f) { if (gebiet) angekommen(gebiet); return; } f.gebiet = gebiet !== GEBIET && gebiet; fahrt = f; daumen.los(); ui.szene(true, null);
 }
 
@@ -204,7 +209,7 @@ async function beginne(nr) {
   await ui?.schwarz?.(true); await atem(); platz = nr; menueR?.ende(); menueR = null; schreib("zuletzt", nr); wache();
   const neu = new Regeln(s); held = baueHeld(szene, neu); leute = baueLeute(szene, neu); gegner = baueGegner(szene, neu); dinge = baueDingeBild(szene, neu); zauber = baueZauber(szene, neu, kamera); setzeDeko();
   maske.leeren(); for (const [x, z, r] of neu.quests.flaechen()) maske.male(x, z, r); kam.setze(neu.held.x, neu.held.z);
-  await Promise.all([held.bereit, leute.bereit(26).catch((e) => console.error(e)), baueProben(szene, s.held, s.reittiere)]); await atem(); R = neu; bossVoraus(); arbeite(200); if (ZWEI && !s.merk.ankunft) { s.merk.ankunft = true; reihe.push("ankunft"); }
+  await Promise.all([held.bereit, leute.bereit(26).catch((e) => console.error(e)), baueProben(szene, s.held, s.reittiere)]); await held.vorab?.(neu); await atem(); R = neu; bossVoraus(); arbeite(200); if (ZWEI && !s.merk.ankunft) { s.merk.ankunft = true; reihe.push("ankunft"); }
   held.update(.016, R); kam.update(.016, R.held, null, false, still); sp.pos.set(R.held.x, boden(R.held.x, R.held.z), R.held.z); orte.update(.016, R, kamera);
   await uebersetze(); vorzeichnen(); weg(0, 90, 90, -146); schritt(.016); mess.schonung = 3; vorher = 0;
   tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); setTimeout(merkeZwei, 8000); return true;
