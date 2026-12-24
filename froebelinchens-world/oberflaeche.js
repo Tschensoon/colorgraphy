@@ -248,7 +248,7 @@ ${ab && moegl.length ? `<div class="auswahl">${moegl.map((id) => `<button type="
     const feld = $("#kartenfeld"), ebene = $("#kartenmarken"); maleKarte($("#kartenblatt canvas"), R); marken = [];
     const setz = (x, z, html, nach = 0) => { const m = document.createElement("div"); m.className = "marke"; m.innerHTML = html; ebene.append(m); marken.push({ m, x, z, nach }); };
     const offen = (nr) => ["bereit", "fertig"].includes(s.quests[nr]?.z);
-    for (const o of KARTENORTE) if (o.id === "muehle" ? offen(26) : !o.nach || offen(o.nach)) if (!reise || o.gross) setz(o.x, o.z, `<span class="name ${o.gross ? "gross" : ""}">${o.name}</span>`, reise ? 46 : 32);
+    for (const o of gondel ? GONDELN2.map((g) => ({ ...g, gross: true })) : KARTENORTE) if (o.id === "muehle" ? offen(26) : !o.nach || offen(o.nach)) if (!reise || o.gross) setz(o.x, o.z, `<span class="name ${o.gross ? "gross" : ""}">${o.name}</span>`, reise ? 46 : 32);
     if (reise) for (const b of gondel ? GONDELN2 : BALLONE) { const hin = daten.ziele.includes(b.ziel); setz(b.x, b.z, `<button type="button" class="halt ${hin ? "" : "hier"}" ${hin ? "" : "disabled"} data-tu="reise:${b.ziel}" aria-label="${b.name}">${symbol(gondel ? "gondel" : "ballon")}</button>`); }
     else {
       const akt = R.quests?.aktuelle?.();
@@ -498,7 +498,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     if (w && !(w.boss && ziel?.boss)) s = `welle|${w.nr}|${w.von}`; else if (a?.art === "folge") s = `folge|${a.n}|${a.von}|${a.hoert}|${a.symbol}`; else if (a?.art === "geleit") { s = `geleit|${a.wer}|${!!a.wartet}`; v = a.t; } else if (ZWEI && a?.art === "wehre") { s = `wehre|${a.nr}|${a.von}|${a.ding.art}`; v = a.ding.d?.leben ?? 1; }
     if (s !== aufAlt) {
       aufAlt = s; aufV = -1; const strich = '<span class="balken"><i><u class="voll"></u></i></span>'; klasse(el.aufgabe, "da", !!s);
-      if (s) el.aufgabe.innerHTML = s[0] === "f" ? `${bild(a.symbol)}<b>${a.hoert ? "Jetzt du" : "Hör zu"}</b><span class="perlen">${perlen(a.von, a.hoert ? a.n : 0)}</span>` : s[0] === "g" ? `${bild(a.wer)}${a.wartet ? `<b>${sicher(personName(a.wer))} wartet</b>` : strich}`
+      if (s) el.aufgabe.innerHTML = s[0] === "f" ? `${bild(a.symbol)}<b>${a.hoert ? "Jetzt du" : "Hör zu"}</b><span class="perlen">${perlen(a.von, a.hoert ? a.n : -1)}</span>` : s[0] === "g" ? `${bild(a.wer)}${a.wartet ? `<b>${sicher(personName(a.wer))} wartet</b>` : strich}`
         : w && s.startsWith("welle") ? `<span class="perlen" aria-label="Welle ${w.nr} von ${w.von}">${perlen(w.von, w.nr - 1, true)}</span>` : `${bild(a.ding.art)}${strich}<span class="perlen">${perlen(a.von, a.nr - 1)}</span>`;
       el.aufgabe.className = `${s ? "da" : ""} ${a?.art === "folge" && a.hoert ? "hoert" : ""}`; aufU = el.aufgabe.querySelector(".voll:not(i)");
     }

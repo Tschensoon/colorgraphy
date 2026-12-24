@@ -26,7 +26,7 @@ float feder(float m){return 1.;}
 float wind(vec2 p,float s){return sin(uUhr*1.5+p.x*.16+p.y*.22)+.45*sin(uUhr*3.3+p.x*.5+s*6.3)+.25*sin(uUhr*.6+p.y*.05);}
 // Sonnenflecken unter Laub: 0 Schatten, 1 Licht
 float lichtfleck(vec2 p){return smoothstep(.38,.60,texture2D(uRausch,p*.037+vec2(uUhr*.0011111,0.)).g*.62+texture2D(uRausch,p*.0117).r*.38);}
-vec3 beleuchte(vec3 c,float f){return c*mix(mix(vec3(.54,.60,.78),vec3(.50,.56,.86),uNacht),mix(vec3(1.10,1.02,.84),vec3(1.04,1.06,1.12),uNacht),f);}
+vec3 beleuchte(vec3 c,float f){return c*mix(mix(${z2("vec3(.64,.58,.74)", "vec3(.54,.60,.78)")},vec3(.50,.56,.86),uNacht),mix(vec3(1.10,1.02,.84),vec3(1.04,1.06,1.12),uNacht),f);}
 // Heller Hof um die Figur, nachts wie von einer Laterne: sie hebt sich vom Boden ab
 vec3 heldLicht(vec3 c,vec2 p){vec2 d=p-uSpieler.xz;float q=exp(-dot(d,d)*.075);return c*(1.+q*mix(.22,.42,uNacht))+uNacht*q*vec3(.30,.15,.03)*(1.-min(c,1.));}
 ${z2(G2.vor)}vec3 bodenBunt(vec2 p,vec3 N,vec4 L){
@@ -109,8 +109,8 @@ vec3 berg(){vec3 d=normalize(vd);float s=max(dot(d,uSun),0.);float f=vk/3.;
  vec3 n=mix(uNebel,uHor,.35);n=mix(n,uSonne,.5*pow(s,8.));
  float t=texture2D(uRausch,vo*vec2(2.2,7.)+vk*.3).r;
  bf+=(t-.5)*.13*(1.-f*.6);${z2(G2.gluehen)}
- vec3 c=mix(n,bf,smoothstep(vu*.75+vg*.25-.01,vg+.004,vo.y)*(.8-.42*f));
- float kante=smoothstep(vg-.006,vg,vo.y);c+=uSonne*kante*(.1+.42*pow(s,6.))*(1.-.35*f);
+ vec3 c=mix(n,bf,smoothstep(vu*.75+vg*.25-.01,vg+.004,vo.y)*(.8-.42*f${z2("+.2*uLjetzt.x")}));
+ float kante=smoothstep(vg-.006,vg,vo.y);c+=uSonne*kante${z2("*(1.-.6*uLjetzt.x)")}*(.1+.42*pow(s,6.))*(1.-.35*f);
  return c;}
 void main(){if(vk>-.5){gl_FragColor=vec4(berg(),1.);return;}   // vk ist je Dreieck fest, die Ableitungen bleiben gültig
  vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
@@ -172,7 +172,7 @@ vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx
 vec4 kiesel(vec2 p,float mass,float anteil,float px){vec2 q=p*mass,z=floor(q),a=h2(z);float k=h1(z+17.),r=.13+.21*k,da=1.-step(anteil,h1(z+5.));
  vec2 d=fract(q)-.5-(a-.5)*(.9-2.*r);d.x*=.7+.3*a.y;float e=length(d)/r,aa=max(px*mass/r,.06);
  return vec4((1.-smoothstep(1.-aa,1.+aa,e))*da,clamp(.5-d.y/r*.5,0.,1.),(1.-smoothstep(.6,1.6,length(d-vec2(0.,.4*r))/r))*da*(1.-smoothstep(.36,.5,max(abs(fract(q.x)-.5),abs(fract(q.y)-.5)))),k);}
-void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;vec2 p=w.xz,fw=fwidth(p);float px=max(fw.x,fw.y);
+${z2(G2.blatt)}void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;vec2 p=w.xz,fw=fwidth(p);float px=max(fw.x,fw.y);
  vec4 L=land(p),gr=grund(p),f=texture2D(uRausch,p*.31),fe=texture2D(uRausch,p*1.37+.3),gg=texture2D(uRausch,p*.049+.37),ad=texture2D(uRausch,p*.021);
  float nah=1.-smoothstep(8.,46.,t),scharf=1.-smoothstep(.05,.2,px),fl=lichtfleck(p);
  vec3 c=bodenBunt(p,N,L);
@@ -185,10 +185,10 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
   erde*=.72+.5*f.r+.3*(fe.g-.5)*scharf+.16*gg.r;
   if(dorf<.5&&mue<.5){
    vec4 a=kiesel(p,2.7,.36-.3*G.z,px),b=kiesel(p+3.7,6.3,.42-.3*G.z,px);
-   vec3 st=mix(vec3(.66,.60,.58),vec3(1.,.90,.74),a.w);st=mix(st,mix(${z2("vec3(.46,.44,.24),vec3(.88,.72,.46)", "vec3(.20,.26,.52),vec3(.32,.42,.66)")},a.w),G.w);
+   vec3 st=mix(${z2("vec3(.84,.62,.52)", "vec3(.66,.60,.58)")},vec3(1.,.90,.74),a.w);st=mix(st,mix(${z2("vec3(.46,.44,.24),vec3(.88,.72,.46)", "vec3(.20,.26,.52),vec3(.32,.42,.66)")},a.w),G.w);
    erde*=1.-(.42*a.z+.25*b.z)*scharf;erde=mix(erde,st*(.55+.65*a.y),a.x*scharf);erde=mix(erde,st*(.6+.55*b.y),b.x*scharf*.9);
    vec4 m=kiesel(p+9.,1.9,${z2(".42", ".13")}*G.z,px);vec3 mf=${z2("scherbe(fract(m.w*5.3))*1.12", "m.w<.4?vec3(1.,.96,.90):m.w<.7?vec3(1.,.62,.55):vec3(.98,.80,.92)")};          // Muscheln
-   erde*=1.-.4*m.z*step(.01,G.z);erde=mix(erde,mf*(.72+.4*m.y)*(.88+.12*sin(fract(p.x*1.9+m.w)*90.)*scharf),m.x);
+   erde*=1.-.4*m.z*step(.01,G.z);erde=mix(erde,mf*(.72+.4*m.y)*${z2("(.94+.5*smoothstep(.62,.95,m.y)*scharf)", "(.88+.12*sin(fract(p.x*1.9+m.w)*90.)*scharf)")},m.x);
   }
   // Saum: unter dem Grasrand liegt Schatten, auf den Höhen violett, im Wald moosig
   float saum=smoothstep(.02,.22,k)*(1.-smoothstep(.30,.60,k));vec3 sf=${z2(G2.saum, "G.x*vec3(.42,.20,.62)+(G.y+dorf)*vec3(.16,.34,.10)+G.z*vec3(.62,.50,.24)+G.w*vec3(.05,.24,.34)+mue*vec3(.16,.10,.36)")};
@@ -199,7 +199,7 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
    float e=length(max(abs(d)-b+.24,0.))-.24,aa=max(px*1.2,.03),w0=((si+.5-ve)/nn-.5)*6.2831853;
    float da=smoothstep(.30,.40,grund(vec2(0.,98.)+rm*vec2(cos(w0),sin(w0))).a+(hv.y-.5)*.3)*dorf,ko=(1.-smoothstep(-aa,aa,e))*da;
    float ny=d.x*q.x+d.y*q.y,ku=smoothstep(0.,-.22,e+.0001);ku=1.-ku;
-   vec3 st=mix(mix(vec3(.80,.62,.50),vec3(.70,.66,.72),hv.x),vec3(1.,.84,.62),hv.y*hv.y)*(.84+.24*f.g);
+   vec3 st=mix(mix(vec3(.80,.62,.50),${z2("vec3(.92,.58,.46)", "vec3(.70,.66,.72)")},hv.x),vec3(1.,.84,.62),hv.y*hv.y)*(.84+.24*f.g);
    st*=.92+(ku*.85+.12)*(-ny)*1.1;c=mix(c,c*.5,(1.-smoothstep(-.02,.13,e))*da*.9);c=mix(c,st,ko);}
   if(mue>.01){ // gebrochene Platten, Moos in den Fugen
    vec2 q=p*.78+(f.rb-.5)*.16,z=floor(q),fr=fract(q),be=vec2(0.),id=vec2(0.);float d1=9.,d2=9.;
@@ -364,9 +364,9 @@ void main(){vec2 p=ort.xy;vec4 L=land(p),gr=grund(p);
  float g=wuchs(gr)*(1.-smoothstep(${BLUME_BIS - 8}.,${BLUME_BIS}.,dist));
  vec2 ab=p-uSpieler.xz;float na=(1.-smoothstep(.3,1.5,length(ab)))*(1.-smoothstep(.4,1.6,uSpieler.y-gr.r));
  float h=(.55+.35*z+.15*L.x+.35*L.y+.75*L.z+.45*L.w)*g*(1.-.5*na),t=teil.x;
- float bg=wind(p,z);vec2 bi=(vec2(cos(z*40.),sin(z*40.))*.28+vec2(.3,.1)*bg*.6)*h+normalize(ab+.001)*na*.4;${z2("if(L.x>.5)t=t<.4?t*1.9:.70+(t-.43)*.42;")}
+ float bg=wind(p,z);vec2 bi=(vec2(cos(z*40.),sin(z*40.))*.28+vec2(.3,.1)*bg*.6)*h+normalize(ab+.001)*na*.4;${z2("if(L.x>.5)t=t<.4?t*1.9:.72+(t-.43)*.36;")}
  vec3 w=vec3(p.x,gr.r,p.y);vec2 sv=normalize(vec2(-r.z,r.x));
- w.xz+=bi*t*t+sv*position.x*(.13+.05*L.x${z2("*(teil.x>.4?3.2:0.)")}+dist*.0042)*g;w.y+=t*h;
+ w.xz+=bi*t*t+sv*${z2("(L.x>.5&&teil.x>.4?sign(position.x)*(abs(position.x)>.18?1.:.7)*sqrt(max(0.,1.-pow(abs(teil.x-.745)/.36,2.)))*.92:position.x)", "position.x")}*(.13+.05*L.x+dist*.0042)*g;w.y+=t*h;
  vec3 bl=mix(uDunkel,uHell,.36+.5*t)+vec3(.05,-.05,.12);bl=mix(bl,mix(uA2,uHell,.35),smoothstep(.7,1.,t)*.35*step(.5,ort.w));
  vec3 lu=ort.w<.3?uA3:ort.w<.55?uA1:ort.w<.8?vec3(.28,.42,.96):vec3(1.,.55,.15);
  bl=bl*L.x+lu*L.y*(.85+.3*t)+mix(uHell,vec3(1.),.4)*L.z+mix(uA1,uA2,step(.8,ort.w))*(.6+.6*t)*L.w;
@@ -558,7 +558,7 @@ void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t,N=normalize(n)
  float l=N.y*.56+so*.42+.36+dab*.6*(1.-.6*v.w);l=smoothstep(.08,.95,l)*(.4+.6*v.x);
  vec3 c=mix(sch,a*mix(vec3(1.),vec3(1.12,1.02,.86),1.-uNacht),l);c*=.74+.3*v.x;
  float ra=1.-abs(dot(N,V));
- c+=mix(uSonne,a,.25)*(uArt>3.5&&uArt<4.5?.35:1.)*ra*ra*ra*smoothstep(-.55,.5,so+N.y*.35)*mix(.8,.45,uNacht);
+ c+=mix(uSonne,a,.25)*(uArt>3.5&&uArt<${z2("6.5&&(uArt<4.5||uArt>5.5)", "4.5")}?.35:1.)*ra*ra*ra*smoothstep(-.55,.5,so+N.y*.35)*mix(.8,.45,uNacht);
  c+=(a*.6+uSonne*.4)*pow(max(dot(-V,uSun),0.),5.)*.34*(1.-v.w*.7)*(.4+l);
  c=mix(c,fa*(1.04+.12*sin(uUhr*1.3+o.x)),v.z*(.45+.5*uNacht));
  if(uArt>5.5&&v.z>.9&&uArt<6.5)c*=.86+.18*sin(atan(o.z,o.x)*26.)*step(N.y,0.);
@@ -660,10 +660,10 @@ varying vec3 w;${lauf ? "varying vec3 vl;" : ""}
 void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float h=${lauf ? "grund(w.xz).r-w.y" : z2("w.z>-199.?grund(w.xz).r:-3.", "max(abs(w.x),abs(w.z))<199.?grund(w.xz).r:-3.")};float tief=clamp(-h/2.2,0.,1.);
  vec2 p=w.xz;${lauf ? "if(vl.y>0.)p=vec2(vl.x*2.6,vl.y-uUhr*2.2);" : ""}float a=texture2D(uRausch,p*.045+vec2(uUhr*.012,uUhr*.008)).g,b=texture2D(uRausch,p*.11-vec2(uUhr*.017,-uUhr*.011)).g,n=a+b-1.;
  vec3 N=normalize(vec3(n*.32,1.,(a-b)*.32));float s=max(dot(reflect(-V,N),uSun),0.),fr=pow(1.-max(dot(N,V),0.),3.);
- vec3 flach=mix(uA2,vec3(.35,.95,.80),.45),satt=mix(uOben,uA2,.3)*.86;vec3 c=mix(flach,satt,smoothstep(.1,1.,tief+n*.3));c=mix(c,mix(uHor,uSonne,.25),fr*.7);
+ vec3 flach=mix(uA2,vec3(.35,.95,.80),.45),satt=mix(uOben,uA2,.3)*.86;vec3 c=mix(flach,satt,smoothstep(.1,1.,tief+n*.3));c=mix(c,mix(uHor,uSonne,.25),fr*${z2(".38", ".7")});
  float netz=1.-smoothstep(.0,.07,abs(texture2D(uRausch,p*.16+n*.06+uUhr*.006).g-.5));c+=vec3(.55,.75,.5)*netz*.3*(1.-tief)*(1.-smoothstep(14.,45.,t));   // Lichtnetz im Flachen
- c+=vec3(1.,.80,.45)*(pow(s,30.)*.9+smoothstep(.985,1.,s)*.7)*(1.-smoothstep(120.,260.,t));
- c=mix(c,vec3(1.,.97,.88),smoothstep(.36,.5,n+.1*sin(uUhr*.7+p.x*.3))*.25*(1.-tief*.5));
+ c+=vec3(1.,.80,.45)*(pow(s,30.)*${z2(".32", ".9")}+smoothstep(.985,1.,s)*.7)*(1.-smoothstep(120.,260.,t));
+ c=mix(c,vec3(1.,.97,.88),smoothstep(.36,.5,n+.1*sin(uUhr*.7+p.x*.3))*${z2(".16", ".25")}*(1.-tief*.5));
  float saum=-h+n*.22,k=smoothstep(.0,.05,saum)*(1.-smoothstep(.09,.2,saum+.05*sin(uUhr*1.3+p.x*.6)));c=mix(c,vec3(1.,.99,.95),k*.85);${lauf ? "if(vl.y>0.){float ge=min(vl.z*4.,1.),sch=texture2D(uRausch,p*vec2(.30,.055)).g;c=mix(c,vec3(1.,.99,.95),smoothstep(.62-.3*ge,.80,sch)*(.35+.6*ge));}" : ""}
  float al=smoothstep(-.01,.05,saum)*mix(.66,.96,max(tief,fr));gl_FragColor=vec4(nebel(c,w),al);}`;
 function wasser() {
@@ -801,7 +801,7 @@ export function baueWelt(szene, q = {}) {
     else if (name === "leucht") { st.hof = f < .55 ? -1 : -2; st.hofr = 2.4; }
     else if (name === "farn" && s < .5) B.dazu("farn", x + rf(-1.1, 1.1), z + rf(-1.1, 1.1), rf(.6, 1.1), s, { weit: 36 });
     else if (name === "scherbe" && s < .6) B.dazu("scherbe", x + rf(-1, 1), z + rf(-1, 1), rf(.5, 1), s, { weit: 40 });
-    else if (name === "fels") { if (g > .7) hindernis({ x, z, r: .75 * g }); if (l === 3 && s < .3) dampf(st, 9, 1.1, .4); }
+    else if (name === "fels") { if (g > .7) hindernis({ x, z, r: .75 * g }); if (l === 3 && s < .3) dampf(st, 9, 1.9, .3); }
   }
   function pflanze(x, z, amWeg) { if (ZWEI) return pflanze2(x, z, amWeg); // eine passende Pflanze der Gegend
     const h = hoehe(x, z); if (Math.max(Math.abs(x), Math.abs(z)) > 176 || steg(x, z) > -50 || gesperrt(x, z, .6)) return;
@@ -820,9 +820,9 @@ export function baueWelt(szene, q = {}) {
     else if (u < P[4]) B.dazu("leucht", x, z, rf(.8, 1.4), f, { weit: 48, hof: f < .55 ? -1 : -2, hofr: 2.4 });
     else if (u < P[5]) { const g = rf(.35, 1.15); B.dazu("fels", x, z, g, f, { weit: 60 }); if (g > .7) hindernis({ x, z, r: .75 * g }); } }
   for (const w of WEGE) for (let i = 1; i < w.length; i++) { const [ax, az] = w[i - 1], [bx, bz] = w[i], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l; for (let s = 0; s < l; s += 1.7) for (const k of [-1, 1]) { const d = rf(2.7, 4.6), t = s + rf(0, 1.7); pflanze(ax + (bx - ax) * t / l + nx * d * k, az + (bz - az) * t / l + nz * d * k, true); } }
-  for (let j = -36; j < 36; j++) for (let i = -36; i < 36; i++) { const x = (i + r3()) * 4.8, z = (j + r3()) * 4.8, h = hoehe(x, z); if (r3() < (h < .6 ? .85 : .42)) pflanze(x, z, false); }
+  for (let j = -36; j < 36; j++) for (let i = -36; i < 36; i++) { const x = (i + r3()) * 4.8, z = (j + r3()) * 4.8, h = hoehe(x, z); if (r3() < (h < .6 ? .85 : ZWEI && gegend(x, z)[3] > .5 ? .72 : .42)) pflanze(x, z, false); }
   if (ZWEI) { // Dampf über dem Teich im Glashauswald, Seerosen auf allen dreien
-    const D = W2.TEICHE[1]; for (const [x, z] of [[-7.8, -4.2], [8.2, -3.4], [.6, -5.9]]) dampf(B.dazu("fels", D.x + x, D.z + z, rf(.7, 1), r3(), { weit: 60 }), 16, 2.6, 3.4);
+    const D = W2.TEICHE[1]; for (const [x, z] of [[-7.8, -4.2], [8.2, -3.4], [.6, -5.9]]) dampf(B.dazu("fels", D.x + x, D.z + z, rf(.7, 1), r3(), { weit: 60 }), 18, 4.6, 3.4);
     for (const t of W2.TEICHE) for (let k = 0; k < 9; k++) { const w = k * 2.4 + r3(), d = .45 + .35 * r3(); B.dazu("rose", t.x + Math.cos(w) * t.a * d, t.z + Math.sin(w) * t.b * d, rf(.8, 1.5), r3(), { y: t.h, weit: 48 }); }
   }
   for (const b of baeume) if (b.art === 8) for (let k = 0; k < 3; k++) { const w = 1.6 + (k - 1) * 1.1 + rf(-.3, .3), d = rf(2.3, 3.1) * b.g, x = b.x + Math.cos(w) * d, z = b.z + Math.sin(w) * d, u = r3(), f = r3(); // am Fuß der Riesen, auf der sichtbaren Südseite

@@ -7,6 +7,7 @@ import * as W from "./werte.js";
 const { HELDEN, FAEHIGKEITEN, TALENTE, TALENTSTUFEN, GEGNER, ANGRIFFE } = W;
 const { hypot, sin, cos, atan2, min, max, abs, PI, floor } = Math;
 export const H = 1 / 60;
+const SCHEU = 3, FLUCHT = 4, FLUCHTWEG = 18;                                       // wer wegrennt, weckt nur noch auf 3 m; nach 4 s und 18 m lassen Verfolger ab
 const FERN = 55, AN = 60, AB = 75, DREH = 600 * PI / 180, STEHT = 3.6;
 export const lebt = (w) => w.zustand !== "tot" && w.zustand !== "weg" && w.zustand !== "bunt";
 export const feindlich = (w) => w.seite === "grau" && lebt(w) && w.zustand !== "zurueck";
@@ -102,7 +103,7 @@ export class Kampf {
   gefaehrte(art) { const h = this.held, w = this.#neu(art, "freund", h.x, h.z, h.stufe); w.kraft = .62; w.max = w.leben = Math.round(W.heldLeben(h.stufe) * HELDEN[art].leben); w.platz = this.gefaehrten().length; this.wesen.push(w); this.nah?.push(w); this.#neben(w); return w; }
   gefaehrten() { return this.wesen.filter((w) => w.seite === "freund"); }
   #neben(w) { const h = this.held, s = w.platz ? 1 : -1; for (const [a, b] of [[s * 1.8, 1.6], [s * -1.8, 1.6], [0, 2], [0, -2]]) if (frei(h.x, h.z, h.x + a, h.z + b)) { this.setze(w, h.x + a, h.z + b); return; } this.setze(w, h.x, h.z); }
-  setze(w, x, z) { w.x = w.tx = w.px = w.ax = x; w.z = w.tz = w.pz = w.az = z; w.vx = w.vz = 0; w.route = null; if (w === this.held) { this.halt(); for (const f of this.gefaehrten()) this.#neben(f); } }
+  setze(w, x, z) { w.x = w.tx = w.px = w.ax = x; w.z = w.tz = w.pz = w.az = z; w.vx = w.vz = 0; w.route = null; if (w === this.held) { this.spur = null; this.fluchtT = 0; this.halt(); for (const f of this.gefaehrten()) this.#neben(f); } }
 
   // ---------- Befehle ----------
   waehle(w) {
@@ -401,7 +402,7 @@ export class Kampf {
     if (w.sprung) { this.#sprungSchritt(w); return; }
     if (w.zustand === "zurueck") { w.leben = min(w.max, w.leben + w.max * .35 * H); if (this.#hin(w, w.heim.x, w.heim.z, .6, 7) || w.t > 12) { if (w.t > 12) this.setze(w, w.heim.x, w.heim.z); w.zustand = "ruhe"; w.leben = w.max; w.t = 0; w.warte = 2; } return; }
     if (!aktiv(w)) {
-      let wen = null, q = (h.reitet ? 4.5 : W.BEMERKEN) + (w.boss ? 2 : 0); if (!w.taub) for (const n of this.nah) if (n.seite !== "grau" && lebt(n) && !n.rutscht) { const d = dist(n, w); if (d < q) { q = d; wen = n; } } if (wen) { this.bemerke(w, wen); return; }
+      let wen = null, q = this.fluchtT > .5 ? SCHEU : (h.reitet ? 4.5 : W.BEMERKEN) + (w.boss ? 2 : 0); if (!w.taub) for (const n of this.nah) if (n.seite !== "grau" && lebt(n) && !n.rutscht) { const d = dist(n, w); if (d < q) { q = d; wen = n; } } if (wen) { this.bemerke(w, wen); return; }
       if (w.lauf) { w.zustand = "wandern"; if (this.#hin(w, w.lauf.x, w.lauf.z, 2.2 + w.r, G.tempo * .6)) { w.lauf = null; w.zustand = "ruhe"; w.t = 0; w.warte = 1e9; } return; }
       if (w.zustand === "ruhe") { this.#ziehe(w, 0, 0); if (w.t > w.warte && !w.boss) { const a = this.zufall() * 6.28, d = 1 + this.zufall() * 3; w.hinX = w.heim.x + sin(a) * d; w.hinZ = w.heim.z + cos(a) * d; if (frei(w.x, w.z, w.hinX, w.hinZ)) w.zustand = "wandern"; w.t = 0; } }
       else if (this.#hin(w, w.hinX ?? w.heim.x, w.hinZ ?? w.heim.z, .3, 1.3) || w.t > 5) { w.zustand = "ruhe"; w.t = 0; w.warte = 2 + this.zufall() * 4; } return;
@@ -426,6 +427,12 @@ export class Kampf {
     if (w.fertig && w.n % 2 && !w.quest && !w.selten && U.funkelt?.(w.heim.x, w.heim.z) && !U.gebraucht?.(w.art)) return;
     this.setze(w, w.heim.x, w.heim.z); w.zustand = "ruhe"; w.t = 0; w.warte = 2 + this.zufall() * 3; w.leben = w.max; w.bunt = 0; w.fertig = false; w.ziel = null; w.wut.clear(); this.#abkStart(w);
   }
+  #flucht() {                                                                     // vier Mal je Sekunde: rennt der Held geradewegs davon? Im Kreis laufen zählt nicht, eine Fähigkeit beendet es
+    const h = this.held, s = this.spur ||= []; s.push([h.x, h.z]); if (s.length > 7) s.shift(); const [x, z] = s[0], d = hypot(h.x - x, h.z - z);
+    if (!this.imKampf || h.zustand === "tot" || h.sperre > 0 || s.length < 4 || d < (s.length - 1) * .75) { this.fluchtT = 0; return; }
+    if (!this.fluchtT) { this.fluchtX = x; this.fluchtZ = z; } this.fluchtT += .25;
+    if (this.fluchtT >= FLUCHT && hypot(h.x - this.fluchtX, h.z - this.fluchtZ) > FLUCHTWEG) for (const w of [...this.wesen]) if (aktiv(w) && !w.raum && !w.lauf) this.#heim(w);
+  }
   #ordne() {                                                                      // höchstens drei je Held greifen zugleich an
     for (const h of this.nah) { if (h.seite === "grau") continue; const l = this.nah.filter((w) => aktiv(w) && w.ziel === h); if (l.length > W.HOECHSTENS) l.sort((a, b) => (b.boss - a.boss) || (dist(a, h) - (a.dran ? 3 : 0)) - (dist(b, h) - (b.dran ? 3 : 0))); l.forEach((w, i) => { w.dran = i < W.HOECHSTENS; }); }
   }
@@ -437,7 +444,7 @@ export class Kampf {
   // ---------- Schritt ----------
   #rechne() {
     this.zeit += H; this.nr = (this.nr || 0) + 1; const h = this.held, viertel = this.nr % 15 === 1, halb = this.nr % 30 === 1;
-    if (viertel) { this.nah = this.wesen.filter((w) => w.seite !== "grau" || w.zustand !== "weg" && (w.zustand !== "ruhe" && w.zustand !== "wandern" || w.lauf || dist(w, h) < FERN)); this.#ordne(); }
+    if (viertel) { this.nah = this.wesen.filter((w) => w.seite !== "grau" || w.zustand !== "weg" && (w.zustand !== "ruhe" && w.zustand !== "wandern" || w.lauf || dist(w, h) < FERN)); this.#ordne(); this.#flucht(); }
     for (let i = this.spaeter.length - 1; i >= 0; i--) { const s = this.spaeter[i]; if ((s.t -= H) <= 0) { this.spaeter.splice(i, 1); s.fn(); } }
     for (const f of [...this.felder]) if (!f.weg && this.#feldSchritt(f)) { const k = this.felder.indexOf(f); if (k >= 0) this.felder.splice(k, 1); }
     this.#heldSchritt();

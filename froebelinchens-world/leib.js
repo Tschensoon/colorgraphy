@@ -88,6 +88,19 @@ export function spiegeln(t, an = t.an) {
   return [{ ...t, an }, l];
 }
 
+// ---------- Kleinteile für Gegner ----------
+// Vorderster Punkt der Fläche f bei x, y (Gesicht bei −z)
+export const vorn = (f, x, y, z0 = -1.6) => { let z = z0; for (let i = 0; i < 90; i++) { const d = f(x, y, z); if (d < .001) break; z += max(d * .7, .002); } return z; };
+export const mund = (f, an, punkte, dick, farbe = "#4a1530") => ({ ...linie(punkte.map(([x, y]) => [x, y, vorn(f, x, y) - dick * .25]), dick, 5, 4), an, a: farbe });
+export const beide = (t, an) => spiegeln(t, an);
+export const zahn = (x, y, z, l, r = .035, hoch = -1, farbe = "#fffdf2") => ({ ...rohr([[x, y, z, r], [x, y + hoch * l * .6, z - .01, r * .7], [x, y + hoch * l, z - .015, .006]], 5), st: STOFF.HORN, a: farbe, b: farbe, leicht: true });
+export const zufall = (i) => abs(sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
+// Laubblatt ab p in Richtung d: Länge l, halbe Breite b, biegt sich von der Oberseite o weg
+export function blatt(p, d, l, b, bieg = .25, o = [0, 1, 0]) {
+  d = N3(d); let s = X3(d, o); s = hypot(...s) < .05 ? N3(X3(d, [1, .3, .2])) : N3(s); const n = X3(s, d);
+  return { ...flaeche((u, v) => { const q = (u - .5) * 2, br = b * sin(PI * (.06 + .94 * v ** .8)) * (1 + .22 * abs(sin(v * PI * 3))) * q; return D3.map((k) => p[k] + d[k] * l * v + s[k] * br + n[k] * (-bieg * l * v * v + abs(q) * b * .25)); }, 4, 5, .03), st: STOFF.BLATT };
+}
+
 // ---------- Netz aus der Abstandsfunktion: rechnet nur Blöcke nahe der Oberfläche ----------
 function* netzGen(f, lo, hi, h) {
   const B = 4, bx = ceil((hi[0] - lo[0]) / h / B), by = ceil((hi[1] - lo[1]) / h / B), bz = ceil((hi[2] - lo[2]) / h / B), nx = bx * B + 1, ny = by * B + 1, nz = bz * B + 1, w = new Float32Array(nx * ny * nz).fill(NaN), id = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], I = [], blk = [], K = (i, j, k) => i + nx * (j + ny * k);

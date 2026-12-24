@@ -91,17 +91,23 @@ export const GL2 = {
 vec3 scherbe(float f){return f<.2?vec3(.16,.80,.76):f<.4?vec3(1.,.42,.46):f<.58?vec3(1.,.74,.22):f<.76?vec3(.42,.82,.40):f<.9?vec3(.36,.52,1.):vec3(.74,.46,.96);}
 vec3 wiese(vec3 h,vec4 L,float r){h=mix(h,vec3(.60,.66,.17),L.y*smoothstep(.38,.62,r)*.72);return mix(h,mix(h,uA1,.34),L.x*smoothstep(.6,.8,r)*.5);}   // grüne Flecken im Gold, rosa Schimmer auf der Alm
 `,
-  erde: `G.y*vec3(.84,.54,.33)+G.z*vec3(.98,.80,.56)+G.x*vec3(.86,.62,.44)+G.w*vec3(.70,.46,.30)+dorf*vec3(.50,.44,.22)+mue*vec3(.52,.28,.30)`,
+  erde: `G.y*vec3(.84,.54,.33)+G.z*vec3(.98,.80,.56)+G.x*vec3(.86,.62,.44)+G.w*vec3(.84,.60,.40)+dorf*vec3(.50,.44,.22)+mue*vec3(.52,.28,.30)`,
   saum: `G.x*vec3(.24,.42,.16)+(G.y+dorf)*vec3(.48,.28,.08)+G.z*vec3(.62,.50,.24)+G.w*vec3(.10,.32,.12)+mue*vec3(.40,.16,.24)`,
-  hang: `mix(L.x*vec3(.60,.38,.42)+L.y*vec3(.60,.36,.26)+L.z*vec3(.78,.46,.38)+L.w*vec3(.40,.36,.20),L.x*vec3(.92,.66,.56)+L.y*vec3(.90,.64,.40)+L.z*vec3(1.,.82,.58)+L.w*vec3(.66,.62,.32),smoothstep(.2,.8,.5+.5*sin(w.y*1.7+gg.g*6.+f.r)))*(.78+.4*f.g)`,
+  hang: `mix(L.x*vec3(.60,.38,.42)+L.y*vec3(.60,.36,.26)+L.z*vec3(.78,.46,.38)+L.w*vec3(.40,.36,.20),L.x*vec3(.92,.66,.56)+L.y*vec3(.90,.64,.40)+L.z*vec3(1.,.82,.58)+L.w*vec3(.66,.62,.32),smoothstep(.0,1.,.5+.3*sin(w.y*2.3+gg.g*2.6)+.2*sin(w.y*5.1+gg.r*3.))*.8+.1)*(.80+.36*f.g)`,
+  // liegendes Blatt: x Deckung, y Licht, z Schatten, w Zufall
+  blatt: /* glsl */`vec4 blatt(vec2 p,float mass,float anteil,float px){vec2 q=p*mass,z=floor(q),a=h2(z+7.);float k=h1(z+27.),w=k*39.,r=.24+.12*a.x,da=1.-step(anteil,h1(z+15.)),aa=max(px*mass/r,.05);
+ vec2 d=fract(q)-.5-(a-.5)*.3;d=mat2(cos(w),sin(w),-sin(w),cos(w))*d/r;float b=(1.-d.x*d.x)*(.44+.12*sin(d.x*9.)),e=abs(d.y);
+ return vec4((1.-smoothstep(b-aa,b+aa*.3,e))*step(abs(d.x),1.)*da,(.66+.34*smoothstep(0.,.10,e))*(.86+.28*a.y),(1.-smoothstep(.2,1.1,length(d*vec2(.9,1.6)+vec2(.1,.25))))*da,k);}
+`,
   // Laub, Flaum, Blüten und Scherben, die auf dem Boden liegen
-  streu: `if(t<46.){float an=.42*L.y+.12*L.x+.15*L.w+.30*L.z*(1.-smoothstep(1.2,2.2,gr.r));vec4 s1=kiesel(p+23.,3.3,an,px),s2=kiesel(p*mat2(.8,.6,-.6,.8)+51.,2.3,an*.8,px);
-   vec3 z1=L.y>.5?herbst(s1.w):L.z>.5?scherbe(s1.w):L.w>.5?mix(uA1,vec3(1.,.82,.4),step(.6,s1.w)):vec3(1.,.95,.88),z2=L.y>.5?herbst(fract(s2.w*3.7)):L.z>.5?scherbe(fract(s2.w*3.7)):L.w>.5?mix(uA1,vec3(1.),.5):vec3(1.,.90,.86);
-   c*=1.-(.3*s1.z+.3*s2.z)*scharf;c=mix(c,z1*(.62+.5*s1.y),s1.x*(.35+.6*scharf));c=mix(c,z2*(.62+.5*s2.y),s2.x*(.35+.6*scharf));}`,
-  berge: `dot(uLjetzt,vec4(spitz*1.45,weich*.85+spitz*.1,insel*.85,weich*.95))`,
+  streu: `if(t<46.){float an=.62*L.y+.16*L.x+.26*L.w+.30*L.z*(1.-smoothstep(1.2,2.2,gr.r));vec4 s1,s2;
+   if(L.z>.5){s1=kiesel(p+23.,3.3,an,px);s2=kiesel(p*mat2(.8,.6,-.6,.8)+51.,2.3,an*.8,px);}else{s1=blatt(p+23.,3.1,an,px);s2=blatt(p*mat2(.8,.6,-.6,.8)+51.,2.2,an*.8,px);}
+   vec3 z1=L.y>.5?herbst(s1.w):L.z>.5?scherbe(s1.w):L.w>.5?mix(uA1,vec3(1.,.82,.4),step(.6,s1.w)):vec3(1.,.94,.86),z2=L.y>.5?herbst(fract(s2.w*3.7)):L.z>.5?scherbe(fract(s2.w*3.7)):L.w>.5?mix(uA1,vec3(1.),.4):vec3(1.,.72,.74);
+   c*=1.-(.34*s1.z+.34*s2.z)*scharf;c=mix(c,z1*(.62+.45*s1.y),s1.x*(.35+.6*scharf));c=mix(c,z2*(.62+.45*s2.y),s2.x*(.35+.6*scharf));}`,
+  berge: `dot(uLjetzt,vec4(spitz*1.75,weich*.85+spitz*.1,insel*.85,weich*.95))`,
   gluehen: `bf=mix(bf,mix(vec3(1.,.60,.56),uSonne,.35),uLjetzt.x*smoothstep(.45,1.,(vo.y-vu)/max(vg-vu,.001))*(.62-.3*f));`,        // Alpenglühen auf den Gipfeln
   halm: `sp=mix(sp,mix(uHell,uSonne,.35),L.x*smoothstep(.45,.8,a.b)*.6);sp=mix(sp,mix(uHell,vec3(.80,.96,.30),.45),L.w*(.2+.6*halm.w));`,
-  wolle: `if(L.x>.5&&teil.x>.4)c=mix(beleuchte(vec3(1.,.95,.88)*(.80+.22*teil.y),lichtfleck(p)),vec3(1.,.93,.86),.45);`,
+  wolle: `if(L.x>.5&&teil.x>.4)c=mix(beleuchte(vec3(1.,.95,.88)*(.92+.10*teil.y),lichtfleck(p)),vec3(1.,.93,.86),.45);`,
   baum: `vec3 hl=herbst(f);
  if(uArt<.5)a=hl;else if(uArt<1.5){a=mix(vec3(.07,.40,.30),vec3(.34,.62,.24),f);st=vec3(.42,.25,.17);}
  else if(uArt<2.5)a=f<.45?mix(uA1,vec3(1.),.18):f<.7?mix(vec3(1.,.62,.36),vec3(1.),.12):f<.88?vec3(1.,.80,.36):mix(uA3,vec3(1.),.2);
@@ -119,7 +125,7 @@ vec3 wiese(vec3 h,vec4 L,float r){h=mix(h,vec3(.60,.66,.17),L.y*smoothstep(.38,.
   treiben: `va=0.;vr=0.;if(fract(s*17.)<.72*la.y){va=1.;vr=s*40.+uUhr*(1.2+s*2.);c=herbst(fract(s*23.));gr=.13+.09*fract(s*11.);vf=vec4(c*(.9+.25*sin(vr*1.7)),smoothstep(1.5,4.,t)*(1.-smoothstep(32.,43.,t)));}
   else if(fract(s*17.)<.6*la.x){va=2.;c=vec3(1.,.95,.90);gr=.09+.06*fract(s*11.);vf=vec4(c,.8*smoothstep(1.5,4.,t)*(1.-smoothstep(28.,42.,t)));}
   else vf.rgb=mix(vf.rgb,vec3(.95,1.,.55),la.w*.6);`,
-  dampf: `if(saat.y>2.5){va=3.;vr=s*6.3+uUhr*.12*(s-.5);float ho=fract(uUhr*.055*(1.+floor(s*3.)*.3)+s*7.);w=position+vec3(sin(ho*4.+s*20.)*.7+ho*.9,ho*4.6,cos(s*30.)*.4);t=length(w-cameraPosition);gr=saat.z*(.5+1.1*ho);vf=vec4(mix(uSonne,vec3(1.),.7),.26*smoothstep(0.,.2,ho)*(1.-smoothstep(.45,1.,ho))*(1.-smoothstep(50.,75.,t))*smoothstep(2.,7.,t));}`,
+  dampf: `if(saat.y>2.5){va=3.;vr=s*6.3+uUhr*.12*(s-.5);float ho=fract(uUhr*.055*(1.+floor(s*3.)*.3)+s*7.);w=position+vec3(sin(ho*4.+s*20.)*.7+ho*.9,ho*4.6,cos(s*30.)*.4);t=length(w-cameraPosition);gr=saat.z*(.6+1.2*ho);vf=vec4(mix(uSonne,vec3(1.),.7),.34*smoothstep(0.,.2,ho)*(1.-smoothstep(.45,1.,ho))*(1.-smoothstep(50.,75.,t))*smoothstep(2.,7.,t));}`,
   punktF: `if(va>.5){vec2 q=mat2(cos(vr),sin(vr),-sin(vr),cos(vr))*(gl_PointCoord*2.-1.);float a;
  if(va<1.5){float b=(1.-q.x*q.x)*.5,e=abs(q.y);a=(1.-smoothstep(b-.10,b+.001,e))*step(abs(q.x),1.)*vf.a;gl_FragColor=vec4(vf.rgb*(.80+.30*smoothstep(0.,.12,e))*a,a);return;}
  float r=dot(q,q);if(va<2.5){a=exp(-r*3.5)*(1.-smoothstep(.7,1.,r))*vf.a;gl_FragColor=vec4(vf.rgb*a,a*.85);return;}

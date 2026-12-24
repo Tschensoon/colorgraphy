@@ -38,7 +38,7 @@ export const PLAETZE = [
   { x: -156, z: 28, r: 8, h: 19, kahl: .5, rand: 13 }, { x: -146, z: -20, r: 12, h: 12.6, kahl: .2, rand: 9 }, { x: -148, z: -22, r: 6, h: 11.3, kahl: .9, rand: 2.6 },             // Echogipfel, Himmelssee
   { x: -120, z: -42, r: 11, h: 13, kahl: .8, rand: 9 },                                                                     // Kristallgrotte
   { x: 104, z: 16, r: 13, h: 7.2, kahl: .5, rand: 12 }, { x: 138, z: 46, r: 13, h: 6.4, kahl: .5, rand: 12 }, { x: 150, z: -14, r: 11, h: 7.6, kahl: .7, rand: 10 },   // Theos Garten, Dampfteich, Haus Sieben
-  { x: -62, z: -78, r: 11, h: 1.5, kahl: .8, rand: 10 }, { x: 44, z: -88, r: 10, h: 3.4, kahl: .6, rand: 9 },              // Scherbenhafen, Leuchtturm
+  { x: -62, z: -78, r: 11, h: 1.5, kahl: .8, rand: 10 }, { x: -70, z: -102, r: 9, h: -2.2, kahl: 1, rand: 6 }, { x: 44, z: -88, r: 10, h: 3.4, kahl: .6, rand: 9 },              // Scherbenhafen, Leuchtturm
   { x: 112, z: -84, r: 13, h: .8, kahl: 1, rand: 12 }, { x: -118, z: -86, r: 11, h: .6, kahl: 1, rand: 12 },               // Korallenbucht, Sandbank
   { x: -10, z: -132, r: 13, h: 15, kahl: 1, rand: 5 }, { x: 18, z: -146, r: 13, h: 15, kahl: 1, rand: 5 }, { x: -6, z: -161, r: 14, h: 15, kahl: 1, rand: 5 }, { x: 0, z: -146, r: 33, h: 15, kahl: .5, rand: 7 },   // Keller
 ];

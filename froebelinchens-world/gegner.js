@@ -2,16 +2,11 @@
 // GEGNERBILD[art]() → { gruppe, hoehe, zeige(wesen, dt, zeit), bunt(v), blitz(v) }; baueGegner(szene, R) verwaltet alle Exemplare samt Bossen.
 import { T, U, GLSL, bus, klemme } from "./kern.js";
 import { boden } from "./karte.js";
+import { ZWEI } from "./gebiet.js";
 import { grob } from "./netze.js";
 import { ANGRIFFE, VORLAUF } from "./werte.js";
-import { leib, bestelle, arbeite, istFertig, STOFF as S, V, ohne, schnitt, kette, wuchs, haut, rohr, linie, kugel, flaeche, augen, spiegeln, ell, kap, weichMax, glatt } from "./leib.js";
+import { leib, bestelle, arbeite, istFertig, STOFF as S, V, ohne, schnitt, kette, wuchs, haut, rohr, linie, kugel, flaeche, augen, spiegeln, ell, kap, weichMax, glatt, vorn, mund, beide, zahn, zufall } from "./leib.js";
 const { sin, cos, abs, min, max, sqrt, hypot, exp, atan2, floor, PI } = Math, TAU = PI * 2;
-// Vorderster Punkt der Fläche f bei x, y (Gesicht bei −z)
-const vorn = (f, x, y, z0 = -1.6) => { let z = z0; for (let i = 0; i < 90; i++) { const d = f(x, y, z); if (d < .001) break; z += max(d * .7, .002); } return z; };
-const mund = (f, an, punkte, dick, farbe = "#4a1530") => ({ ...linie(punkte.map(([x, y]) => [x, y, vorn(f, x, y) - dick * .25]), dick, 5, 4), an, a: farbe });
-const beide = (t, an) => spiegeln(t, an);
-const zahn = (x, y, z, l, r = .035, hoch = -1, farbe = "#fffdf2") => ({ ...rohr([[x, y, z, r], [x, y + hoch * l * .6, z - .01, r * .7], [x, y + hoch * l, z - .015, .006]], 5), st: S.HORN, a: farbe, b: farbe, leicht: true });
-const zufall = (i) => abs(sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
 
 // ---------- Staubfluse ----------
 const flusePlan = (id, F) => ({ id, hoehe: 1.15, gelenke: { wurzel: [null, 0, 0, 0], koerper: ["wurzel", 0, .52, 0], schopf: ["koerper", 0, .92, .02], armR: ["koerper", .43, .47, -.12], armL: ["koerper", -.43, .47, -.12], brauR: ["koerper", .2, .84, -.42], brauL: ["koerper", -.2, .84, -.42], fussR: ["wurzel", .2, .1, -.02], fussL: ["wurzel", -.2, .1, -.02] },
@@ -223,7 +218,7 @@ export function rechne(Z, w, dt, takt) {
 function baue(art) {
   const [plan, geht, e] = ARTEN[art], L = leib(plan), Z = neuesZ(), u = L.eigen, aussen = new T.Group(); L.gruppe.scale.setScalar(e.gross || 1); aussen.add(L.gruppe); let wunsch = null;
   return { gruppe: aussen, L, Z, e, hoehe: plan.hoehe * (e.gross || 1), breit: e.breit * (e.gross || 1), lang: (e.lang || 1) * e.breit * (e.gross || 1), luft: e.luft || 0,
-    zeige(w, dt) { rechne(Z, w, dt, e.takt); geht(L, Z); u.uBlitz.value = Z.blitz; u.uFroh.value = Z.froh; u.uGrimm.value = Z.grimm * (1 - Z.froh); u.uWirr.value = Z.taumel; u.uLid.value = Z.blinz < 0 ? 1 : Z.stoss * .8; u.uHauch.value.w += ((w.fest > 0 ? .5 : 0) - u.uHauch.value.w) * min(1, dt * 8); if (wunsch === null) u.uFarbe.value = klemme(w.zustand === "bunt" ? (w.t || 0) / .7 : 0, 0, 1); },
+    zeige(w, dt) { rechne(Z, w, dt, e.takt); geht(L, Z, w); u.uBlitz.value = Z.blitz; u.uFroh.value = Z.froh; u.uGrimm.value = Z.grimm * (1 - Z.froh); u.uWirr.value = Z.taumel; u.uLid.value = Z.blinz < 0 ? 1 : Z.stoss * .8; u.uHauch.value.w += ((w.fest > 0 ? .5 : 0) - u.uHauch.value.w) * min(1, dt * 8); if (wunsch === null) u.uFarbe.value = klemme(w.zustand === "bunt" ? (w.t || 0) / .7 : 0, 0, 1); },
     bunt(v) { wunsch = v; u.uFarbe.value = v; Z.froh = v; }, blitz(v = 1) { Z.blitz = max(Z.blitz, v); }, treffer(v = 1) { Z.stoss = max(Z.stoss, v); Z.blitz = max(Z.blitz, v); }, zurueck() { wunsch = null; Object.assign(Z, neuesZ()); u.uWeg.value = 0; u.uHauch.value.w = 0; } };
 }
 export const GEGNERBILD = Object.fromEntries(Object.keys(ARTEN).map((a) => [a, () => baue(a)]));
@@ -255,7 +250,8 @@ export function baueGegner(szene, R) {
   const kugelR = new T.Sphere(), blick = new T.Frustum(), mat = new T.Matrix4();
   const hol = (art) => { const v = vorrat[art] ||= []; if (v.length) return v.pop(); const b = BOSSE[art]; if (b) { try { const x = typeof b === "function" ? b() : b.bau(); gruppe.add(x.gruppe); return x; } catch (f) { console.error("Boss " + art, f); delete BOSSE[art]; return null; } } if (!ARTEN[art]) return null; if (!istFertig(ARTEN[art][0])) { bestelle(ARTEN[art][0]); return null; } const x = baue(art); gruppe.add(x.gruppe); return x; };
   // Eins sofort (übersetzt den Shader mit), die übrigen Netze nebenbei
-  { const m = baue("fluse"); m.gruppe.visible = false; gruppe.add(m.gruppe); (vorrat.fluse = []).push(m); } for (const a in ARTEN) bestelle(ARTEN[a][0]);
+  const erst = (art, alle) => { const m = baue(art); m.gruppe.visible = false; gruppe.add(m.gruppe); (vorrat[art] ||= []).push(m); for (const a in alle) bestelle(alle[a][0]); };
+  if (ZWEI) import("./gegner2.js").then((m) => { Object.assign(ARTEN, m.ARTEN2); erst("raschler", m.ARTEN2); }).catch((f) => console.error("Gegner 2", f)); else erst("fluse", ARTEN);
   const zurueck = (id, e) => { e.x.gruppe.visible = false; (vorrat[e.art] ||= []).push(e.x); da.delete(id); };
   const los = (von) => { const e = von && da.get(von.id ?? von); if (e?.x.Z?.scharf) hiebLos(e.x.Z); };   // Bild und Treffer fallen zusammen
   const weg = [bus.hoere("geschoss", ({ von }) => los(von)), bus.hoere("treffer", ({ von, an, krit }) => { los(von); const e = an && da.get(an.id ?? an); if (e) (e.x.treffer || e.x.blitz)?.call(e.x, krit ? 1.3 : 1); })];
