@@ -134,7 +134,7 @@ async function starte(nr) {
   await Promise.all([held.bereit, leute.bereit(26)]); await atem(); R = neu; bossVoraus();
   held.update(.016, R); kam.update(.016, R.held, null, false, still); sp.pos.set(R.held.x, boden(R.held.x, R.held.z), R.held.z); orte.update(.016, R, kamera);
   try { await renderer.compileAsync(szene, kamera); } catch { renderer.compile(szene, kamera); } schritt(.016); mess.schonung = 3; vorher = 0;
-  tun.waehleHeld(null); ui.schwarz?.(false); return true;
+  tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); return true;
 }
 // Netze der Bosse rechnen nebenbei, sobald ihre Quest läuft
 const BOSSQUEST = [];

@@ -20,6 +20,7 @@
 //   beruehrt()              erste Berührung, Ton darf starten
 // Rückgabe von baueOberflaeche:
 //   update(dt, R, kamera)   je Bild, auch im Titelbild
+//   spiel(nr)               ohne Titelbild gleich in Platz nr weiter
 //   titel()                 Titelbild zeigen (steht nach dem Aufbau schon da)
 //   offen (boolean)         etwas liegt über dem Spiel, Regeln und Eingabe ruhen;  sicht: "titel"|"helden"|"spiel"|"gespraech"|"menue"|"szene";  platz 0–2
 //   ring(anker, ort, an)    Daumenring, Punkte { x, y } in Bildpunkten
@@ -505,7 +506,7 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
     if ((questUhr -= dt) <= 0) { questUhr = .3; zielOrt = R.quests?.ziel?.() || null; auftragMalen(); const u = R.quests?.uhr?.(); uhr(u ? Math.max(0, u.frist - u.zeit) : null); if (postNeu) { postNeu = false; if (R.sachen.post?.().length) meldung("In der Post wartet etwas. Mach Platz in der Tasche.", "brief"); } }
     weise(dt, h, k.imKampf); fortschritt(R.tut?.dauer > .25 ? R.tut.t / R.tut.dauer : null);
     if (textZeit > 0) textZeit -= dt; klasse(el.auftragtext, "da", textZeit > 0 && !z);
-    if (fundZeit > 0) { if ((fundZeit -= dt) <= 0) klasse(el.fund, "da", false); ; else if (kampf) { fundZeit = 0; klasse(el.fund, "da", false); } } else if (fundReihe.length && !kampf && grossZeit <= 0) fundZeigen();
+    if (fundZeit > 0) { if ((fundZeit -= dt) <= 0) klasse(el.fund, "da", false); else if (kampf) { fundZeit = 0; klasse(el.fund, "da", false); } } else if (fundReihe.length && !kampf && grossZeit <= 0) fundZeigen();
     if (homeTipp && !kampf && grossZeit <= 0 && fundZeit <= 0 && !fundReihe.length && !offeneReden) { homeTipp = false; merke("hometipp", true); oeffne("home"); }
     fuehreEin(dt, h, k);
   }
@@ -518,6 +519,6 @@ ${B.spaeter().map((x) => `<div class="ware zu">${kopf(x.id)}<h3>${REZEPTE[x.id].
   return {
     update, gespraech, wahl: async (l, o) => { const r = await wahl(l, o); el.gespraech.innerHTML = ""; if (!offeneReden) zeige("spiel"); return r; }, meldung: (t, s) => meldung(t, s), zahl, aufstieg, kapitel, fund, ring, szene, titel, ansage: (t, u = "") => ansage(`<h2>${sicher(t)}</h2>${u ? `<p>${sicher(u)}</p>` : ""}`),
     menue: (ja = true, s = "karte", d = null) => (ja ? oeffne(s, d) : Promise.resolve(schliesse())), laden: (person) => { handel = "kaufen"; wareWahl = null; return oeffne("laden", { person }); }, faerben: () => { wareWahl = null; return oeffne("faerben"); },
-    schwarz: (ja) => klasse(el.schwarz, "da", ja), aufBild: (x, y, z) => (kam ? aufBild(x, y, z) : null), get offen() { return sicht !== "spiel"; }, get sicht() { return sicht; }, get platz() { return platz; }, einstellungen: E,
+    schwarz: (ja) => klasse(el.schwarz, "da", ja), aufBild: (x, y, z) => (kam ? aufBild(x, y, z) : null), spiel(nr) { platz = nr; leere(); postNeu = true; zeige("spiel"); }, get offen() { return sicht !== "spiel"; }, get sicht() { return sicht; }, get platz() { return platz; }, einstellungen: E,
   };
 }
