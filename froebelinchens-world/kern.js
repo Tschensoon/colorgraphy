@@ -71,3 +71,4 @@ export class Farbmaske {
   bei(x, z) { const i = klemme(Math.floor((x + HALB) / Z), 0, M - 1), j = klemme(Math.floor((z + HALB) / Z), 0, M - 1); return this.ist[j * M + i]; }
 }
 export { bus } from "./bus.js";
+export const VORAB = new Set();   // Datentexturen, die sich je Bild ändern: effekte.js lädt sie vor dem Zeichnen hoch

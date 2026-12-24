@@ -33,7 +33,7 @@ const atem = () => new Promise((f) => setTimeout(f, 0));
 
 // ---------- Aufbau ----------
 const leinwand = document.getElementById("bild");
-const renderer = new T.WebGLRenderer({ canvas: leinwand, antialias: true, alpha: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: TEST });
+const renderer = new T.WebGLRenderer({ canvas: leinwand, antialias: false, alpha: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: TEST });
 renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.toneMapping = T.NoToneMapping; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = TEST;
 const szene = new T.Scene(), kamera = new T.PerspectiveCamera(56, 1, .3, 700), q = { deko: 1, handy: true }; szene.add(kamera);
 const maske = new Farbmaske(), sp = { zustand: "spiel", pos: new T.Vector3(0, boden(0, 98), 98), vel: new T.Vector3(), rausch: 0, tempo: 0 }, kam = new Kamera(kamera);
@@ -43,7 +43,7 @@ let orte = null, welt = null, effekte = null, ui = null, R = null, platz = -1, h
 // Stufen der Reihe nach: erst Bildpunkte, dann Pflanzen, dann Leuchten.
 const PR = min(devicePixelRatio || 1, 1.75);
 const STUFEN = [[PR, 1, true], [min(PR, 1.5), 1, true], [min(PR, 1.25), .85, true], [min(PR, 1.25), .6, true], [min(PR, 1.15), .4, true], [min(PR, 1.15), .35, false], [1, .2, false]];
-const startStufe = max(0, (parseInt(lies("bildstufe"), 10) || 0) - 1);
+const startStufe = max(0, (parseInt(lies("bildstufe2"), 10) || 0) - 1);
 let stufe = 0, guete = "auto", breite = 0, hoch = 0, pr = PR, sparen = 1;
 function setzeDeko() { const d = STUFEN[stufe][1]; q.deko = d; welt?.setDeko(d); orte?.deko(d); zauber?.deko(max(.25, d)); }
 function setzeStufe(i) { stufe = klemme(i, 0, STUFEN.length - 1); const [p, , b] = STUFEN[stufe]; setzeDeko(); effekte.setBloom(b); if (p !== pr) { pr = p; groesse(true); } }
@@ -59,16 +59,24 @@ function groesse(erzwingen) {
   const b = leinwand.clientWidth || innerWidth, h = leinwand.clientHeight || innerHeight; if (!erzwingen && b === breite && h === hoch) return;
   breite = b; hoch = h; renderer.setPixelRatio(pr); renderer.setSize(b, h, false); effekte?.groesse(b, h, pr); welt?.groesse(h * pr); kamera.aspect = b / h; kamera.updateProjectionMatrix();
 }
-// Mittelwert über 60 Bilder. Gleichmäßige 30 Bilder je Sekunde sind meist der Stromsparmodus: einmal sparsam probieren, bleibt es bei 30, zurück zur schönen Stufe.
-const mess = { n: 0, summe: 0, takt: 0, schonung: 3, probe: -1, spar: false };
+// Mittelwert über 30 Bilder. Gleichmäßige 30 Bilder je Sekunde heißen entweder Stromsparmodus oder zu viel Arbeit:
+// kurz nichts zeichnen (das letzte Bild bleibt stehen) und schauen, ob der Bildschirm dann schneller taktet.
+const ZIEL = 11, mess = { n: 0, summe: 0, takt: 0, schonung: 3, still: 0, leer: [], spar: false };
 function messen(dt) {
-  if (guete !== "auto" || (mess.schonung -= dt) > 0) return; mess.n++; mess.summe += dt; if (abs(dt - 1 / 30) < .0035) mess.takt++; if (mess.n < 60) return;
-  const m = mess.summe / mess.n, takt30 = mess.takt >= 52; mess.n = mess.summe = mess.takt = 0;
-  if (mess.probe >= 0) { if (takt30) { mess.spar = true; setzeStufe(mess.probe); } else schreib("bildstufe", stufe); mess.probe = -1; mess.schonung = .5; return; }
-  if (takt30) { if (!mess.spar && stufe < 4) { mess.probe = stufe; setzeStufe(4); mess.schonung = .5; } return; }
-  mess.spar = false; if (m > .0195 && stufe < STUFEN.length - 1) { setzeStufe(stufe + (m > .026 ? 2 : 1)); schreib("bildstufe", stufe); mess.schonung = .5; }
+  if (mess.still) { if (--mess.still < 6) mess.leer.push(dt); if (mess.still) return true; const m = mess.leer.sort((a, b) => a - b)[2]; mess.leer.length = 0; mess.schonung = .3; if (m > .026) mess.spar = true; else runter(2); return false; }
+  if (guete !== "auto" || (mess.schonung -= dt) > 0) return false; mess.n++; mess.summe += dt; if (abs(dt - 1 / 30) < .0035) mess.takt++; if (mess.n < 30) return false;
+  const m = mess.summe / mess.n, takt30 = mess.takt >= 25; mess.n = mess.summe = mess.takt = 0;
+  if (takt30) { if (!mess.spar && stufe < STUFEN.length - 1) mess.still = 10; return false; }
+  mess.spar = false; if (m > .0195) runter(m > .026 ? 2 : 1); return false;
 }
-function setzeGuete(w) { guete = w === "schoen" || w === "sparsam" ? w : "auto"; schreib("qualitaet", guete); mess.n = mess.summe = mess.takt = 0; mess.schonung = 2; mess.probe = -1; mess.spar = false; setzeStufe(guete === "sparsam" ? 4 : guete === "auto" ? startStufe : 0); }
+function runter(n) { if (stufe >= STUFEN.length - 1) return; setzeStufe(stufe + n); schreib("bildstufe2", stufe); mess.schonung = .4; }
+// Hinter der Blende: Stufen der Reihe nach zeichnen und auf die Grafikkarte warten, bis eine schnell genug ist
+function eichen() {
+  if (guete !== "auto") return; const gl = renderer.getContext(), p = new Uint8Array(4), ende = performance.now() + 1500;
+  const bild = () => { effekte.zeichne(0, sp); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); };
+  for (let s = startStufe; s < STUFEN.length; s++) { setzeStufe(s); schritt(.001); bild(); bild(); const t = performance.now(); for (let i = 0; i < 4; i++) bild(); if ((performance.now() - t) / 4 <= ZIEL || performance.now() > ende) return; }
+}
+function setzeGuete(w) { guete = w === "schoen" || w === "sparsam" ? w : "auto"; schreib("qualitaet", guete); mess.n = mess.summe = mess.takt = mess.still = mess.leer.length = 0; mess.schonung = 2; mess.spar = false; setzeStufe(guete === "sparsam" ? 4 : guete === "auto" ? startStufe : 0); }
 
 // ---------- Szenen, Gespräche, Ballonfahrt ----------
 const STELLEN = [[1, .75, 0], [1, .2, .5], [1, 1.6, .6], [-1, .75, .8], [-1, .2, 1], [-1, 1.6, 1.1], [1, -.5, 1.4], [-1, -.5, 1.6]], PROBE = { x: 0, z: 0 };   // Seite, Stück nach hinten, Abschlag
@@ -211,8 +219,10 @@ async function beginne(nr) {
   maske.leeren(); for (const [x, z, r] of neu.quests.flaechen()) maske.male(x, z, r); kam.setze(neu.held.x, neu.held.z);
   await Promise.all([held.bereit, leute.bereit(26).catch((e) => console.error(e)), baueProben(szene, s.held, s.reittiere)]); await held.vorab?.(neu); await atem(); R = neu; bossVoraus(); arbeite(200); if (ZWEI && !s.merk.ankunft) { s.merk.ankunft = true; reihe.push("ankunft"); }
   held.update(.016, R); kam.update(.016, R.held, null, false, still); sp.pos.set(R.held.x, boden(R.held.x, R.held.z), R.held.z); orte.update(.016, R, kamera);
-  await uebersetze(); vorzeichnen(); weg(0, 90, 90, -146); schritt(.016); mess.schonung = 3; vorher = 0;
-  tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); setTimeout(merkeZwei, 8000); return true;
+  await uebersetze(); vorzeichnen(); eichen(); weg(0, 90, 90, -146); schritt(.016); mess.schonung = 3; vorher = 0;
+  tun.waehleHeld(null); if (ui.sicht !== "spiel") ui.spiel(nr); ui.schwarz?.(false); setTimeout(merkeZwei, 8000);
+  if (wahlen.has("messen") && !messung) import("./messung.js").then((m) => { messung = m.baueMessung({ renderer, effekte, szene, hand, schritt, setzeStufe, stand: () => ({ stufe }), zeichne: () => { renderer.info.reset(); effekte.zeichne(0, sp); } }); });
+  return true;
 }
 // Netze der Bosse rechnen nebenbei, sobald ihre Quest läuft
 const BOSSQUEST = [];
@@ -269,12 +279,12 @@ function schritt(dt) {
   ui?.update(dt, R, kamera); ton.update(dt, R);
   if (!verloren) { renderer.info.reset(); effekte.zeichne(dt, sp); if (R) budget(dt); }
 }
-let vorher = 0, pauseBild = 0, takt = 1 / 60; const hand = { halt: false };
+let messung = null, vorher = 0, pauseBild = 0, takt = 1 / 60; const hand = { halt: false };
 function bild(jetzt) {
   requestAnimationFrame(bild); if (hand.halt) { vorher = 0; return; } const roh = vorher ? (jetzt - vorher) / 1000 : 1 / 60; vorher = jetzt; if (document.hidden) return;
-  if (pausiert && (pauseBild = (pauseBild + 1) % 3)) return; if (!pausiert && roh < .25) messen(roh);
+  if (pausiert && (pauseBild = (pauseBild + 1) % 3)) return; if (!pausiert && roh < .25 && messen(roh)) return; const an = messung && performance.now();
   if (abs(roh - takt) < .003) takt += (roh - takt) * .1; else takt = roh;                // Zeitstempel schwanken: glätten, echte Aussetzer übernehmen
-  schritt(min(pausiert ? takt * 3 : takt, .05));
+  schritt(min(pausiert ? takt * 3 : takt, .05)); messung?.bild(performance.now() - an);
 }
 
 // ---------- Los ----------

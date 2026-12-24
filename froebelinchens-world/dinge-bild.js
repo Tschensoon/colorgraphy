@@ -1,6 +1,6 @@
 // Fröbelinchens World – alles, was man aufheben, läuten, öffnen oder anzünden kann, samt Entenküken als Haustier.
 // Zwei Aufrufe für alles: ein gemeinsames Netz (Lage je Teil aus einer Textur) und ein Satz Lichtblättchen (Schatten, Funkeln, Lichthöfe, Ringe).
-import { T, U, farbe, bus } from "./kern.js";
+import { VORAB, T, U, farbe, bus } from "./kern.js";
 import { mat } from "./welt.js";
 import { Bau, ART, FRAG, LICHT, HOLZ, HOLZ2, CREME } from "./bau.js";
 import { boden, klemme, glatt } from "./karte.js";
@@ -176,7 +176,7 @@ export function baueDingeBild(szene, R) {
   // ---------- Gemeinsames Netz ----------
   const geo = new T.BufferGeometry(), F = {}; for (const [n, k, q] of [["position", 3, "pos"], ["normal", 3, "nor"], ["farb", 3, "farb"], ["daten", 4, "dat"], ["fl", 2, "fl"], ["teil", 1, "teil"]]) { const at = F[q] = new T.BufferAttribute(new Float32Array(PUNKTE * k), k); at.setUsage(T.DynamicDrawUsage); geo.setAttribute(n, at); }
   const index = new T.BufferAttribute(new Uint16Array(DREIECKE * 3), 1); index.setUsage(T.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
-  const lage = new Float32Array(TEILE * 5 * 4), tex = new T.DataTexture(lage, 5, TEILE, T.RGBAFormat, T.FloatType); tex.needsUpdate = true;
+  const lage = new Float32Array(TEILE * 5 * 4), tex = new T.DataTexture(lage, 5, TEILE, T.RGBAFormat, T.FloatType); tex.needsUpdate = true; VORAB.add(tex);
   const netz = new T.Mesh(geo, mat(V_DING, F_DING, { uTeile: { value: tex }, uBlitz: { value: 0 }, uBunt: { value: 1 } }, { side: T.DoubleSide })); netz.frustumCulled = false; netz.renderOrder = 3; gruppe.add(netz);
   // ---------- Lichtblättchen ----------
   const bg = new T.InstancedBufferGeometry(); bg.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); bg.setIndex([0, 1, 2, 0, 2, 3]);
@@ -347,6 +347,6 @@ export function baueDingeBild(szene, R) {
     for (const f of funken) if (f.t < f.d) { f.t += dt; f.vy -= (f.art === 2 ? 3.2 : -.2) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; const k = f.t / f.d; if (k < 1) blaettchen(f.art, f.x, f.y, f.z, f.g * (1 - k * k), f.ton, 1); }
     tex.needsUpdate = true; bg.instanceCount = nB; licht.visible = nB > 0; iO.needsUpdate = iW.needsUpdate = iT.needsUpdate = true;
   }
-  const weg = () => { ab.forEach((f) => f()); szene.remove(gruppe); geo.dispose(); bg.dispose(); tex.dispose(); netz.material.dispose(); licht.material.dispose(); };
+  const weg = () => { ab.forEach((f) => f()); szene.remove(gruppe); geo.dispose(); bg.dispose(); VORAB.delete(tex); tex.dispose(); netz.material.dispose(); licht.material.dispose(); };
   return { update, leuchte, haustier, weg, gruppe, dreiecke: () => Object.fromEntries(Object.entries(vorrat).filter((e) => e[1]).map(([k, v]) => [k, v.nI / 3])) };
 }

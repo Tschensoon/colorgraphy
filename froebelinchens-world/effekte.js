@@ -1,10 +1,9 @@
 // Nachbearbeitung: Leuchten, Lichtstrahlen der tiefen Sonne, Farbabstimmung wie im Film, Farbwelle, Verblassen.
 // Farben sind schon Ausgabewerte; hier wird nichts umgerechnet.
-import { T, U, bus } from "./kern.js";
+import { T, U, bus, VORAB } from "./kern.js";
 
-// Ohne Bloom wird direkt auf die Leinwand gezeichnet, dann glättet nur sie die Kanten.
-export const BRAUCHT_AA = true;
-const STUFEN = 3;
+// Immer über das Zwischenbild (dort werden die Kanten geglättet), auch ohne Leuchten: Die Leinwand selbst bleibt ohne Kantenglättung.
+const STUFEN = 2, KLEIN = 2;      // das Leuchten beginnt bei einem Viertel der Auflösung
 const V = `varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const KOPF = `varying vec2 uv0;uniform highp sampler2D tBild;uniform vec2 uPixel;\n`;
 // Farbwelle: Ring um die Figur, der über das Bild läuft
@@ -63,9 +62,7 @@ export function baueEffekte(renderer, szene, kamera) {
    vec2 q=(uv0-vec2(.5,.62))*vec2(.92,.9);c=clamp(c,0.,1.)*(1.-  .36*smoothstep(.34,.84,length(q)));
    float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c+(n-.5)/200.,1.);}`,
     { ...wellenWerte, tGlanz: { value: null }, tStrahl: { value: null }, uGrau: { value: 0 }, uNacht: U.uNacht });
-  // ohne Bloom: die Welle als kurze Lage obenauf, nur solange sie läuft
-  const mNur = mat(WELLE + `void main(){vec4 w=welle(uv0);gl_FragColor=vec4(w.rgb,w.a*.55);}`, wellenWerte, { transparent: true });
-
+  const nichts = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); nichts.needsUpdate = true;
   const ziel = (b, h, extra) => new T.WebGLRenderTarget(b, h, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, colorSpace: T.LinearSRGBColorSpace, depthBuffer: false, ...extra });
   let bild = null, strahl = null; const kette = [];
 
@@ -73,18 +70,30 @@ export function baueEffekte(renderer, szene, kamera) {
   bus.hoere("graunebel", (e) => { imNebel = !!e.an; });
   bus.hoere("start", () => { imNebel = false; welle = 0; grau = nebelgrau = 0; });
 
-  function freigeben() { if (bild) { bild.dispose(); strahl.dispose(); } bild = strahl = null; U.uHimmelA.value = 1; for (const k of kette) k.dispose(); kette.length = 0; }
+  function freigeben() { if (bild) { bild.dispose(); strahl.dispose(); } bild = strahl = null; for (const k of kette) k.dispose(); kette.length = 0; }
   function anlegen() {
-    if (!bloom) return freigeben();
     if (!B || (bild && bild.width === B && bild.height === H)) return;
-    freigeben(); bild = ziel(B, H, { depthBuffer: true, samples: 2 }); strahl = ziel(Math.max(2, B >> 2), Math.max(2, H >> 2)); U.uHimmelA.value = 0;
-    for (let i = 1; i <= STUFEN; i++) kette.push(ziel(Math.max(2, B >> i), Math.max(2, H >> i)));
+    freigeben(); bild = ziel(B, H, { depthBuffer: true, samples: 2, type: ok ? T.HalfFloatType : T.UnsignedByteType }); strahl = ziel(Math.max(2, B >> 2), Math.max(2, H >> 2)); U.uHimmelA.value = 0;
+    for (let i = 0; i < STUFEN; i++) kette.push(ziel(Math.max(2, B >> i + KLEIN), Math.max(2, H >> i + KLEIN)));
   }
   function groesse(b, h, pr = 1) { B = Math.max(2, Math.floor(b * pr)); H = Math.max(2, Math.floor(h * pr)); wellenWerte.uSeite.value = B / H; anlegen(); }
-  function setBloom(an) { bloom = ok && !!an; anlegen(); }
-  function lauf(m, quelle, nach) {
+  function setBloom(an) { bloom = ok && !!an; }
+  const gl = renderer.getContext(), FARBE = [gl.COLOR_ATTACHMENT0], ALLES = [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT];
+  // frisch: der alte Inhalt wird ganz übermalt, die Grafikkarte braucht ihn nicht zu laden
+  function lauf(m, quelle, nach, frisch = true) {
     blatt.material = m; if (quelle) { m.uniforms.tBild.value = quelle.texture; m.uniforms.uPixel.value.set(1 / quelle.width, 1 / quelle.height); }
-    renderer.setRenderTarget(nach); renderer.render(buehne, ortho);
+    renderer.setRenderTarget(nach); if (nach && frisch) gl.invalidateFramebuffer(gl.FRAMEBUFFER, FARBE); renderer.render(buehne, ortho);
+  }
+  // Knochen und andere Datentexturen vor dem Zeichnen hochladen: mitten im Bild müsste die Grafik in Safari den Durchgang abbrechen und neu laden
+  const knochen = [], ruhe = () => {};
+  const sammle = (o) => { const k = o.isSkinnedMesh && o.skeleton; if (!k || k.update === ruhe) return; k.update(); if (!k.boneTexture) k.computeBoneTexture(); renderer.initTexture(k.boneTexture); knochen.push(k, Object.hasOwn(k, "update") ? k.update : null); k.update = ruhe; };
+  function welt() {
+    szene.updateMatrixWorld(); szene.traverseVisible(sammle); for (const t of VORAB) renderer.initTexture(t);
+    // three.js kopiert beim Glätten auch die Tiefe, sobald depthBuffer gesetzt ist. Gebraucht wird sie nur beim Anlegen
+    const p = renderer.properties.get(bild); bild.depthBuffer = p.__webglFramebuffer === undefined; szene.matrixWorldAutoUpdate = false;
+    try { renderer.setRenderTarget(bild); renderer.render(szene, kamera); }
+    finally { szene.matrixWorldAutoUpdate = true; for (let i = 0; i < knochen.length; i += 2) if (knochen[i + 1]) knochen[i].update = knochen[i + 1]; else delete knochen[i].update; knochen.length = 0; }
+    if (p.__webglMultisampledFramebuffer) { renderer.state.bindFramebuffer(gl.FRAMEBUFFER, p.__webglMultisampledFramebuffer); gl.invalidateFramebuffer(gl.FRAMEBUFFER, ALLES); }
   }
   function zeichne(dt, sp) {
     if (sp.zustand !== "pause") {
@@ -95,19 +104,15 @@ export function baueEffekte(renderer, szene, kamera) {
     wellenWerte.uWelle.value = welle;
     if (welle > 0) { punkt.set(sp.pos.x, sp.pos.y + 1.3, sp.pos.z).project(kamera); wellenWerte.uMitte.value.set(punkt.x * .5 + .5, punkt.y * .5 + .5); }
     const a = renderer.autoClear;
-    if (!bloom || !bild) {
-      renderer.setRenderTarget(null); renderer.render(szene, kamera);
-      if (welle > 0) { renderer.autoClear = false; lauf(mNur, null, null); renderer.autoClear = a; }
-      return;
+    if (!bild) return; welt(); renderer.autoClear = false;
+    if (bloom) {
+      lauf(mHell, bild, kette[0]);
+      for (let i = 1; i < STUFEN; i++) lauf(mRunter, kette[i - 1], kette[i]);
+      for (let i = STUFEN - 1; i > 0; i--) lauf(mHoch, kette[i], kette[i - 1], false);
+      punkt.copy(U.uSun.value).multiplyScalar(400).add(kamera.position).project(kamera); const nacht = U.uNacht.value, S = U.uSonne.value, kr = punkt.z < 1 ? .32 - .04 * nacht : 0;
+      strahlWerte.uOrt.value.set(punkt.x * .5 + .5, punkt.y * .5 + .5); strahlWerte.uFarbe.value.set(S.r * kr * (1 - .5 * nacht), S.g * kr * (.84 - .2 * nacht), S.b * kr * (.62 + .3 * nacht)); lauf(mStrahl, bild, strahl);
     }
-    renderer.setRenderTarget(bild); renderer.render(szene, kamera);
-    renderer.autoClear = false;
-    lauf(mHell, bild, kette[0]);
-    for (let i = 1; i < STUFEN; i++) lauf(mRunter, kette[i - 1], kette[i]);
-    for (let i = STUFEN - 1; i > 0; i--) lauf(mHoch, kette[i], kette[i - 1]);
-    punkt.copy(U.uSun.value).multiplyScalar(400).add(kamera.position).project(kamera); const nacht = U.uNacht.value, S = U.uSonne.value, kr = punkt.z < 1 ? .32 - .04 * nacht : 0;
-    strahlWerte.uOrt.value.set(punkt.x * .5 + .5, punkt.y * .5 + .5); strahlWerte.uFarbe.value.set(S.r * kr * (1 - .5 * nacht), S.g * kr * (.84 - .2 * nacht), S.b * kr * (.62 + .3 * nacht)); lauf(mStrahl, bild, strahl);
-    mEnde.uniforms.tStrahl.value = strahl.texture; mEnde.uniforms.tGlanz.value = kette[0].texture; mEnde.uniforms.uGrau.value = Math.max(grau, nebelgrau);
+    mEnde.uniforms.tStrahl.value = bloom ? strahl.texture : nichts; mEnde.uniforms.tGlanz.value = bloom ? kette[0].texture : nichts; mEnde.uniforms.uGrau.value = Math.max(grau, nebelgrau);
     lauf(mEnde, bild, null);
     renderer.autoClear = a;
   }
