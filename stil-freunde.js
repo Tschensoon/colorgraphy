@@ -1,7 +1,8 @@
 // Fröbelinchens Freunde: alle übrigen Figuren im selben Stil wie Fröbelinchen aus Farbenwind (stil-froebelinchen.js):
 // ein Netz aus weichen Formen, große Augen, Strickpulli, dasselbe Licht. Modellraum wie dort: Blick +z, Arme zur Seite.
+import { pelz, pelzSchatten, PELZ_V, PELZ_VERSATZ, PELZ_F, PELZ_SIEB } from "./stil-pelz.js";
 import { T, farbe as hex, klemme } from "./rennt/kern.js";
-import { ell, kap, weichMin, weichMax, glatt, TEILE, netz, LICHT, LICHTWERTE } from "./stil-froebelinchen.js?v=3";
+import { ell, kap, weichMin, weichMax, glatt, TEILE, netz, LICHT, LICHTWERTE } from "./stil-froebelinchen.js?v=4";
 const { sin, cos, abs, min, max, sqrt, hypot, PI } = Math;
 const fc = {}, F = (h) => fc[h] ||= hex(h.replace("#", "")).toArray();
 const V = (k, ...p) => (x, y, z) => { let d = p[0](x, y, z); for (let i = 1; i < p.length; i++) d = weichMin(d, p[i](x, y, z), k); return d; };
@@ -22,7 +23,7 @@ vec3 figurFarbe(){
  float st=vS.x+.5;if(st>6.&&st<7.&&fSchal<.5)discard;
  vec3 N=normalize(vN),V=normalize(vV),R=vR,c;float ao=vS.y,d=vS.z,fl=1.,ax=abs(R.x),glanz=0.;
  float fein=texture(uFell,R*vec3(3.1,2.2,3.1)).g*.6+texture(uFell,R.zxy*6.3).g*.4;
- if(st<1.){c=mix(vA,vB,smoothstep(-.012,.012,d+(fein-.5)*.035))*(.86+.28*fein);
+${PELZ_SIEB} if(st<1.){c=mix(vA,vB,smoothstep(-.012,.012,d+(fein-.5)*.035))*(.86+.28*fein);
  }else if(st<2.){
   bool arm=ax>.41&&R.y>1.;float h=arm?ax:R.y;
   vec2 m=arm?vec2(atan(R.z,R.y-1.16)*4.5,ax*30.):vec2(atan(R.x,R.z)*16.,R.y*30.);
@@ -76,6 +77,7 @@ vec3 figurFarbe(){
    c=mix(vB,vA,smoothstep(b-w,b+w,l));c=mix(vec3(1.,.80,.25),c,smoothstep(.02-w,.02+w,l));}
   c*=.93+.13*fein;
  }else{float s=texture(uFell,vec3(R.x*3.6+R.z*1.5,R.y*.35,R.z*3.6-R.x*1.5)).g;c=mix(vA,vB,smoothstep(.2,.85,s)*.6)*(.96+.08*fein);fl=.55;glanz=.22;ao=mix(ao,1.,.3);}
+ if(st<1.&&vPelz>-.5){c*=mix(.93,1.04,vPelz)*(.70+.56*haar);fl*=.5;}
  N=normalize(N+(fein-.5)*.16*fl);
  c=licht(c,N,V,ao,fl*(.55+.9*fein));
  if(glanz>0.){vec3 h=normalize(V+normalize(vec3(-.4,.9,.35)));c+=glanz*.35*pow(max(dot(N,h),0.),60.);}
@@ -86,9 +88,9 @@ function stoff(STIL, fell, P) {
   const m = new T.MeshBasicMaterial(), ur = m.clone;
   m.onBeforeCompile = (sh) => {
     STIL.haken(sh); Object.assign(sh.uniforms, LICHTWERTE, fest, eigen, { uFell: fell });
-    sh.vertexShader = "attribute vec3 aOrt,aStoff,aFa,aFb;varying vec3 vR,vN,vV,vA,vB,vS;\n" + sh.vertexShader.replace("#include <fog_vertex>", `#include <fog_vertex>
+    sh.vertexShader = PELZ_V + "attribute vec3 aOrt,aStoff,aFa,aFb;varying vec3 vR,vN,vV,vA,vB,vS;\n" + sh.vertexShader.replace("#include <begin_vertex>", PELZ_VERSATZ).replace("#include <fog_vertex>", `#include <fog_vertex>
       vR=aOrt;vS=aStoff;vA=aFa;vB=aFb;vN=inverseTransformDirection(transformedNormal,viewMatrix);vV=cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz;`);
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", STOFF_F + "\nvoid main() {\nvec3 fC=figurFarbe()*.95;{vec3 h=max(fC-.72,0.);fC=min(fC,vec3(.72))+.25*(1.-exp(-h/.25));}")
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", PELZ_F + STOFF_F + "\nvoid main() {\nvec3 fC=figurFarbe()*.95;{vec3 h=max(fC-.72,0.);fC=min(fC,vec3(.72))+.25*(1.-exp(-h/.25));}")
       .replace("#include <opaque_fragment>", "outgoingLight=pow(max(fC,0.),vec3(2.2))*1.25;\n#include <opaque_fragment>")
       .replace("#include <colorspace_fragment>", "#include <colorspace_fragment>\nif(sAusgabe>.5)gl_FragColor.rgb=fC;");
   };
@@ -122,7 +124,7 @@ function bauen(plan, knochen) {
   dran("position", pos, 3); dran("normal", nor, 3); dran("aOrt", ort, 3); dran("aStoff", sto, 3); dran("skinWeight", sw, 4);
   g.setAttribute("aFa", new T.Uint8BufferAttribute(fa, 3, true)); g.setAttribute("aFb", new T.Uint8BufferAttribute(fb, 3, true)); g.setAttribute("skinIndex", new T.Uint16BufferAttribute(si, 4)); g.setIndex(idx);
   g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7); g.boundingBox = new T.Box3(new T.Vector3(-.5, 0, -.55), new T.Vector3(.5, plan.hoch * M, .5)); g.userData.geteilt = true;
-  return g;
+  return pelz(g, (s) => s < .5, plan.kahl ? 0 : 2);
 }
 const naehe = (liste) => (x, y, z) => { const je = {}; for (const [n, f] of liste) je[n] = max(je[n] || 0, 1 / (max(f(x, y, z), 0) + .035) ** 4); return Object.entries(je); };
 // Augenpaar mit Lidstrich: Mitte C (x > 0), Halbmesser R
@@ -379,7 +381,7 @@ function menschPlan(wer) {
 const lager = {};
 export function freund(id, STIL, fell) {
   const L = lager[id] ||= (() => {
-    const p = TIERE[id] ? tierPlan(id) : menschPlan(id), M = p.mass, frei = {}, [ax, ay, hx, hy] = p.arm;
+    const p = TIERE[id] ? tierPlan(id) : menschPlan(id); p.kahl = /^(leo|elefant)$/.test(id); const M = p.mass, frei = {}, [ax, ay, hx, hy] = p.arm;
     for (const [k, [e, x, y, z]] of Object.entries(p.gelenke)) { const v = new T.Vector3(x, y, z); if (e) v.add(frei[e]); frei[k] = v; }
     const kn = Object.keys(p.gelenke).filter((k) => !/^(arm|halsAnker|gesicht)/.test(k)), quer = (x, y, w) => new T.Matrix4().makeRotationZ(w).multiply(new T.Matrix4().makeTranslation(-x * M, -y * M, 0));
     const inv = kn.map((k) => { const s = k.endsWith("R") ? -1 : 1; return /^neig/.test(k) ? quer(s * ax, ay, -s * PI / 2) : /^hand/.test(k) ? quer(s * hx, hy, -s * PI / 2) : new T.Matrix4().makeTranslation(-frei[k].x, -frei[k].y, -frei[k].z); });
@@ -389,7 +391,7 @@ export function freund(id, STIL, fell) {
   const { m, eigen } = stoff(STIL, fell, L.stoff), k = new T.SkinnedMesh(L.g, m), gel = L.kn.map((n) => G[n]), sk = new T.Skeleton(gel, L.inv), neu = sk.update.bind(sk);
   // Ausgeblendete Gliedmaßen (Boot, Cockpit) schrumpfen auf ihr Gelenk
   sk.update = () => { neu(); gel.forEach((g, i) => { for (let o = g; o && o !== G.gruppe; o = o.parent) if (!o.visible) { const b = sk.boneMatrices, w = o.matrixWorld.elements; b.fill(0, i * 16, i * 16 + 16); b[i * 16 + 12] = w[12]; b[i * 16 + 13] = w[13]; b[i * 16 + 14] = w[14]; b[i * 16 + 15] = 1; } }); };
-  k.bind(sk, new T.Matrix4()); k.boundingBox = L.g.boundingBox; k.boundingSphere = L.g.boundingSphere; k.frustumCulled = false; k.castShadow = true; G.gruppe.add(k); G.netz = k;
+  k.bind(sk, new T.Matrix4()); k.boundingBox = L.g.boundingBox; k.boundingSphere = L.g.boundingSphere; k.frustumCulled = false; k.castShadow = true; pelzSchatten(k); G.gruppe.add(k); G.netz = k;
   G.gross = L.stoff.gross || 1; G.tief = (L.stoff.dick || [1, 1])[1] + (Array.isArray(L.stoff.kleid) && L.stoff.kleid.some(([a]) => a === "kapuze") ? .4 : 0);
   G.schal = L.stoff.schal ? (an) => { eigen.fSchal.value = an ? 1 : 0; } : null;
   let wert = 1; G.augen = [{ userData: { y: 1 }, scale: { get y() { return wert; }, set y(v) { wert = v; eigen.uLid.value = v > 1 ? 0 : klemme(.13 + (1 - v) / .88 * .87, 0, 1); } } }];

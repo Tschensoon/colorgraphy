@@ -61,7 +61,7 @@ export function baueEffekte(renderer, szene, kamera) {
    if(uFleck.y>.001){vec2 d=(uv0-uMitte)*vec2(uSeite,1.);float wi=atan(d.y,d.x),k=length(d)*(1.+.10*sin(wi*3.+1.)+.05*sin(wi*7.+uFleck.x*5.)+.025*sin(wi*17.))-uFleck.x;
     float g=dot(c,vec3(.299,.587,.114));vec3 blass=mix(vec3(.42,.42,.52),vec3(.98,.95,.90),smoothstep(.05,.9,g));c=mix(c,blass,smoothstep(-.02,.05,k)*uFleck.y*.76);
     float r=smoothstep(-.16,-.03,k)*smoothstep(.045,-.005,k)*uFleck.y*smoothstep(.10,.34,uFleck.x);vec3 f=mix(uA3,uA2,smoothstep(-.16,-.08,k));f=mix(f,uA1,smoothstep(-.08,.0,k));c=mix(c,f*(.55+.6*g),r*.75);}
-   c=clamp(c,0.,1.);{float g=dot(c,vec3(.299,.587,.114));c=clamp(mix(vec3(g),c,1.16),0.,1.);}c=pow(c,vec3(1.10));c=mix(c,c*c*(3.-2.*c),.26);
+   c=clamp(c,0.,1.);{float g=dot(c,vec3(.299,.587,.114));c=clamp(mix(vec3(g),c,1.02),0.,1.);}c=pow(c,vec3(1.10));c=mix(c,c*c*(3.-2.*c),.26);
    float v=smoothstep(.34,0.,uv0.y+.10*(1.-abs(uv0.x-.5)*2.)-.08);c*=1.-.20*v;
    float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c+(n-.5)/200.,1.);}`,
     { ...wellenWerte, tGlanz: { value: null }, tStrahl: { value: null }, uSonne: U.uSonne, uGrau: { value: 0 }, uNacht: U.uNacht, uFleck: { value: new T.Vector2(0, 0) } });

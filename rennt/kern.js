@@ -22,6 +22,8 @@ export const LANDSCHAFTEN = [
   pal("Dschungel", .2, 0, "0F7E8A E4F0A0 86C48C FFF0A0 72C63C 0A5248 FF4F70 FFB020 A050E8 B57A4C A9B48C", { pflaster: [.9, 1, .75, 0], menge: [1, 1.25, 1.2, 0], berge: [.5, .5, 0, 0], wetter: [0, 0, 0, .3], dichte: .013 }),
   pal("Riff", .3, 0, "0848A0 5FD8E4 2C9CC4 D8FFF2 E6CF94 23789E FF6A5E FFC040 A866FF EAD6A2 F2D9C4", { pflaster: [.5, .2, .5, 0], boden: [0, .35, .65, 0], menge: [.7, 1.5, .5, 0], berge: [.2, 0, 0, .8], fern: [0, 1], wetter: [0, 0, 1, 0], dichte: .017 }),
 ];
+// Naturfarben: Grün und Sonne wie auf einem Foto, nicht wie aus dem Farbkasten (Nacht und Riff bleiben, wie sie sind)
+{ const h = {}, DUNST = farbe("C4DDF2"); LANDSCHAFTEN.forEach((l, i) => { if (i === 4 || i === 7) return; for (const [n, s, d] of [["hell", .76, .94], ["dunkel", .78, .92], ["sonne", .62, 1], ["hor", .70, 1], ["oben", .9, 1], ["nebel", .75, 1]]) { const c = l[n]; if (!c) continue; c.getHSL(h, T.LinearSRGBColorSpace); c.setHSL(h.h, h.s * s, h.l * d, T.LinearSRGBColorSpace); if (i !== 3 && (n === "hor" || n === "nebel")) c.lerp(DUNST, n === "hor" ? .5 : .4); } }); }
 // Weihnachtslook: Schnee liegt überall außer im Riff
 export function winterlich() { LANDSCHAFTEN.forEach((l, i) => { if (i === 7 || i === 5) return; l.menge = [l.menge[0] * .85, l.menge[1] * .85, l.menge[2] * .6, .62]; l.wetter = [l.wetter[0] * .4, .8, 0, l.wetter[3]]; }); }
 
@@ -39,7 +41,7 @@ export const U = {
   uVorn: { value: new T.Vector2(0, -1) }, uWegT: { value: 0 },   // Laufrichtung (weich) und Lage der Kamera entlang der Strecke
   uWeg: { value: farbe("F0BE7C") },   // helle Wegfarbe der Welt
   uStein: { value: farbe("F3D6B4") }, uPfl: { value: new T.Vector4(.86, .8, .55, 0) },   // Pflaster der Welt, siehe pflaster oben
-  uSteine: { value: null }, uLaub: { value: null }, uWolken: { value: null },   // gemalte Kacheln (malen.js)
+  uSteine: { value: null }, uLaub: { value: null }, uWolken: { value: null }, uBlatt: { value: null }, uSteinF: { value: null }, uGrund: { value: null }, uBau: { value: null },   // gemalte Kacheln (malen.js)
   uSpieler: { value: new T.Vector3() },
   uPiste: { value: 0 },          // 1: Skipiste der Schlittenfahrt (steiler Hang, gewalzter Schnee), sonst 0
   uTon: { value: new T.Color(1, 1, 1) },       // Tageszeit auf fest gemalten Farben (Bäume, Schnee)
@@ -120,7 +122,7 @@ export function normale(x, z, ziel) {
 
 // ---------- GLSL-Vorspann für alle Shader ----------
 export const GLSL = /* glsl */`
-uniform vec3 uOben,uHor,uNebel,uSonne,uHell,uDunkel,uA1,uA2,uA3,uSun,uSpieler,uWeg,uTon,uStein;uniform vec4 uPfl;uniform sampler2D uSteine,uLaub,uWolken;
+uniform vec3 uOben,uHor,uNebel,uSonne,uHell,uDunkel,uA1,uA2,uA3,uSun,uSpieler,uWeg,uTon,uStein;uniform vec4 uPfl;uniform sampler2D uSteine,uLaub,uWolken,uBlatt,uSteinF,uGrund,uBau;
 uniform float uPiste,uNacht,uZeit,uKraft,uDichte,uAbfall,uBasis,uVoll,uGrenze;uniform vec4 uGel;uniform vec2 uGrR,uVorn;uniform float uWegT;uniform vec4 uSeg[6];uniform float uVor[6];uniform sampler2D uMaske;
 // x Abstand zum nächsten Stück Weg (samt falschem Ast), y Abstand quer zur Strecke mit Vorzeichen (rechts +), zw Richtung nach rechts
 vec4 lage(vec2 p){float q=1e12,b=1e12;vec4 r=vec4(0.,0.,1.,0.);

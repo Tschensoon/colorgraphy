@@ -40,7 +40,16 @@ function ballen(teile, saat) {
 }
 function buschForm(fern) {
   const b = bau(), f = (v) => [Math.min(1, Math.max(0, v.y / 1.7)), 0, 0];
-  const [gross, klein] = fern ? [10, 7] : [15, 11]; b.dazu(ballen(gross, 1), f, 1, ort(0, .72, 0, 1.15, 1.05, 1)); b.dazu(ballen(klein, 4), f, 1, ort(-1.05, .48, .28, .78, .72, .72)); b.dazu(ballen(klein, 7), f, 1, ort(1.0, .5, .2, .82, .78, .78));
+  const [gross, klein] = fern ? [8, 6] : [11, 8], k = .86, B = [[0, .72, 0, 1.15, 1.05, 1], [-1.05, .48, .28, .78, .72, .72], [1.0, .5, .2, .82, .78, .78]];
+  B.forEach((q, i) => b.dazu(ballen(i ? klein : gross, 1 + i * 3), f, 1, ort(q[0], q[1], q[2], q[3] * k, q[4] * k, q[5] * k)));
+  // davor Karten mit Blattbüscheln (Kachel „laub“, erstes Feld): mal = Schattierung, Bildlage, Art 4
+  const zahl = fern ? [12, 7, 7] : [26, 14, 15]; let r = 77; const zf = () => (r = r * 16807 % 2147483647) / 2147483647;
+  B.forEach((q, j) => { for (let i = 0; i < zahl[j]; i++) {
+    const y = 1 - (i + .5) / zahl[j] * 1.35, w = i * 2.39996 + j, h = Math.sqrt(Math.max(0, 1 - y * y)), N = new T.Vector3(c(w) * h, y, s(w) * h), P = new T.Vector3(q[0] + N.x * q[3] * .97, Math.max(.12, q[1] + N.y * q[4] * .97), q[2] + N.z * q[5] * .97);
+    const D = N.clone().add(new T.Vector3(zf() - .5, zf() - .5, zf() - .5)).normalize(), g = new T.PlaneGeometry(1, 1), gr = (fern ? 1.25 : .95) * (.8 + .4 * zf()), M = new T.Matrix4().compose(P, new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), D).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), zf() * 6.283)), new T.Vector3(gr, gr, gr));
+    const uv = g.attributes.uv; let e = 0; g.attributes.normal.array.set([0, 1, 2, 3].flatMap(() => { const Q = N.clone().applyQuaternion(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(M)).invert()); return [Q.x, Q.y, Q.z]; }));
+    b.dazu(g, (v) => { const u = [Math.min(1, .55 + Math.max(0, v.y / 1.7) * .55), uv.getX(e) * .5, uv.getY(e) * .5]; e++; return u; }, 4, M);
+  } });
   return b.fertig();
 }
 function felsForm() {
@@ -85,14 +94,15 @@ function schildForm() {
 const LICHT = /* glsl */`varying vec3 w,n,o;varying vec4 fa;varying float sa;`;
 const mFest = () => material(/* glsl */`attribute vec4 mal;uniform float uUhr;uniform vec4 uRuettel;${LICHT}
 void main(){fa=mal;o=position;mat4 M=modelMatrix*instanceMatrix;vec4 q=M*vec4(position,1.);n=mat3(M)*normal;vec3 a=M[3].xyz;sa=fract(a.x*.37+a.z*.61);
- if(mal.a>.5&&mal.a<1.5){float h=max(position.y,0.);q.xz+=vec2(.05,.02)*h*(sin(uUhr*1.5+a.x*.16+a.z*.22)+.4*sin(uUhr*3.3+sa*6.));
+ if((mal.a>.5&&mal.a<1.5)||mal.a>3.5){float h=max(position.y,0.);q.xz+=vec2(.05,.02)*h*(sin(uUhr*1.5+a.x*.16+a.z*.22)+.4*sin(uUhr*3.3+sa*6.));
   float r=uRuettel.z*(1.-smoothstep(1.,4.,distance(a.xz,uRuettel.xy)));q.xz+=r*h*.28*vec2(sin(uUhr*34.+position.y*3.),cos(uUhr*29.));}
  w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`, /* glsl */`${LICHT}
 void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float so=dot(N,uSun),ra=1.-abs(dot(N,V));
  float dab=sin(o.x*9.+sin(o.y*7.+sa*9.)*1.3)*sin(o.y*10.+o.z*8.)+.5*sin(o.x*21.+o.z*17.)*sin(o.y*19.);
- vec2 bw=vec2(.52,.5);if(fa.a>.5&&fa.a<1.5){bw=blattwerk((o+vec3(sa*3.,0.,sa*5.))*.42,N,1.5);dab*=.25;so=dot(N,uSun);}
+ vec2 bw=vec2(.52,.5);if(fa.a>.5&&fa.a<1.5){bw=blattwerk((o+vec3(sa*3.,0.,sa*5.))*.75,N,1.2);dab*=.25;so=dot(N,uSun);}
+ bool karte=fa.a>3.5;if(karte){vec3 q=texture2D(uBlatt,fa.gb).rgb;if(q.b<mix(.5,.26,smoothstep(12.,60.,t)))discard;bw=vec2((q.r-.80)*1.15+.52,q.g);dab=0.;}
  float l=N.y*.56+so*.34+.42+(bw.x-.52)*.95,k=1.;vec3 a,sch;
- if(fa.a>.5&&fa.a<1.5){a=mix(uHell,uA2,.14*sa)*(.86+.3*bw.y);l=smoothstep(.05,.98,l+dab*.17)*(.35+.65*fa.r);sch=mix(uDunkel*.72,uOben,.16);
+ if((fa.a>.5&&fa.a<1.5)||karte){a=mix(uHell,uA2,.14*sa)*(.86+.3*bw.y);l=smoothstep(.05,.98,l+dab*.17)*(.35+.65*fa.r);if(!karte){a*=.6;l*=.7;}sch=mix(uDunkel*.72,uOben,.16);
   a=mix(a,mix(uA1,vec3(1.),.2),smoothstep(1.02,1.1,dab)*step(.35,sa));}
  else if(fa.a>1.5&&fa.a<2.5){a=mix(vec3(.80,.72,.66),uHor,.35);a=mix(a,uHell,.55*smoothstep(.55,.95,N.y+dab*.12));sch=mix(vec3(.30,.27,.38),uDunkel,.35);l=smoothstep(.1,.95,l+dab*.07)*(.45+.55*fa.r);}
  else{a=fa.rgb;sch=a*mix(vec3(.55,.42,.52),uDunkel,.18);l=smoothstep(.0,.8,l+dab*.05);if(fa.a>2.5){l=1.;k=0.;}}

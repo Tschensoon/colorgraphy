@@ -1,6 +1,7 @@
 // Hindernisse, Törtchen, Booster, Schutzblase, Schilder, Bodenpfeile und Tafeln im Farbenwind-Look.
 // Jedes Ding ist ein einziges Netz mit Farben je Punkt (ein Zeichenaufruf), jede Form wird einmal gebaut und geteilt.
 // Törtchen aller Wegabschnitte zeichnet ein gemeinsamer Vorrat: drei Zeichenaufrufe für alle zusammen.
+import { U as LU } from "./rennt/kern.js";
 export function stilHindernisse(T, H) {
   const { STIL, F, formNetz, weihnachten, handy } = H;
   const PI = Math.PI, { sin, cos, abs, min, max, hypot, pow, sqrt } = Math;
@@ -14,10 +15,15 @@ export function stilHindernisse(T, H) {
   // art: x = Eigenleuchten, y = Glanz, z = Ausschlag beim Pendeln (Meter), w = Phase
   const farbe = new T.MeshStandardMaterial({ vertexColors: true, roughness: .72 });
   farbe.onBeforeCompile = (sh) => {
-    STIL.haken(sh);
-    sh.vertexShader = "attribute vec4 art; varying vec2 vArt; uniform float sZeit;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-      vArt = art.xy; transformed.z += art.z * sin( sZeit * 2.0 + art.w );`);
-    sh.fragmentShader = "varying vec2 vArt;\n" + sh.fragmentShader
+    STIL.haken(sh); sh.uniforms.uBau = LU.uBau;
+    sh.vertexShader = "attribute vec4 art; varying vec2 vArt; varying vec3 vOrt, vLage; uniform float sZeit;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vArt = art.xy; vOrt = position; vLage = normal; transformed.z += art.z * sin( sZeit * 2.0 + art.w );`);
+    sh.fragmentShader = "varying vec2 vArt; varying vec3 vOrt, vLage; uniform sampler2D uBau;\n" + sh.fragmentShader
+      // Oberfläche aus den Fotokacheln: Brauntöne sind Holz, alles andere Stein, Lack oder Putz
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        vec3 bL = abs( vLage ); vec2 bQ = bL.y > max( bL.x, bL.z ) ? vOrt.xz : bL.x > bL.z ? vec2( vOrt.z, -vOrt.y ) : vec2( vOrt.x, -vOrt.y );
+        float bH = smoothstep( .10, .24, ( diffuseColor.r - diffuseColor.b ) * step( diffuseColor.g, diffuseColor.r * .72 ) * step( diffuseColor.b, diffuseColor.g ) ), bS = texture2D( uBau, bQ * .45 ).b, bR = texture2D( uBau, ( bL.y > .8 ? bQ : bQ.yx * vec2( 1.0, 1.0 ) ) * vec2( .5, 1.1 ) ).r;
+        float bF = mix( mix( .62 + .74 * bS, .35 + 1.25 * bR, bH ), 1.0, max( vArt.x, vArt.y * .8 ) ); diffuseColor.rgb *= bF;`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, .16, vArt.y );")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ( vArt.x * .8 + .02 + .16 * sNacht );");
   };

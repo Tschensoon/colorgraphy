@@ -1,5 +1,6 @@
 // Fröbelinchen aus Farbenwind für „Fröbelinchen rennt“: dieselben Formen, Farben und dasselbe Licht (farbenwind/figur.js),
 // aber an den Gelenk-Gruppen des Laufspiels. Quelle ist im Farbenwind-Modellraum gebaut (Blick +z, Arme zur Seite), MASS und Drehung unten.
+import { pelz, pelzSchatten, PELZ_V, PELZ_VERSATZ, PELZ_F, PELZ_SIEB } from "./stil-pelz.js";
 import { T as T3, U, farbe, klemme } from "./rennt/kern.js";
 const T = T3, { sin, cos, abs, min, max, sqrt, exp, hypot, PI } = Math;
 
@@ -171,15 +172,15 @@ export const LICHT = /* glsl */`uniform vec3 fOben,fHor,fDunkel,fSonne,fSun;unif
 // Tageslicht der Landschaft, aber so gemischt, dass die Figur immer farbig und gut lesbar bleibt
 vec3 licht(vec3 alb,vec3 N,vec3 V,float ao,float flaum){
  vec3 himmel=mix(vec3(1.),mix(fHor,fOben,.35)*1.25,.38),boden=mix(vec3(.62,.56,.66),fDunkel*1.3,.35);
- vec3 l=mix(boden,himmel,N.y*.5+.5)*mix(.66,.64,fNacht);
+ vec3 l=mix(boden,himmel,N.y*.5+.5)*mix(.52,.58,fNacht);
  vec3 F=normalize(V+vec3(-.45,.75,0.));
- l+=mix(vec3(1.,.96,.9),vec3(.72,.82,1.),fNacht)*.5*pow(max(dot(N,F)*.5+.5,0.),2.2);
+ l+=mix(vec3(1.,.96,.9),vec3(.72,.82,1.),fNacht)*.72*pow(max(dot(N,F)*.5+.5,0.),2.8);
  float s=dot(N,fSun);l+=fSonne*.42*smoothstep(-.35,1.,s);
  l*=mix(vec3(.50,.40,.50),vec3(1.),ao);
  vec3 c=alb*l;float r=1.-max(dot(N,V),0.);
  float gegen=smoothstep(-.7,.3,s);
- c+=(alb*.55+.12)*pow(r,1.7)*flaum*.55*ao;
- c+=fSonne*gegen*(pow(r,2.6)*1.15+pow(r,1.3)*.14)*mix(.75,1.,flaum)*(.35+.65*ao);
+ c+=(alb*.6+.06)*pow(r,1.7)*flaum*.42*ao;
+ c+=fSonne*gegen*(pow(r,2.8)*.75+pow(r,1.3)*.10)*mix(.75,1.,flaum)*(.35+.65*ao);
  return c;}
 `;
 const KOERPER = LICHT + /* glsl */`
@@ -193,7 +194,7 @@ vec3 figurFarbe(){
  if(vS.x>5.5&&vS.x<6.5&&fSchal<.5)discard;
  vec3 N=normalize(vN),V=normalize(vV),R=vR,c;float ao=vS.y,fl=1.,st=vS.x+.5,ax=abs(R.x),glanz=0.;
  float fein=texture(uFell,R*vec3(3.1,2.2,3.1)).g*.6+texture(uFell,R.zxy*6.3).g*.4;
- const vec3 BRAUN=vec3(.60,.27,.105),DUNKEL=vec3(.44,.17,.06),CREME=vec3(.985,.92,.80),SAND=vec3(.87,.63,.33);
+${PELZ_SIEB} const vec3 BRAUN=vec3(.60,.27,.105),DUNKEL=vec3(.44,.17,.06),CREME=vec3(.985,.92,.80),SAND=vec3(.87,.63,.33);
  if(st<1.){ // Fell
   float d=texture(uFell,(R+vec3(.03,.11,.07))*vec3(.9,.86,.9)).r*.5;
   float f=smoothstep(.052,.088,d+(fein-.5)*.012);
@@ -249,6 +250,7 @@ vec3 figurFarbe(){
   float a=atan(R.x,R.z);float k=maschen(vec2(R.y*26.,a*9.));c=mix(uSchal,uSchal2,smoothstep(.42,.46,abs(fract(a*1.6)-.5)))*(.78+.34*k);fl=.8;
  }else if(st<8.){c=mix(vec3(.86,.36,.44),vec3(1.,.62,.66),smoothstep(1.70,1.77,R.y));fl=.2;glanz=.15;ao=mix(ao,1.,.6);
  }else{c=vec3(.09,.05,.06);fl=.1;}
+ if(st<1.||(st>2.&&st<3.)||(st>4.&&st<6.)){c*=mix(.93,1.04,vPelz)*(.70+.56*haar);fl*=.5;}
  N=normalize(N+(fein-.5)*.16*fl);
  c=licht(c,N,V,ao,fl*(.55+.9*fein));
  if(glanz>0.){vec3 h=normalize(V+normalize(vec3(-.4,.9,.35)));c+=glanz*.35*pow(max(dot(N,h),0.),60.);}
@@ -269,15 +271,15 @@ uniform vec3 fOben,fHor,fDunkel,fSonne,fSun;uniform float fNacht,fZeit;
 // Tageslicht der Landschaft, aber so gemischt, dass die Figur immer farbig und gut lesbar bleibt
 vec3 licht(vec3 alb,vec3 N,vec3 V,float ao,float flaum){
  vec3 himmel=mix(vec3(1.),mix(fHor,fOben,.35)*1.25,.38),boden=mix(vec3(.62,.56,.66),fDunkel*1.3,.35);
- vec3 l=mix(boden,himmel,N.y*.5+.5)*mix(.66,.64,fNacht);
+ vec3 l=mix(boden,himmel,N.y*.5+.5)*mix(.52,.58,fNacht);
  vec3 F=normalize(V+vec3(-.45,.75,0.));
- l+=mix(vec3(1.,.96,.9),vec3(.72,.82,1.),fNacht)*.5*pow(max(dot(N,F)*.5+.5,0.),2.2);
+ l+=mix(vec3(1.,.96,.9),vec3(.72,.82,1.),fNacht)*.72*pow(max(dot(N,F)*.5+.5,0.),2.8);
  float s=dot(N,fSun);l+=fSonne*.42*smoothstep(-.35,1.,s);
  l*=mix(vec3(.50,.40,.50),vec3(1.),ao);
  vec3 c=alb*l;float r=1.-max(dot(N,V),0.);
  float gegen=smoothstep(-.7,.3,s);
- c+=(alb*.55+.12)*pow(r,1.7)*flaum*.55*ao;
- c+=fSonne*gegen*(pow(r,2.6)*1.15+pow(r,1.3)*.14)*mix(.75,1.,flaum)*(.35+.65*ao);
+ c+=(alb*.6+.06)*pow(r,1.7)*flaum*.42*ao;
+ c+=fSonne*gegen*(pow(r,2.8)*.75+pow(r,1.3)*.10)*mix(.75,1.,flaum)*(.35+.65*ao);
  return c;}
 uniform vec3 uSchal,uSchal2;varying vec2 vP;varying vec3 vN,vV;
 void main(){float s=vP.x;if(s>.92&&abs(fract(vP.y*3.5)-.5)>.34)discard;
@@ -320,15 +322,15 @@ function vorbereiten() {
   BAND.setAttribute("position", new T.Float32BufferAttribute([...a.attributes.position.array, ...b.attributes.position.array], 3));
   BAND.setIndex([...a.index.array, ...[...a.index.array].map((i) => i + a.attributes.position.count)]);
   g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.6); g.boundingBox = new T.Box3(new T.Vector3(-.5, 0, -.65), new T.Vector3(.5, 2.12, .5));
-  NETZ = { g, inv };
+  NETZ = { g: pelz(g, (s) => s < .5 || s === 2 || (s > 3.5 && s < 5.5)), inv };
 }
 function stoff(STIL, fell) {
   const eigen = { uLid: { value: .13 }, uFroh: { value: .2 }, uBlick: { value: new T.Vector2() }, fSchal: { value: 1 } }, m = new T.MeshBasicMaterial(), ur = m.clone;
   m.onBeforeCompile = (sh) => {
     STIL.haken(sh); Object.assign(sh.uniforms, LICHTWERTE, FARBEN, eigen, { uFell: fell });
-    sh.vertexShader = "attribute vec3 aOrt,aRuhe;attribute vec2 aStoff;varying vec3 vR,vN,vV,vRN;varying vec2 vS;\n" + sh.vertexShader.replace("#include <fog_vertex>", `#include <fog_vertex>
+    sh.vertexShader = PELZ_V + "attribute vec3 aOrt,aRuhe;attribute vec2 aStoff;varying vec3 vR,vN,vV,vRN;varying vec2 vS;\n" + sh.vertexShader.replace("#include <begin_vertex>", PELZ_VERSATZ).replace("#include <fog_vertex>", `#include <fog_vertex>
       vR=aOrt;vRN=aRuhe;vS=aStoff;vN=inverseTransformDirection(transformedNormal,viewMatrix);vV=cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz;`);
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", KOERPER.replace(",sAusgabe;", ";") + "\nvoid main() {\nvec3 fC=figurFarbe()*.95;{vec3 h=max(fC-.72,0.);fC=min(fC,vec3(.72))+.25*(1.-exp(-h/.25));}")
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", PELZ_F + KOERPER.replace(",sAusgabe;", ";") + "\nvoid main() {\nvec3 fC=figurFarbe()*.95;{vec3 h=max(fC-.72,0.);fC=min(fC,vec3(.72))+.25*(1.-exp(-h/.25));}")
       .replace("#include <opaque_fragment>", "outgoingLight=pow(max(fC,0.),vec3(2.2))*1.25;\n#include <opaque_fragment>")
       .replace("#include <colorspace_fragment>", "#include <colorspace_fragment>\nif(sAusgabe>.5)gl_FragColor.rgb=fC;");
   };
@@ -343,7 +345,7 @@ export function froebelinchen(_, STIL, fell) {
   const { m, eigen } = stoff(STIL, fell), k = new T.SkinnedMesh(NETZ.g, m), gel = KNOCHEN.map((n) => G[n]), sk = new T.Skeleton(gel, NETZ.inv), neu = sk.update.bind(sk);
   // Ausgeblendete Gliedmaßen (Boot, Cockpit) schrumpfen auf ihr Gelenk
   sk.update = () => { neu(); gel.forEach((g, i) => { for (let o = g; o && o !== G.gruppe; o = o.parent) if (!o.visible) { const b = sk.boneMatrices, w = o.matrixWorld.elements; b.fill(0, i * 16, i * 16 + 16); b[i * 16 + 12] = w[12]; b[i * 16 + 13] = w[13]; b[i * 16 + 14] = w[14]; b[i * 16 + 15] = 1; } }); };
-  k.bind(sk, new T.Matrix4()); k.boundingBox = NETZ.g.boundingBox; k.boundingSphere = NETZ.g.boundingSphere; k.frustumCulled = false; k.castShadow = true; k.raycast = () => {}; G.gruppe.add(k);
+  k.bind(sk, new T.Matrix4()); k.boundingBox = NETZ.g.boundingBox; k.boundingSphere = NETZ.g.boundingSphere; k.frustumCulled = false; k.castShadow = true; pelzSchatten(k); k.raycast = () => {}; G.gruppe.add(k);
   // Schalenden: zwei Ketten in Weltkoordinaten, vom Fahrtwind getragen (Rechnung wie in Farbenwind)
   const kette = Array.from({ length: N_SCHAL * 2 }, () => new T.Vector3()), alt = kette.map(() => new T.Vector3()), bu = { ...LICHTWERTE, ...FARBEN, uKette: { value: kette }, uMass: { value: MASS }, uDeck: { value: 1 } };
   const band = new T.Mesh(BAND, new T.ShaderMaterial({ uniforms: bu, vertexShader: SCHAL_V, fragmentShader: SCHAL_F, side: T.DoubleSide }));

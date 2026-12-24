@@ -1,8 +1,8 @@
 // Alle Figuren von „Fröbelinchen rennt“ im Farbenwind-Look: Plüsch aus weichen Abstandsformen, je Gelenk ein Netz,
 // alle Figuren teilen sich ein einziges Material (Muster, Augen, Strick und Verschattung stecken in Attributen je Punkt).
 // Maße in Metern, Figuren schauen nach -z. Gelenke und Rückgabewerte wie bisher (siehe lauf.js).
-import { froebelinchen } from "./stil-froebelinchen.js?v=3";
-import { freund, STOFFE } from "./stil-freunde.js?v=3";
+import { froebelinchen } from "./stil-froebelinchen.js?v=4";
+import { freund, STOFFE } from "./stil-freunde.js?v=4";
 
 export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   const { sin, cos, abs, min, max, sqrt, hypot, PI } = Math;

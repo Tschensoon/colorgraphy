@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=71"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js")])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=72"), import("./lauf-ton.js?v=14"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
         .then(([m, w, t, f, e, bm, pm, um, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;

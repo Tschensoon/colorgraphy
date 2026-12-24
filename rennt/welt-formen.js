@@ -2,7 +2,7 @@
 // danach werden nur Instanzen gesetzt. Farben stehen als Ausgabewerte in den Ecken, das Licht rechnet dingMat in welt.js.
 import { T } from "./kern.js";
 
-const PI = Math.PI, { sin, cos, hypot, max, min, floor } = Math;
+const PI = Math.PI, { sin, cos, hypot, max, min, floor, abs } = Math;
 let samen = 4242;
 export const zf = () => { samen = (samen * 16807) % 2147483647; return samen / 2147483647; };
 const C = (h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255);
@@ -25,7 +25,7 @@ export class Form {
     return this;
   }
   // Krone aus mehreren Ballen: eine geschlossene, weich verschmolzene Haut mit Blättchen am Rand
-  krone(baelle, fein, { typ = 1, streck = 1, blaetter = 0, blattGr = .5, wind = 1, unten = [.74, .74, .92], oben = [1.06, 1.04, .98], blattFarbe = null } = {}) {
+  krone(baelle, fein, { typ = 1, streck = 1, blaetter = 0, blattGr = .5, wind = 1, zelle = 0, dicht = 1, kgr = 1, unten = [.74, .74, .92], oben = [1.06, 1.04, .98], blattFarbe = null } = {}) {
     let sx = 0, sy = 0, sz = 0, sr = 0, R = 0, y0 = 1e9, y1 = -1e9;
     for (const [x, y, z, r] of baelle) { const g = r ** 3; sx += x * g; sy += y * g; sz += z * g; sr += g; y0 = min(y0, y - r); y1 = max(y1, y + r); }
     const c = [sx / sr, sy / sr, sz / sr], ton = (y) => misch(unten, oben, min(1, max(0, (y - y0) / (y1 - y0))));
@@ -35,7 +35,8 @@ export class Form {
       for (const q of baelle) { const dx = x - q[0], dy = y - q[1], dz = z - q[2], d2 = dx * dx + dy * dy + dz * dz + 1e-6, v = q[3] * q[3] / d2, e = v * v * v; f += e; if (g) { const h = 6 * e / d2; g[0] += dx * h; g[1] += dy * h; g[2] += dz * h; } }
       return f;
     };
-    const roh = new T.IcosahedronGeometry(1, fein).attributes.position, karte = new Map(), erste = this.p.length / 3, G = [0, 0, 0];
+    const nahF = fein > 2, gitter = typ === 1; if (gitter) fein = nahF ? 3 : 1;   // Laub: dunkler Kern, davor Karten mit Blattbüscheln
+    const orte = [], ab = this.i.length, roh = new T.IcosahedronGeometry(1, fein).attributes.position, karte = new Map(), erste = this.p.length / 3, G = [0, 0, 0];
     for (let i = 0; i < roh.count; i++) {
       const x = roh.getX(i), y = roh.getY(i), z = roh.getZ(i), key = Math.round(x * 4e3) + "," + Math.round(y * 4e3) + "," + Math.round(z * 4e3);
       let id = karte.get(key);
@@ -45,9 +46,23 @@ export class Form {
         let a = t, b = t + st; for (let k = 0; k < 7; k++) { const h = (a + b) / 2; feld(c[0] + d[0] * h, c[1] + d[1] * h, c[2] + d[2] * h) < 1 ? b = h : a = h; }
         const p = [c[0] + d[0] * a, c[1] + d[1] * a, c[2] + d[2] * a]; feld(...p, G); const gl = hypot(...G) || 1, n = [G[0] / gl, G[1] / gl, G[2] / gl], q = R * .16;
         const eng = feld(p[0] + n[0] * q, p[1] + n[1] * q, p[2] + n[2] * q), ao = min(1, max(0, 1.28 - eng * 1.25));
-        id = this.v(p, n, ton(p[1]), typ, ao, wind); karte.set(key, id);
+        if (gitter) { orte.push([p, n, ao]); const z = min(q * 1.75, a * .5); id = this.v([p[0] - n[0] * z, p[1] - n[1] * z, p[2] - n[2] * z], n, ton(p[1]).map((v) => v * .62), 1, ao * .5, wind); } else id = this.v(p, n, ton(p[1]), typ, ao, wind);
+        karte.set(key, id);
       }
       this.i.push(id);
+    }
+    if (gitter) {
+      // Ansatzpunkte nach Fläche verteilen, sonst bleiben gestreckte Kronen oben und unten kahl
+      const fl = []; let su = 0; for (let q = ab; q < this.i.length; q += 3) { const [A, B, D] = [0, 1, 2].map((k) => orte[this.i[q + k] - erste]), a = [0, 1, 2].map((k) => B[0][k] - A[0][k]), b = [0, 1, 2].map((k) => D[0][k] - A[0][k]); su += hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) / 2; fl.push([su, A, B, D]); }
+      const ziehe = (u) => { const z = u * su; let lo = 0, hi = fl.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; fl[m][0] < z ? lo = m + 1 : hi = m; } const [, A, B, D] = fl[lo]; let r = zf(), s = zf(); if (r + s > 1) { r = 1 - r; s = 1 - s; } const m3 = (k) => [0, 1, 2].map((i) => A[k][i] + (B[k][i] - A[k][i]) * r + (D[k][i] - A[k][i]) * s); return [m3(0), m3(1), A[2]]; };
+      const g0 = min(1.75, max(.7, R * .5)) * kgr * (nahF ? 1 : 1.35), n0 = Math.round((nahF ? 1.9 : 1.25) * dicht * su / (g0 * g0 * .5)), V = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3();
+      for (let b = 0; b < n0; b++) {
+        const [P, N, ao] = ziehe((b + zf()) / n0), g = g0 * (.8 + .45 * zf()) * .5, w = zf() * 6.283, tiefe = (.36 * zf() - .2) * g0, fa = ton(P[1]).map((v) => v * (.9 + .22 * zf()));
+        V.set(N[0] + (zf() - .5) * 1.1, N[1] + (zf() - .5) * 1.1, N[2] + (zf() - .5) * 1.1).normalize(); X.set(cos(w), sin(w), .01).cross(V).normalize(); Y.crossVectors(V, X);
+        const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v], k) => { const q = [0, 1, 2].map((i) => (X.getComponent(i) * u + Y.getComponent(i) * v)), nn = [0, 1, 2].map((i) => N[i] + q[i] * .32), l = hypot(...nn); return this.v([0, 1, 2].map((i) => P[i] - N[i] * tiefe + q[i] * g), nn.map((x) => x / l), fa, 9, min(1, ao * .75 + .3), wind * 1.2, zelle * 4 + k); });
+        this.i.push(e[0], e[1], e[2], e[0], e[2], e[3]);
+      }
+      return this;
     }
     const zahl = this.p.length / 3 - erste;
     for (let b = 0; b < blaetter; b++) {
@@ -84,11 +99,11 @@ export class Form {
     for (const [z, d] of [[z0, -1], [z1, 1]]) { const q = ecken.map((e) => this.v(P(e[0], e[1], z), N(0, 0, d), f, typ, g(e[1]), wind, extra)); for (let i = 1; i < n - 1; i++) this.i.push(q[0], q[i], q[i + 1]); }
     return this;
   }
-  kasten(x, y, z, b, h, t, f, o = {}) { return this.prisma([[-b / 2, 0], [b / 2, 0], [b / 2, h], [-b / 2, h]], -t / 2, t / 2, f, { ...o, ort: [x, y, z] }); }
+  kasten(x, y, z, b, h, t, f, o = {}) { return this.prisma([[-b / 2, 0], [b / 2, 0], [b / 2, h], [-b / 2, h]], -t / 2, t / 2, f, { extra: o.typ ? 0 : 1, ...o, ort: [x, y, z] }); }
   // geschwungenes Dach über einem Haus der Breite 2b (First in z-Richtung)
   dach(b, y0, h, z0, z1, f, dick = .16, ort = [0, 0, 0]) {
     const y = (t) => y0 + h * (1 - t) ** 1.35;   // je Stück ein Viereck, damit der geschwungene Umriss sauber gefüllt ist
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = i / 4, e = (i + 1) / 4; this.prisma([[s * b * a, y(a)], [s * b * e, y(e)], [s * b * e, y(e) - dick], [s * b * a, y(a) - dick]], z0, z1, f, { ort }); }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = i / 4, e = (i + 1) / 4; this.prisma([[s * b * a, y(a)], [s * b * e, y(e)], [s * b * e, y(e) - dick], [s * b * a, y(a) - dick]], z0, z1, f, { ort, extra: 2 }); }
     return this;
   }
   // gebogenes Blattband mit Mittelrippe: Richtung w, Länge l, Breite b, Steigung hoch, Durchhang fall
@@ -115,7 +130,7 @@ export class Form {
   // Blume mit runden Blättern, Blick nach achse
   blume(ort, r, f, mitte, achse = [0, .5, .85], n = 8, typ = 0) {
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...achse).normalize()), V = new T.Vector3(), N = new T.Vector3(0, 1, 0).applyQuaternion(q).toArray(), P = (x, y, z) => { V.set(x, y, z).applyQuaternion(q); return [V.x + ort[0], V.y + ort[1], V.z + ort[2]]; };
-    for (let i = 0; i < n; i++) { const w = i / n * 2 * PI, a = PI / n * 1.05, k = (rr, ww, h, hell) => this.v(P(cos(ww) * rr, h, sin(ww) * rr), N, f.map((v) => v * hell), typ, 1, .3), A = k(r * .2, w, 0, .75), B = k(r * .72, w - a, r * .1, .95), D = k(r * .72, w + a, r * .1, 1), E = k(r * 1.05, w, r * .02, 1.1); this.i.push(A, B, D, B, E, D); }
+    for (let i = 0; i < n; i++) { const w = i / n * 2 * PI, a = PI / n * (n < 6 ? .66 : 1.05), k = (rr, ww, h, hell) => this.v(P(cos(ww) * rr, h, sin(ww) * rr), N, f.map((v) => v * hell), typ, 1, .3), A = k(r * .2, w, 0, .75), B = k(r * .72, w - a, r * .1, .95), D = k(r * .72, w + a, r * .1, 1), E = k(r * 1.05, w, r * .02, 1.1); this.i.push(A, B, D, B, E, D); }
     return this.dreh([[r * .3, r * .06], [r * .24, r * .18], [.01, r * .24]], 7, ort, mitte, { achse, wind: .3 });
   }
   fertig() {
@@ -129,21 +144,21 @@ const WEISS = [1, 1, 1], HOLZ0 = C("5A3340"), HOLZ1 = C("A8704E"), GOLD = C("FFD
 
 // ---------- Bausteine ----------
 const rundbaum = (n, { stamm0 = HOLZ0, stamm1 = HOLZ1, blaetter = 90, gr = .55 } = {}) => {
-  const f = new Form().rohr([[0, -.6, 0], [.15, 2, 0], [0, 5, .1], [0, 7, 0]], .42, .25, n ? 8 : 5, n ? 5 : 2, stamm0, stamm1, { fuss: .35 });
+  const f = new Form().rohr([[0, -.6, 0], [.15, 2, 0], [0, 5, .1], [0, 7, 0]], .42, .25, n ? 8 : 5, n ? 5 : 2, stamm0, stamm1, { fuss: .35, typ: 10 });
   if (n) f.rohr([[.05, 3.4, 0], [1, 4.8, .3], [1.8, 6, .5]], .18, .1, 5, 3, stamm1).rohr([[.05, 3.8, 0], [-.9, 5, -.2], [-1.7, 6, -.4]], .16, .1, 5, 3, stamm1);
   return f.krone([[0, 7.8, 0, 2.5], ...kranz(5, 6.7, 2.05, 1.5), ...kranz(4, 8.7, 1.45, 1.35, .3, .5), [.2, 9.9, 0, 1.15]], n ? 6 : 2, { blaetter: n ? blaetter : 10, blattGr: n ? gr : gr * 1.6 });
 };
-const schirmbaum = (n) => {
-  const f = new Form().rohr([[0, -.6, 0], [.35, 1.4, .1], [-.1, 3, 0], [.2, 4.8, 0]], .45, .24, n ? 8 : 5, n ? 6 : 3, HOLZ0, HOLZ1, { fuss: .3 });
-  for (let i = 0; i < 4; i++) { const w = i * PI / 2 + .4, c = cos(w), s = sin(w); f.rohr([[0, 2.8, 0], [c * 1.2, 4, s * 1.2], [c * 2.6, 5.2, s * 2.6]], .2, .09, n ? 5 : 3, n ? 3 : 1, HOLZ1); }
-  return f.krone([[0, 6.6, 0, 2.1], ...kranz(6, 5.8, 2.75, 1.3, .35), ...kranz(4, 7.2, 1.6, 1.25, .2, .6)], n ? 6 : 2, { streck: .6, blaetter: n ? 120 : 12, blattGr: n ? .42 : .8 });
+const schirmbaum = (n, zelle = 0) => {
+  const f = new Form().rohr([[0, -.6, 0], [.35, 1.4, .1], [-.1, 3, 0], [.2, 4.8, 0]], .45, .24, n ? 8 : 5, n ? 6 : 3, HOLZ0, HOLZ1, { fuss: .3, typ: 10 });
+  for (let i = 0; i < 4; i++) { const w = i * PI / 2 + .4, c = cos(w), s = sin(w); f.rohr([[0, 2.8, 0], [c * 1.2, 4, s * 1.2], [c * 2.6, 5.2, s * 2.6]], .2, .09, n ? 5 : 3, n ? 3 : 1, HOLZ1, HOLZ1, { typ: 10 }); }
+  return f.krone([[0, 6.6, 0, 2.1], ...kranz(6, 5.8, 2.75, 1.3, .35), ...kranz(4, 7.2, 1.6, 1.25, .2, .6)], n ? 6 : 2, { streck: .6, zelle });
 };
-const saeule = (n) => new Form().rohr([[0, -.5, 0], [0, .8, 0], [0, 2, 0]], .28, .22, n ? 7 : 4, 2, HOLZ0, HOLZ1, { fuss: .15 })
-  .krone([[0, 2.2, 0, .95], [.1, 3.8, .1, 1.2], [-.1, 5.5, 0, 1.22], [.1, 7.2, -.05, 1.08], [0, 8.8, .05, .85], [.04, 10.2, 0, .62], [0, 11.4, 0, .4], [0, 12.3, 0, .22], [.5, 4.6, .4, .8], [-.55, 3.1, -.3, .75], [.4, 6.4, -.4, .7]], n ? 6 : 2, { streck: 3.6, blaetter: n ? 80 : 0, blattGr: .42, wind: .7 });
+const saeule = (n) => new Form().rohr([[0, -.5, 0], [0, .8, 0], [0, 2, 0]], .28, .22, n ? 7 : 4, 2, HOLZ0, HOLZ1, { fuss: .15, typ: 10 })
+  .krone([[0, 2.2, 0, .95], [.1, 3.8, .1, 1.2], [-.1, 5.5, 0, 1.22], [.1, 7.2, -.05, 1.08], [0, 8.8, .05, .85], [.04, 10.2, 0, .62], [0, 11.4, 0, .4], [0, 12.3, 0, .22], [.5, 4.6, .4, .8], [-.55, 3.1, -.3, .75], [.4, 6.4, -.4, .7]], n ? 6 : 2, { streck: 3.6, zelle: 2, kgr: .55, dicht: .8, wind: .7 });
 const birke = (n) => {
   const f = new Form().rohr([[0, -.5, 0], [.1, 3, 0], [-.15, 7, 0], [0, 10.5, 0]], .23, .07, n ? 7 : 4, n ? 6 : 3, C("D9CFC8"), C("FFFAF2"), { typ: 4, fuss: .12, ao: .85 });
   if (n) for (let i = 0; i < 5; i++) { const w = i * 2.4, y = 4.2 + i * .9; f.rohr([[0, y, 0], [cos(w) * .9, y + 1, sin(w) * .9], [cos(w) * 1.5, y + 1.5, sin(w) * 1.5]], .07, .03, 4, 2, C("E9E0D8")); }
-  return f.krone([[0, 10, 0, 1.4], [.9, 8.4, .4, 1.15], [-.95, 8, -.2, 1.15], [.1, 7.7, .9, 1.05], [.8, 6.5, -.5, .85], [-.7, 6.1, .5, .8], [0, 7.2, -.8, 1.1], [.1, 11.4, 0, .8]], n ? 6 : 2, { streck: 1.6, blaetter: n ? 150 : 14, blattGr: n ? .34 : .7, wind: 1.5 });
+  return f.krone([[0, 10, 0, 1.4], [.9, 8.4, .4, 1.15], [-.95, 8, -.2, 1.15], [.1, 7.7, .9, 1.05], [.8, 6.5, -.5, .85], [-.7, 6.1, .5, .8], [0, 7.2, -.8, 1.1], [.1, 11.4, 0, .8]], n ? 6 : 2, { streck: 1.6, zelle: 2, kgr: .75, dicht: .85, wind: 1.5 });
 };
 const busch = (n, bl, farben) => {
   const f = new Form().krone([[0, .7, 0, .85], [.85, .5, .1, .62], [-.8, .48, -.1, .6], [.2, .55, .7, .6], [-.1, 1.15, -.1, .55]], n ? 4 : 2, { blaetter: n ? 50 : 6, blattGr: n ? .26 : .5, wind: .5 });
@@ -153,18 +168,22 @@ const busch = (n, bl, farben) => {
 const stein = (f, x, y, z, r, c, n) => f.krone([[x, y, z, r], [x + r * .6, y - r * .2, z + r * .2, r * .7], [x - r * .5, y - r * .25, z - r * .2, r * .75]], n ? 3 : 1, { typ: 0, wind: 0, streck: .8, unten: misch(c, [.1, .1, .25], .55), oben: c });
 // Tanne: hängende, gewellte Stockwerke; schnee legt weiße Hauben und Säume auf
 const tannenbaum = (n, stufen, schnee) => {
-  const f = new Form().rohr([[0, -.5, 0], [0, .6, 0], [0, 1.6, 0]], .3, .22, n ? 7 : 4, 1, HOLZ0, HOLZ1), S = n ? 16 : 8, dk = [.5, .56, .74], he = [1.05, 1.02, .96], sn = C("F6FAFF");
+  const f = new Form().rohr([[0, -.5, 0], [0, .6, 0], [0, 1.6, 0]], .3, .22, n ? 7 : 4, 1, HOLZ0, HOLZ1), S = n ? 10 : 6, dk = [.5, .56, .74], he = [1.05, 1.02, .96], sn = C("F6FAFF");
+  const zweige = (t, y, r, h, i) => { const zahl = Math.round((n ? 11 : 6) - (n ? 5 : 2) * t); for (let reihe = 0; reihe < 2; reihe++) for (let j = 0; j < zahl; j++) {
+    const w = (j + reihe * .5 + zf() * .3) / zahl * 2 * PI + i, c = cos(w), s = sin(w), R1 = r * (reihe ? .78 : 1.14) * (.92 + .16 * zf()), y0 = y + h * (reihe ? .98 : .52), y1 = y - (reihe ? -.25 : .32), b = (r * 2.9 / Math.sqrt(zahl) + .25) * .62, N = [c * .72, .66, s * .72];
+    const e = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([u, v], k) => { const R2 = v ? R1 : r * .08, br = b * (v ? 1 : .8); return f.v([c * R2 - s * u * br, (v ? y1 : y0) - (v ? .12 * abs(u) : 0), s * R2 + c * u * br], [N[0] - s * u * .3, N[1], N[2] + c * u * .3], misch(dk, he, .35 + .6 * v), 9, reihe ? .8 : .7 + .3 * v, .35 + .5 * t, 12 + k); }); f.i.push(e[0], e[1], e[2], e[0], e[2], e[3]);
+  } };
   for (let i = 0; i < stufen; i++) {
-    const t = i / (stufen - 1), y = 1.1 + 7.2 * t, r = 2.45 * (1 - t) ** .85 + .42, h = 2.6 - .7 * t, b = f.p.length / 3;
+    const t = i / (stufen - 1), y = 1.1 + 7.2 * t, r9 = 2.45 * (1 - t) ** .85 + .42, h9 = 2.6 - .7 * t; zweige(t, y, r9, h9, i); if (!n && i % 2) continue; const r = r9 * .72, h = h9 * .9, b = f.p.length / 3;
     // Reihen: Spitze, Mitte, Schulter, Saum, Unterseite
     const pr = [[.02, h, 0], [r * .42, h * .5, .35], [r * .82, h * .16, .8], [r, -.12, 1], [r * .3, .28, -1]];
     pr.forEach(([rr, hh, k], a) => { for (let j = 0; j < S; j++) {
       const w = j / S * 2 * PI + i * .5, z = j % 2, q = a === 3 ? rr * (z ? .8 : 1.06) : rr, yy = y + hh + (a === 3 ? (z ? .26 : -.1) : a === 2 ? (z ? .08 : -.05) : 0), o = [cos(w) * q, yy, sin(w) * q];
       if (a === 4) f.v(o, [cos(w) * .3, -.95, sin(w) * .3], dk.map((v) => v * .8), 1, .4, .35 + .5 * t);
-      else f.v(o, [cos(w) * .75, .62, sin(w) * .75], misch(dk, he, .4 + .6 * max(0, k)), 1, a === 1 ? .7 : 1, .35 + .5 * t);
+      else f.v(o, [cos(w) * .75, .62, sin(w) * .75], dk.map((v) => v * .8), 1, .5, .35 + .5 * t);
     } });
     for (let a = 1; a < 5; a++) for (let j = 0; j < S; j++) { const q = b + (a - 1) * S, x = q + j, y2 = q + (j + 1) % S; f.i.push(x, y2, x + S, y2, y2 + S, x + S); }
-    if (schnee) f.dreh([[r * (.5 + .4 * schnee), h * .13], [r * .62, h * .38], [r * .3, h * .7], [.02, h * 1.03]], n ? 14 : 6, [0, y + .07, 0], sn, { wind: .35 + .5 * t, rippen: .22 });
+    if (schnee < 0) f.dreh([[r * (.5 + .4 * schnee), h * .13], [r * .62, h * .38], [r * .3, h * .7], [.02, h * 1.03]], n ? 14 : 6, [0, y + .07, 0], sn, { wind: .35 + .5 * t, rippen: .22 });
   }
   return f;
 };
@@ -188,7 +207,7 @@ const t = (...h) => h.map(C);
 const BLAU = C("4C6FE0"), ROT = C("F0453E"), GELB = C("FFC62E"), ROSA = C("FF7FA6"), TUERKIS = C("2FC4B8"), LILA = C("8A5CE6");
 export const ARTEN = {
   // Garten
-  bluete: { r: 4.2, h: 9, m: 6, toene: t("FF7F96", "FF9DB4", "FFE3EA", "F56A86", "FFC2D0"), bau: schirmbaum },
+  bluete: { r: 4.2, h: 9, m: 6, toene: t("FF7F96", "FF9DB4", "FFE3EA", "F56A86", "FFC2D0"), bau: (n) => schirmbaum(n, 1) },
   linde: { r: 3.6, h: 11, m: 7, toene: t("7CCB4A", "9ADB55", "5FB85C", "B5DE5A"), bau: (n) => rundbaum(n) },
   gartenbusch: { r: 1.6, h: 2, m: .8, nah: 16, toene: t("6CC24E", "58B06A", "8FD050"), bau: (n) => busch(n, 16, [C("FF6F92"), WEISS, GELB, C("9A78F0")]) },
   tulpen: { r: 1.2, h: 1, m: .5, nah: 16, toene: t("5DB85A"), bau: (n) => {
@@ -286,7 +305,7 @@ export const ARTEN = {
   // Herbst
   ahorn: { r: 3.6, h: 11, m: 7, toene: t("E8442E", "F0702C", "FF9A2E", "D9343C", "FFBE3A"), bau: (n) => rundbaum(n, { blaetter: 170, gr: .6 }) },
   goldbirke: { r: 2.2, h: 12.5, m: 7.5, toene: t("FFC93A", "FFB02E", "F2D455"), bau: birke },
-  eiche: { r: 4.2, h: 9, m: 6, toene: t("B8482E", "C96A2E", "9A3A4A"), bau: schirmbaum },
+  eiche: { r: 4.2, h: 9, m: 6, toene: t("B8482E", "C96A2E", "9A3A4A"), bau: (n) => schirmbaum(n) },
   herbstbusch: { r: 1.6, h: 2, m: .8, nah: 16, toene: t("E0602E", "D98A2E", "B03A4A"), bau: (n) => busch(n, 10, [ROT, C("FFB03A")]) },
   kuerbis: { r: 1.5, h: 1.3, m: .5, nah: 22, bau: (n) => {
     const f = new Form(); for (const [x, z, r, c] of [[0, 0, .62, "F5832A"], [.95, .35, .42, "FFA23A"], [-.8, .45, .36, "F0E0C0"]]) f.dreh([[.1 * r, .1 * r], [.7 * r, .02 * r], [1.05 * r, .45 * r], [1 * r, .95 * r], [.62 * r, 1.32 * r], [.12 * r, 1.22 * r]], n ? 20 : 10, [x, 0, z], C(c), { rippen: .1 }).rohr([[x, 1.15 * r, z], [x + .05, 1.5 * r, z], [x + .2 * r, 1.75 * r, z]], .13 * r, .08 * r, 5, 2, C("5E7A3A"), C("9AB050"));

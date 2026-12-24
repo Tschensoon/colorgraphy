@@ -1,6 +1,6 @@
 // „Fröbelinchen rennt“ (angepasste Kopie aus farbenwind/welt.js) – die Landschaft: Himmel, Berge, Boden, Gras, Blumen, Bäume, Vordergrund, Vögel, Glühwürmchen.
 // Alles läuft endlos mit: Gras und Blumen wickeln sich im Vertexshader um die Kamera, Bäume werden vorn neu gesetzt.
-import { steine, laub, wolken } from "./malen.js";
+import { laub } from "./malen.js";
 import { T, U, GLSL, LANDSCHAFTEN, hoehe, ort, yawVon, gabelNah, wegAbstand, klemme, wasserHoehe, winterlich } from "./kern.js";
 import { ARTEN, BESATZ, festlich } from "./welt-formen.js";
 
@@ -127,8 +127,8 @@ void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
   c=mix(c,zeig(w,uKraft),di*.62);
   // Haufenwolken in zwei Lagen, je Kachel ein Viertel des Himmels (malen.js)
   for(int i=0;i<2;i++){float q=float(i);vec2 u=vec2(az*(6.-q*2.)+uUhr*(.0007+q*.0009)+q*.37,(el-.005-.075*q)/(.23+.17*q));
-   if(u.y<0.||u.y>1.)continue;vec4 k=texture2D(uWolken,u);float dw=k.a*(1.-uFern.y)*smoothstep(0.,.12,u.y)*(1.-.75*smoothstep(.985,.9985,s));
-   vec3 wf=mix(mix(schatten,uOben,.10),mix(licht,vec3(1.),.25*(1.-uNacht))*.95,smoothstep(.46,.94,k.r));wf+=uSonne*((1.-k.a)*k.a*1.6*pow(s,6.));
+   if(u.y<0.||u.y>1.)continue;vec4 k=texture2D(uWolken,u).rrrg;float dw=k.a*(1.-uFern.y)*smoothstep(0.,.12,u.y)*(1.-.75*smoothstep(.985,.9985,s));
+   vec3 wf=mix(mix(schatten,uOben,.10),mix(licht,vec3(1.),.25*(1.-uNacht))*.95,smoothstep(.46,.94,k.r));wf+=uSonne*((1.-k.a)*k.a*.35*pow(s,6.));
    wf=mix(wf,mix(uHor,uSonne,.3),(1.-q)*.30*smoothstep(.5,.0,u.y));c=mix(c,zeig(wf,uKraft),dw*(.72+.2*q)*(1.-.4*uNacht));}
  }
  // Sonne oder Mond mit Lichthof
@@ -173,7 +173,7 @@ void main(){vec3 d=normalize(vd);float s=max(dot(d,uSun),0.);float f=vk/3.;
  vec3 berg=mix(mix(uDunkel,uOben,.35),mix(uOben,uHor,.6),.2+f*.68);
  vec3 n=mix(uNebel,uHor,.35);n=mix(n,uSonne,.5*pow(s,8.));
  float t=texture2D(uRausch,vo*vec2(2.2,7.)+vk*.3).r;
- berg+=(t-.5)*.13*(1.-f*.6);
+ berg+=(t-.5)*.13*(1.-f*.6);berg*=1.+(texture2D(uGrund,vo*vec2(3.,9.)).g-.5)*.5*(1.-f*.7);
  vec3 c=mix(n,berg,smoothstep(vu*.75+vg*.25-.01,vg+.004,vo.y)*(.8-.42*f));
  berg=mix(berg,vec3(.93,.95,1.)*uTon,uWetter.y*.75*smoothstep(.35,.9,vh+(t-.5)*.7)*(1.-.5*f));c=mix(c,mix(n,berg,.75-.4*f),uWetter.y*smoothstep(vu*.5+vg*.5,vg,vo.y));
  float kante=smoothstep(vg-.006,vg,vo.y);c+=uSonne*kante*(.1+.42*pow(s,6.))*(1.-.35*f);
@@ -202,16 +202,16 @@ float schlag(vec3 p){if(uSchAn<.5)return 0.;vec4 q=uSchMat*vec4(p,1.);q.xyz/=q.w
 void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t;
  vec4 L=land(w.xz);vec3 bunt=bodenBunt(w.xz,N,L);
  vec4 f=texture2D(uRausch,w.xz*.31);float nah=1.-smoothstep(8.,46.,t);
- bunt*=1.+(f.g-.5)*(.34-.26*uPiste)*nah;float wa=wegAbstand(w.xz),wiese=smoothstep(2.95,3.75,wa);bunt=mix(bunt,uDunkel,.16*nah*(1.-L.z)*wiese*(1.-uPiste));
+ vec3 gd=texture2D(uGrund,w.xz*.37).rgb;bunt*=1.+(f.g-.5)*(.34-.26*uPiste)*nah;float wa=wegAbstand(w.xz);bunt*=1.+(mix(gd.r,gd.g,smoothstep(3.7,2.9,wa))-.5)*1.0*nah*(1.-uPiste);bunt*=1.+((texture2D(uGrund,w.xz*.085).r-.5)*.8+(texture2D(uGrund,w.xz*.021+.3).g-.5)*.7)*(1.-nah)*(1.-uPiste);float wiese=smoothstep(2.95,3.75,wa);bunt=mix(bunt,uDunkel,.16*nah*(1.-L.z)*wiese*(1.-uPiste));
  if(wa<3.6&&uPiste<.5){                                       // Pflastersteine: gewölbt, mit Moos oder Schnee in den Fugen und Sonnenglanz
-  vec4 st=texture2D(uSteine,w.xz*.235),gr=texture2D(uRausch,w.xz*.043+.6);float sn=menge(w.xz).w,fern=1.-smoothstep(16.,44.,t);
-  float da=smoothstep(.10,.0,gr.g*.62+gr.r*.38+.34*smoothstep(1.7,3.2,wa)+.22*(st.a-.5)-(.18+uPfl.x*.72)+sn*.10);da*=1.-smoothstep(3.0,3.5,wa);
-  float ho=st.b,stein=smoothstep(.12,.42,ho)*da;vec3 M=normalize(N+vec3(st.r-.5,0.,st.g-.5)*.95*da*(.3+.7*fern));
+  vec4 st=texture2D(uSteine,w.xz*.235),sf=texture2D(uSteinF,w.xz*.235),gr=texture2D(uRausch,w.xz*.043+.6);float sn=menge(w.xz).w,fern=1.-smoothstep(16.,44.,t);
+  float da=smoothstep(.10,.0,gr.g*.62+gr.r*.38+.34*smoothstep(1.7,3.2,wa)+.22*(sf.b-.5)-(.18+uPfl.x*.72)+sn*.10);da*=1.-smoothstep(3.0,3.5,wa);
+  float ho=sf.g,stein=smoothstep(.12,.42,ho)*da;vec3 M=normalize(N+vec3(st.r-.5,0.,st.g-.5)*.95*da*(.3+.7*fern));
   float li=clamp(.60+(dot(M,uSun)-dot(N,uSun))*1.15+(f.g-.5)*.4,0.,1.25),fl=lichtfleck(w.xz);
-  vec3 sc=uStein*(.84+.26*st.a);sc=mix(sc,mix(uStein,uA3,.35),step(.78,st.a)*.5);sc=mix(sc,mix(uStein,uWeg,.7),step(st.a,.3)*.6);
-  sc=mix(mix(sc*.62,uDunkel,.20),sc*1.02,li)*fl;
+  vec3 sc=uStein*(.84+.26*sf.b);sc=mix(sc,mix(uStein,uA3,.35),step(.78,sf.b)*.35);sc=mix(sc,mix(uStein,uWeg,.7),step(sf.b,.3)*.6);float foto=(sf.r*1.62-1.)*.95+1.,hohl=mix(.35,.62,uNacht)+mix(.65,.45,uNacht)*st.b;sc*=foto;
+  sc=mix(mix(sc*.62,uDunkel,.20),sc*1.02,li)*fl*hohl;
   vec3 fuge=mix(bunt*.62,mix(uDunkel,uHell,.25+.5*f.r)*fl*.85,uPfl.y*smoothstep(.3,.6,gr.b+f.r*.3));
-  fuge=mix(fuge,sc*.80,.45);   // ruhige Fugen: Sterne und Hindernisse sollen auffallen, nicht das Pflaster
+  fuge=mix(fuge*(.55+.75*sf.r)*hohl,sc*.80,.35);   // ruhige Fugen: Sterne und Hindernisse sollen auffallen, nicht das Pflaster
   float decke=smoothstep(.62,.30,ho+(f.r-.5)*.5+.35-sn*.62)*sn;                       // Schnee liegt in den Fugen und auf manchen Steinen
   vec3 p=mix(fuge,sc,stein);p=mix(p,mix(vec3(.95,.97,1.)*uTon*fl,sc,.45),decke);p+=uA1*uPfl.w*(1.-smoothstep(.05,.5,ho))*smoothstep(.42,.7,gr.r+.18*sin(uUhr*.8+w.z*.5))*.38;
   bunt=mix(bunt,p,da);
@@ -262,9 +262,9 @@ void main(){vec2 q=wickel(ort.xy,uMittel,uKachel);vec2 p=q+halm.xy*uStreu;vec3 r
  float br=max(.012+.011*halm.w,dist*uBreite)*(.62+1.7*t-2.2*t*t)*step(.02,g);
  vec3 w=vec3(p.x,hoehe(p),p.y);w.xz+=sv*position.x*br+bieg*t*t*g;w.y+=t*g*(1.-.3*t*length(bieg))-.02;
  vec3 bod=bodenBunt(p,N,L);float nahF=(1.-smoothstep(8.,46.,dist))*(1.-L.z);
- vec3 sp=mix(uHell,uSonne,.1+.22*halm.w)*(1.02+.12*ort.z)*lichtfleck(p);sp=mix(sp,mix(uA3,uHell,.5),L.y*.0+L.z*(.15+.55*halm.w));sp=mix(sp,mix(uHell,uA2,.42),L.x*smoothstep(.45,.8,a.b)*.8);
+ vec3 sp=mix(uHell*mix(vec3(.72,.80,.62),vec3(1.10,1.0,.82),fract(ort.z*11.+halm.w*3.)),uSonne,.04+.18*halm.w)*(.84+.24*ort.z)*lichtfleck(p);sp=mix(sp,mix(uA3,uHell,.5),L.y*.0+L.z*(.15+.55*halm.w));sp=mix(sp,mix(uHell,uA2,.42),L.x*smoothstep(.45,.8,a.b)*.8);
  sp=mix(sp,mix(uHell,uA1,.55),L.w*(.3+.7*halm.w));sp=mix(sp,mix(vec3(.16,.62,.50),vec3(.62,.86,.42),halm.w),uFern.y);sp=mix(sp,vec3(.93,.96,1.)*uTon,min(M.w*1.1,.85));
- vec3 c=mix(mix(bod,uDunkel,.16*nahF),sp,min(1.,t*(.75+.3*t))*(uBreite>.0018?.7:1.));
+ vec3 c=mix(mix(bod,uDunkel,.46*nahF),sp,min(1.,t*(.75+.3*t))*(uBreite>.0018?.7:1.));
  float geg=pow(max(dot(normalize(w-cameraPosition),uSun),0.),7.);c+=uSonne*geg*t*.42;
  c+=uSonne*max(bg-.7,0.)*t*.12;c+=uA1*L.w*t*t*t*.28;
  float mr=smoothstep(.12,.72,m);vec3 gr=mix(farblos(c),mix(vec3(.985,.955,.9),vec3(.50,.54,.70),uNacht),.42);c=mix(gr,c,mr);
@@ -393,20 +393,28 @@ void main(){float m=maskeW(ort.xz),ty=daten.x,wd=daten.z*(1.+1.5*uFern.y),saat=f
  if(ty>4.5&&ty<5.5){float a=uUhr*.55+saat*6.;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));q.y-=daten.w;q.xy=r*q.xy;q.y+=daten.w;n.xy=r*n.xy;}
  float bg=wind(ort.xz,saat);q.xz+=vec2(.16,.07)*bg*wd*(q.y*.06)+.035*wd*sin(uUhr*mix(2.6,1.3,uFern.y)+position.yx*2.3+position.z);
  float c=cos(sorte.x),s=sin(sorte.x);q.xz=mat2(c,s,-s,c)*q.xz;n.xz=mat2(c,s,-s,c)*n.xz;
- w=ort.xyz+q*ort.w;o=position;if(ty>.5&&ty<1.5){o.xz=mat2(c,s,-s,c)*o.xz;o*=ort.w;}fa=farb;float gl=0.;sn=menge(ort.xz).w;
- bool laub=(ty>.5&&ty<2.5)||ty>7.5;if(laub)fa*=sorte.yzw;if(ty>1.5&&ty<2.5)fa=mix(fa,uSonne*sorte.yzw,.10+.12*fract(position.x*7.3));
- if(ty>2.5&&ty<3.5)gl=1.;else if(ty>6.5&&ty<7.5){gl=1.;fa*=1.12+.3*sin(uUhr*2.4+daten.w*6.283);}else if(ty>7.5)gl=.75;
- if(gl>0.||ty>5.5)sn=0.;else fa*=uTon*mix(lichtfleck(ort.xz),1.,.4);
- fs=mix(fa*fa*.74,mix(uDunkel,uOben,.4),.2);if(ty<.5)fs=mix(fa*.76,uDunkel,.13);
- v=vec4(daten.y,smoothstep(.08,.75,m),gl,ty);fa+=uSonne*m*(1.-m)*1.3*step(.5,ty);
+ w=ort.xyz+q*ort.w;o=position;if(ty>8.5&&ty<9.5){float ze=floor(daten.w*.25),ec=daten.w-ze*4.;o=vec3((vec2(step(.5,ec)*step(ec,2.5),step(1.5,ec))+vec2(mod(ze,2.),floor(ze*.5)))*.5,0.);}if((ty>.5&&ty<1.5)||ty>9.5){o.xz=mat2(c,s,-s,c)*o.xz;o*=ort.w;}fa=farb;float gl=0.;sn=menge(ort.xz).w;
+ bool laub=(ty>.5&&ty<2.5)||(ty>7.5&&ty<9.5);if(laub){fa*=sorte.yzw;fa=mix(vec3(dot(fa,vec3(.3,.59,.11))),fa,.80);}if(ty>1.5&&ty<2.5)fa=mix(fa,uSonne*sorte.yzw,.10+.12*fract(position.x*7.3));
+ if(ty>2.5&&ty<3.5)gl=1.;else if(ty>6.5&&ty<7.5){gl=1.;fa*=1.12+.3*sin(uUhr*2.4+daten.w*6.283);}else if(ty>7.5&&ty<8.5)gl=.75;
+ if(gl>0.||(ty>5.5&&ty<8.5))sn=0.;else fa*=uTon*mix(lichtfleck(ort.xz),1.,.4);
+ fs=mix(fa*fa*.74,mix(uDunkel,uOben,.4),.2);if(ty<.5||ty>9.5)fs=mix(fa*.76,uDunkel,.13);
+ v=vec4(daten.y,smoothstep(.08,.75,m),gl,ty<.5?daten.w*.1:ty);fa+=uSonne*m*(1.-m)*1.3*step(.5,ty);
  ${PV}}`, /* glsl */`varying vec3 w,n,o,fa,fs;varying vec4 v;varying float sn;
-void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t,N=normalize(n);float fest=v.w<.5||v.w>3.5?1.:0.;
+void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t,N=normalize(n);float fest=v.w<.5||(v.w>3.5&&v.w<8.5)||v.w>9.5?1.:0.,karte=0.,blk=1.;
+ if(v.w>8.5&&v.w<9.5){vec3 q=texture2D(uBlatt,o.xy).rgb;if(q.b<mix(.5,.26,smoothstep(12.,60.,t)))discard;karte=1.;blk=q.r;fest=q.g;}
  float dab=texture2D(uRausch,o.xy*.105+o.z*.063).r+texture2D(uRausch,o.zy*.24+o.x*.11).g-1.;
  vec3 a=fa,sch=fs;float tief=0.;
- if(v.w>.5&&v.w<1.5){vec2 bw=blattwerk(o*.30,N,1.4*(1.-smoothstep(30.,80.,t)));tief=(bw.x-.52)*(1.-smoothstep(50.,110.,t));a*=.86+.30*bw.y;a=mix(a,a*a*1.1+uSonne*.12,step(.8,bw.y)*.35);dab*=.2;}
+ if(karte>.5){tief=(blk-.80)*1.6;a*=.62+.62*fest;a=mix(a,a*a*1.1+uSonne*.12,step(.8,fest)*.3);fest=0.;dab=0.;}
+ if(v.w<.5){vec3 an=abs(N);float x=step(an.z,an.x),fl=step(max(an.x,an.z)*.9,an.y);vec2 q=mix(vec2(mix(o.x,o.z,x),-o.y),o.xz,fl);float ri;   // Putz und Fels, Holz, Dachziegel
+  if(v.w<.05)ri=texture2D(uBau,q*.23).b*.75+texture2D(uBau,q*.61+.3).b*.25;
+  else if(v.w<.15)ri=texture2D(uBau,q*vec2(.7,.33)).r;
+  else ri=mix(texture2D(uBau,vec2(o.z,abs(o.x)*.7-o.y*.75)*.42).g,texture2D(uBau,q*.6).r,step(.8,an.z));
+  a*=.30+1.36*ri;sch*=.45+1.06*ri;dab*=.35;}
+ if(v.w>9.5){float ri=mix(texture2D(uGrund,o.xy*vec2(.55,.34)).b,texture2D(uGrund,o.zy*vec2(.55,.34)).b,smoothstep(.35,.65,abs(N.x)));a*=.45+1.1*ri;sch*=.55+.9*ri;dab*=.3;}
+ if(v.w>.5&&v.w<1.5){vec2 bw=blattwerk(o*.55,N,1.4*(1.-smoothstep(30.,80.,t)));tief=(bw.x-.52)*(1.-smoothstep(50.,110.,t));a*=.86+.30*bw.y;a=mix(a,a*a*1.1+uSonne*.12,step(.8,bw.y)*.35);dab*=.2;}
  if(v.w>3.5&&v.w<4.5){float ri=texture2D(uRausch,vec2(atan(n.x,n.z)*.09,o.y*.42)).g;a=mix(a,vec3(.2,.17,.22),smoothstep(.6,.68,ri));}
  if(v.w>5.5&&v.w<6.5){float st=texture2D(uRausch,vec2(o.z*.3,o.y*.045+uUhr*.3)).g*.6+texture2D(uRausch,vec2(o.z*.7,o.y*.09+uUhr*.5)).r*.5;a=mix(mix(uOben,vec3(.45,.8,.88),.7),vec3(1.),smoothstep(.38,.7,st));sch=a*.85;}
- float weiss=sn*smoothstep(.32,.72,N.y+dab*.45);a=mix(a,vec3(.97,.98,1.)*uTon,weiss);sch=mix(sch,vec3(.60,.69,.95)*uTon,weiss);
+ float weiss=sn*smoothstep(.32,.72,N.y+dab*.45)*mix(1.,smoothstep(.45,.85,blk),karte);a=mix(a,vec3(.97,.98,1.)*uTon,weiss);sch=mix(sch,vec3(.60,.69,.95)*uTon,weiss);
  float so=dot(N,uSun);
  float l=N.y*.56+so*.34+.44+dab*.52*(1.-.65*fest)+tief*.95;l=smoothstep(.08,.95,l)*(.45+.55*v.x);
  vec3 c=mix(sch,a,l);c*=.8+.24*v.x;
@@ -521,7 +529,7 @@ void main(){float k=floor(ort.x*4.),ri=mod(k,2.)<.5?1.:-1.;float b=mod(uUhr*(.02
 // ---------- Zusammenbau ----------
 // q: deko 0..1, weihnachten, tafeln (Fröbel-Tafeln aus lauf-welt.js, Vorderseite +z)
 export function baueWelt(szene, q = {}) {
-  W.uRausch.value = rauschen(); U.uSteine.value = steine(); U.uLaub.value = laub(); U.uWolken.value = wolken(); samen = 4242; if (q.weihnachten) { winterlich(); festlich(); }
+  W.uRausch.value = rauschen(); U.uLaub.value ??= laub(); samen = 4242; if (q.weihnachten) { winterlich(); festlich(); }
   const gruppe = new T.Group(); gruppe.name = "welt"; szene.add(gruppe);
   const bod = boden(), grasNah = gras(380, 8, 3, [.6, 2], .24, 1, .0013), grasMitte = gras(740, 7, 2, [8, 11.5], .36, 1.08, .0015), grasFern = gras(1250, 6, 1, [25, 31], .7, 1.25, .0021), bl = blumen(170), ri = rispen(270), vg = vordergrund(10), tl = teilchen(q.weihnachten ? 130 : 100), vo = voegel(9), wa = wasser(), fa = falter(7), fi = fische(44);
   gruppe.add(himmel(), berge(), bod, grasNah, grasMitte, grasFern, bl, ri, vg, tl, vo, wa, fa, fi);

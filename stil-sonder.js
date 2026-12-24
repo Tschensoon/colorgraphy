@@ -161,7 +161,7 @@ export function sonder(T, STIL) {
           vec3 hell = mix(mix(son, vec3(1.), .55), hor, .15), dunkel = mix(hor, oben, .45);
           for (int i = 0; i < 2; i++) { float q = float(i);   // Haufenwolken aus der gemalten Kachel der Laufwelt
             vec2 u = vec2(a * (.62 - .16 * q) + zeit * (.0006 + q * .0007) + q * .37 + .08, (e - .03 - .13 * q) / (.36 + .22 * q)); if (u.y < 0. || u.y > 1.) continue;
-            vec4 k = texture2D(uWolken, u); float dw = k.a * smoothstep(0., .14, u.y) * (1. - .7 * exp(-r * r * 160.));
+            vec4 k = texture2D(uWolken, u).rrrg; float dw = k.a * smoothstep(0., .14, u.y) * (1. - .7 * exp(-r * r * 160.));
             vec3 f = mix(dunkel, hell, smoothstep(.5, .95, k.r)) + son * (1. - k.a) * k.a * 1.6 * exp(-r * 2.6); c = mix(c, f, dw * (.92 - .15 * q) * wo); }
           c += son * (.5 * exp(-r * r * 60.) + .22 * exp(-r * 4.5));
           c = mix(c, mix(son, vec3(1.), .75) * 1.12, smoothstep(gr + .003, gr - .003, r));
