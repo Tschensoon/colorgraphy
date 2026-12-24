@@ -481,7 +481,7 @@ export function dorf(K) {
     <div class="ld-kopf"><p class="ld-titel">Fröbeldorf</p><p class="ld-werte"><b class="ld-sterne"></b><span class="ld-bonus"></span></p></div>
     <button type="button" class="lauf-rund ld-zurueck" aria-label="Dorf verlassen">✕</button>
     <button type="button" class="ld-gruss" hidden><i>🎁</i><span><b></b><small>Hier tippen und Sterne abholen</small></span></button>
-    <p class="ld-tipp">Tipp auf ein Gebäude. Wischen bewegt dich durchs Dorf.</p>
+    <p class="ld-tipp">Tipp auf einen Bauplatz. Wischen bewegt dich durchs Dorf.</p>
     <div class="ld-karte" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><p class="ld-hinweis" role="status"></p></div>`;
   rahmen.append(ui);
   const $ = (s) => ui.querySelector(s), karte = $(".ld-karte"), tipp = $(".ld-tipp");
@@ -491,11 +491,11 @@ export function dorf(K) {
   const gruss = $(".ld-gruss"); gruss.addEventListener("click", () => { if (!geschenkBei) return; blick.zz = max(ENDE + 8, min(8, geschenkBei.z + 9)); antippen(geschenkBei); });
   const rede = document.createElement("p"); rede.className = "ld-rede"; rede.hidden = true; $(".ld-pins").append(rede); let redner = null, redeZeit = 0;
   const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  let offen = null; const punkte = (s) => Array.from({ length: STUFEN }, (_, i) => `<u${i < s ? ' class="an"' : ""}></u>`).join("");
+  let offen = null;
   function anzeigen() {
     const n = stufen(konto); $(".ld-sterne").textContent = `★ ${zahl(konto.sterne)}`; $(".ld-bonus").textContent = n ? `+${n * BONUS} % Sterne je Runde` : "";
-    for (const p of plaetze) { const s = stufe(p.g), preis = p.g.preise[s]; p.pin.innerHTML = `<b></b>${s ? `<i class="ld-punkte">${punkte(s)}</i>` : ""}<span></span>`; p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = s >= STUFEN ? "" : `${s ? "Ausbauen" : "Bauen"} · ${zahl(preis)} ★`; p.pin.setAttribute("aria-label", `${p.g.name}, ${s ? `Stufe ${s} von ${STUFEN}` : "noch nicht gebaut"}${s < STUFEN ? `, ${s ? "ausbauen" : "bauen"} für ${zahl(preis)} Sterne` : ""}`); p.pin.classList.toggle("geht", s < STUFEN && konto.sterne >= preis); p.pin.classList.toggle("voll", s >= STUFEN); }
-    const zeig = !!geschenkBei && !offen; gruss.hidden = !zeig; if (zeig) gruss.querySelector("b").textContent = `${K.name(geschenkBei.id)} hat ein Geschenk für dich!`; tipp.hidden = zeig || !!offen || n > 0;
+    for (const p of plaetze) { const s = stufe(p.g), preis = p.g.preise[s]; p.pin.innerHTML = s ? `<i class="ld-pfeil"></i>` : `<b></b><span></span>`; if (!s) { p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = `${zahl(preis)} ★`; } p.zeigen = !s || s < STUFEN && konto.sterne >= preis; p.pin.classList.toggle("hoch", s > 0); p.pin.setAttribute("aria-label", `${p.g.name}, ${s ? `Stufe ${s} von ${STUFEN}` : "noch nicht gebaut"}${s < STUFEN ? `, ${s ? "ausbauen" : "bauen"} für ${zahl(preis)} Sterne` : ""}`); p.pin.classList.toggle("geht", s < STUFEN && konto.sterne >= preis); }
+    const zeig = !!geschenkBei && !offen; if (!zeig) gruss.hidden = true; else gruss.querySelector("b").textContent = `${K.name(geschenkBei.id)} hat ein Geschenk für dich!`; tipp.hidden = zeig || !!offen || n > 0;
     if (!offen) return; const g = offen.g, s = stufe(g), voll = s >= STUFEN, preis = g.preise[s], fehlt = voll ? 0 : preis - konto.sterne, k = $(".ld-bauen");
     $(".ld-name").textContent = g.name; $(".ld-stufe").textContent = voll ? "Fertig ausgebaut" : s ? `Stufe ${s} von ${STUFEN}, du kannst weiter ausbauen` : "Noch nicht gebaut"; $(".ld-weg").innerHTML = g.texte.map((_, i) => `<li class="${i < s ? "da" : i === s ? "jetzt" : ""}"><i>${i < s ? "✓" : i + 1}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = g.texte[i]; });
     $(".ld-nutzen").textContent = voll ? `Bringt dir +${STUFEN * BONUS} % Sterne je Runde` : `Bringt +${BONUS} % Sterne in jeder Runde`;
@@ -574,10 +574,10 @@ export function dorf(K) {
       const reihe = [...plaetze].sort((a, b) => b.g.z - a.g.z);   // vorn zuerst, verdeckte Schilder dahinter warten, bis man näher ist
       for (const p of reihe) {
         const y = p.o.position.y + (stufe(p.g) ? p.g.h * (.55 + .15 * stufe(p.g)) + .7 : 2.1); zp.set(p.g.x, y, p.g.z).project(kam);
-        const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = kam.position.z - p.g.z < 58 && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
+        const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = p.zeigen && kam.position.z - p.g.z < (stufe(p.g) ? 58 : 36) && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
         setzePin(p.pin, p.g.x, y, p.g.z, kam, !offen && frei); if (frei && zp.z < 1) belegt.push([x, Y, br, H]);
       }
-      const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, true); } else geschenkPin.style.visibility = "hidden";
+      const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, true); zp.set(zz.x, y, zz.z).project(kam); gruss.hidden = !!offen || (zp.z < 1 && abs(zp.x) < .95 && zp.y < .8 && zp.y > -.9); } else geschenkPin.style.visibility = "hidden";
       if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner); setzePin(rede, zz.x, y, zz.z, kam, true); } }
     },
     pruefen: { plaetze, vereinfachen, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei },
