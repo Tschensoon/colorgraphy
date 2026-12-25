@@ -368,6 +368,10 @@ export function sonder(T, STIL) {
     U: { sLicht: "#ffcf94", sHorizont: "#ffd39a", sOben: "#7b5aa6", sMitte: "#f09a8c", sSchatten: "#8068c4", sRand: .55, sSchattenKraft: .42, sHof: .3, sNacht: 0, sBodenDunst: .05 } };
   LICHT.wolken = { seite: [.45, .9, .6], welt: [.22, .3, -1], sonne: ["#fff0d0", 1.9], himmel: ["#cfe0ff", "#e6d0f0", 1.1], fuell: .8, laterne: ["#ffd9a0", 0, 0, 3, 0], schatten: 7, mitte: [0, 0],
     U: { sLicht: "#ffe9b8", sHorizont: "#ffe3c0", sOben: "#2f7fd4", sMitte: "#8cc6ee", sSchatten: "#7f86dc", sRand: .55, sSchattenKraft: .35, sHof: .3, sNacht: 0, sBodenDunst: 0 } };
+  LICHT.kita = { seite: [.5, .9, .62], welt: [.2, .4, -1], sonne: ["#ffe2b4", 1.5], himmel: ["#dce4fb", "#e0a888", .85], fuell: .45, laterne: ["#ffd9a0", 0, 0, 3, 0], schatten: 7, mitte: [0, 0],
+    U: { sLicht: "#ffe0a8", sHorizont: "#ffeecb", sOben: "#4a9fdc", sMitte: "#a8dcee", sSchatten: "#8c7cd0", sRand: .45, sSchattenKraft: .45, sHof: .15, sNacht: 0, sBodenDunst: 0 } };
+  LICHT.park = { seite: [.6, .85, .45], welt: [.2, .3, -1], sonne: ["#ffe8b8", 2], himmel: ["#c4dcfb", "#8ab86a", .85], fuell: .6, laterne: ["#ffd9a0", 0, 0, 3, 0], schatten: 8, mitte: [0, 0],
+    U: { sLicht: "#ffe6a4", sHorizont: "#fdf1cf", sOben: "#2f8fd0", sMitte: "#86cdea", sSchatten: "#6a78c8", sRand: .55, sSchattenKraft: .45, sHof: .3, sNacht: 0, sBodenDunst: .05 } };
   let alt = null, an = null;
   // k: { sonne, himmelLicht, laterne, szene, weg: [Objekte, die im Sonderlevel unsichtbar bleiben] }, je Bild nach lichtSchritt aufrufen
   function licht(name, k) {
@@ -383,7 +387,7 @@ export function sonder(T, STIL) {
     STIL.fuell = L.fuell; STIL.welt.set(...L.welt).normalize();
     k.sonne.color.set(L.sonne[0]); k.sonne.intensity = L.sonne[1]; k.himmelLicht.color.set(L.himmel[0]); k.himmelLicht.groundColor.set(L.himmel[1]); k.himmelLicht.intensity = L.himmel[2];
     k.laterne.color.set(L.laterne[0]); k.laterne.intensity = L.laterne[1]; k.laterne.position.set(L.laterne[2], L.laterne[3], L.laterne[4]);
-    const [mx, mz] = L.mitte; k.sonne.target.position.set(mx, 1, mz); k.sonne.position.set(...L.seite).normalize().multiplyScalar(24).add(k.sonne.target.position);
+    const [mx, mz] = k.ort || L.mitte; k.sonne.target.position.set(mx, 1, mz); k.sonne.position.set(...L.seite).normalize().multiplyScalar(24).add(k.sonne.target.position);
     if (k.hoch) { k.sonne.target.position.y += k.hoch; k.sonne.position.y += k.hoch; }   // hohe Level: Licht und Schattenkarte steigen mit
     if (k.weit && Math.abs(sc.right - k.weit) > .3) { Object.assign(sc, { left: -k.weit, right: k.weit, top: k.weit, bottom: -k.weit }); sc.updateProjectionMatrix(); }
     k.szene.fog.near = name === "garten" ? 20 : 60; k.szene.fog.far = name === "garten" ? 120 : 400; k.szene.fog.color.set(L.U.sHorizont);

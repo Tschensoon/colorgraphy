@@ -47,7 +47,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=73"), import("./lauf-ton.js?v=15"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./lauf-turm.js?v=1"), import("./lauf-wolken.js?v=1"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=74"), import("./lauf-ton.js?v=15"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=3"), import("./lauf-pfeile.js?v=5"), import("./lauf-pulli.js?v=3"), import("./lauf-turm.js?v=1"), import("./lauf-wolken.js?v=1"), import("./rennt/kern.js"), import("./rennt/welt.js"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
         .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
@@ -411,7 +411,7 @@ if (rahmen) {
     Object.assign(B, { schild: 0, ruhe: 0, magnet: 0, doppelt: 0, schubs: null, langsam: 0, halb: 0 });
     FL.naechsteArt = "folie"; FL.schlittenBei = 0; FL.sonder = null;
     SL.an = false; SL.letzte = null; if (slotUI) slotUI.hidden = true;
-    Object.assign(R, { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false, kopf: 0, turm: 0, wolken: 0, wind: 0 });
+    Object.assign(R, { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false, kopf: 0, turm: 0, wolken: 0, wind: 0, knaeuel: 0, enten: 0, burg: 0 });
     RE.genutzt = false; RE.schutz = 0; RE.szene = null; weiterFeld.hidden = true;
     tempo = START_TEMPO; punkte = 0; sternZahl = 0; strecke = 0; wackeln = 0; schlussSzene = null;
     Object.assign(S, { idx: 0, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
@@ -479,7 +479,7 @@ if (rahmen) {
     if (zustand === "laeuft") e.preventDefault();
     if (!wisch) return;
     if (FO.an) { const t = e.touches[0]; folieWisch(t.clientX - wisch.lx); wisch.lx = t.clientX; return; }
-    if (ZL.an) { const t = e.touches[0]; if (zustand === "laeuft" && ZL.an.ziehen) ZL.an.ziehen(t.clientX - wisch.lx, huelle.clientWidth); wisch.lx = t.clientX; return; }
+    if (ZL.an) { const t = e.touches[0]; if (zustand === "laeuft" && ZL.an.ziehen) ZL.an.ziehen(t.clientX - wisch.lx, huelle.clientWidth, t.clientY - wisch.ly); wisch.lx = t.clientX; wisch.ly = t.clientY; return; }
     if (zustand !== "laeuft" || BU.an || PF.an || PU.an || DU.an) return;   // hier zählt nur das Antippen, ein verrutschter Finger soll nicht zusätzlich eine Tür öffnen oder werfen
     if (FL.an) {                      // im Flug folgt das Flugzeug dem Finger (relativ, egal wo man hinfasst)
       const t = e.touches[0], k = 18 / Math.max(300, huelle.clientWidth);
@@ -493,13 +493,13 @@ if (rahmen) {
     wisch.fertig = true;   // schon während des Wischens auslösen, das fühlt sich schneller an
     eingabe(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "links" : "rechts") : (dy < 0 ? "hoch" : "runter"));
   }, { passive: false });
-  huelle.addEventListener("touchend", () => { wisch = null; });
+  huelle.addEventListener("touchend", () => { wisch = null; if (ZL.an && ZL.an.loslassen) ZL.an.loslassen(); });
   // Einpacken geht auch mit gedrückter Maustaste
   let mausX = null;
   huelle.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") mausX = e.clientX; if (BU.an && renderer && e.target === renderer.domElement) bueroTippen(e); if (PF.an && renderer && e.target === renderer.domElement) pfeileTippen(e); if (PU.an && renderer && e.target === renderer.domElement) pulliTippen(e); if (ZL.an && ZL.an.tippen && renderer && e.target === renderer.domElement) ZL.an.tippen(); });
-  huelle.addEventListener("pointermove", (e) => { if (PF.an && renderer) pfeileZeiger(e); if (ZL.an && ZL.an.ziehen && e.pointerType === "mouse" && (mausX !== null || !ZL.an.nurGedrueckt)) ZL.an.ziehen(e.movementX, huelle.clientWidth); });
+  huelle.addEventListener("pointermove", (e) => { if (PF.an && renderer) pfeileZeiger(e); if (ZL.an && ZL.an.ziehen && e.pointerType === "mouse" && (mausX !== null || !ZL.an.nurGedrueckt)) ZL.an.ziehen(e.movementX, huelle.clientWidth, e.movementY); });
   addEventListener("pointermove", (e) => { if (mausX !== null && e.pointerType === "mouse" && FO.an) { folieWisch(e.clientX - mausX); mausX = e.clientX; } });
-  addEventListener("pointerup", () => { mausX = null; });
+  addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && mausX !== null && ZL.an && ZL.an.loslassen) ZL.an.loslassen(); mausX = null; });
 
   // ---------- Pause und Ton ----------
   const zweiBeine = (f) => !!(f.mensch || f.zweibeiner);   // Anja und Fröbelinchen laufen aufrecht und haben Arme
@@ -620,6 +620,9 @@ if (rahmen) {
     { id: "turm", text: "Stapel im Tortenturm 12 Böden", lohn: 60, ok: () => (R.turm || 0) >= 12 },
     { id: "wolken", text: "Hüpf auf den Wolken 45 Meter hoch", lohn: 60, ok: () => (R.wolken || 0) >= 45 },
     { id: "wind", text: "Sammle im Farbenwind 40 Farbtropfen", lohn: 60, ok: () => (R.wind || 0) >= 40 },
+    { id: "knaeuel", text: "Roll das Wollknäuel auf 2 Meter", lohn: 60, ok: () => (R.knaeuel || 0) >= 200 },
+    { id: "enten", text: "Bring 20 Küken zum Teich", lohn: 60, ok: () => (R.enten || 0) >= 20 },
+    { id: "burg", text: "Hol mit dem Katapult 6 Sterne herunter", lohn: 60, ok: () => (R.burg || 0) >= 6 },
     { id: "riff", text: "Tauch bis zum Unterwasser-Riff", lohn: 80, ok: () => R.welt >= 7 },
     { id: "meter2500", text: "Lauf 2500 Meter", lohn: 80, ok: () => strecke >= 2500 },
     { id: "luftwelt", text: "Flieg in die Luftwelt", lohn: 100, ok: () => R.flug >= 1 },
@@ -1901,6 +1904,7 @@ if (rahmen) {
     ["pulli", () => !uAylin, () => { uAylin = W.person("aylinPulli"); uAylin.gruppe.traverse(o => { if (o.isSkinnedMesh) uNetz = o; }); uBuehne.add(uAylin.gruppe); return uAylin; }],
     ["turm", () => ZL.alle.turm && !ZL.fertig.turm, () => zusatzBauen("turm")],
     ["wolken", () => ZL.alle.wolken && !ZL.fertig.wolken, () => zusatzBauen("wolken")],
+    ...["knaeuel", "enten", "burg"].map(id => [id, () => ZL.alle[id] && !ZL.fertig[id], () => zusatzBauen(id)]),
     ["wind", () => ZL.alle.wind && !ZL.fertig.wind, () => zusatzBauen("wind"), true],   // bringt eine eigene Landschaft mit: nur bauen, wenn die Walze dort stehen bleibt
   ];
   function leuteBauen(art, nurEine) {                    // art = Sonderlevel oder null für alle
@@ -2680,7 +2684,7 @@ if (rahmen) {
   // ---------- Sonderlevel-Slot ----------
   // Ist die Punktzahl für das nächste Sonderlevel erreicht, hält das Spiel kurz an und eine Slot-Walze dreht sich.
   // Sie bleibt zufällig auf einem Sonderlevel stehen (nie zweimal dasselbe hintereinander).
-  const SLOT_LEVEL = [["folie", "🎁", "Einpacken"], ["luft", "✈️", "Luftwelt"], ["pfeile", "🎯", "Pfeil-Duell"], ["wasser", "🚤", "Bootsfahrt"], ["duell", "🛏️", "Kissenschlacht"], ["buero", "🗄️", "Ankes Büro"], ["pulli", "🧶", "Pulli-Werkstatt"], ["turm", "🎂", "Tortenturm"], ["wolken", "☁️", "Wolkenhüpfen"], ["wind", "🪂", "Farbenwind"]];
+  const SLOT_LEVEL = [["folie", "🎁", "Einpacken"], ["luft", "✈️", "Luftwelt"], ["pfeile", "🎯", "Pfeil-Duell"], ["wasser", "🚤", "Bootsfahrt"], ["duell", "🛏️", "Kissenschlacht"], ["buero", "🗄️", "Ankes Büro"], ["pulli", "🧶", "Pulli-Werkstatt"], ["turm", "🎂", "Tortenturm"], ["wolken", "☁️", "Wolkenhüpfen"], ["wind", "🪂", "Farbenwind"], ["knaeuel", "🧶", "Riesen-Wollknäuel"], ["enten", "🐥", "Entenparade"], ["burg", "🏰", "Burgen-Katapult"]];
   const SL = { an: false, schritte: [], k: 0, warte: 0, halten: 0, idx: 0, letzte: null };
   let slotUI = null;
   function slotStart() {
@@ -2689,7 +2693,7 @@ if (rahmen) {
       slotUI.innerHTML = `<div class="sl-karte"><p class="sl-titel">🎰 Sonderlevel!</p><div class="sl-fenster"><div class="sl-zeile sl-vor"></div><div class="sl-zeile sl-jetzt"></div><div class="sl-zeile sl-nach"></div></div></div>`;
       blende.after(slotUI);
     }
-    const n = SLOT_LEVEL.length, wahlen = SLOT_LEVEL.map((l, i) => i).filter(i => SLOT_LEVEL[i][0] !== SL.letzte && (SLOT_LEVEL[i][0] !== "wind" || ZL.alle.wind));
+    const n = SLOT_LEVEL.length, wahlen = SLOT_LEVEL.map((l, i) => i).filter(i => SLOT_LEVEL[i][0] !== SL.letzte && (!ZL.spaet.includes(SLOT_LEVEL[i][0]) || ZL.alle[SLOT_LEVEL[i][0]]));
     const ziel = wahlen[Math.floor(Math.random() * wahlen.length)], N = 20 + Math.floor(Math.random() * n);
     // Schrittzeiten: erst schnell, dann immer langsamer; die Walze startet so, dass sie genau auf dem Ziel stehen bleibt
     SL.schritte = Array.from({ length: N }, (_, k) => .05 + .32 * Math.pow((k + 1) / N, 3));
@@ -3361,16 +3365,23 @@ if (rahmen) {
   }
 
   // ---------- Zusatzlevel: Tortenturm, Wolkenhüpfen, Farbenwind ----------
-  // Jedes Level steht in einer eigenen Datei (lauf-turm.js, lauf-wolken.js, lauf-wind.js) und liefert bauen, beginnen, schritt, schluss, bild
+  // Jedes Level steht in einer eigenen Datei (lauf-turm.js, lauf-wolken.js, lauf-wind.js, lauf-knaeuel.js, lauf-enten.js, lauf-burg.js) und liefert bauen, beginnen, schritt, schluss, bild
   // und enden. Hier liegt, was alle gleich brauchen: Ein- und Ausblenden, Zeit, Anzeige, Licht. K ist ihr Zugang zum Spiel.
-  const ZL = { an: null, alle: {}, fertig: {}, zeit: 0, intro: 0, ende: 0, ausblenden: 0 };
+  const ZL = { an: null, alle: {}, fertig: {}, zeit: 0, intro: 0, ende: 0, ausblenden: 0, spaet: ["wind", "knaeuel", "enten", "burg"] };   // spaet: werden erst nachgeladen
   let zusatzUI = null, zusatzK = null;
   function zusatzAufbauen(tm, wm) {
     const wo = new THREE.Vector3();
     zusatzK = {
       THREE, W, FW, T, kamera, renderer, handy, zufall, funkeln, meldung, R, get spieler() { return spieler; },
       spielt: () => zustand === "laeuft" && !ZL.ende && !ZL.ausblenden && ZL.intro <= 0,
-      uhr: () => ZL.zeit, tastenX: () => FL.tasten.x, guete: () => qualitaet,
+      uhr: () => ZL.zeit, tastenX: () => FL.tasten.x, stossen(s) { wackeln = Math.max(wackeln, s); },
+      // Daumenknüppel: der Finger darf überall liegen, gezogen wird die Richtung. Nach dem Loslassen geht es geradeaus weiter.
+      knueppel() {
+        let x = 0, y = 0, rx = 0, rz = -1;
+        return { neu(a, b) { x = y = 0; rx = a; rz = b; }, loslassen() { x = y = 0; },
+          ziehen(dx, breite, dy = 0) { x += dx; y += dy; const l = Math.hypot(x, y); if (l > 46) { x *= 46 / l; y *= 46 / l; } if (l > 9) { rx = x / Math.hypot(x, y); rz = y / Math.hypot(x, y); } },
+          richtung() { const tx = FL.tasten.x, ty = FL.tasten.y; if (tx || ty) { const l = Math.hypot(tx, ty); rx = tx / l; rz = -ty / l; } return [rx, rz]; } };
+      }, guete: () => qualitaet,
       lohn(p, s) { punkte += p; sternZahl += s; if (s) GE.freude = .4; },
       wackeln(dt) { if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .4; } },
       sichtfeld(fov, dt) { kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix(); },
@@ -3381,15 +3392,15 @@ if (rahmen) {
         blende.after(z);
         z.animate([{ transform: "translate(-50%,-50%) scale(.5)", opacity: 0 }, { transform: "translate(-50%,-90%) scale(1.15)", opacity: 1, offset: .2 }, { transform: "translate(-50%,-240%) scale(1)", opacity: 0 }], { duration: 950, easing: "ease-out" }).onfinish = () => z.remove();
       },
-      // Körperhaltung der eigenen Figur: steht, jubel, hoch (steigt), fallen
+      // Körperhaltung der eigenen Figur: steht, jubel, lauf, hoch (steigt), fallen
       haltung(art, t) {
-        const s = Math.sin(t * 13), luft = art === "hoch" || art === "fallen"; spieler.koerper.position.y = 0; spieler.koerper.rotation.set(0, 0, 0);
+        const s = Math.sin(t * 13), lauf = art === "lauf", luft = art === "hoch" || art === "fallen"; spieler.koerper.position.y = lauf ? Math.abs(Math.cos(t * 13)) * .06 : 0; spieler.koerper.rotation.set(lauf ? -.08 : 0, 0, lauf ? s * .04 : 0);
         spieler.hals.rotation.x = art === "hoch" ? .18 : art === "fallen" ? -.15 : Math.sin(t * 1.4) * .06;
         if (spieler.schwanz) spieler.schwanz.rotation.z = Math.sin(t * (art === "steht" ? 4 : 9)) * .4;
         if (zweiBeine(spieler)) {
-          spieler.beine.forEach((b, i) => { b.oben.rotation.x = art === "hoch" ? (i ? -.25 : .7) : art === "fallen" ? .45 + (i ? s : -s) * .25 : 0; b.unten.rotation.x = art === "hoch" ? (i ? -.35 : -1.1) : art === "fallen" ? -.7 : 0; });
-          spieler.arme.forEach((a, i) => { const q = i ? 1 : -1, w = art === "jubel" ? 2.5 + s * .25 : art === "hoch" ? 2.1 : art === "fallen" ? 1.5 + s * .4 : .1; a.oben.rotation.set(0, 0, q * w); a.unten.rotation.set(art === "steht" ? .15 : 0, 0, art === "steht" ? 0 : q * .3); });
-        } else spieler.beine.forEach((b, i) => { const vorn = i < 2; b.oben.rotation.x = luft ? (vorn ? .7 : -.55) + s * .06 : art === "jubel" && i === 1 ? 1.05 + s * .3 : 0; b.unten.rotation.x = luft ? (vorn ? -1 : -.5) : art === "jubel" && i === 1 ? -1.1 : 0; });
+          spieler.beine.forEach((b, i) => { if (lauf) { const w = i ? -s : s; b.oben.rotation.x = w * .85; b.unten.rotation.x = -Math.max(0, -w) * 1.1 - .1; return; } b.oben.rotation.x = art === "hoch" ? (i ? -.25 : .7) : art === "fallen" ? .45 + (i ? s : -s) * .25 : 0; b.unten.rotation.x = art === "hoch" ? (i ? -.35 : -1.1) : art === "fallen" ? -.7 : 0; });
+          spieler.arme.forEach((a, i) => { const q = i ? 1 : -1; if (lauf) { a.oben.rotation.set((i ? s : -s) * .75, 0, q * .2); a.unten.rotation.set(.9, 0, 0); return; } const w = art === "jubel" ? 2.5 + s * .25 : art === "hoch" ? 2.1 : art === "fallen" ? 1.5 + s * .4 : .1; a.oben.rotation.set(0, 0, q * w); a.unten.rotation.set(art === "steht" ? .15 : 0, 0, art === "steht" ? 0 : q * .3); });
+        } else spieler.beine.forEach((b, i) => { const vorn = i < 2; if (lauf) { const w = i === 0 || i === 3 ? s : -s; b.oben.rotation.x = w * .7; b.unten.rotation.x = -Math.max(0, -w) * .9; return; } b.oben.rotation.x = luft ? (vorn ? .7 : -.55) + s * .06 : art === "jubel" && i === 1 ? 1.05 + s * .3 : 0; b.unten.rotation.x = luft ? (vorn ? -1 : -.5) : art === "jubel" && i === 1 ? -1.1 : 0; });
       },
     };
     ZL.alle.turm = tm.turm(zusatzK); ZL.alle.wolken = wm.wolken(zusatzK);
@@ -3398,6 +3409,8 @@ if (rahmen) {
     blende.after(zusatzUI);
     // Farbenwind ist groß und kommt erst nach, wenn das Spiel steht; bis dahin lässt die Walze es aus
     setTimeout(() => import("./lauf-wind.js?v=1").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
+    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=1"), import("./lauf-enten.js?v=1"), import("./lauf-burg.js?v=1")])
+      .then(([k, e, b]) => { ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); ZL.alle.burg = b.burg(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
   }
   function zusatzBauen(id) { const L = ZL.alle[id]; ZL.fertig[id] = true; L.gruppe.visible = false; L.bauen(); szene.add(L.gruppe); return L; }
   function zusatzStart(id) {
@@ -3440,7 +3453,7 @@ if (rahmen) {
     if (ZL.ende) { L.schritt(dt, false); ZL.ende -= dt; if (ZL.ende <= 0) { ZL.ende = 0; ZL.ausblenden = .001; T.abflug(); } return; }
     if (ZL.intro > 0) { ZL.intro -= dt; L.schritt(dt, false); return; }
     ZL.zeit += dt; L.schritt(dt, true);
-    if (ZL.zeit >= L.dauer) { ZL.zeit = L.dauer; ZL.ende = L.schluss(); zusatzUI.classList.add("fertig"); }
+    if (ZL.zeit >= L.dauer || L.vorbei) { ZL.zeit = L.dauer; ZL.ende = L.schluss(); zusatzUI.classList.add("fertig"); }
     zusatzAnzeige(); hudZeigen();
   }
   function zusatzBild(dt) {
@@ -3448,7 +3461,7 @@ if (rahmen) {
     if (L.eigenesBild) { L.bild(dt, t); return; }
     L.bild(dt, t);
     himmelKugel.position.copy(kamera.position); sonneZeigen(); sonneDrehen(0, 1, true); schattenNachfuehren(0, 0);
-    gesicht(dt, .5); W.animieren(t); lichtSchritt(dt); sonderLicht(L.licht, { hoch: L.hoch, weit: L.weit });
+    gesicht(dt, .5); W.animieren(t); lichtSchritt(dt); sonderLicht(L.licht, { hoch: L.hoch, weit: L.weit, ort: L.ort });
     teilchenSchritt(dt); zeichnen();
   }
 
@@ -3529,7 +3542,7 @@ if (rahmen) {
   // ins Trudeln, dann holt Anja in ihrem eigenen Flieger auf (wie das Stolpern am Boden).
   // Abstand bis zur nächsten Sonderphase: die erste kommt schon nach gut einer Minute, damit jede Runde etwas erlebt. Danach alle 3000 Punkte.
   const PHASEN_ABSTAND = [1000, 1200, 2500, 2500];
-  const FLUG_AB = 3000, FLUG_ERSTER = 60, FLUG_WEITERE = 30, FX = 7, FY0 = 3, FY1 = 13;   // erster Flug eine Minute, jeder weitere 30 Sekunden
+  const FLUG_AB = 3000, FLUG_DAUER = 30, FX = 7, FY0 = 3, FY1 = 13;   // jede Luftwelt und Bootsfahrt 30 Sekunden, eine Minute war dem Nutzer zu lang
   const WASSER_Y = .2;
   const SCHLITTEN_Y = 0, SCHLITTEN_ERSTE = 40, SCHLITTEN_WEITERE = 30, SCHLITTEN_GRUND = 19, SCHLITTEN_MIN = 14, SCHLITTEN_MAX = 32;   // Tempo in m/s                              // Höhe des Boots über dem Wasser (Wasser bei y = 0)
   const FL = { art: "folie", naechsteArt: "folie", phaseNr: 0, an: false, abflug: 0, x: 0, y: 7, z: 0, zx: 0, zy: 7, v: 18, neig: 0, nick: 0, naechst: 0, strecke: 0, trudeln: 0,
@@ -3562,8 +3575,7 @@ if (rahmen) {
     FL.art = art || FL.naechsteArt; FL.an = true; R.flug = 1;
     const ski = FL.art === "schlitten", nass = FL.art === "wasser", unten = nass || ski;
     if (ski) { R.schlitten++; FL.rest = FL.ab - punkte; } else if (nass) R.boote++; else R.fluege++;
-    FL.dauer = ski ? (R.schlitten === 1 ? SCHLITTEN_ERSTE : SCHLITTEN_WEITERE)
-      : (nass ? R.boote : R.fluege) === 1 ? FLUG_ERSTER : FLUG_WEITERE;   // die erste Phase jeder Art eine Minute, danach 30 s
+    FL.dauer = ski ? (R.schlitten === 1 ? SCHLITTEN_ERSTE : SCHLITTEN_WEITERE) : FLUG_DAUER;
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of ski ? [boden, ferneGruppe] : W.weihnachten ? [boden, ferneGruppe] : [boden, ferneGruppe, W.luft]) o.visible = false;   // Weihnachten: auch beim Fliegen schneit es   // auf dem Schlitten bleiben Schneeboden und Schneefall
     for (const o of [fahrzeug().gruppe, anjaFahrzeug().gruppe, flugGruppe]) o.visible = true;
