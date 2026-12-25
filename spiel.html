@@ -65,7 +65,7 @@
 </script>
 <link rel="stylesheet" href="style.css?v=17">
 <link rel="stylesheet" href="tools.css?v=9">
-<link rel="stylesheet" href="spiel.css?v=57">
+<link rel="stylesheet" href="spiel.css?v=58">
 </head>
 <body>
 <a class="skip-link" href="#top">Zum Inhalt springen</a>
@@ -156,23 +156,29 @@
            </div>
            <div class="lauf-wahl">
             <div class="lauf-stufe">
-              <div class="fs-zeile"><b>Fröbel-Stufe <span class="fs-nr">1</span></b><span class="fs-ep"></span></div>
+              <div class="fs-zeile"><b>Fröbel-Stufe <span class="fs-nr">1</span></b><span class="fs-ep"></span><b class="fig-sterne"></b></div>
               <div class="fs-balken"><i></i></div>
               <p class="fs-neu" hidden></p>
             </div>
-            <p class="lauf-abschnitt" id="lauf-figur-titel">Wer läuft? <span class="fig-sterne"></span></p>
-            <div class="lauf-figur" role="group" aria-labelledby="lauf-figur-titel"></div>
-            <p class="fig-hinweis" role="status"></p>
             <div class="lauf-knoepfe">
               <button type="button" class="pill lauf-los">Los geht’s</button>
-              <button type="button" class="pill ghost lauf-dorf-knopf" hidden>🏡 Mein Dorf</button>
-              <button type="button" class="pill ghost lauf-shop-knopf">★ Shop</button>
-              <button type="button" class="pill ghost lauf-top-knopf">🏆 Bestenliste</button>
-              <button type="button" class="pill ghost lauf-rennen-knopf">🏁 Wettrennen</button>
-              <button type="button" class="pill ghost lauf-chat-knopf">💬 Chat</button>
+              <button type="button" class="lauf-kachel lauf-figur-knopf" title="Figuren"><i aria-hidden="true">🦒</i><span>Figuren</span></button>
+              <button type="button" class="lauf-kachel lauf-dorf-knopf" title="Mein Dorf" hidden><i aria-hidden="true">🏡</i><span>Mein Dorf</span></button>
+              <button type="button" class="lauf-kachel lauf-shop-knopf" title="Shop"><i aria-hidden="true">🎀</i><span>Shop</span></button>
+              <button type="button" class="lauf-kachel lauf-top-knopf" title="Bestenliste"><i aria-hidden="true">🏆</i><span>Bestenliste</span></button>
+              <button type="button" class="lauf-kachel lauf-rennen-knopf" title="Wettrennen"><i aria-hidden="true">🏁</i><span>Wettrennen</span></button>
+              <button type="button" class="lauf-kachel lauf-chat-knopf" title="Chat"><i aria-hidden="true">💬</i><span>Chat</span></button>
             </div>
            </div>
            </div>
+            <div class="lauf-shop lauf-figuren" hidden>
+              <button type="button" class="panel-x lf-x" aria-label="Figuren schließen">✕</button>
+              <p class="ls-bank" id="lauf-figur-titel">Wer läuft?</p>
+              <p class="fig-sterne"></p>
+              <div class="lauf-figur" role="group" aria-labelledby="lauf-figur-titel"></div>
+              <p class="fig-hinweis" role="status"></p>
+              <button type="button" class="pill lf-zu">Fertig</button>
+            </div>
             <div class="lauf-shop lauf-top" hidden>
               <button type="button" class="panel-x lt-x" aria-label="Bestenliste schließen">✕</button>
               <p class="ls-bank">Bestenliste</p>
@@ -255,6 +261,7 @@
       <div class="patchnotes">
         <h2>Patchnotes</h2>
         <ul>
+          <li><time datetime="2026-12-25">25.12.</time> <span>„Fröbelinchen rennt“: Das Startmenü passt jetzt ohne Scrollen auf einen Bildschirm. Alle Figuren stehen auf einer eigenen Seite.</span></li>
 <li><time datetime="2026-12-24">24.12.</time> <span>„Fröbelinchen rennt“: Der Steinweg ist weicher gezeichnet und passt jetzt zu Wiese und Bäumen.</span></li>
           <li><time datetime="2026-12-24">24.12.</time> <span>„Fröbelinchen rennt“ sieht echter aus: Pflaster, Laub, Holz und Dächer nach echten Fotos, natürlicherer Himmel und feines Fell für Fröbelinchen und die anderen Tiere.</span></li>
           <li><time datetime="2026-12-24">24.12.</time> Im Fröbeldorf haben die Bewohner jetzt Wünsche: Erfüll sie beim Laufen und hol dir dafür Herzen ab. Mit den Herzen wächst das Dorf, von Blumenkübeln bis zum Feuerwerk. Gebäude sammeln Sterne zum Abholen und haben eine eigene Aktion, zum Beispiel eine Ballonfahrt. Behoben: schwarze Flecken kurz nach dem Rundenende.</li>
@@ -367,7 +374,7 @@
 </footer>
 
 <script src="spiel.js?v=11" defer></script>
-<script type="module" src="lauf.js?v=133"></script>
+<script type="module" src="lauf.js?v=135"></script>
 <script src="seite.js?v=12" defer></script>
 <script src="nav-mehr.js?v=5" defer></script>
 <script src="ziehen.js?v=2" defer></script>

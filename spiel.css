@@ -225,8 +225,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-tipp { margin: 0; font-size: .88rem; color: var(--leise); text-wrap: balance; }
 .lauf-overlay.ergebnis .lauf-anleitung, .lauf-overlay.ergebnis .lauf-tipp { display: none; }
 @container (max-width: 480px) and (max-height: 760px) { .lauf-tipp { display: none; } }   /* kleine Handys: sonst halb abgeschnitten */
-.lauf-abschnitt { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 600; font-size: .95rem; text-align: left; }
-.lauf-abschnitt .fig-sterne { color: var(--stern); font-variant-numeric: tabular-nums; }
+.lauf-rahmen .fig-sterne { color: var(--stern); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Fröbel-Stufe und Aufgaben */
 .lauf-stufe { text-align: left; }
@@ -245,24 +244,31 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-aufgaben li.geschafft { color: var(--gut); }
 .lauf-aufgaben li.geschafft em { color: inherit; }
 
-/* Figurenwahl: Figuren ohne Kacheln, die gewählte steht auf einem Pinselstrich */
-.lauf-figur { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .1rem; }
-.lauf-figur button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .12rem; min-height: 3.5rem; padding: .25rem .1rem; border: 0; border-radius: 14px; background: none;
+/* Figurenwahl auf eigener Seite: alle Figuren auf einen Blick, die gewählte steht auf einem Pinselstrich */
+.lauf-shop.lauf-figuren { justify-content: center; }
+.lauf-figuren .panel-x { position: absolute; top: calc(var(--so) + 4px); right: calc(var(--sr) + 6px); margin: 0; }
+.lauf-figuren > .fig-sterne { margin: -.4rem 0 0; }
+.lauf-figuren .pill { width: min(100%, 22rem); }
+.lauf-figur { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: .3rem .1rem; width: 100%; max-width: 32rem; }
+.lauf-figur button { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 4.6rem; padding: .25rem .1rem; border: 0; border-radius: 14px; background: none;
   font: inherit; font-weight: 500; line-height: 1.1; color: var(--tinte); cursor: pointer; }
-.lauf-figur .lf-bild { font-size: 1.65rem; line-height: 1; transition: transform .2s; }
+.lauf-figur .lf-bild { font-size: 2.1rem; line-height: 1; transition: transform .2s; }
 .lauf-figur .lf-name { max-width: 100%; font-size: .74rem; hyphens: auto; overflow-wrap: anywhere; }
 .lauf-figur button:disabled { cursor: default; color: var(--leise); }
 .lauf-figur button:disabled .lf-bild { opacity: .38; filter: grayscale(1); }
 .lauf-figur button[aria-pressed="true"] { font-weight: 600; }
 .lauf-figur button[aria-pressed="true"] .lf-bild { transform: scale(1.16); }
-.lauf-figur button[aria-pressed="true"]::before { content: ""; position: absolute; left: 6%; right: 6%; top: 1.15rem; height: 1.1rem; z-index: -1; background: var(--mal); opacity: .75; -webkit-mask: var(--fleck) 0 0 / 100% 100% no-repeat; mask: var(--fleck) 0 0 / 100% 100% no-repeat; }
+.lauf-figur button[aria-pressed="true"]::before { content: ""; position: absolute; left: 6%; right: 6%; top: 1.5rem; height: 1.4rem; z-index: -1; background: var(--mal); opacity: .75; -webkit-mask: var(--fleck) 0 0 / 100% 100% no-repeat; mask: var(--fleck) 0 0 / 100% 100% no-repeat; }
 .lauf-figur button.kaufbar .lf-name { font-weight: 600; color: var(--stern); }
 .lauf-figur button.zu-teuer .lf-bild { opacity: .6; }
 .lauf-figur button.bestaetigen { background: rgb(255 181 69 / .32); animation: figur-frage .4s ease-out; }
 @keyframes figur-frage { 40% { transform: scale(1.1); } }
 .fig-hinweis { margin: 0; font-size: .85rem; font-weight: 600; color: var(--stern); }
-.fig-hinweis:empty { display: none; }
-.lauf-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.fig-hinweis { min-height: 1.4em; }
+.lauf-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.lauf-kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-width: 0; min-height: 66px; padding: .3rem .1rem; border: 0; border-radius: 18px; background: var(--zart); color: var(--tinte); font: inherit; font-size: .88rem; font-weight: 500; line-height: 1.15; cursor: pointer; transition: transform .15s; }
+.lauf-kachel:active { transform: scale(.97); }
+.lauf-kachel i { font-style: normal; font-size: 1.55rem; line-height: 1.1; }
 .lauf-knoepfe .pill { width: 100%; }
 .lauf-rahmen .lauf-knoepfe .pill { padding: .4rem .5rem; }
 .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { grid-column: 1 / -1; min-height: 64px; font-size: 1.3rem; }
@@ -298,9 +304,31 @@ body.spiel-offen .seiten-schnee { display: none; }
 @container (max-aspect-ratio: 5 / 4) {
   .lauf-overlay.ergebnis .lauf-karte { max-height: calc(100cqh - 3.4rem - var(--so)); }
 }
-/* Hochkant stehen die Figuren in einer Reihe zum Wischen, so bleibt oben Platz für die Figur im Bild */
-@container (max-aspect-ratio: 5 / 4) {
-  .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.9rem; overflow-x: auto; margin-inline: -1.2rem; padding-inline: 1.2rem; scrollbar-width: none; }
+/* Startmenü: nichts wird gestaucht oder gescrollt. Was auf kleinen Bildern keinen Platz hat, entfällt */
+.lauf-overlay:not(.ergebnis) .lauf-karte { max-height: none; }
+.lauf-overlay:not(.ergebnis) .lauf-info { flex: none; overflow: visible; }
+.lauf-overlay:not(.neuling) :is(.lauf-anleitung, .lauf-tipp), .lauf-overlay.neuling .lauf-aufgaben, .lauf-overlay.ergebnis :is(.lauf-wer, .weihnachtsgruss, .lauf-aufgaben) { display: none; }
+.fs-zeile > * { white-space: nowrap; }
+@container (max-width: 350px) { .lauf-overlay .fs-ep { display: none; } }
+@container (max-aspect-ratio: 5 / 4) and (max-height: 720px) {
+  .lauf-aufgaben, .lauf-tipp { display: none; }
+  .lauf-kachel { min-height: 58px; }
+  .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { min-height: 56px; }
+}
+/* Nach der Runde auf niedrigen Bildern: Knöpfe als eine Reihe Zeichen, damit Punkte und Namensfeld ganz zu sehen sind */
+@container (max-height: 720px) {
+  .lauf-overlay.ergebnis .lauf-knoepfe { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .lauf-overlay.ergebnis .lauf-kachel { min-height: 48px; }
+  .lauf-overlay.ergebnis .lauf-kachel span, .lauf-eintragen label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .le-punkte b { font-size: 3rem; }
+}
+@container (max-height: 600px) {
+  .lauf-figur button { min-height: 3.9rem; }
+  .lauf-shop.lauf-figuren { gap: .4rem; }
+}
+@container (max-aspect-ratio: 5 / 4) and (max-height: 600px) {
+  .le-werte, .lauf-text small { display: none; }
+  .le-punkte b { font-size: 2.5rem; }
 }
 /* Breites Bild: Papier von rechts, Figur links frei. Punkte links neben dem Schließen-Knopf, die Mitte bleibt für Balken und Meldungen */
 @container (min-aspect-ratio: 5 / 4) {
@@ -316,11 +344,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 }
 /* Eingebettet am PC (rund 560 px hoch) und kleine Handys: Platz für Titel und Punktzahl */
 @container (min-aspect-ratio: 5 / 4) and (max-height: 700px) {
-  .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.9rem; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--tinte-rgb) / .25) transparent; }
   .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { min-height: 54px; }
-}
-@container (max-aspect-ratio: 5 / 4) and (max-height: 700px) {
-  .lauf-overlay:not(.ergebnis) .lauf-karte { max-height: 84cqh; }
 }
 /* Handy quer: wenig Höhe, darum Info links und Wahl rechts nebeneinander */
 @container (min-aspect-ratio: 5 / 4) and (max-height: 560px) {
@@ -330,7 +354,11 @@ body.spiel-offen .seiten-schnee { display: none; }
   .lauf-titel { font-size: 1.6rem; }
   .le-punkte b { font-size: 2.6rem; }
   .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { min-height: 54px; font-size: 1.15rem; }
-  .lauf-figur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 4.9rem; overflow-x: auto; scrollbar-width: none; }
+  .lauf-figur { grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 44rem; }
+  .lauf-shop.lauf-figuren { gap: .2rem; }
+  .lauf-overlay:not(.ergebnis) .lauf-info { flex: 1 1 52%; }
+  .lauf-overlay .fs-ep { display: none; }
+  .lauf-kachel { min-height: 54px; }
   .lauf-pause, .lauf-rettung { gap: .4rem; }
 }
 
@@ -529,7 +557,6 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-warnung::before { content: ""; position: absolute; inset: -4rem -50cqw; z-index: -1; background: linear-gradient(rgb(42 36 72 / 0), rgb(42 36 72 / .1) 32%, rgb(42 36 72 / .13) 50%, rgb(42 36 72 / .1) 68%, rgb(42 36 72 / 0)); }
 
 /* ---------- Fröbeldorf ---------- */
-.lauf-knoepfe .lauf-dorf-knopf { grid-column: 1 / -1; }
 .lauf-rahmen.im-dorf :is(.lauf-zu, .lauf-hud, .lauf-pause-knopf) { display: none !important; }
 .lauf-dorf { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; color: #fff; }
 .lauf-dorf button { pointer-events: auto; }
@@ -551,7 +578,6 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-wunsch p { margin: 0 0 .7rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .ld-wunsch .pill { width: 100%; min-height: 54px; }
 .ld-karte .ld-aktion { width: min(100%, 22rem); min-height: 48px; }
-.lauf-dorf-knopf { position: relative; }
 .lauf-dorf-knopf.wartet::after { content: "♥\FE0E"; position: absolute; top: -6px; right: 10px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: .95rem; line-height: 1; color: #fff; background: #d83a63; }
 @media (prefers-reduced-motion: reduce) { .ld-herz.da i, .ld-pin .ld-ernte { animation: none; } }
 .lauf-rund.ld-zurueck { position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); }

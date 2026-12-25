@@ -87,7 +87,7 @@ export function chatStarten({ db, feld, knopf }) {
     const namen = Object.values(leute).map(l => (l.metas && l.metas[0] && l.metas[0].name) || "Gast");
     online.textContent = verbunden ? `👥 ${namen.length} online${namen.length ? ": " + namen.slice(0, 8).join(", ") + (namen.length > 8 ? " …" : "") : ""}` : "Verbinde …";
     senden.disabled = !verbunden;
-    knopf.textContent = "💬 Chat" + (ungelesen ? ` (${ungelesen})` : "");
+    knopf.querySelector("span").textContent = "Chat" + (ungelesen ? ` (${ungelesen})` : "");
     knopf.classList.toggle("neu", ungelesen > 0);
   }
 

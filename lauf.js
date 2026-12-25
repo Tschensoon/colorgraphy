@@ -582,7 +582,7 @@ if (rahmen) {
     ergebnis.querySelector(".le-welt").textContent = BU.an ? "Ankes Büro" : PF.an ? "Pfeil-Duell" : PU.an ? "Pulli-Werkstatt" : FO.an ? "Einpacken" : DU.an ? "Kissenschlacht" : FL.an ? ({ wasser: "Wasserwelt", schlitten: "Schlittenfahrt" }[FL.art] || "Luftwelt") : W.zonen[Math.min(R.welt, W.zonen.length - 1)].name;
     ergebnis.querySelector(".le-rekord").hidden = !neuerRekord;
     if (neuerRekord) T.rekord(); else T.ende();
-    if (!tutorialFertig) { tutorialFertig = true; schreib("froebelinchen-rennt-tutorial", true); }
+    if (!tutorialFertig) { tutorialFertig = true; ueber.classList.remove("neuling"); schreib("froebelinchen-rennt-tutorial", true); }
     aufgabenZeigen();
     stufeNachRunde(p);
     if (RN.an) { RN.aus = true; RN.m = Math.round(strecke); rennenUrteil(); }
@@ -649,9 +649,10 @@ if (rahmen) {
     figurFeld.append(k); return k;
   });
   let bestaetigen = null;                             // Figur, die gerade auf „Kaufen?“ steht
-  const figurHinweis = rahmen.querySelector(".fig-hinweis"), figurSterne = rahmen.querySelector(".fig-sterne");
+  const figurHinweis = rahmen.querySelector(".fig-hinweis"), figurSterne = rahmen.querySelectorAll(".fig-sterne"), figurKnopf = $(".lauf-figur-knopf"), figurPanel = $(".lauf-figuren");
   function figurKnoepfeZeigen() {
-    figurSterne.textContent = `★ ${konto.sterne.toLocaleString("de-DE")}`;
+    figurSterne.forEach(e => { e.textContent = `★ ${konto.sterne.toLocaleString("de-DE")}`; });
+    figurKnopf.querySelector("i").textContent = figurDaten(figur).emoji;
     figurKnoepfe.forEach((k, i) => {
       const f = FIGUR_LISTE[i], offen = frei(f.id), hat = gekauft(f.id), kaufbar = offen && !hat;
       k.disabled = !offen; k.setAttribute("aria-pressed", String(f.id === figur));
@@ -661,12 +662,15 @@ if (rahmen) {
       k.title = !offen ? `${f.name}: ab Fröbel-Stufe ${f.stufe}` : !hat ? `${f.name} für ${f.preis} Sterne freischalten` : f.name;
     });
   }
-  function figurZurMitte() { const k = figurFeld.querySelector('[aria-pressed="true"]'); if (k) figurFeld.scrollLeft = k.offsetLeft - figurFeld.offsetLeft - (figurFeld.clientWidth - k.offsetWidth) / 2; }
-  new ResizeObserver(figurZurMitte).observe(figurFeld);   // auch beim Einblenden des Menüs
+  // Eigene Seite mit allen Figuren; eine gekaufte antippen wählt sie und führt zurück ins Menü
+  const figurenZu = () => { figurPanel.hidden = true; bestaetigen = null; figurHinweis.textContent = ""; figurKnoepfeZeigen(); };
+  figurKnopf.addEventListener("click", () => { figurKnoepfeZeigen(); figurPanel.hidden = false; });
+  $(".lf-zu").addEventListener("click", figurenZu); $(".lf-x").addEventListener("click", figurenZu);
+  ueber.classList.toggle("neuling", !tutorialFertig);     // Bedienung nur vor der ersten Runde, danach stehen dort die Aufgaben
   // Tippen: gekaufte Figur wählen; freigeschaltete erst „Kaufen?“, beim zweiten Tippen kaufen
   function figurAntippen(id) {
     const f = figurDaten(id);
-    if (gekauft(id)) { bestaetigen = null; figurHinweis.textContent = ""; figurWechseln(id); figurKnoepfeZeigen(); return; }
+    if (gekauft(id)) { bestaetigen = null; figurHinweis.textContent = ""; figurWechseln(id); figurenZu(); return; }
     if (konto.sterne < f.preis) {
       bestaetigen = null; figurHinweis.textContent = `${f.name} kostet ${f.preis} ★, dir fehlen noch ${f.preis - konto.sterne} ★.`; figurKnoepfeZeigen(); return;
     }
@@ -688,7 +692,7 @@ if (rahmen) {
   stufeZeigen(erfahrung);
   { const wer = document.createElement("p"); wer.className = "lauf-wer"; wer.append("👤 ", Object.assign(document.createElement("b"), { textContent: KONTO.name() }), " ");
     const ab = Object.assign(document.createElement("button"), { type: "button", textContent: "Abmelden" }); ab.addEventListener("click", () => KONTO.abmelden());
-    wer.append(ab); stufeFeld.before(wer); }
+    wer.append(ab); $(".lauf-wahl").append(wer); }
   function stufeNachRunde(p) {
     const alt = erfahrung, altStufe = stufeVon(alt);
     erfahrung += p; schreib("froebelinchen-rennt-erfahrung", erfahrung);
@@ -1198,11 +1202,13 @@ if (rahmen) {
   // Chat: verbindet sich gleich beim Öffnen der Seite, damit man sieht, wer online ist und ob es Neues gibt
   const chatFeld = $(".lauf-chat"), chatKnopf = $(".lauf-chat-knopf");
   let chat = null;
-  import("./lauf-chat.js?v=3").then(m => { chat = m.chatStarten({ db: DB, feld: chatFeld, knopf: chatKnopf }); }).catch(() => { chatKnopf.hidden = true; });
+  import("./lauf-chat.js?v=4").then(m => { chat = m.chatStarten({ db: DB, feld: chatFeld, knopf: chatKnopf }); }).catch(() => { chatKnopf.hidden = true; });
   chatKnopf.addEventListener("click", () => { if (chat) chat.oeffnen(); });
   $(".lc-x").addEventListener("click", () => { if (chat) chat.schliessen(); else chatFeld.hidden = true; });
-  const panelBeobachter = new MutationObserver(() => rahmen.classList.toggle("panel-offen", !shop.hidden || !topFeld.hidden || !chatFeld.hidden || !rennFeld.hidden));
-  for (const el of [shop, topFeld, chatFeld]) panelBeobachter.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  let KH = 50;                                          // Höhe der Menükarte, damit die Figur mitten im freien Bild darüber steht
+  new ResizeObserver(([e]) => { if (e.contentRect.height) KH = e.contentRect.height / (rahmen.clientHeight || 1) * 100; }).observe($(".lauf-karte"));
+  const panelBeobachter = new MutationObserver(() => rahmen.classList.toggle("panel-offen", !shop.hidden || !topFeld.hidden || !chatFeld.hidden || !rennFeld.hidden || !figurPanel.hidden));
+  for (const el of [shop, topFeld, chatFeld, figurPanel]) panelBeobachter.observe(el, { attributes: true, attributeFilter: ["hidden"] });
   bestenlisteLaden();
 
   // ---------- Einblendungen, Anja, Booster ----------
@@ -1778,10 +1784,10 @@ if (rahmen) {
     kamera.position.copy(kamPos); kamera.position.y = Math.max(kamera.position.y, LK.hoehe(kamPos.x, kamPos.z) + 1);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
     if (leerlauf) kamera.lookAt(px, py + spieler.blick, pz); else if (fang) kamera.lookAt(px, py + 1.1, pz);
-    // Karte rechts (breit) bzw. unten (hochkant): Bildausschnitt so verschieben, dass die Figur daneben bzw. darüber steht
+    // Karte rechts (breit) bzw. unten (hochkant, Höhe KH in % des Bilds): Bildausschnitt so verschieben, dass die Figur daneben bzw. darüber steht
     const karteDa = leerlauf && !ueber.hidden, breit = kamera.aspect > 1.25;
     bildVersatz.x += ((karteDa && breit ? 23 : 0) - bildVersatz.x) * Math.min(1, dt * 5);
-    bildVersatz.y += ((karteDa && hoch ? 30 : 0) - bildVersatz.y) * Math.min(1, dt * 5);
+    bildVersatz.y += ((karteDa && hoch ? Math.min(34, KH / 2) : 0) - bildVersatz.y) * Math.min(1, dt * 5);
     const bw = huelle.clientWidth || 1, bh = huelle.clientHeight || 1;   // volle Bildgröße angeben, sonst verstellt three.js das Seitenverhältnis
     if (Math.abs(bildVersatz.x) + Math.abs(bildVersatz.y) > .05) kamera.setViewOffset(bw, bh, bildVersatz.x * bw / 100, bildVersatz.y * bh / 100, bw, bh);
     else if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
