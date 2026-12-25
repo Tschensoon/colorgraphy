@@ -577,7 +577,7 @@ if (rahmen) {
       ueberText.textContent = `✓ ${geschafft.length === 1 ? "Aufgabe" : geschafft.length + " Aufgaben"} geschafft · +${lohn} ★`;
       klein.textContent = geschafft.map(a => a.text).join(" · "); ueberText.append(klein);
     } else ueberText.textContent = `Rekord ${rekord} · Sterne gesamt ${konto.sterne}`;
-    if (dorfPlus) { const d = document.createElement("small"); d.textContent = `Dorf-Bonus: +${dorfPlus} ★`; ueberText.append(d); }
+    const dorfZiel = konto.dorf && konto.dorf.ziel; if (dorfPlus || dorfZiel) { const d = document.createElement("small"); d.textContent = [dorfPlus ? `Dorf-Bonus +${dorfPlus} ★` : "", dorfZiel ? (konto.sterne >= dorfZiel.p ? `Du kannst bauen: ${dorfZiel.n}` : `${dorfZiel.n}: ${konto.sterne} von ${dorfZiel.p} ★`) : ""].filter(Boolean).join(" · "); ueberText.append(d); }   // zeigt nach jeder Runde, wofür man läuft
     if (dorfHerz) { const d = document.createElement("small"); d.textContent = "Wunsch erfüllt! Im Dorf wartet ein ♥\uFE0E auf dich."; ueberText.append(d); }
     ergebnis.hidden = false; ueber.classList.add("ergebnis");
     ergebnis.querySelector(".le-punkte b").textContent = p;
@@ -3467,7 +3467,7 @@ if (rahmen) {
     const w = konto.dorf && konto.dorf.w; if (!w || w.ok || w.alt) return false; const q = DORF_WUENSCHE.find(q => q.id === w.id); if (!q || !q.ok()) return false;
     w.ok = true; schreib("froebelinchen-rennt-konto", konto); return true;
   }
-  const dorfMarke = () => { if (dorfKnopf) dorfKnopf.classList.toggle("wartet", !!(konto.dorf && konto.dorf.w && konto.dorf.w.ok)); };   // Punkt am Knopf: ein Herz wartet
+  const dorfMarke = () => { if (!dorfKnopf) return; const d = konto.dorf || {}, m = d.w && d.w.ok ? "♥\uFE0E" : !dorfBonus() || (d.ziel && konto.sterne >= d.ziel.p) ? "!" : ""; dorfKnopf.classList.toggle("wartet", !!m); dorfKnopf.dataset.marke = m; };   // Punkt am Knopf: ein Herz wartet oder man kann bauen
   // Je Gebäudestufe 2 % mehr Sterne am Rundenende (BONUS in lauf-dorf.js); geht auch, ohne dass das Dorf geladen ist
   function dorfBonus() { const h = (konto.dorf && konto.dorf.h) || {}; return ["garten", "spielplatz", "teich", "cafe", "werkstatt", "baumhaus", "musik", "tiere", "ballon", "sternwarte"].reduce((n, k) => n + Math.max(0, Math.min(3, h[k] | 0)), 0) * .02; }
   async function dorfAuf() {
@@ -3476,8 +3476,8 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=4");
-        DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id),
+        const m = await import("./lauf-dorf.js?v=5");
+        DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
       if (zustand !== "start" && zustand !== "aus") return;   // während des Ladens wurde schon losgelaufen
@@ -3503,6 +3503,7 @@ if (rahmen) {
       teilchen.push({ k, v: new THREE.Vector3(Math.cos(w) * v, 3.5 + Math.random() * 3, Math.sin(w) * v), t: 0, dauer: 1.1 + Math.random() * .5, schwer: 7 });
     }
   }
+  function dorfPuff(x, y, z) { const k = teilchenHolen("dampf"); k.position.set(x, y, z); k.scale.setScalar(.25); szene.add(k); teilchen.push({ k, v: new THREE.Vector3(Math.random() * .3 - .15, .9, .1), t: 0, dauer: 1.3, wachsen: .7, alpha: .7 }); }
   function dorfBild(dt) {
     const zeit = performance.now() / 1000, m = DO.m, erst = DO.neu; DO.neu = false; landschaftAn(true);
     kamera.fov = kamera.aspect < .8 ? 68 : 58; kamera.updateProjectionMatrix();

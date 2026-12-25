@@ -568,7 +568,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-werte .ld-herzen { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; }
 .ld-herzen::after { content: ""; position: absolute; inset: -14px -16px; }
 .lauf-dorf.liest .ld-pin { pointer-events: none; }
-.lauf-dorf.schau :is(.ld-pin, .ld-gruss, .ld-wunsch) { visibility: hidden !important; }
+.lauf-dorf.schau :is(.ld-pin, .ld-ziel, .ld-wunsch) { visibility: hidden !important; }
 .ld-pin.ld-herz { min-width: 48px; min-height: 48px; padding: 0 0 8px; background: none; box-shadow: none; display: grid; place-items: center; z-index: 1; }
 .ld-herz i { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50% 50% 50% 8px; font-style: normal; font-size: 1.15rem; line-height: 1; color: #e2466c; background: var(--papier); box-shadow: 0 2px 8px rgb(42 36 72 / .35); }
 .ld-herz.da i { width: 46px; height: 46px; border-radius: 50%; font-size: 1.7rem; color: #fff; background: linear-gradient(100deg, #ff8f7a, #f0426f); border: 2px solid #fff; animation: ld-huepf 1.1s ease-in-out infinite; }
@@ -578,7 +578,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-wunsch p { margin: 0 0 .7rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .ld-wunsch .pill { width: 100%; min-height: 54px; }
 .ld-karte .ld-aktion { width: min(100%, 22rem); min-height: 48px; }
-.lauf-dorf-knopf.wartet::after { content: "♥\FE0E"; position: absolute; top: -6px; right: 10px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: .95rem; line-height: 1; color: #fff; background: #d83a63; }
+.lauf-dorf-knopf.wartet::after { content: attr(data-marke); position: absolute; top: -6px; right: 10px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: .95rem; line-height: 1; color: #fff; background: #d83a63; }
 @media (prefers-reduced-motion: reduce) { .ld-herz.da i, .ld-pin .ld-ernte { animation: none; } }
 .lauf-rund.ld-zurueck { position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); }
 .ld-tipp { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.4rem); margin: 0; text-align: center; font-weight: 600; text-shadow: var(--hof); text-wrap: balance; }
@@ -616,6 +616,25 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-karte .ld-x { position: absolute; top: 2.4rem; right: .8rem; margin: 0; background: none; }
 .breit .ld-karte:not([hidden]) { left: auto; top: 0; width: min(46%, 25rem); justify-content: center; padding: 1rem 1.6rem 1rem 3.4rem; background: linear-gradient(90deg, rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .92) 2.4rem, rgb(var(--papier-rgb) / .98) 5rem); }
 .breit .ld-karte .ld-x { top: 3.6rem; } .breit.nah .ld-kopf { right: min(46%, 25rem); }
+.ld-ziel { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.1rem); display: flex; align-items: center; gap: .75rem; max-width: 25rem; min-height: 68px; margin: 0 auto; padding: .5rem .6rem .5rem 1rem; border: 0; border-radius: 24px; background: var(--papier); color: var(--tinte); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 6px 22px rgb(42 36 72 / .35); }
+.ld-ziel[hidden] { display: none; }
+.ld-ziel > i { flex: none; font-style: normal; font-size: 1.9rem; line-height: 1; }
+.ld-ziel span { flex: 1; min-width: 0; display: grid; gap: .15rem; }
+.ld-ziel b { font-weight: 600; font-size: 1.02rem; line-height: 1.2; }
+.ld-ziel small { font-size: .85rem; line-height: 1.2; color: var(--leise); font-variant-numeric: tabular-nums; } .ld-ziel small:empty { display: none; }
+.ld-ziel u { display: block; height: 9px; border-radius: 9px; overflow: hidden; background: rgb(var(--tinte-rgb) / .14); } .ld-ziel u[hidden] { display: none; }
+.ld-ziel s { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: linear-gradient(90deg, #ffb545, #ff6a8c); }
+.ld-ziel em { flex: none; padding: .7rem 1rem; border-radius: 18px; font-style: normal; font-weight: 600; background: linear-gradient(100deg, #ffb545, #ff7a88); }
+@keyframes ld-puls { 50% { transform: scale(1.06); } }
+.ld-ziel.da em { animation: ld-puls 1.4s ease-in-out infinite; } .ld-ziel.herz > i { color: #e2466c; } .ld-ziel.da:not(.herz) > i { color: #d98a00; }
+.ld-stick { position: absolute; top: 0; left: 0; width: 0; height: 0; } .ld-stick[hidden] { display: none; }
+.ld-stick::before { content: ""; position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .55); background: rgb(255 255 255 / .16); }
+.ld-stick i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .8); box-shadow: 0 2px 8px rgb(42 36 72 / .3); }
+.ld-emo { position: absolute; top: 0; left: 0; font-style: normal; font-size: 1.35rem; line-height: 1; will-change: transform; } .ld-emo[hidden] { display: none; }
+.ld-stufe i { font-style: normal; font-size: 1.5rem; line-height: 1.2; margin: 0 .1rem; color: rgb(var(--tinte-rgb) / .2); } .ld-stufe i.da { color: #f0a21c; }
+.ld-karte:not(.wege) .ld-weg li { justify-content: center; text-align: center; color: var(--tinte); font-size: 1.05rem; }
+.ld-karte .ld-los { margin-top: .4rem; width: min(100%, 22rem); min-height: 60px; font-size: 1.15rem; }
+@media (prefers-reduced-motion: reduce) { .ld-ziel.da em { animation: none; } }
 .ld-name { font-weight: 300; font-size: 1.9rem; line-height: 1.1; letter-spacing: -.03em; }
 .ld-stufe { font-size: .9rem; color: var(--leise); }
 .ld-weg { list-style: none; margin: .3rem 0 .2rem; padding: 0; width: min(100%, 22rem); display: grid; gap: .35rem; text-align: left; font-size: .95rem; line-height: 1.3; }
