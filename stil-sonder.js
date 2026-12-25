@@ -170,7 +170,7 @@ export function sonder(T, STIL) {
             b *= 1. - .35 * exp(-pow((a - ort.x) * 3.5, 2.));
             float v = b - e; vec3 q = mix(nah, fern, f); q += (texture2D(rau, vec2(a * 1.6 + k * .3, e * 5.)).r - .5) * .12 * (1. - f * .6);
             { vec4 l = texture2D(uLaub, vec2(a * 3.4 + k * .4, e * 5.5)); q *= 1. + (l.b - .55) * (.75 - .2 * k) * smoothstep(-.1, .25, texture2D(rau, vec2(a * .9 + k * .3, e * 2.)).r - .42); }
-            q = mix(q, mix(hor, fern, .35), smoothstep(.0, .17, v) * (.3 + .45 * f)); q += son * exp(-v * 130.) * (.22 + .5 * exp(-r * 2.6));
+            q = mix(q, mix(hor, fern, .35), smoothstep(.0, .17, v) * (.3 + .45 * f)); q += son * exp(-max(v, 0.) * 130.) * (.22 + .5 * exp(-r * 2.6));
             c = mix(c, q, smoothstep(-.0014, .0014, v)); }
           c += (zuf(gl_FragCoord.xy) - .5) * .008;
           gl_FragColor = vec4(c, 1.);
@@ -364,6 +364,10 @@ export function sonder(T, STIL) {
     saal: { seite: [-.45, .8, .85], welt: [.12, .3, -1], sonne: ["#ffd4aa", 1.35], himmel: ["#a894ee", "#b8604e", .7], fuell: .45, laterne: ["#ff9f5a", 3.5, 0, 3.4, -4.4], schatten: 5, mitte: [0, -3.4],
       U: { sLicht: "#ffb07a", sHorizont: "#ffa88c", sOben: "#232a78", sMitte: "#8a5cb0", sSchatten: "#6a50b8", sRand: .55, sSchattenKraft: .4, sHof: .15, sNacht: 0, sBodenDunst: 0 } },
   };
+  LICHT.fest = { seite: [.6, .8, .75], welt: [.2, .2, -1], sonne: ["#ffd0a0", 1.75], himmel: ["#cdbcf4", "#b08a6a", .85], fuell: .55, laterne: ["#ffb87a", 0, 0, 3, 0], schatten: 5, mitte: [0, -.6],
+    U: { sLicht: "#ffcf94", sHorizont: "#ffd39a", sOben: "#7b5aa6", sMitte: "#f09a8c", sSchatten: "#8068c4", sRand: .55, sSchattenKraft: .42, sHof: .3, sNacht: 0, sBodenDunst: .05 } };
+  LICHT.wolken = { seite: [.45, .9, .6], welt: [.22, .3, -1], sonne: ["#fff0d0", 1.9], himmel: ["#cfe0ff", "#e6d0f0", 1.1], fuell: .8, laterne: ["#ffd9a0", 0, 0, 3, 0], schatten: 7, mitte: [0, 0],
+    U: { sLicht: "#ffe9b8", sHorizont: "#ffe3c0", sOben: "#2f7fd4", sMitte: "#8cc6ee", sSchatten: "#7f86dc", sRand: .55, sSchattenKraft: .35, sHof: .3, sNacht: 0, sBodenDunst: 0 } };
   let alt = null, an = null;
   // k: { sonne, himmelLicht, laterne, szene, weg: [Objekte, die im Sonderlevel unsichtbar bleiben] }, je Bild nach lichtSchritt aufrufen
   function licht(name, k) {
@@ -380,6 +384,8 @@ export function sonder(T, STIL) {
     k.sonne.color.set(L.sonne[0]); k.sonne.intensity = L.sonne[1]; k.himmelLicht.color.set(L.himmel[0]); k.himmelLicht.groundColor.set(L.himmel[1]); k.himmelLicht.intensity = L.himmel[2];
     k.laterne.color.set(L.laterne[0]); k.laterne.intensity = L.laterne[1]; k.laterne.position.set(L.laterne[2], L.laterne[3], L.laterne[4]);
     const [mx, mz] = L.mitte; k.sonne.target.position.set(mx, 1, mz); k.sonne.position.set(...L.seite).normalize().multiplyScalar(24).add(k.sonne.target.position);
+    if (k.hoch) { k.sonne.target.position.y += k.hoch; k.sonne.position.y += k.hoch; }   // hohe Level: Licht und Schattenkarte steigen mit
+    if (k.weit && Math.abs(sc.right - k.weit) > .3) { Object.assign(sc, { left: -k.weit, right: k.weit, top: k.weit, bottom: -k.weit }); sc.updateProjectionMatrix(); }
     k.szene.fog.near = name === "garten" ? 20 : 60; k.szene.fog.far = name === "garten" ? 120 : 400; k.szene.fog.color.set(L.U.sHorizont);
     for (const o of k.weg) if (o) o.visible = false;
   }

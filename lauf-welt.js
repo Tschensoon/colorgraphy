@@ -3,10 +3,10 @@
 import { stil } from "./stil-kern.js?v=2";
 import { wildnis } from "./stil-wildnis.js?v=1";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
-import { sonder } from "./stil-sonder.js?v=5";
+import { sonder } from "./stil-sonder.js?v=6";
 import { luftwerk } from "./stil-luft.js?v=1";
 import { figuren } from "./stil-figuren.js?v=6";
-import { farbregie } from "./stil-farben.js?v=2";
+import { farbregie } from "./stil-farben.js?v=3";
 import { landschaft } from "./stil-landschaft.js?v=1";
 import { saisonDeko } from "./stil-saison.js?v=1";
 import { stilHindernisse } from "./stil-hindernisse.js?v=5";

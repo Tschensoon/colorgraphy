@@ -56,11 +56,11 @@ export function ton() {
   };
 
   // ---------- Musik ----------
-  const LIEDER = ["garten", "bauernhof", "see", "herbst", "laternen", "winter", "luft", "schlitten", "dschungel", "buero", "riff"];
+  const LIEDER = ["garten", "bauernhof", "see", "herbst", "laternen", "winter", "luft", "schlitten", "dschungel", "buero", "riff", "fw-lavendel", "fw-wiese", "fw-lagune", "fw-nacht"];   // ab 11: Farbenwind, je zwei Schichten
   let festlich = false, spielt = null;
   // Weihnachtszeit: zwei gemeinfreie Weihnachtslieder, eigens arrangiert (Flug und Boot: Deck the Halls, sonst Jingle Bells)
-  const liedZu = (welt) => festlich ? (welt === 6 || welt === 2 ? "deck" : "jingle") : LIEDER[welt % LIEDER.length];
-  function musik(welt) { spielt = welt; if (SP && an) SP.lied(liedZu(welt), musikBus); }
+  const liedZu = (welt) => festlich && !(welt >= 11) ? (welt === 6 || welt === 2 ? "deck" : "jingle") : LIEDER[welt % LIEDER.length];
+  function musik(welt) { spielt = welt; if (SP && an) { if (welt >= 11) SP.lied(liedZu(welt), musikBus, ["-ruhig", "-bunt"], [1, .85]); else SP.lied(liedZu(welt), musikBus); } }
   function musikStop() { spielt = null; if (SP) SP.stopp(); }
   function weihnachten(ja) {
     festlich = !!ja;
