@@ -594,7 +594,8 @@ export function baueWelt(szene, q = {}) {
     const o = s.n * 4, a = s.ort.array, c = s.sorte.array; a[o] = b.x; a[o + 1] = b.y; a[o + 2] = b.z; a[o + 3] = b.g; c[o] = b.dreh; c[o + 1] = b.ton[0]; c[o + 2] = b.ton[1]; c[o + 3] = b.ton[2]; s.n++;
     if (b.gr !== "tor" && b.gr !== "weg" && !A.schwebt && !A.wasser && !A.steg && ns < MAX && d < 90) { const f = sch.userData.ort.array, j = ns++ * 4; f[j] = b.x; f[j + 1] = b.z; f[j + 2] = R; f[j + 3] = A.h * b.g; }
   }
-  function kachel(m, breite, tiefe, vor, k) { if (Math.abs(ri3.x) > .707) [breite, tiefe] = [tiefe, breite]; m.material.uniforms.uKachel.value.set(breite, tiefe); m.material.uniforms.uMittel.value.set(k.position.x + ri3.x * vor, k.position.z + ri3.z * vor); }
+  let rund = false;   // Kamera dreht frei (Fröbeldorf): quadratische Kacheln, damit beim Drehen nichts umspringt
+  function kachel(m, breite, tiefe, vor, k) { if (rund) breite = tiefe = Math.sqrt(breite * tiefe); else if (Math.abs(ri3.x) > .707) [breite, tiefe] = [tiefe, breite]; m.material.uniforms.uKachel.value.set(breite, tiefe); m.material.uniforms.uMittel.value.set(k.position.x + ri3.x * vor, k.position.z + ri3.z * vor); }
   let mitBoden = true, ohneGras = false;
   function setDeko(d) {
     deko = Math.min(1, Math.max(0, d)); const f = .35 + .65 * deko;
@@ -624,7 +625,7 @@ export function baueWelt(szene, q = {}) {
 
   function update(dt, sp, k) {
     k.updateMatrixWorld(); const yaw = yawVon(sp.h || 0), fx = -Math.sin(yaw), fz = -Math.cos(yaw), z = sp.t + (sp.pos.x - k.position.x) * fx + (sp.pos.z - k.position.z) * fz;   // z: Lage der Kamera entlang der Strecke
-    U.uWegT.value = z % 30; k.getWorldDirection(ri3); const um = ri3.x * fx + ri3.z * fz < -.2, neuUm = um && !zurueck; zurueck = um ? 95 : 0;   // Startbild: die Kamera schaut den Weg zurück
+    U.uWegT.value = z % 30; k.getWorldDirection(ri3); const um = !sp.rund && ri3.x * fx + ri3.z * fz < -.2, neuUm = um && !zurueck; zurueck = um ? 95 : 0;   // Startbild: die Kamera schaut den Weg zurück
     W.uUhr.value = (W.uUhr.value + dt) % 5400; U.uSpieler.value.copy(sp.pos);
     const sofort = sp.sofort || neuUm || letztesZ === null || z > letztesZ + 30 || z < letztesZ - 120; letztesZ = z;   // Neustart oder Sprung: alles frisch aufstellen
     folge(dt, z, sp.landschaft | 0, sp, sofort);
@@ -634,7 +635,7 @@ export function baueWelt(szene, q = {}) {
     const qu = Math.tan(k.fov * PI / 360) * k.aspect;
     { let a = sp.yaw || 0; a = Math.round(a / PI * 32) / 32 * PI; if (um) a = yaw + PI; const x = -Math.sin(a), y = -Math.cos(a), i = Math.abs(x) < 1e-6 ? 0 : x, j = Math.abs(y) < 1e-6 ? 0 : y;   // Netz schaut in Laufrichtung
       bod.material.uniforms.uRast.value.set(Math.round(k.position.x / 3) * 3, Math.round(k.position.z / 3) * 3, i, j); wa.material.uniforms.uRast.value.set(Math.round(k.position.x / 4) * 4, Math.round(k.position.z / 4) * 4, i, j); }
-    kachel(grasNah, Math.min(24, 2 * qu * 12 + 3.5), 12, 6.6, k); kachel(grasMitte, Math.min(46, 2 * qu * 31 + 3), 25, 19.5, k); kachel(grasFern, Math.min(90, 2 * qu * 64 + 4), 42, 45, k);
+    rund = !!sp.rund; kachel(grasNah, Math.min(24, 2 * qu * 12 + 3.5), 12, 6.6, k); kachel(grasMitte, Math.min(46, 2 * qu * 31 + 3), 25, 19.5, k); kachel(grasFern, Math.min(90, 2 * qu * 64 + 4), 42, 45, k);
     kachel(bl, Math.min(60, 2 * qu * 36 + 5), 38, 20.5, k); kachel(ri, Math.min(60, 2 * qu * 36 + 5), 38, 20.5, k); kachel(vg, Math.min(26, 2 * qu * 14 + 7), 16, 9.5, k);
 
     pm.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); fr.setFromProjectionMatrix(pm);

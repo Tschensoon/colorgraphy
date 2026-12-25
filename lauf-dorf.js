@@ -386,16 +386,44 @@ export function dorf(K) {
 
   // ---------- Fernfassung: Punkte auf einem Raster zusammenlegen, Farbe und Blickrichtung bleiben erhalten ----------
   function vereinfachen(geo, raster) {
-    const namen = Object.keys(geo.attributes), A = geo.attributes, P = A.position, N = A.normal, C = A.color, I = geo.index, platz = new Map(), nr = new Int32Array(P.count), wahlP = [], ix = [], da = new Set();
+    const namen = Object.keys(geo.attributes), A = geo.attributes, P = A.position, N = A.normal, C = A.color, I = geo.index, platz = new Map(), zelle = new Map(), nr = new Int32Array(P.count), wahlP = [], ix = [], da = new Set();
     const q = (v) => Math.round(v / raster) + 512, f = (v) => Math.round(v * 5);
     for (let i = 0; i < P.count; i++) {
       const s = `${q(P.getX(i))},${q(P.getY(i))},${q(P.getZ(i))}` + (N ? `|${Math.round(N.getX(i))}${Math.round(N.getY(i))}${Math.round(N.getZ(i))}` : "") + (C ? `|${f(C.getX(i))},${f(C.getY(i))},${f(C.getZ(i))}` : "");
       let k = platz.get(s); if (k === undefined) { k = wahlP.length; platz.set(s, k); wahlP.push(i); } nr[i] = k;
     }
-    const lage = (k) => { const i = wahlP[k]; return (q(P.getX(i)) * 1024 + q(P.getY(i))) * 1024 + q(P.getZ(i)); }, L = wahlP.map((_, k) => lage(k));
+    const lage = (k) => { const i = wahlP[k]; return (q(P.getX(i)) * 1024 + q(P.getY(i))) * 1024 + q(P.getZ(i)); }, L = wahlP.map((_, k) => lage(k)); L.forEach((q, k) => { if (!zelle.has(q)) zelle.set(q, wahlP[k]); });   // eine Zelle, ein Ort: sonst reißen Löcher auf
+   
     for (let i = 0, n = I ? I.count : P.count; i < n; i += 3) { const a = nr[I ? I.getX(i) : i], b = nr[I ? I.getX(i + 1) : i + 1], c = nr[I ? I.getX(i + 2) : i + 2]; if (L[a] === L[b] || L[b] === L[c] || L[a] === L[c]) continue; const m = min(a, b, c), s = m === a ? `${a},${b},${c}` : m === b ? `${b},${c},${a}` : `${c},${a},${b}`; if (!da.has(s)) { da.add(s); ix.push(a, b, c); } }
-    const g = new T.BufferGeometry(); for (const n of namen) { const a = A[n], z = a.itemSize, arr = new (a.array.constructor)(wahlP.length * z); wahlP.forEach((i, k) => { for (let d = 0; d < z; d++) arr[k * z + d] = a.isInterleavedBufferAttribute ? a.getComponent(i, d) : a.array[i * z + d]; }); g.setAttribute(n, new T.BufferAttribute(arr, z, a.normalized)); }
+    const g = new T.BufferGeometry(); for (const n of namen) { const a = A[n], z = a.itemSize, arr = new (a.array.constructor)(wahlP.length * z); wahlP.forEach((i, k) => { for (let d = 0; d < z; d++) arr[k * z + d] = a === P ? P.getComponent(zelle.get(lage(k)), d) : a.isInterleavedBufferAttribute ? a.getComponent(i, d) : a.array[i * z + d]; }); g.setAttribute(n, new T.BufferAttribute(arr, z, a.normalized)); }
     g.setIndex(ix); g.boundingSphere = geo.boundingSphere ? geo.boundingSphere.clone() : null; if (!g.boundingSphere) g.computeBoundingSphere(); return g;
+  }
+  // Figuren verkleinern: Kanten mit dem kleinsten Fehler zusammenziehen. Die Ecken bleiben, nur die Dreiecksliste wird kürzer, darum gibt es keine Löcher.
+  // Das Fell in Schichten fällt dabei weg (userData.haut = Dreiecke ohne Fell). ziele: Dreieckszahlen, absteigend
+  function schlank(geo, ziele) {
+    const A = geo.attributes, P = A.position.array, S = A.aStoff, C = A.color, n = A.position.count; let ix = new Uint32Array(geo.index.array.slice(0, geo.userData.haut || geo.index.count)), m = ix.length / 3; const aus = [];
+    const fest = new Uint8Array(n), Q = new Float64Array(n * 10), kanten = new Map(), N = [0, 0, 0];
+    const normale = (a, b, c) => { const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2]; const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z) || 1e-12; N[0] = x / l; N[1] = y / l; N[2] = z / l; return l; };
+    for (let t = 0; t < m; t++) {
+      const e = [ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]]; normale(...e); const [a, b, c] = N, d = -(a * P[e[0] * 3] + b * P[e[0] * 3 + 1] + c * P[e[0] * 3 + 2]), q = [a * a, a * b, a * c, a * d, b * b, b * c, b * d, c * c, c * d, d * d];
+      for (let j = 0; j < 3; j++) { for (let k = 0; k < 10; k++) Q[e[j] * 10 + k] += q[k]; const u = e[j], v = e[(j + 1) % 3], s = u < v ? u * n + v : v * n + u; kanten.set(s, (kanten.get(s) || 0) + 1); }
+    }
+    for (const [s, k] of kanten) if (k !== 2) { fest[Math.floor(s / n)] = 1; fest[s % n] = 1; }   // offene Ränder und Nähte bleiben stehen
+    const fehler = (u, v) => { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], q = (k) => Q[u * 10 + k] + Q[v * 10 + k]; let f = 0; if (C) f = 2e-5 * (abs(C.getX(u) - C.getX(v)) + abs(C.getY(u) - C.getY(v)) + abs(C.getZ(u) - C.getZ(v))); return f + q(0) * x * x + 2 * q(1) * x * y + 2 * q(2) * x * z + 2 * q(3) * x + q(4) * y * y + 2 * q(5) * y * z + 2 * q(6) * y + q(7) * z * z + 2 * q(8) * z + q(9); };
+    const start = new Uint32Array(n + 1), frisch = new Uint8Array(n);
+    for (let lauf = 0; lauf < 40 && ziele.length; lauf++) {
+      const grenze = 1e-10 * (lauf + 3) ** 4.6; start.fill(0); frisch.fill(0); for (let i = 0; i < m * 3; i++) start[ix[i] + 1]++; for (let i = 0; i < n; i++) start[i + 1] += start[i]; const wo = start.slice(), ref = new Uint32Array(m * 3); for (let i = 0; i < m * 3; i++) ref[wo[ix[i]]++] = Math.floor(i / 3);
+      const tot = new Uint8Array(m); let leb = m;
+      for (let t = 0; t < m && leb > ziele[0]; t++) for (let j = 0; j < 3 && !tot[t]; j++) {
+        let u = ix[t * 3 + j], v = ix[t * 3 + (j + 1) % 3]; if (frisch[u] || frisch[v] || S && abs(S.getX(u) - S.getX(v)) > .01) continue; let a = fest[u] ? 1e9 : fehler(u, v); const b = fest[v] ? 1e9 : fehler(v, u); if (b < a) { [u, v] = [v, u]; a = b; } if (a > grenze) continue;
+        let geht = true; for (let i = start[u]; i < start[u + 1] && geht; i++) { const r = ref[i] * 3; if (tot[ref[i]]) continue; const e = [ix[r], ix[r + 1], ix[r + 2]]; if (e.includes(v)) continue; normale(...e); const [x, y, z] = N; if (normale(...e.map((q) => (q === u ? v : q))) < 1e-9 || x * N[0] + y * N[1] + z * N[2] < .5) geht = false; }
+        if (!geht) continue; frisch[u] = frisch[v] = 1; for (let k = 0; k < 10; k++) Q[v * 10 + k] += Q[u * 10 + k];
+        for (let i = start[u]; i < start[u + 1]; i++) { const d = ref[i], r = d * 3; if (tot[d]) continue; if (ix[r] === v || ix[r + 1] === v || ix[r + 2] === v) { tot[d] = 1; leb--; } else for (let k = 0; k < 3; k++) if (ix[r + k] === u) ix[r + k] = v; }
+      }
+      const neu = new Uint32Array(leb * 3); let k = 0; for (let t = 0; t < m; t++) if (!tot[t]) { neu[k++] = ix[t * 3]; neu[k++] = ix[t * 3 + 1]; neu[k++] = ix[t * 3 + 2]; } ix = neu; m = leb;
+      while (ziele.length && (m <= ziele[0] * 1.02 || lauf === 39)) { ziele.shift(); const g = new T.BufferGeometry(); for (const q in A) g.setAttribute(q, A[q]); g.setIndex(new T.BufferAttribute(ix.slice(), 1)); if (!geo.boundingSphere) geo.computeBoundingSphere(); g.boundingSphere = geo.boundingSphere.clone(); aus.push(g); }
+    }
+    return aus;
   }
   const dreiecke = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
@@ -454,10 +482,10 @@ export function dorf(K) {
   }
 
   // Ab dieser Entfernung reicht die Fernfassung, noch weiter hinten entfallen die Schatten
-  const vS = new T.Vector3(), FERN = handy ? 16 : 46, OHNE = handy ? 44 : 70;
+  const vS = new T.Vector3(), FERN = handy ? 20 : 46, OHNE = handy ? 44 : 70;
   function sparen(kam) {
     let gerechnet = false;
-    if (handy) for (const w of leute) for (const q of w.f.netze) { const weit = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 11; if (q.ist !== weit) { q.ist = weit; q.m.geometry = weit ? q.weit : q.nah; } }
+    if (handy) for (const w of leute) for (const q of w.f.netze) { const weit = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 13; if (q.ist !== weit) { q.ist = weit; q.m.geometry = weit ? q.weit : q.nah; } }
     for (const p of plaetze) {
       const d = hypot(kam.position.x - p.g.x, kam.position.y - p.o.position.y, kam.position.z - p.g.z), stufe = d > OHNE ? 2 : d > FERN ? 1 : 0; if (p.fern && p.fernStufe === stufe) continue;
       if (!p.fern) { if (!stufe) continue; if (gerechnet) continue; gerechnet = true; p.fern = []; p.o.traverse((m) => { if (m.isMesh && dreiecke(m.geometry) > 200) p.fern.push({ m, nah: m.geometry, weit: vereinfachen(m.geometry, m.name === "schatten" ? .22 : .13) }); }); p.werfer = []; p.o.traverse((m) => { if (m.isMesh && m.castShadow && !m.isSkinnedMesh) p.werfer.push(m); }); }
@@ -481,7 +509,7 @@ export function dorf(K) {
     if (fertig[id]) return fertig[id];
     const f = W.figurBauen(id), v = new T.Vector3(); f.gruppe.updateMatrixWorld(true); f.huefte = f.beine[0].oben.getWorldPosition(v).y;
     if (!handy) f.gruppe.traverse((m) => { if (m.isMesh) m.castShadow = true; }); f.fleck = W.kontaktSchatten(1.0, 1.0);
-    f.netze = []; if (handy) f.gruppe.traverse((m) => { if (m.isMesh && !Array.isArray(m.material) && dreiecke(m.geometry) > 1500) { const nah = m.geometry = vereinfachen(m.geometry, .03); f.netze.push({ m, nah, weit: vereinfachen(nah, .062), ist: false }); } });   // im Dorf ist eine Figur nur daumengroß, weiter hinten reicht eine gröbere
+    f.netze = []; if (handy) f.gruppe.traverse((m) => { if (m.isMesh && !Array.isArray(m.material) && dreiecke(m.geometry) > 1500) { const [nah, weit] = m.isSkinnedMesh && m.geometry.index ? schlank(m.geometry, [8000, 3600]) : [m.geometry, m.geometry]; m.geometry = nah; f.netze.push({ m, nah, weit, ist: false }); } });   // ohne Fell und mit weniger Dreiecken, weiter hinten noch einmal halbiert
     return fertig[id] = f;
   }
   function einziehen(id) {
@@ -608,7 +636,7 @@ export function dorf(K) {
     for (const w of leute) {
       if (w === ich) heldSchritt(w, dt, t);
       else if ((w === geschenkBei || w === wunschBei && D.w && D.w.ok) && (w.tun === "gehen" || w.tun === "stehen")) {   // wartet mit dem Geschenk, schaut zur Kamera, winkt und hüpft
-        w.tun = "stehen"; w.ziele = []; w.schau = null; w.winken = 1; if (!w.huepf && (w.zeit -= dt) < 0) { w.huepf = .9; w.zeit = 1.6; } w.yaw = drehe(w.yaw, PI, min(1, dt * 5));
+        w.tun = "stehen"; w.ziele = []; w.schau = null; w.winken = 1; if (!w.huepf && (w.zeit -= dt) < 0) { w.huepf = .9; w.zeit = 1.6; } w.yaw = drehe(w.yaw, ich ? Math.atan2(w.x - ich.x, w.z - ich.z) : PI, min(1, dt * 5));
       } else if (w.tun === "gehen") {
         const [zx, zz] = w.ziele[0], dx = zx - w.x, dz = zz - w.z, d = hypot(dx, dz), s = (w.tempo + w.eil) * dt;
         if (d <= s + .05) { w.x = zx; w.z = zz; w.ziele.shift(); if (!w.ziele.length) {
@@ -756,22 +784,28 @@ export function dorf(K) {
 
   // ---------- Wischen, Tippen, Kamera ----------
   const BLICK0 = 6.8;
-  const blick = { fx: 0, fz: 0, dreh: 0, heb: 0, weit: 0, zweit: 0, z: 0, zz: 0, yaw: 0, zy: 0, nah: 0, pos: new T.Vector3(), ziel: new T.Vector3(), neu: true, p: null }; let finger = null;
+  const blick = { yaw: 0, auto: 0, gier: 0, neig: 0, fx: 0, fz: 0, dreh: 0, heb: 0, weit: 0, zweit: 0, z: 0, zz: 0, yaw: 0, zy: 0, nah: 0, pos: new T.Vector3(), ziel: new T.Vector3(), neu: true, p: null }; let finger = null;
   const strahl = new T.Raycaster(), p2 = new T.Vector2(), kugelL = new T.Sphere(), treffer = new T.Vector3();
   // Ein Daumen wie in Fröbelinchens World: auflegen und ziehen läuft, kurz tippen handelt. Der Anker sitzt, wo der Daumen aufsetzt, und zieht nach.
   const TOT = 9, VOLL = 42, stab = $(".ld-stick"), tasten = new Set(), stick = { x: 0, y: 0 };
+  // Kamera drehen: oben auf dem Bild wischen, mit dem zweiten Finger beim Laufen oder mit der Maus ziehen
+  let dreher = null; const OBEN = .45;
   const loslassen = () => { finger = null; stick.x = stick.y = 0; stab.hidden = true; };
-  huelle.addEventListener("pointerdown", (e) => { if (an && !finger && !(e.button > 0) && !e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) finger = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; });
+  huelle.addEventListener("pointerdown", (e) => { if (!an || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return; const r = huelle.getBoundingClientRect(); if (finger || e.pointerType === "mouse" || e.clientY - r.top < r.height * OBEN) { if (!dreher) dreher = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; } else finger = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; });
   addEventListener("pointermove", (e) => {
+    if (an && dreher && e.pointerId === dreher.id) {
+      const dx = e.clientX - dreher.x, dy = e.clientY - dreher.y; if (!dreher.zieht && hypot(dx, dy) < TOT) return; if (!dreher.zieht) { dreher.zieht = true; if (offen || buch || !wunschLeiste.hidden || fest) schliessen(); }
+      dreher.x = e.clientX; dreher.y = e.clientY; blick.gier += dx * .008; blick.neig = max(-.6, min(1, blick.neig + dy * .005)); if (!D.kam && (blick.weg = (blick.weg || 0) + abs(dx)) > 60) D.kam = 1; return;
+    }
     if (!an || !finger || e.pointerId !== finger.id) return; let dx = e.clientX - finger.x, dy = e.clientY - finger.y, l = hypot(dx, dy); if (!finger.zieht && l < TOT) return;
     if (!finger.zieht) { finger.zieht = true; if (offen || buch || !wunschLeiste.hidden || fest) schliessen(); }
     if (l > VOLL) { const u = (l - VOLL) / l; finger.x += dx * u; finger.y += dy * u; dx *= 1 - u; dy *= 1 - u; l = VOLL; }
     const k = l < TOT ? 0 : min(1, .4 + .75 * (l - TOT) / (VOLL - TOT)); stick.x = l ? dx / l * k : 0; stick.y = l ? dy / l * k : 0;
     const r = huelle.getBoundingClientRect(); stab.hidden = false; stab.style.transform = `translate(${finger.x - r.left}px, ${finger.y - r.top}px)`; stab.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
   });
-  addEventListener("pointercancel", (e) => { if (finger && e.pointerId === finger.id) loslassen(); }); addEventListener("blur", () => { tasten.clear(); loslassen(); });
+  addEventListener("pointercancel", (e) => { if (finger && e.pointerId === finger.id) loslassen(); if (dreher && e.pointerId === dreher.id) dreher = null; }); addEventListener("blur", () => { tasten.clear(); dreher = null; loslassen(); });
   addEventListener("pointerup", (e) => {
-    if (!finger || e.pointerId !== finger.id) return; const tippte = !finger.zieht; loslassen(); if (!an || !tippte || !huelle.contains(e.target) || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return;
+    const D_ = dreher && e.pointerId === dreher.id; if (!D_ && (!finger || e.pointerId !== finger.id)) return; const tippte = !(D_ ? dreher : finger).zieht; if (D_) dreher = null; else loslassen(); if (!an || !tippte || !huelle.contains(e.target) || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return;
     if (fest) { festEnde(); return; } if (buch || !wunschLeiste.hidden) { schliessen(); return; }
     const r = huelle.getBoundingClientRect(); p2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); strahl.setFromCamera(p2, K.kamera());
     let beste = null, weite = 1e9; for (const w of leute) { if (w === ich) continue; w.g.getWorldPosition(kugelL.center); kugelL.center.y += .8; kugelL.radius = .95; if (strahl.ray.intersectSphere(kugelL, treffer)) { const d = treffer.distanceTo(strahl.ray.origin); if (d < weite) { weite = d; beste = () => zuWem(w, () => antippen(w)); } } }
@@ -821,6 +855,7 @@ export function dorf(K) {
     if (w.ziele.length) w.stau = w.v < .8 ? (w.stau || 0) + dt : 0;
     if (w.v > .3) { w.yaw = drehe(w.yaw, Math.atan2(-w.vx, -w.vz), min(1, dt * 12)); const alt = w.lauf; w.lauf += w.v * dt * 2.7; if (Math.floor(alt / PI) !== Math.floor(w.lauf / PI)) ton.schritt(.35); w.winken = 0; }
     if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25) { sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); redeZeit = 6; w.winken = 2; } }
+    else if (!D.kam && !w.sagte && (w.weg2 = (w.weg2 || 0) + w.v * dt) > 7 && !redner && !offen && !fest) { w.sagte = true; sagen(w, matchMedia("(hover: hover)").matches ? "Zieh mit der Maus, dann drehst du die Kamera." : "Wisch oben im Bild, dann dreht sich die Kamera."); redeZeit = 5; }
     // Im Vorbeilaufen: Geschenk und Herz abholen, reife Sterne einsammeln
     if (w.v > .5 && !offen && !fest) {
       for (const q of [geschenkBei, wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : null]) if (q && hypot(q.x - w.x, q.z - w.z) < 1.35) { w.ziele = []; w.dann = null; antippen(q); break; }
@@ -842,15 +877,15 @@ export function dorf(K) {
     else if (offen) { const g = offen.g, y = boden(g.z), w = offen.o.rotation.y * .38 + sin(performance.now() / 5000) * .1, r = hoch ? 11.6 + g.h * .75 : 9 + g.h; zp.set(g.x + sin(w) * r, y + 3.6 + g.h * .55, g.z + cos(w) * r); zz.set(g.x, y + g.h * .42, g.z); }
     else {                                                // hinter der eigenen Figur her, Blick ins Dorf; m = 1 zeigt das ganze Dorf
       const m = blick.weit, r = (hoch ? 25 : 23), zy = boden(blick.z), w = ich || { x: 0, z: startZ, vx: 0, vz: 0 }, e = (q) => 1 - Math.exp(-dt * q);
-      blick.fx += (w.x - blick.fx) * e(9); blick.fz += (w.z - blick.fz) * e(9); blick.dreh += (max(-.75, min(.75, -w.x * .06 - (w.vx || 0) * .045)) - blick.dreh) * e(1.8);
+      blick.fx += (w.x - blick.fx) * e(9); blick.fz += (w.z - blick.fz) * e(9); { const q = max(0, cos(blick.gier)), quer = (w.vx || 0) * cos(blick.dreh) - (w.vz || 0) * sin(blick.dreh); blick.auto += (max(-.75, min(.75, -w.x * .06 * q - quer * .045)) - blick.auto) * e(1.8); blick.dreh = blick.auto + blick.gier; }   // gier: vom Spieler gedreht
       const s = sin(blick.dreh), c = cos(blick.dreh), y = max(boden(blick.fz), LK.hoehe(blick.fx, blick.fz)); let zu = 0; zp.set(s, .62, c).normalize(); strahl.ray.origin.set(blick.fx, y + 1.1, blick.fz); strahl.ray.direction.copy(zp);
-      for (const p of plaetze) if (stufe(p.g) && p.g.z > blick.fz - .5 && strahl.ray.intersectBox(p.box, treffer) && treffer.distanceTo(strahl.ray.origin) < 9) zu = 1;   // Haus im Weg: von weiter oben darüber schauen
-      blick.heb += (zu - blick.heb) * e(3); const a = (hoch ? 7.8 : 7.2) - blick.heb * 3.2, h = 4.7 + blick.heb * 4.6, v = 3.6 - blick.heb * 2.4 - max(-1.2, min(1.4, (w.vz || 0) * .22));
+      for (const p of plaetze) if (stufe(p.g) && (p.g.x - blick.fx) * s + (p.g.z - blick.fz) * c > -.5 && strahl.ray.intersectBox(p.box, treffer) && treffer.distanceTo(strahl.ray.origin) < 9) zu = 1;   // Haus im Weg: von weiter oben darüber schauen
+      blick.heb += (zu - blick.heb) * e(3); const a = (hoch ? 7.8 : 7.2) - blick.heb * 3.2, h = 4.7 + blick.heb * 4.6 + blick.neig * 3, v = 3.6 - blick.heb * 2.4 - max(-1.2, min(1.4, ((w.vx || 0) * s + (w.vz || 0) * c) * .22));
       zp.set(blick.fx + s * a, y + h, blick.fz + c * a).lerp(vS.set(0, zy + 14.6, blick.z - 8 + r), m); zz.set(blick.fx - s * v, y + 1.15, blick.fz - c * v).lerp(vS.set(0, zy + 1.1, blick.z - 11.5), m);
     }
     if (blick.neu) { blick.pos.copy(zp); blick.ziel.copy(zz); blick.neu = false; } { const q = offen || fest || blick.weit > .02 || blick.nah > .02 ? min(1, k * .7) : 1; blick.fest = q < 1 ? 0 : min(1, (blick.fest || 0) + dt * 2); const u = q < 1 ? q : min(1, k * .7 + blick.fest); blick.pos.lerp(zp, u); blick.ziel.lerp(zz, u); } if (offen !== blick.p) blick.p = offen;
     ui.classList.toggle("breit", !hoch); blick.nah += ((offen && !fest ? 1 : 0) - blick.nah) * min(1, dt * 4);
-    kam.position.copy(blick.pos); kam.position.y = max(kam.position.y, LK.hoehe(kam.position.x, kam.position.z) + 1.2); kam.lookAt(blick.ziel);
+    kam.position.copy(blick.pos); kam.position.y = max(kam.position.y, LK.hoehe(kam.position.x, kam.position.z) + 1.2); kam.lookAt(blick.ziel); blick.yaw = Math.atan2(kam.position.x - blick.ziel.x, kam.position.z - blick.ziel.z);
     const b = huelle.clientWidth || 1, h = huelle.clientHeight || 1; if (blick.nah > .01) kam.setViewOffset(b, h, hoch ? 0 : min(b * .22, 190) * blick.nah, hoch ? h * .17 * blick.nah : 0, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateMatrixWorld();
   }
   function setzePin(k, x, y, z, kam, sichtbar) {
@@ -863,13 +898,13 @@ export function dorf(K) {
   const strecke = [{ ax: 0, az: 60, h: 0, L: 400, t0: 60, wuchs: 1, dreh: 1 }, ...QUERWEGE.map((z) => ({ ax: -6.2, az: z, h: 1, L: 12.4, t0: -1e6, wuchs: 1, dreh: 1 }))];
   const sperre = (w, t) => abs(w) < 14.5 && t > ENDE - 8 && t < 27 || abs(w) < 11 && t < 60 && t > ENDE - 13;   // hier stehen keine Bäume der Landschaft
   return {
-    strecke, sperre, mitte,
+    strecke, sperre, mitte, dreh: () => blick.yaw,
     auf() {
-      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
+      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; }
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },
-    zu() { an = false; if (fest) fest.zu = false; festEnde(); buch = false; wunschBei = null; for (const w of leute) { trennen(w); aufstehen(w); zeige(w, null); w.f.koerper.rotation.x = 0; w.f.koerper.position.y = 0; if (bahn && bahn.gast === w) { bahn.gast = null; w.g.removeFromParent(); } wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of [...p.sitze, ...p.taten]) s.wer = null; warteschlange = []; for (const e of wolken) { e.t = 1; e.k.hidden = true; } geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; if (ich) ich.tut = null; ich = null; pfeil.visible = false; tasten.clear(); loslassen(); },
+    zu() { an = false; if (fest) fest.zu = false; festEnde(); buch = false; wunschBei = null; for (const w of leute) { trennen(w); aufstehen(w); zeige(w, null); w.f.koerper.rotation.x = 0; w.f.koerper.position.y = 0; if (bahn && bahn.gast === w) { bahn.gast = null; w.g.removeFromParent(); } wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of [...p.sitze, ...p.taten]) s.wer = null; warteschlange = []; for (const e of wolken) { e.t = 1; e.k.hidden = true; } geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; if (ich) ich.tut = null; ich = null; pfeil.visible = false; tasten.clear(); dreher = null; loslassen(); },
     schritt(dt, t, kam) {
       bewohner(dt, t);
       if (!erst() && !geschenkBei && leute.length > 1 && !warteschlange.length && konto.dorf.tag !== heute()) {
@@ -893,7 +928,7 @@ export function dorf(K) {
       const reihe = [...plaetze].sort((a, b) => b.g.z - a.g.z);   // vorn zuerst, verdeckte Schilder dahinter warten, bis man näher ist
       for (const p of reihe) {
         const y = p.o.position.y + (stufe(p.g) ? p.g.h * (.55 + .15 * stufe(p.g)) + .7 : 2.1); zp.set(p.g.x, y, p.g.z).project(kam);
-        const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = p.zeigen && kam.position.z - p.g.z < (p.reif ? 27 : stufe(p.g) ? 40 : 36) && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
+        const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = p.zeigen && kam.position.distanceTo(p.o.position) < (p.reif ? 27 : stufe(p.g) ? 40 : 36) && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
         setzePin(p.pin, p.g.x, y, p.g.z, kam, !still && frei); if (frei && zp.z < 1) belegt.push([x, Y, br, H]);
       }
       const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, !still); } else geschenkPin.style.visibility = "hidden";

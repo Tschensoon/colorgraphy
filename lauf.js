@@ -3476,17 +3476,17 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=5");
+        const m = await import("./lauf-dorf.js?v=6");
         DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
       if (zustand !== "start" && zustand !== "aus") return;   // während des Ladens wurde schon losgelaufen
       if (RN.an) rennenAus();
       if (handy && !vollbild) vollbildAn();
-      neu(); DO.an = DO.neu = true; rahmen.classList.add("im-dorf"); ueber.hidden = true; T.musik(0);
+      neu(); DO.an = DO.neu = true; DO.zeit = 0; if (handy) dorfScharf(); rahmen.classList.add("im-dorf"); ueber.hidden = true; T.musik(0);
       for (const ab of abschnitte) ab.gruppe.visible = false;
       for (const o of [spieler.gruppe, anja.gruppe, schattenF, schattenA, ...sternchen]) o.visible = false;
-      LS.gabel.gruppe.visible = LS.spur.netz.visible = false; LS.sp.strecke = null; LS.sp.fahrt = true; LK.streckeSetzen(DO.m.strecke, true); LK.LANDSCHAFTEN[0].sperre = DO.m.sperre;
+      LS.gabel.gruppe.visible = LS.spur.netz.visible = false; LS.sp.strecke = null; LS.sp.fahrt = LS.sp.rund = true; LK.streckeSetzen(DO.m.strecke, true); LK.LANDSCHAFTEN[0].sperre = DO.m.sperre;
       const d = new Date(), std = d.getHours() + d.getMinutes() / 60; tagUhr = std >= 21 || std < 6 ? 120 : std >= 17 || std < 7.5 ? 73 : 20;   // Tageslicht nach der Uhr des Spielers
       DO.m.auf();
     } finally { DO.laedt = false; }
@@ -3494,8 +3494,8 @@ if (rahmen) {
   function dorfAus() {
     if (!DO.an) return;
     DO.an = false; DO.m.zu(); rahmen.classList.remove("im-dorf"); T.musikStop(); delete LK.LANDSCHAFTEN[0].sperre;
-    LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.sofort = LS.sp.fahrt = false; spieler.gruppe.visible = true; if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
-    neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false;
+    LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.sofort = LS.sp.fahrt = LS.sp.rund = false; spieler.gruppe.visible = true; if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
+    if (handy) qualitaetSetzen(qualitaet, true); neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false;
   }
   function dorfFunken(x, y, z, farben = ["#ffd24a", "#ff6a8c", "#6fd3c4", "#ffffff"], zahl = 26, kraft = 1) {
     for (let i = 0; i < zahl; i++) {
@@ -3504,13 +3504,20 @@ if (rahmen) {
     }
   }
   function dorfPuff(x, y, z) { const k = teilchenHolen("dampf"); k.position.set(x, y, z); k.scale.setScalar(.25); szene.add(k); teilchen.push({ k, v: new THREE.Vector3(Math.random() * .3 - .15, .9, .1), t: 0, dauer: 1.3, wachsen: .7, alpha: .7 }); }
+  // Im Dorf steht die Kamera nah an den Figuren und fast still: eigene Auflösung, fein anfangen und nur senken, wenn das Handy unter 25 Bilder fällt
+  const DORF_PR = [2, 1.6, 1.25, 1]; let dorfPR = 0, dorfZeit = -2, dorfBilder = 0;
+  function dorfScharf() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DORF_PR[dorfPR])); groesse(); dorfZeit = -1.5; dorfBilder = 0; }
+  function dorfMessen(dt) {
+    if (dt > .3 || (dorfZeit += dt) < 0) return; dorfBilder++; if (dorfZeit < 2) return;
+    const fps = dorfBilder / dorfZeit; dorfZeit = dorfBilder = 0; if (fps < 25 && dorfPR < DORF_PR.length - 1) { dorfPR++; dorfScharf(); }
+  }
   function dorfBild(dt) {
     const zeit = performance.now() / 1000, m = DO.m, erst = DO.neu; DO.neu = false; landschaftAn(true);
     kamera.fov = kamera.aspect < .8 ? 68 : 58; kamera.updateProjectionMatrix();
-    m.schritt(dt, zeit, kamera); const p = m.mitte; spieler.gruppe.position.copy(p);
+    const echt = zeit - (DO.zeit || zeit); DO.zeit = zeit; dorfMessen(echt); m.schritt(dt, zeit, kamera); const p = m.mitte; spieler.gruppe.position.copy(p);
     W.zoneSchritt(dt); W.animieren(zeit); lichtSchritt(erst ? 9 : dt);
-    sonneDrehen(0, dt, erst); LK.sonne(0); W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(p.x, p.z + 8, p.y);
-    LS.sp.t = 40 + p.z - kamera.position.z; LS.sp.h = LS.sp.yaw = 0; LS.sp.sofort = erst;   // die Lage bleibt fest, sonst würden Bäume beim Zurückwischen umziehen
+    sonneDrehen(0, dt, erst); LK.sonne(0); W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(p.x + Math.sin(m.dreh()) * 8, p.z + Math.cos(m.dreh()) * 8, p.y);
+    LS.sp.t = 40 + p.z - kamera.position.z; LS.sp.h = 0; LS.sp.yaw = m.dreh(); LS.sp.sofort = erst;   // die Lage bleibt fest, sonst würden Bäume beim Zurückwischen umziehen
     landschaftSchritt(dt, p.x, p.y, p.z, erst); LS.sp.sofort = false;
     W.wetterSchritt(dt, kamera.position, zeit, 0, 0); teilchenSchritt(dt); zeichnen(); m.nachBild(dt, kamera);
   }
