@@ -16,7 +16,6 @@
 - [Fotografieren lernen](https://colorgraphy.de/lernen.html): Kostenlose Einführung für Anfänger ohne Anmeldung: Blende, Belichtungszeit und ISO zum Ausprobieren, Kameramodi und Startwerte für typische Motive, Fotografieren mit dem Handy, Schärfe, Brennweite, Farbkreis und Weißabgleich, Bildgestaltung, Licht mit Goldene-Stunde-Rechner, Vier-Wochen-Übungsplan, Anfängerfehler, häufige Fragen und Glossar
 - [Foto-Challenge](https://colorgraphy.de/challenge.html): Spiel mit täglich neuer Fotoaufgabe (Motiv, Technik, Extra-Regel), Würfel-Automat, 100 Spezial-Missionen, Serien und Abzeichen; Hashtag #colorgraphychallenge
 - [Fröbelinchen springt](https://colorgraphy.de/spiel.html): kleines Browserspiel, in dem die Plüschgiraffe Fröbelinchen über Bälle springt
-- [Farbenwind](https://colorgraphy.de/farbenwind.html): 3D-Handyspiel, in dem Fröbelinchen durch ein farbloses Tal segelt und die Farben zurückbringt, ohne Anmeldung
 - [Tools](https://colorgraphy.de/tools.html): Übersicht kostenloser Tools für Fotos und PDFs, die komplett im Browser laufen (ohne Upload)
 - [Social-Media-Zuschneider](https://colorgraphy.de/tools/zuschneider.html): Fotos automatisch auf die richtigen Formate für Instagram, Facebook, TikTok, X, LinkedIn, Pinterest, YouTube und WhatsApp zuschneiden, mit Tabelle aller Bildgrößen
 - [Foto-Splitter](https://colorgraphy.de/tools/foto-splitter.html): ein Foto als Panorama-Karussell, Instagram-Profilraster oder Puzzle in mehrere Bilder teilen
