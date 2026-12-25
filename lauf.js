@@ -21,7 +21,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=4")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=5")).kontoStarten({ db: DB, rahmen });
   await KONTO.bereit();
   // Weihnachtszeit (bis einschließlich 31.12.2026): leiser Schneefall über der Seite und ein Gruß im Startmenü
   const weihnachtszeit = (() => {
@@ -3476,7 +3476,7 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=6");
+        const m = await import("./lauf-dorf.js?v=7");
         DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }

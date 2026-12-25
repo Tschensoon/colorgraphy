@@ -3,6 +3,7 @@
 // Diese Datei baut Gebäude, Bewohner, Kamera und Bedienung. Licht und Zeichnen übernimmt der Abschnitt „Fröbeldorf“ in lauf.js.
 // Gespeichert wird in konto.dorf = { h: { garten: 1, … }, tag: "JJJJ-MM-TT" } (Stufen je Gebäude, Tag des letzten Geschenks).
 
+import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=1";   // Aufgaben, kleine Spiele, eigenes Haus
 export const STUFEN = 3, BONUS = 2;                    // Prozent mehr Sterne je Runde und Gebäudestufe
 export const GEBAEUDE = [
   { id: "garten", aktion: "Gießen", bunt: ["#7fd4ff", "#bff0ff", "#ffffff"], name: "Garten", x: -6.3, z: 0, ry: 0.7, h: 2.6, preise: [150, 600, 2500], texte: ["Zwei Hochbeete mit Möhren, Salat und Tulpen.", "Dazu ein Gewächshaus und Sonnenblumen.", "Dazu ein Brunnen und ein Apfelbaum."] },
@@ -47,6 +48,7 @@ export function dorf(K) {
   const D = konto.dorf; D.e ||= {};
   const erst = () => stufen(konto) === 0, preisVon = (g) => (erst() && g.id === "garten" ? 0 : g.preise[stufe(g)]);   // das erste Gebäude ist geschenkt
   D.herz = Math.max(0, D.herz | 0);   // e: wann ein Gebäude zuletzt geleert wurde, herz: Zahl der Herzen, w: laufender Wunsch { id, von, ok }
+  let X = null;                                          // zweiter Teil aus lauf-dorf-mehr.js, entsteht ganz unten
   const stufe = (g) => max(0, min(STUFEN, konto.dorf.h[g.id] | 0));
   const boden = (z) => LK.wegHoehe(z);
 
@@ -635,7 +637,7 @@ export function dorf(K) {
     if (warteschlange.length && (K.takt = (K.takt || 0) + 1) % 3 === 0) einziehen(warteschlange.shift());
     for (const w of leute) {
       if (w === ich) heldSchritt(w, dt, t);
-      else if ((w === geschenkBei || w === wunschBei && D.w && D.w.ok) && (w.tun === "gehen" || w.tun === "stehen")) {   // wartet mit dem Geschenk, schaut zur Kamera, winkt und hüpft
+      else if ((w === geschenkBei || w === wunschBei && D.w && D.w.ok || X.wartet(w)) && (w.tun === "gehen" || w.tun === "stehen")) {   // wartet mit dem Geschenk, schaut zur Kamera, winkt und hüpft
         w.tun = "stehen"; w.ziele = []; w.schau = null; w.winken = 1; if (!w.huepf && (w.zeit -= dt) < 0) { w.huepf = .9; w.zeit = 1.6; } w.yaw = drehe(w.yaw, ich ? Math.atan2(w.x - ich.x, w.z - ich.z) : PI, min(1, dt * 5));
       } else if (w.tun === "gehen") {
         const [zx, zz] = w.ziele[0], dx = zx - w.x, dz = zz - w.z, d = hypot(dx, dz), s = (w.tempo + w.eil) * dt;
@@ -667,7 +669,7 @@ export function dorf(K) {
     <button type="button" class="lauf-rund ld-zurueck" aria-label="Dorf verlassen">✕</button>
     <button type="button" class="ld-ziel" hidden><i></i><span><b></b><u><s></s></u><small></small></span><em></em></button>
     <div class="ld-wunsch" hidden><p></p><button type="button" class="pill">Loslaufen</button></div>
-    <div class="ld-karte" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><button type="button" class="pill ld-los">Sterne sammeln</button><button type="button" class="pill ghost ld-aktion"></button><p class="ld-hinweis" role="status"></p></div>`;
+    <div class="ld-karte" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><button type="button" class="pill ld-los">Sterne sammeln</button><p class="ld-reihe"><button type="button" class="pill ld-spiel"></button><button type="button" class="pill ghost ld-aktion"></button></p><p class="ld-hinweis" role="status"></p></div>`;
   rahmen.append(ui);
   const $ = (s) => ui.querySelector(s), karte = $(".ld-karte");
   for (let i = 0; i < 5; i++) { const k = document.createElement("i"); k.className = "ld-emo"; k.hidden = true; $(".ld-pins").append(k); wolken.push({ k, t: 1, w: null }); }
@@ -682,12 +684,16 @@ export function dorf(K) {
     zielP = null; for (const p of plaetze) if (stufe(p.g) < STUFEN && (!zielP || preisVon(p.g) < preisVon(zielP.g))) zielP = p;
     D.ziel = zielP ? { n: zielP.g.name, p: preisVon(zielP.g) } : null; if (!an) return;
     const reif = plaetze.filter((p) => ernte(p) >= ERNTE_AB), zeig = (i, b, em, tu, klasse = "", anteil = -1, klein = "") => { zielK.className = "ld-ziel " + klasse; zielK.children[0].textContent = i; zielK.querySelector("b").textContent = b; zielK.querySelector("u").hidden = anteil < 0; zielK.querySelector("s").style.width = `${max(0, min(1, anteil)) * 100}%`; zielK.querySelector("small").textContent = klein; zielK.querySelector("em").textContent = em; zielTu = tu; };
-    const N = nahe && nahe.p, S = N ? stufe(N.g) : 0;     // steht man direkt vor etwas, geht es in der Leiste darum
-    if (nahe && nahe.w) zeig("♥\uFE0E", `${K.name(nahe.w.id)} wünscht sich etwas`, "Anhören", () => wunschBei && wunschTippen(wunschBei), "herz");
-    else if (N && (S || N !== zielP)) zeig(BILD[N.g.id], N.g.name, "Ansehen", () => oeffnen(N), "", -1, S >= STUFEN ? "Fertig ausgebaut" : S ? `Stufe ${S} von ${STUFEN}` : `Bauplatz, ${zahl(preisVon(N.g))} ★`);
+    const L = X.leisteAktiv(), A = L ? null : X.leisteAngebot(), N = nahe && nahe.p, S = N ? stufe(N.g) : 0;     // steht man direkt vor etwas, geht es in der Leiste darum
+    if (nahe && nahe.haus) zeig("🏠", "Dein Haus", "Reingehen", () => X.zumHaus());
+    else if (L) zeig(...L);
+    else if (nahe && nahe.w) zeig("♥\uFE0E", `${K.name(nahe.w.id)} wünscht sich etwas`, "Anhören", () => wunschBei && wunschTippen(wunschBei), "herz");
+    else if (N && (S || N !== zielP)) zeig(BILD[N.g.id], N.g.name, "Ansehen", () => oeffnen(N), "", -1, S && SPIELE[N.g.id] ? `Mit Spiel: ${SPIELE[N.g.id].name}` : S >= STUFEN ? "Fertig ausgebaut" : S ? `Stufe ${S} von ${STUFEN}` : `Bauplatz, ${zahl(preisVon(N.g))} ★`);
     else if (geschenkBei) zeig("🎁", `${K.name(geschenkBei.id)} hat ein Geschenk`, "Öffnen", () => { const w = geschenkBei; zuWem(w, () => w === geschenkBei && antippen(w)); }, "da");
     else if (wunschBei && D.w && D.w.ok) zeig("♥\uFE0E", `${K.name(wunschBei.id)} sagt danke`, "Abholen", () => { const w = wunschBei; zuWem(w, () => w === wunschBei && antippen(w)); }, "da herz");
     else if (reif.length) zeig("★", `${reif.reduce((n, p) => n + ernte(p), 0)} Sterne gesammelt`, "Abholen", () => reif.forEach((p, i) => setTimeout(() => ernten(p), i * 160)), "da");
+    else if (X.hausNeu()) zeig("🏠", "Du hast ein eigenes Haus", "Ansehen", () => X.zumHaus(), "da");
+    else if (A && !(zielP && konto.sterne >= preisVon(zielP.g))) zeig(...A);
     else if (!zielP) zeig("🏡", "Dein Dorf ist fertig", "Runde starten", () => K.laufen());
     else { const g = zielP.g, preis = preisVon(g), s = stufe(g), reicht = konto.sterne >= preis, was = s ? `${g.name} Stufe ${s + 1}` : g.name;
       if (reicht) zeig(BILD[g.id], `${was} bauen`, "Bauen", () => { const p = zielP; zumPlatz(p, () => oeffnen(p)); }, "da", -1, preis ? `${zahl(preis)} ★` : "Geschenkt zum Start");
@@ -707,9 +713,12 @@ export function dorf(K) {
   const wunschLeiste = $(".ld-wunsch"); wunschLeiste.querySelector("button").addEventListener("click", () => K.laufen());
   function wunschTippen(w) {
     if (!D.w.ok) { const q = wunschText(); wunschLeiste.querySelector("p").textContent = `${K.name(w.id)} wünscht sich: ${q.text}`; wunschLeiste.hidden = false; zielK.hidden = true; ton.spur(); return; }
-    const q = wunschText(), lohn = q ? q.lohn : 20, vorher = gewachsen(); D.herz++; konto.sterne += lohn; let text = `Danke! Hier ist ein Herz und ${lohn}\u00A0★.`;
-    if (D.herz > LETZTE && (D.herz - LETZTE) % WEITER === 0) { konto.sterne += HERZLOHN; text = `Danke! Ein Herz und ${lohn + HERZLOHN}\u00A0★ vom ganzen Dorf.`; }
-    wunschBei = null; D.w = { id: D.w.id, ok: false, alt: true }; schmuecken(); K.speichern(); ton.booster(); w.g.getWorldPosition(v0); K.funken(v0.x, v0.y + 1.2, v0.z, ["#ff6a8c", "#ff9ab4", "#ffffff"]); sagen(w, text); redeZeit = 3.5; for (const q of leute) if (q.tun !== "sitzen") q.huepf = 1.35;
+    const q = wunschText(); wunschBei = null; D.w = { id: D.w.id, ok: false, alt: true }; belohnen(w, q ? q.lohn : 20);
+  }
+  function belohnen(w, lohn, satz = "Danke!") {             // Herz und Sterne für einen Wunsch oder eine Aufgabe
+    const vorher = gewachsen(); D.herz++; konto.sterne += lohn; let text = `${satz} Hier ist ein Herz und ${lohn}\u00A0★.`;
+    if (D.herz > LETZTE && (D.herz - LETZTE) % WEITER === 0) { konto.sterne += HERZLOHN; text = `${satz} Ein Herz und ${lohn + HERZLOHN}\u00A0★ vom ganzen Dorf.`; }
+    schmuecken(); K.speichern(); ton.booster(); w.g.getWorldPosition(v0); K.funken(v0.x, v0.y + 1.2, v0.z, ["#ff6a8c", "#ff9ab4", "#ffffff"]); sagen(w, text); redeZeit = 3.5; for (const q of leute) if (q.tun !== "sitzen") q.huepf = 1.35;
     if (gewachsen() > vorher) { ton.rekord(); setTimeout(() => { if (an) { buch = true; anzeigen(); } }, 1700); blick.schau = 3.4; blick.zz = [4, 5].includes(gewachsen()) ? ENDE + 8 : gewachsen() > 5 ? 0 : BLICK0; } anzeigen(); plus();
   }
   // Aktionen: das Gebäude dreht ein paar Sekunden auf, der Ballon fliegt einmal übers Dorf
@@ -748,7 +757,7 @@ export function dorf(K) {
     ziel(); zielK.hidden = !!offen || buch || !wunschLeiste.hidden || !an; for (const p of plaetze) { const s = stufe(p.g), preis = preisVon(p.g); const reif = ernte(p) >= ERNTE_AB; p.reif = reif; p.pin.innerHTML = reif ? `<i class="ld-ernte">★</i>` : s ? `<i class="ld-pfeil"></i>` : `<b></b><span></span>`; if (!s) { p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = preis ? `${zahl(preis)} ★` : "Geschenkt"; } p.zeigen = reif || (s ? s < STUFEN && konto.sterne >= preis : p === zielP);   // von den leeren Plätzen trägt nur das nächste Ziel ein Schild
       p.pin.classList.toggle("hoch", s > 0); p.pin.setAttribute("aria-label", reif ? `${p.g.name}: ${ernte(p)} Sterne abholen` : `${p.g.name}, ${s ? `Stufe ${s} von ${STUFEN}` : "noch nicht gebaut"}${s < STUFEN ? `, ${s ? "ausbauen" : "bauen"} für ${zahl(preis)} Sterne` : ""}`); p.pin.classList.toggle("geht", s < STUFEN && konto.sterne >= preis); }
     karte.classList.toggle("wege", buch && !offen); const lauf = $(".ld-los"); lauf.hidden = true;
-    karte.hidden = !offen && !buch || !!fest; $(".ld-aktion").hidden = true;
+    karte.hidden = !offen && !buch || !!fest; $(".ld-aktion").hidden = $(".ld-spiel").hidden = true;
     if (buch && !offen) {                                 // Karte zur Dorfstufe: was mit den nächsten Herzen dazukommt
       const da = gewachsen(), ab = max(0, min(da - 1, WACHSEN.length - 3)), liste = WACHSEN.slice(ab, ab + 3); $(".ld-name").textContent = "Dein Dorf wächst"; $(".ld-stufe").textContent = da < WACHSEN.length ? `Noch ${WACHSEN[da].ab - D.herz} ♥\uFE0E bis zur nächsten Überraschung` : `Alle ${WEITER} ♥\uFE0E gibt es ${HERZLOHN} ★ vom ganzen Dorf`;
       $(".ld-weg").innerHTML = liste.map((q, i) => `<li class="${ab + i < da ? "da" : ab + i === da ? "jetzt" : ""}"><i>${ab + i < da ? "✓" : q.ab}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = liste[i].text; });
@@ -757,11 +766,12 @@ export function dorf(K) {
     if (!offen) return; const g = offen.g, s = stufe(g), voll = s >= STUFEN, preis = voll ? 0 : preisVon(g), fehlt = voll ? 0 : preis - konto.sterne, k = $(".ld-bauen");
     $(".ld-name").textContent = g.name; $(".ld-stufe").innerHTML = [0, 1, 2].map((i) => `<i class="${i < s ? "da" : ""}">★</i>`).join(""); $(".ld-stufe").setAttribute("aria-label", `Stufe ${s} von ${STUFEN}`); $(".ld-weg").innerHTML = "<li><span></span></li>"; $(".ld-weg span").textContent = voll ? "Fertig ausgebaut" : g.texte[s];
     $(".ld-nutzen").textContent = voll ? `Bringt dir +${STUFEN * BONUS} % Sterne je Runde` : `Bringt +${BONUS} % Sterne in jeder Runde`;
-    k.hidden = voll || fehlt > 0; lauf.hidden = !(fehlt > 0); k.textContent = voll ? "" : `${s ? "Ausbauen" : "Bauen"} · ${preis ? `${zahl(preis)} ★` : "geschenkt"}`; $(".ld-hinweis").textContent = fehlt > 0 ? `${zahl(konto.sterne)} von ${zahl(preis)} ★` : ""; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
+    k.hidden = voll || fehlt > 0; lauf.hidden = !(fehlt > 0); k.textContent = voll ? "" : `${s ? "Ausbauen" : "Bauen"} · ${preis ? `${zahl(preis)} ★` : "geschenkt"}`; const S = s && SPIELE[g.id]; $(".ld-hinweis").textContent = [fehlt > 0 ? `${zahl(konto.sterne)} von ${zahl(preis)} ★` : "", S ? X.bestzeit(S.art) : ""].filter(Boolean).join(" · "); $(".ld-spiel").hidden = !S; if (S) $(".ld-spiel").textContent = S.name; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
   }
   function oeffnen(p) { festEnde(); buch = false; if (ernte(p) >= ERNTE_AB) ernten(p); offen = p; karte.hidden = false; ui.classList.add("nah"); ton.spur(); anzeigen(); }
   function schliessen() { festEnde(); buch = false; wunschLeiste.hidden = true; offen = null; karte.hidden = true; ui.classList.remove("nah"); anzeigen(); }
-  $(".ld-x").addEventListener("click", schliessen); $(".ld-zurueck").addEventListener("click", () => K.verlassen());
+  $(".ld-x").addEventListener("click", schliessen); $(".ld-zurueck").addEventListener("click", () => X.raus() || K.verlassen());
+  $(".ld-spiel").addEventListener("click", () => { if (offen && !fest && offen.pop >= 1) X.start(SPIELE[offen.g.id].art); });
   $(".ld-los").addEventListener("click", () => K.laufen());
   $(".ld-aktion").addEventListener("click", () => { if (offen && !fest && offen.pop >= 1) feiern(offen); });
   $(".ld-herzen").addEventListener("click", () => { if (offen) schliessen(); buch = !buch; ton.spur(); anzeigen(); });
@@ -774,8 +784,9 @@ export function dorf(K) {
     fest = { p: offen, t: 0, dauer: 4.2, n: 0, zu: true }; ui.classList.add("schau"); karte.hidden = true;
     const stellen = [...offen.taten, ...offen.sitze].filter((q) => !q.wer), helfer = leute.filter((w) => (w.tun === "stehen" || w.tun === "gehen") && !w.will && !w.paar && w !== geschenkBei && !(w === wunschBei && D.w && D.w.ok)).sort((a, b) => abs(a.z - g.z) - abs(b.z - g.z)); for (const [i, q] of stellen.slice(0, 3).entries()) if (helfer[i]) { hingehen(helfer[i], q); helfer[i].eil = 1.5; }
   });
-  function sagen(w, text) { redner = w; redeZeit = 2.6; rede.textContent = text; rede.hidden = false; }
+  function sagen(w, text, zeit = 2.6) { redner = w; redeZeit = zeit; rede.textContent = text; rede.hidden = false; }
   function antippen(w) {
+    if (X.tippen(w)) return;
     w.winken = 1.6; if (w.tun !== "sitzen") w.huepf = .9;
     if (w === geschenkBei) { const n = 10 + 5 * stufen(konto); geschenkBei = null; konto.dorf.tag = heute(); konto.sterne += n; K.speichern(); ton.booster(); sagen(w, `Für dich: ${n} ★! Morgen habe ich wieder etwas.`); redeZeit = 4; w.g.getWorldPosition(v0); K.funken(v0.x, v0.y + 1.2, v0.z); anzeigen(); plus(); }
     else if (w === wunschBei && D.w && !D.w.alt) wunschTippen(w);
@@ -791,7 +802,7 @@ export function dorf(K) {
   // Kamera drehen: oben auf dem Bild wischen, mit dem zweiten Finger beim Laufen oder mit der Maus ziehen
   let dreher = null; const OBEN = .45;
   const loslassen = () => { finger = null; stick.x = stick.y = 0; stab.hidden = true; };
-  huelle.addEventListener("pointerdown", (e) => { if (!an || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return; const r = huelle.getBoundingClientRect(); if (finger || e.pointerType === "mouse" || e.clientY - r.top < r.height * OBEN) { if (!dreher) dreher = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; } else finger = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; });
+  huelle.addEventListener("pointerdown", (e) => { if (!an || X.sperrt() || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return; const r = huelle.getBoundingClientRect(); if (finger || e.pointerType === "mouse" || e.clientY - r.top < r.height * OBEN) { if (!dreher) dreher = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; } else finger = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false }; });
   addEventListener("pointermove", (e) => {
     if (an && dreher && e.pointerId === dreher.id) {
       const dx = e.clientX - dreher.x, dy = e.clientY - dreher.y; if (!dreher.zieht && hypot(dx, dy) < TOT) return; if (!dreher.zieht) { dreher.zieht = true; if (offen || buch || !wunschLeiste.hidden || fest) schliessen(); }
@@ -805,7 +816,7 @@ export function dorf(K) {
   });
   addEventListener("pointercancel", (e) => { if (finger && e.pointerId === finger.id) loslassen(); if (dreher && e.pointerId === dreher.id) dreher = null; }); addEventListener("blur", () => { tasten.clear(); dreher = null; loslassen(); });
   addEventListener("pointerup", (e) => {
-    const D_ = dreher && e.pointerId === dreher.id; if (!D_ && (!finger || e.pointerId !== finger.id)) return; const tippte = !(D_ ? dreher : finger).zieht; if (D_) dreher = null; else loslassen(); if (!an || !tippte || !huelle.contains(e.target) || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return;
+    const D_ = dreher && e.pointerId === dreher.id; if (!D_ && (!finger || e.pointerId !== finger.id)) return; const tippte = !(D_ ? dreher : finger).zieht; if (D_) dreher = null; else loslassen(); if (!an || X.spielt() || !tippte || !huelle.contains(e.target) || e.target.closest(".lauf-dorf button, .ld-karte, .ld-wunsch")) return;
     if (fest) { festEnde(); return; } if (buch || !wunschLeiste.hidden) { schliessen(); return; }
     const r = huelle.getBoundingClientRect(); p2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); strahl.setFromCamera(p2, K.kamera());
     let beste = null, weite = 1e9; for (const w of leute) { if (w === ich) continue; w.g.getWorldPosition(kugelL.center); kugelL.center.y += .8; kugelL.radius = .95; if (strahl.ray.intersectSphere(kugelL, treffer)) { const d = treffer.distanceTo(strahl.ray.origin); if (d < weite) { weite = d; beste = () => zuWem(w, () => antippen(w)); } } }
@@ -815,8 +826,8 @@ export function dorf(K) {
     ebene.constant = -boden(ich ? ich.z : 0); if (ich && strahl.ray.intersectPlane(ebene, treffer) && treffer.z > ENDE - 7 && treffer.z < 7 && abs(treffer.x) < 9) { ich.ziele = [[treffer.x, treffer.z]]; ich.dann = null; }   // Tipp auf den Boden: dorthin laufen
   });
   addEventListener("keydown", (e) => {
-    if (!an) return; if (e.code === "Escape") { e.preventDefault(); if (offen || buch) schliessen(); else K.verlassen(); return; }
-    if (e.code === "KeyE" && !offen && zielTu && !zielK.hidden) { zielTu(); return; }
+    if (!an) return; if (e.code === "Escape") { e.preventDefault(); if (X.raus()) return; if (offen || buch) schliessen(); else K.verlassen(); return; }
+    if (e.code === "KeyE" && !offen && !X.spielt() && zielTu && !zielK.hidden) { zielTu(); return; }
     if (/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) { e.preventDefault(); tasten.add(e.code); if ((offen || buch) && !fest) schliessen(); }
   }); addEventListener("keyup", (e) => tasten.delete(e.code));
   const ebene = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -834,13 +845,15 @@ export function dorf(K) {
     }
     const n = gewachsen(); if (n) for (const z of [4.6, -8.8, -21.8, -34.8, -47.8]) for (const u of [-1, 1]) { weg(w, u * 4.1, z, .85); if (n > 1 && z < 4) weg(w, u * 3.9, z + 1.5, .5); } if (n > 3) weg(w, 0, ENDE - 5, 1.65); if (n > 4) weg(w, -5.2, ENDE - 3, 1.35);
     for (const q of leute) if (q !== w && (q.tun === "stehen" || q.tun === "gehen" || q.tun === "tun" || q.tun === "reden")) weg(w, q.x, q.z, .72);
-    w.x = max(-9.5, min(9.5, w.x)); w.z = max(ENDE - 7.5, min(6.5, w.z));
+    X.anstossen(w); w.x = max(-9.5, min(9.5, w.x)); w.z = max(ENDE - 7.5, min(11, w.z));
   }
   // Von selbst hinlaufen: über Haupt- und Querweg, danach dann() ausführen
   function zuWem(w, dann) { if (!ich || hypot(w.x - ich.x, w.z - ich.z) < 2.6 || w.tun === "balkon" || w.tun === "bahn" || w.tun === "sitzen") { dann(); return; } hin(ich, w.x, w.z); ich.tun = "held"; ich.dann = dann; ich.wer = w; ich.stau = 0; }
   function zumPlatz(p, dann) { if (!ich || hypot(p.g.x - ich.x, p.g.z - ich.z) < 5.4) { dann(); return; } const v = p.o.localToWorld(new T.Vector3(0, 0, 3.7)); hin(ich, v.x, v.z); ich.tun = "held"; ich.dann = dann; ich.wer = null; ich.stau = 0; }
   const pfeil = new T.Mesh(new Bau().add(new T.ConeGeometry(.3, .62, 3).rotateY(PI / 6).rotateX(-PI / 2), "#ffb02e", { ao: 0, sy: .3, oben: "#ffd76a" }).geo(), M.licht); pfeil.visible = false; wurzel.add(pfeil);
+  function hinlaufen(x, z, dann = null, vor = []) { if (!ich) return; if (vor.length) ich.ziele = [...vor, [x, z]]; else hin(ich, x, z); ich.tun = "held"; ich.dann = dann; ich.wer = null; ich.stau = 0; }
   function heldSchritt(w, dt, t) {
+    if (X.sperrt()) { nahe = null; pfeil.visible = false; if (!X.wohnt()) w.v = 0; return; }
     let x = stick.x, y = stick.y; const T_ = tasten; if (!x && !y && T_.size) { x = (T_.has("ArrowRight") || T_.has("KeyD") ? 1 : 0) - (T_.has("ArrowLeft") || T_.has("KeyA") ? 1 : 0); y = (T_.has("ArrowDown") || T_.has("KeyS") ? 1 : 0) - (T_.has("ArrowUp") || T_.has("KeyW") ? 1 : 0); const l = hypot(x, y); if (l > 1) { x /= l; y /= l; } }
     if (offen || buch || fest) x = y = 0; const selbst = hypot(x, y) > .05; let vx = 0, vz = 0;
     if (selbst) { w.ziele = []; w.dann = null; w.tut = null; const c = cos(blick.dreh), s = sin(blick.dreh); vx = (x * c + y * s) * 5.6; vz = (-x * s + y * c) * 5.6; }
@@ -857,34 +870,36 @@ export function dorf(K) {
     if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25) { sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); redeZeit = 6; w.winken = 2; } }
     else if (!D.kam && !w.sagte && (w.weg2 = (w.weg2 || 0) + w.v * dt) > 7 && !redner && !offen && !fest) { w.sagte = true; sagen(w, matchMedia("(hover: hover)").matches ? "Zieh mit der Maus, dann drehst du die Kamera." : "Wisch oben im Bild, dann dreht sich die Kamera."); redeZeit = 5; }
     // Im Vorbeilaufen: Geschenk und Herz abholen, reife Sterne einsammeln
-    if (w.v > .5 && !offen && !fest) {
+    if (w.v > .5 && !offen && !fest && !X.spielt()) {
       for (const q of [geschenkBei, wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : null]) if (q && hypot(q.x - w.x, q.z - w.z) < 1.35) { w.ziele = []; w.dann = null; antippen(q); break; }
       for (const p of plaetze) if (p.reif && hypot(p.g.x - w.x, p.g.z - w.z) < 6.6) ernten(p);
     }
-    nahe = null; if (!offen && !buch && !fest) {
-      if (wunschBei && D.w && !D.w.ok && !D.w.alt && wunschBei.tun !== "balkon" && wunschBei.tun !== "bahn" && hypot(wunschBei.x - w.x, wunschBei.z - w.z) < 2.3) nahe = { w: wunschBei };
+    nahe = null; if (!offen && !buch && !fest && !X.spielt()) {
+      if (wunschBei && D.w && !D.w.ok && !D.w.alt && wunschBei.tun !== "balkon" && wunschBei.tun !== "bahn" && hypot(wunschBei.x - w.x, wunschBei.z - w.z) < 2.3) nahe = { w: wunschBei }; else if (!erst() && X.hausNah(w)) nahe = { haus: true };
       else { let b = 5; for (const p of plaetze) { const d = hypot(p.g.x - w.x, p.g.z - w.z); if (d < b) { b = d; nahe = { p }; } } }
     }
-    const key = nahe ? (nahe.w ? "w" + nahe.w.id : nahe.p.g.id) : ""; if (key !== naheAlt) { naheAlt = key; if (wunschLeiste.hidden) anzeigen(); } if (!wunschLeiste.hidden && selbst) { wunschLeiste.hidden = true; anzeigen(); }
+    const key = nahe ? (nahe.haus ? "haus" : nahe.w ? "w" + nahe.w.id : nahe.p.g.id) : ""; if (key !== naheAlt) { naheAlt = key; if (wunschLeiste.hidden) anzeigen(); } if (!wunschLeiste.hidden && selbst) { wunschLeiste.hidden = true; anzeigen(); }
     // Pfeil am Boden zeigt zum nächsten Schritt, solange er weiter weg ist
-    const o = geschenkBei || (wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : zielP && konto.sterne >= preisVon(zielP.g) ? zielP.g : null), dx = o ? o.x - w.x : 0, dz = o ? o.z - w.z : 0; pfeil.visible = !!o && !offen && !fest && blick.weit < .3 && hypot(dx, dz) > 5.4;
+    const aktiv = X.pfeilZiel(), o = aktiv || geschenkBei || (wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : zielP && konto.sterne >= preisVon(zielP.g) ? zielP.g : null), dx = o ? o.x - w.x : 0, dz = o ? o.z - w.z : 0; pfeil.visible = !!o && !offen && !fest && blick.weit < .3 && !X.spielt() && hypot(dx, dz) > (aktiv ? 2.4 : 5.4);
     if (pfeil.visible) { const a = Math.atan2(-dx, -dz), u = 1.25 + sin(t * 5) * .1; pfeil.position.set(w.x - sin(a) * u, max(boden(w.z), LK.hoehe(w.x, w.z)) + .16, w.z - cos(a) * u); pfeil.rotation.y = a; }
   }
   const zp = new T.Vector3(), zz = new T.Vector3();
   function kameraSchritt(dt, kam) {
-    const hoch = kam.aspect < .8, k = blick.neu ? 1 : min(1, dt * (blick.flug > 0 ? 2.2 : 5)); blick.flug = max(0, (blick.flug || 0) - dt); blick.schau = max(0, (blick.schau || 0) - dt); blick.zweit = blick.schau > 0 || blick.flug > 1.5 ? 1 : 0; if (ich && !blick.zweit) blick.zz = min(BLICK0, ich.z + 9); blick.weit += (blick.zweit - blick.weit) * min(1, dt * 3.5); blick.z += (blick.zz - blick.z) * min(1, dt * 9); 
+    let folgt = 0; const hoch = kam.aspect < .8, k = blick.neu ? 1 : min(1, dt * (blick.flug > 0 ? 2.2 : 5)); blick.flug = max(0, (blick.flug || 0) - dt); blick.schau = max(0, (blick.schau || 0) - dt); blick.zweit = blick.schau > 0 || blick.flug > 1.5 ? 1 : 0; if (ich && !blick.zweit) blick.zz = min(BLICK0, ich.z + 9); blick.weit += (blick.zweit - blick.weit) * min(1, dt * 3.5); blick.z += (blick.zz - blick.z) * min(1, dt * 9); 
     if (fest && fest.dauer > 10) { const u = fest.t / fest.dauer, e = u * u * (3 - 2 * u), z = 12 + (ENDE - 18) * sin(e * PI), y = 7 + 9 * sin(e * PI); zp.set(sin(u * 6.3) * 6, boden(0) + y, z); zz.set(sin(u * 6.3 + .6) * 3, boden(0) + 1.5, z - 17); }
+    else if ((folgt = X.kamera(dt, hoch, zp, zz))) { /* Spiel oder Haus führt die Kamera */ }
     else if (offen) { const g = offen.g, y = boden(g.z), w = offen.o.rotation.y * .38 + sin(performance.now() / 5000) * .1, r = hoch ? 11.6 + g.h * .75 : 9 + g.h; zp.set(g.x + sin(w) * r, y + 3.6 + g.h * .55, g.z + cos(w) * r); zz.set(g.x, y + g.h * .42, g.z); }
     else {                                                // hinter der eigenen Figur her, Blick ins Dorf; m = 1 zeigt das ganze Dorf
       const m = blick.weit, r = (hoch ? 25 : 23), zy = boden(blick.z), w = ich || { x: 0, z: startZ, vx: 0, vz: 0 }, e = (q) => 1 - Math.exp(-dt * q);
       blick.fx += (w.x - blick.fx) * e(9); blick.fz += (w.z - blick.fz) * e(9); { const q = max(0, cos(blick.gier)), quer = (w.vx || 0) * cos(blick.dreh) - (w.vz || 0) * sin(blick.dreh); blick.auto += (max(-.75, min(.75, -w.x * .06 * q - quer * .045)) - blick.auto) * e(1.8); blick.dreh = blick.auto + blick.gier; }   // gier: vom Spieler gedreht
       const s = sin(blick.dreh), c = cos(blick.dreh), y = max(boden(blick.fz), LK.hoehe(blick.fx, blick.fz)); let zu = 0; zp.set(s, .62, c).normalize(); strahl.ray.origin.set(blick.fx, y + 1.1, blick.fz); strahl.ray.direction.copy(zp);
-      for (const p of plaetze) if (stufe(p.g) && (p.g.x - blick.fx) * s + (p.g.z - blick.fz) * c > -.5 && strahl.ray.intersectBox(p.box, treffer) && treffer.distanceTo(strahl.ray.origin) < 9) zu = 1;   // Haus im Weg: von weiter oben darüber schauen
+      for (const p of plaetze) if (stufe(p.g) && (p.g.x - blick.fx) * s + (p.g.z - blick.fz) * c > -.5 && strahl.ray.intersectBox(p.box, treffer) && treffer.distanceTo(strahl.ray.origin) < 9) zu = 1;
+      if ((X.haus.x - blick.fx) * s + (X.haus.z - blick.fz) * c > -.5 && strahl.ray.intersectBox(X.hausBox(), treffer) && treffer.distanceTo(strahl.ray.origin) < 9) zu = 1;   // Haus im Weg: von weiter oben darüber schauen
       blick.heb += (zu - blick.heb) * e(3); const a = (hoch ? 7.8 : 7.2) - blick.heb * 3.2, h = 4.7 + blick.heb * 4.6 + blick.neig * 3, v = 3.6 - blick.heb * 2.4 - max(-1.2, min(1.4, ((w.vx || 0) * s + (w.vz || 0) * c) * .22));
       zp.set(blick.fx + s * a, y + h, blick.fz + c * a).lerp(vS.set(0, zy + 14.6, blick.z - 8 + r), m); zz.set(blick.fx - s * v, y + 1.15, blick.fz - c * v).lerp(vS.set(0, zy + 1.1, blick.z - 11.5), m);
     }
-    if (blick.neu) { blick.pos.copy(zp); blick.ziel.copy(zz); blick.neu = false; } { const q = offen || fest || blick.weit > .02 || blick.nah > .02 ? min(1, k * .7) : 1; blick.fest = q < 1 ? 0 : min(1, (blick.fest || 0) + dt * 2); const u = q < 1 ? q : min(1, k * .7 + blick.fest); blick.pos.lerp(zp, u); blick.ziel.lerp(zz, u); } if (offen !== blick.p) blick.p = offen;
-    ui.classList.toggle("breit", !hoch); blick.nah += ((offen && !fest ? 1 : 0) - blick.nah) * min(1, dt * 4);
+    if (blick.neu) { blick.pos.copy(zp); blick.ziel.copy(zz); blick.neu = false; } { const q = offen || fest || blick.weit > .02 || blick.nah > .02 ? min(1, k * .7) : 1; blick.fest = q < 1 ? 0 : min(1, (blick.fest || 0) + dt * 2); const u = folgt || (q < 1 ? q : min(1, k * .7 + blick.fest)); blick.pos.lerp(zp, u); blick.ziel.lerp(zz, u); } if (offen !== blick.p) blick.p = offen;
+    ui.classList.toggle("breit", !hoch); blick.nah += ((offen && !fest || X.nah() ? 1 : 0) - blick.nah) * min(1, dt * 4);
     kam.position.copy(blick.pos); kam.position.y = max(kam.position.y, LK.hoehe(kam.position.x, kam.position.z) + 1.2); kam.lookAt(blick.ziel); blick.yaw = Math.atan2(kam.position.x - blick.ziel.x, kam.position.z - blick.ziel.z);
     const b = huelle.clientWidth || 1, h = huelle.clientHeight || 1; if (blick.nah > .01) kam.setViewOffset(b, h, hoch ? 0 : min(b * .22, 190) * blick.nah, hoch ? h * .17 * blick.nah : 0, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateMatrixWorld();
   }
@@ -894,17 +909,20 @@ export function dorf(K) {
   }
 
   // ---------- Schnittstelle für lauf.js ----------
-  let an = false; const mitte = new T.Vector3();
+  let an = false;
+  X = mehr({ T, W, LK, K, D, F, M, konto, ton, handy, wurzel, leute, plaetze, stufe, boden, ui, blick, tasten, huelle, ENDE, teile: { kiste, rzyl, kugel, dach, fenster, tuer, toertchen, stange, blumenkasten }, pin, setzePin, sagen, zeichen, aufstehen, trennen, zuWem, hinlaufen, anzeigen, ziel, plus, belohnen, erst, heute, schliessen,
+    warten: () => warteschlange.length > 0 || blick.weit > .3, wer: () => ({ ich, geschenk: geschenkBei, wunsch: wunschBei, redner }) });
+  const mitte = new T.Vector3();
   const strecke = [{ ax: 0, az: 60, h: 0, L: 400, t0: 60, wuchs: 1, dreh: 1 }, ...QUERWEGE.map((z) => ({ ax: -6.2, az: z, h: 1, L: 12.4, t0: -1e6, wuchs: 1, dreh: 1 }))];
   const sperre = (w, t) => abs(w) < 14.5 && t > ENDE - 8 && t < 27 || abs(w) < 11 && t < 60 && t > ENDE - 13;   // hier stehen keine Bäume der Landschaft
   return {
     strecke, sperre, mitte, dreh: () => blick.yaw,
     auf() {
-      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
+      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; }
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },
-    zu() { an = false; if (fest) fest.zu = false; festEnde(); buch = false; wunschBei = null; for (const w of leute) { trennen(w); aufstehen(w); zeige(w, null); w.f.koerper.rotation.x = 0; w.f.koerper.position.y = 0; if (bahn && bahn.gast === w) { bahn.gast = null; w.g.removeFromParent(); } wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of [...p.sitze, ...p.taten]) s.wer = null; warteschlange = []; for (const e of wolken) { e.t = 1; e.k.hidden = true; } geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; if (ich) ich.tut = null; ich = null; pfeil.visible = false; tasten.clear(); dreher = null; loslassen(); },
+    zu() { X.zu(); an = false; if (fest) fest.zu = false; festEnde(); buch = false; wunschBei = null; for (const w of leute) { trennen(w); aufstehen(w); zeige(w, null); w.f.koerper.rotation.x = 0; w.f.koerper.position.y = 0; if (bahn && bahn.gast === w) { bahn.gast = null; w.g.removeFromParent(); } wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of [...p.sitze, ...p.taten]) s.wer = null; warteschlange = []; for (const e of wolken) { e.t = 1; e.k.hidden = true; } geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; if (ich) ich.tut = null; ich = null; pfeil.visible = false; tasten.clear(); dreher = null; loslassen(); },
     schritt(dt, t, kam) {
       bewohner(dt, t);
       if (!erst() && !geschenkBei && leute.length > 1 && !warteschlange.length && konto.dorf.tag !== heute()) {
@@ -919,8 +937,8 @@ export function dorf(K) {
       for (const p of plaetze) p.o.visible = !offen || fest && fest.dauer > 10 || p === offen || p.g.z < offen.g.z + 6;   // in der Nahsicht steht sonst der vordere Nachbar im Bild
       const frei = !offen || fest && fest.dauer > 10; for (const k of schmuck.children) k.visible = frei || k === himmel; if (bahn && !erst()) for (const g of bahn.wagen) g.visible = frei;   // Laternen und Kübel stehen sonst vor dem Gebäude
       if (fest && fest.dauer < 10) { const u = Math.abs(sin(fest.t * 5.6)) * .05 * min(1, fest.dauer - fest.t); fest.p.o.scale.set(1 - u * .4, 1 + u, 1 - u * .4); }
-      kameraSchritt(dt, kam); for (const w of leute) if (w !== ich) w.g.visible = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 3.4;   // wer der Kamera vor die Nase läuft, verdeckt sonst alles
-      sparen(kam); mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
+      const eng = X.eng(); for (const k of schmuck.children) k.visible &&= !eng; if (bahn && eng) for (const g of bahn.wagen) g.visible = false; kameraSchritt(dt, kam); for (const w of leute) if (w !== ich) w.g.visible = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 3.4;   // wer der Kamera vor die Nase läuft, verdeckt sonst alles
+      X.schritt(dt, t); sparen(kam); mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
     },
     nachBild(dt, kam) {                                  // Schilder erst setzen, wenn die Kamera feststeht
       const belegt = []; if (geschenkBei) { geschenkBei.g.getWorldPosition(zz); zp.set(zz.x, zz.y + 1.8, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, geschenkPin.offsetWidth / 2, geschenkPin.offsetHeight]); }
@@ -931,10 +949,10 @@ export function dorf(K) {
         const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = p.zeigen && kam.position.distanceTo(p.o.position) < (p.reif ? 27 : stufe(p.g) ? 40 : 36) && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
         setzePin(p.pin, p.g.x, y, p.g.z, kam, !still && frei); if (frei && zp.z < 1) belegt.push([x, Y, br, H]);
       }
-      const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, !still); } else geschenkPin.style.visibility = "hidden";
+      X.pins(kam, still); const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, !still); } else geschenkPin.style.visibility = "hidden";
       for (const e of wolken) { if (e.t >= 1) continue; e.t += dt / 1.9; if (e.t >= 1 || !leute.includes(e.w)) { e.t = 1; e.k.hidden = true; continue; } const y = kopf(e.w); e.k.style.opacity = min(1, e.t * 6, (1 - e.t) * 3).toFixed(2); setzePin(e.k, zz.x + .25, y + .1 + e.t * .7, zz.z, kam, (!still || !!fest) && e.w !== geschenkBei && e.w !== wunschBei && e.w !== redner); }
       if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner) + .35; setzePin(rede, zz.x, y, zz.z, kam, true); } }
     },
-    pruefen: Object.assign(pruefen, { ernte, ernten, feiern, wunsch: () => wunschBei, plaetze, vereinfachen, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei }),
+    pruefen: Object.assign(pruefen, { ernte, ernten, feiern, wunsch: () => wunschBei, plaetze, vereinfachen, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei, mehr: X.pruefen, X }),
   };
 }

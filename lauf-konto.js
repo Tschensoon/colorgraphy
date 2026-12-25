@@ -58,7 +58,8 @@ export function kontoStarten({ db, rahmen }) {
   // Fröbeldorf: je Gebäude die höhere Stufe
   function dorfVereinen(a, b) {
     if (!a && !b) return {}; const h = {}; for (const d of [a, b]) for (const [k, n] of Object.entries((d && d.h) || {})) h[k] = Math.max(h[k] || 0, +n || 0);
-    return { dorf: { ...b, ...a, h, herz: Math.max(+(a && a.herz) || 0, +(b && b.herz) || 0) } };
+    const beste = {}, hb = [a, b].map((d) => (d && d.haus) || {}); for (const d of [a, b]) for (const [k, n] of Object.entries((d && d.zeiten) || {})) if (+n > 0) beste[k] = Math.min(beste[k] || 1e9, +n);
+    return { dorf: { ...b, ...a, h, zeiten: beste, haus: { ...hb[1], ...hb[0], k: { ...hb[1].k, ...hb[0].k }, b: [...new Set([...(hb[1].b || []), ...(hb[0].b || [])])] }, herz: Math.max(+(a && a.herz) || 0, +(b && b.herz) || 0) } };
   }
   // alter Gerätestand ohne Konto + Kontostand: von allem das Bessere behalten
   function vereinen(a, b) {

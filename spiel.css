@@ -645,4 +645,36 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-nutzen { font-weight: 600; font-size: .92rem; color: var(--stern); }
 .ld-karte .ld-bauen { margin-top: .4rem; width: min(100%, 22rem); min-height: 60px; font-size: 1.15rem; }
 .ld-hinweis { min-height: 1.3em; font-size: .88rem; color: var(--leise); }
-@media (hover: hover) { .ld-pin:not(.hoch, .ld-geschenk, .ld-herz):hover { background: var(--papier); } }
+/* Dorf, zweiter Teil: Aufgaben, kleine Spiele, Haus (lauf-dorf-mehr.js) */
+.ld-karte .ld-reihe { display: flex; gap: .6rem; width: min(100%, 22rem); margin: .1rem 0 0; } .ld-reihe .pill { flex: 1; min-height: 50px; padding-inline: .6rem; font-size: 1rem; line-height: 1.15; }
+.ld-karte .ld-reihe .ld-aktion { width: auto; } .ld-reihe .pill[hidden] { display: none; }
+.ld-pin.ld-auftrag { min-width: 48px; min-height: 52px; padding: 0 0 8px; background: none; box-shadow: none; z-index: 1; }
+.ld-auftrag i { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50% 50% 50% 10px; border: 3px solid #fff; font-style: normal; font-size: 1.5rem; font-weight: 700; line-height: 1; background: #ffc93a; color: var(--tinte); box-shadow: 0 3px 10px rgb(42 36 72 / .35); animation: ld-huepf 1.3s ease-in-out infinite; }
+.ld-rede { z-index: 2; }
+.ld-pin.ld-hauspin { font-weight: 600; font-size: .95rem; padding: .3rem .9rem; }
+.lauf-dorf:is(.spielt, .wohnt) :is(.ld-pin, .ld-ziel, .ld-wunsch, .ld-karte, .ld-rede) { visibility: hidden !important; pointer-events: none !important; }
+.lauf-dorf.spielt :is(.ld-pin, .ld-pin *) { animation: none; } .spielt .ld-kopf { visibility: hidden; }
+.ld-mehr, .ld-mehr p { margin: 0; } .ld-mehr [hidden] { display: none !important; }
+.ld-zeit { position: absolute; top: calc(var(--so) + 6px); left: 70px; right: 70px; text-align: center; text-shadow: var(--hof); }
+.ld-zeit b { display: block; font-weight: 300; font-size: 2.6rem; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .ld-zeit small { font-size: 1rem; font-weight: 600; }
+.ld-mehr .ld-start { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: 6rem; font-weight: 700; line-height: 1; text-shadow: var(--hof); animation: ld-zahl .75s ease-out both; }
+@keyframes ld-zahl { from { opacity: 0; transform: scale(1.7); } 35% { opacity: 1; transform: none; } to { opacity: .85; transform: none; } }
+.ld-fertig { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.1rem); max-width: 23rem; margin: 0 auto; padding: 1.3rem 1.2rem 1.1rem; display: flex; flex-direction: column; align-items: center; gap: .35rem; border-radius: 28px; background: var(--papier); color: var(--tinte); text-align: center; pointer-events: auto; box-shadow: 0 8px 28px rgb(42 36 72 / .4); }
+.ld-ergebnis { font-size: 2.6rem; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; } .ld-best { color: var(--stern); font-weight: 600; } .ld-best:empty { display: none; }
+.ld-fertig .pill { width: 100%; min-height: 54px; margin-top: .35rem; }
+.ld-bestellung { position: absolute; top: calc(var(--so) + 6.2rem); left: 50%; transform: translateX(-50%); padding: .7rem 1.1rem; border-radius: 22px; background: var(--papier); box-shadow: 0 4px 16px rgb(42 36 72 / .3); }
+.ld-torte { display: flex; flex-direction: column; align-items: center; } .ld-torte i { font-style: normal; font-size: 1.5rem; line-height: 1.05; color: var(--tinte); } .ld-torte .b { width: 62px; height: 19px; border-radius: 4px; } .ld-torte .c { width: 70px; height: 11px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(42 36 72 / .1); }
+.ld-bestellung i.jetzt { outline: 3px solid #ff8a3c; outline-offset: 2px; border-radius: 6px; }
+.ld-zutaten { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.4rem); max-width: 24rem; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
+.ld-zutaten button { min-height: 96px; display: grid; place-items: center; border: 0; border-radius: 24px; background: var(--papier); box-shadow: 0 5px 16px rgb(42 36 72 / .35); cursor: pointer; touch-action: manipulation; } .ld-zutaten button:active { transform: scale(.95); }
+.ld-zutaten .ld-torte i { font-size: 2.6rem; } .ld-zutaten .ld-torte .b { height: 28px; } .ld-zutaten .ld-torte .c { height: 18px; }
+.ld-zutaten .falsch { animation: ld-falsch .4s; } @keyframes ld-falsch { 20%, 60% { transform: translateX(-7px); background: #ffc4c4; } 40%, 80% { transform: translateX(7px); background: #ffc4c4; } }
+.ld-raum { position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem 1rem calc(var(--su) + 1rem); display: grid; gap: .7rem; justify-items: center; border-radius: 28px 28px 0 0; background: var(--papier); color: var(--tinte); pointer-events: auto; box-shadow: 0 -6px 24px rgb(42 36 72 / .25); }
+.ld-auswahl { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; width: min(100%, 22rem); }
+.ld-auswahl button { display: grid; justify-items: center; gap: .15rem; padding: .3rem 0 .1rem; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; cursor: pointer; } .ld-auswahl i { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(var(--tinte-rgb) / .2); }
+.ld-auswahl .an i { box-shadow: 0 0 0 3px #ff7a5c; } .ld-auswahl small { font-size: .84rem; font-weight: 600; min-height: 1.2em; font-variant-numeric: tabular-nums; } .ld-auswahl .da small { color: var(--gut); }
+.ld-mehr .ld-moebel { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: min(100%, 22rem); min-height: 48px; } .ld-moebel b { font-weight: 600; font-size: 1.05rem; line-height: 1.2; } .ld-moebel .pill { min-height: 48px; padding-inline: 1.1rem; margin: 0; white-space: nowrap; }
+.ld-faecher { display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; width: min(100%, 22rem); } .ld-faecher button { height: 46px; border: 0; border-radius: 14px; background: rgb(var(--tinte-rgb) / .07); font-size: 1.4rem; line-height: 1; cursor: pointer; } .ld-faecher .an { background: linear-gradient(100deg, #ffcf7a, #ff9f9f); }
+.breit .ld-raum { left: auto; right: 1.2rem; bottom: 1.2rem; width: min(42%, 23rem); padding: 1rem; border-radius: 28px; } .breit .ld-zutaten { left: auto; width: min(44%, 24rem); bottom: 2rem; }
+@media (prefers-reduced-motion: reduce) { .ld-auftrag i, .ld-mehr .ld-start { animation: none; } }
+@media (hover: hover) { .ld-pin:not(.hoch, .ld-geschenk, .ld-herz, .ld-auftrag):hover { background: var(--papier); } }
