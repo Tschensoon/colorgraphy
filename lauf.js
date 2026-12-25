@@ -3915,15 +3915,15 @@ if (rahmen) {
     // Kamera hinter dem Flugzeug, etwas erhöht; beim Fangen langsam herum
     if (fang) kamYaw += dt * .9; else kamYaw = 0;
     const sin = Math.sin(kamYaw), cos = Math.cos(kamYaw), hoch = kamera.aspect < .8;
-    const boden2 = ski || nass, rad = fang ? 12 : hoch ? (boden2 ? 7.4 : 11) : boden2 ? 7 : 9.5;
+    const boden2 = ski || nass, rad = fang ? 12 : hoch ? (ski ? 8.2 : boden2 ? 7.4 : 11) : boden2 ? 7 : 9.5;
     const anh = fzg.schlitten && FL.art === "luft" ? 4 : 0;   // Rentierschlitten: die Kamera bleibt hinter dem Schlitten, der hinter dem Gespann hängt
     const ziel = new THREE.Vector3(FL.x * .88 + sin * (rad + anh), hb + FL.y + (boden2 ? (hoch ? 3.3 : 2.6) : hoch ? 3.2 : 2.6) + anh * .15, FL.z + cos * (rad + anh));
     const neuKam = !kamPos;
-    if (ski) { const n = LS.flug.neigung(FL.z - 3); FL.hang = neuKam ? n : FL.hang + (n - FL.hang) * Math.min(1, dt * 2.5); ziel.y = hb + Math.tan(FL.hang) * cos * rad + (hoch ? 3.1 : 2.6); }   // Piste: Kamera folgt dem Gefälle
+    if (ski) { const n = LS.flug.neigung(FL.z - 3); FL.hang = neuKam ? n : FL.hang + (n - FL.hang) * Math.min(1, dt * 2.5); ziel.y = hb + Math.tan(FL.hang) * cos * rad + (hoch ? 5.8 : 4.4); }   // Piste: Kamera folgt dem Gefälle
     if (!kamPos) kamPos = ziel.clone(); else { const y = kamPos.y; kamPos.lerp(ziel, Math.min(1, dt * 6)); if (ski) kamPos.y = y + (ziel.y - y) * Math.min(1, dt * 14); }
     kamera.position.copy(kamPos);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
-    if (ski && !fang) kamera.lookAt(FL.x * .9, kamera.position.y - Math.tan(FL.hang + (hoch ? .15 : .12)) * (rad + 10), FL.z - 10);
+    if (ski && !fang) kamera.lookAt(FL.x * .9, kamera.position.y - Math.tan(FL.hang + (hoch ? .23 : .19)) * (rad + 10), FL.z - 10);
     else kamera.lookAt(FL.x * .9 - sin * 10, hb - (ski ? .9 : 0) + FL.y + (ski ? .1 : nass ? .5 : .7), FL.z - cos * 10);   // am Hang geht der Blick bergab
     const tempoFahrt = zustand !== "laeuft" ? 0 : Math.max(0, Math.min(1, ski ? (FL.v - 14) / 18 : nass ? (FL.v - 13) / 20 : (FL.v - 16) / 22)); tempoZiel = tempoFahrt;
     kamera.fov += (((hoch ? (boden2 ? 66 : 70) : 60) + tempoFahrt * 6) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
