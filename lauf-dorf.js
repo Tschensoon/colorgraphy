@@ -3,6 +3,7 @@
 // Diese Datei baut Gebäude, Bewohner, Kamera und Bedienung. Licht und Zeichnen übernimmt der Abschnitt „Fröbeldorf“ in lauf.js.
 // Gespeichert wird in konto.dorf = { h: { garten: 1, … }, tag: "JJJJ-MM-TT" } (Stufen je Gebäude, Tag des letzten Geschenks).
 
+import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=1";
 import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=2";   // Aufgaben, kleine Spiele, eigenes Haus
 export const STUFEN = 3, BONUS = 2;                    // Prozent mehr Sterne je Runde und Gebäudestufe
 export const GEBAEUDE = [
@@ -634,7 +635,7 @@ export function dorf(K) {
     const f = figurHolen(id), start = max(ENDE + 2, min(3, blick.zz - 9 + (id === K.figur() ? 1.5 : (leute.length % 2 ? 1 : -1) * (2 + random() * 5))));
     const w = { id, f, g: f.gruppe, x: (random() - .5) * 3.4, z: start + random() * 2, yaw: random() * 6.28, ziele: [], zeit: random() * 2, tun: "stehen", lauf: random() * 6, huepf: 0, dreh: 0, eil: 0, blick: random() * 9, blinzel: random() * 4, tempo: 1.15 + random() * .35, y: 0 };
     w.g.scale.setScalar(1); wurzel.add(w.g, f.fleck); leute.push(w); W.ausstattungSetzen(f, id === K.figur() ? konto.an : []); if (handy) { einfacherSchatten(f); huete(f); }
-    if (id === K.figur()) { ich = w; w.tun = "held"; w.x = 0; w.z = startZ; w.yaw = 0; w.v = 0; return; }
+    if (id === K.figur()) { ich = w; w.tun = "held"; w.x = 0; w.z = startZ; w.yaw = 0; w.v = 0; w.faehrt = false; return; }
     const bh = leute.length > 2 && plaetze.find((p) => p.balkon && !p.oben); if (bh) { bh.oben = w; w.tun = "balkon"; w.p = bh; }   // eine Figur schaut vom Baumhaus herunter
     else if (bahn && !bahn.gast && leute.length > 3 && id !== K.figur()) { bahn.gast = w; w.tun = "bahn"; bahn.wagen[1].add(w.g); w.g.position.set(0, .62 - f.huefte, .05); w.g.rotation.set(0, 0, 0); }   // eine fährt mit der Bahn
     else if (id !== K.figur() && leute.length % 3) {      // zwei von dreien sind beim Betreten schon bei der Sache
@@ -692,7 +693,7 @@ export function dorf(K) {
       if ((w.blinzel -= dt) < -.13) w.blinzel = 2 + random() * 3; for (const a of f.augen) a.scale.y = a.userData.y * (w.blinzel < 0 ? .12 : 1); return;
     }
     w.dreh = 0;
-    const f = w.f, geht = w.tun === "gehen" || w.tun === "held" && w.v > .3, weit = w.tun === "held" ? min(1.55, .75 + w.v / 7) : 1, sitzt = w.tun === "sitzen" || w.tun === "bahn", k = min(1, dt * 10), zu = (o, x, z = 0) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.z += (z - o.rotation.z) * k; };
+    const f = w.f, geht = !w.faehrt && (w.tun === "gehen" || w.tun === "held" && w.v > .3), weit = w.tun === "held" ? min(1.55, .75 + w.v / 7) : 1, sitzt = w.faehrt || w.tun === "sitzen" || w.tun === "bahn", k = min(1, dt * 10), zu = (o, x, z = 0) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.z += (z - o.rotation.z) * k; };
     const winkt = w.winken > 0 || ((w.tun === "balkon" || w.tun === "bahn") && sin(t * .7 + w.lauf) > .2); if (w.winken > 0) w.winken -= dt;
     f.beine.forEach((b, i) => { const ph = w.lauf + i * PI; if (geht) { b.oben.rotation.x = sin(ph) * .5 * weit; b.unten.rotation.x = -max(0, sin(ph + 1.6)) * .8 * weit; } else if (sitzt) { zu(b.oben, 1.5); zu(b.unten, -1.35 + (w.sitz && w.sitz.schaukel ? sin(t * 2.1) * .3 : 0)); } else { zu(b.oben, 0); zu(b.unten, 0); } });
     f.arme.forEach((a, i) => {
@@ -773,8 +774,8 @@ export function dorf(K) {
       } else if (w.tun === "sitzen") { if (w.sitz.art && (w.mal = (w.mal || 1) - dt) < 0) { w.mal = 2.5 + random() * 2; zeichen(w, ZEICHEN[w.sitz.art]); } if ((w.zeit -= dt) < 0) { const z = w.sitz; w.g.getWorldPosition(v0); aufstehen(w); w.x = v0.x; w.z = v0.z; w.yaw = z.p.o.rotation.y + PI; const um = umweg(z).reverse(); w.ziele = [...um, [Math.sign(z.p.g.x) * 1.8, um.length ? um[um.length - 1][1] : z.p.g.z]]; w.tun = "gehen"; } }
       if (w.huepf > 0) w.huepf = max(0, w.huepf - dt); const hoch = w.huepf ? abs(sin(w.huepf * 7)) * .28 : 0;
       if (w.tun === "balkon") { const b = w.p.balkon; if (!b) { w.p.oben = null; w.tun = "stehen"; w.x = w.p.g.x * .5; w.z = w.p.g.z; } else { w.p.o.localToWorld(v0.set(b.x, b.y, b.z)); w.g.position.set(v0.x, v0.y + hoch, v0.z); w.g.rotation.y = w.p.o.rotation.y + PI; } }
-      if (w.tun !== "sitzen" && w.tun !== "balkon" && w.tun !== "bahn") { w.g.position.set(w.x, max(boden(w.z), LK.hoehe(w.x, w.z)) + .02 + hoch, w.z); w.g.rotation.y = w.yaw; }
-      w.f.fleck.visible = w.tun !== "sitzen" && w.tun !== "balkon" && w.tun !== "bahn"; if (w.f.fleck.visible) w.f.fleck.position.set(w.x, w.g.position.y - hoch + .04, w.z);
+      if (w.tun !== "sitzen" && w.tun !== "balkon" && w.tun !== "bahn") { w.g.position.set(w.x, max(boden(w.z), LK.hoehe(w.x, w.z)) + .02 + (w.faehrt ? AUTO_SITZ - w.f.huefte + .1 : hoch), w.z); w.g.rotation.y = w.yaw; }
+      w.f.fleck.visible = !w.faehrt && w.tun !== "sitzen" && w.tun !== "balkon" && w.tun !== "bahn"; if (w.f.fleck.visible) w.f.fleck.position.set(w.x, w.g.position.y - hoch + .04, w.z);
       haltung(w, dt, t);
     }
   }
@@ -802,7 +803,8 @@ export function dorf(K) {
     D.ziel = zielP ? { n: zielP.g.name, p: preisVon(zielP.g) } : null; if (!an) return;
     const reif = plaetze.filter((p) => ernte(p) >= ERNTE_AB), zeig = (i, b, em, tu, klasse = "", anteil = -1, klein = "") => { zielK.className = "ld-ziel " + klasse; zielK.children[0].textContent = i; zielK.querySelector("b").textContent = b; zielK.querySelector("u").hidden = anteil < 0; zielK.querySelector("s").style.width = `${max(0, min(1, anteil)) * 100}%`; zielK.querySelector("small").textContent = klein; zielK.querySelector("em").textContent = em; zielTu = tu; };
     const L = X.leisteAktiv(), A = L ? null : X.leisteAngebot(), N = nahe && nahe.p, S = N ? stufe(N.g) : 0;     // steht man direkt vor etwas, geht es in der Leiste darum
-    if (nahe && nahe.haus) zeig("🏠", "Dein Haus", "Reingehen", () => X.zumHaus());
+    if (nahe && nahe.auto) zeig("🚗", auto.gold ? "Goldenes Rutschauto" : "Dein Rutschauto", nahe.auto > 1 ? "Aussteigen" : "Einsteigen", nahe.auto > 1 ? aussteigen : einsteigen);
+    else if (nahe && nahe.haus) zeig("🏠", "Dein Haus", "Reingehen", () => X.zumHaus());
     else if (L) zeig(...L);
     else if (nahe && nahe.w) zeig("♥\uFE0E", `${K.name(nahe.w.id)} wünscht sich etwas`, "Anhören", () => wunschBei && wunschTippen(wunschBei), "herz");
     else if (N && (S || N !== zielP)) zeig(BILD[N.g.id], N.g.name, "Ansehen", () => oeffnen(N), "", -1, S && SPIELE[N.g.id] ? `Mit Spiel: ${SPIELE[N.g.id].name}` : S >= STUFEN ? "Fertig ausgebaut" : S ? `Stufe ${S} von ${STUFEN}` : `Bauplatz, ${zahl(preisVon(N.g))} ★`);
@@ -969,21 +971,33 @@ export function dorf(K) {
   function zumPlatz(p, dann) { if (!ich || hypot(p.g.x - ich.x, p.g.z - ich.z) < 5.4) { dann(); return; } const v = p.o.localToWorld(new T.Vector3(0, 0, 3.7)); hin(ich, v.x, v.z); ich.tun = "held"; ich.dann = dann; ich.wer = null; ich.stau = 0; }
   const pfeil = new T.Mesh(new Bau().add(new T.ConeGeometry(.3, .62, 3).rotateY(PI / 6).rotateX(-PI / 2), "#ffb02e", { ao: 0, sy: .3, oben: "#ffd76a" }).geo(), M.licht); pfeil.visible = false; wurzel.add(pfeil);
   function hinlaufen(x, z, dann = null, vor = []) { if (!ich) return; if (vor.length) ich.ziele = [...vor, [x, z]]; else hin(ich, x, z); ich.tun = "held"; ich.dann = dann; ich.wer = null; ich.stau = 0; }
+  // Rutschauto aus dem Abenteuer: Einsteigen über die Leiste, dann fährt man damit, im Haus und bei Spielen bleibt es draußen stehen
+  let auto = null; const AUTO_GR = .8, AUTO_SITZ = .72;
+  function autoStellen() {
+    const s = wagenStand(konto); if (!s) return; if (auto && auto.gold !== s.gold) { wurzel.remove(auto.g); auto = null; }
+    if (!auto) { auto = { ...rutschauto(T, W.sonder, s.gold), gold: s.gold }; auto.g.scale.setScalar(AUTO_GR); wurzel.add(auto.g); }
+    Object.assign(auto, { x: -2.2, z: startZ - 1.6, yaw: -.5, v: 0 }); autoZeigen();
+  }
+  const autoZeigen = () => { auto.g.position.set(auto.x, max(boden(auto.z), LK.hoehe(auto.x, auto.z)) + .02, auto.z); auto.g.rotation.y = auto.yaw; };
+  function einsteigen() { if (!ich || !auto) return; ich.faehrt = true; ich.x = auto.x; ich.z = auto.z; ich.yaw = auto.yaw; ich.ziele = []; ich.dann = null; naheAlt = "-"; ton.booster(); anzeigen(); }
+  function aussteigen() { if (!ich || !ich.faehrt) return; ich.faehrt = false; ich.x += cos(ich.yaw) * 1.3; ich.z -= sin(ich.yaw) * 1.3; anstossen(ich); naheAlt = "-"; anzeigen(); }
+  function autoSchritt(w, dt) { if (!auto) return; if (w.faehrt) { const d = w.v * dt; auto.x = w.x; auto.z = w.z; auto.yaw = w.yaw; auto.rollen(d / AUTO_GR, 0); auto.k.position.y = w.v > .5 ? abs(sin(performance.now() / 90)) * .02 : 0; if (w.v > 4 && (auto.rauch = (auto.rauch || 0) - dt) < 0) { auto.rauch = .25; K.puff(w.x + sin(w.yaw) * 1.5, w.g.position.y + .2, w.z + cos(w.yaw) * 1.5); } } autoZeigen(); }
   function heldSchritt(w, dt, t) {
+    if (w.faehrt && (X.sperrt() || X.spielt())) aussteigen();
     if (X.sperrt()) { nahe = null; pfeil.visible = false; if (!X.wohnt()) w.v = 0; return; }
     let x = stick.x, y = stick.y; const T_ = tasten; if (!x && !y && T_.size) { x = (T_.has("ArrowRight") || T_.has("KeyD") ? 1 : 0) - (T_.has("ArrowLeft") || T_.has("KeyA") ? 1 : 0); y = (T_.has("ArrowDown") || T_.has("KeyS") ? 1 : 0) - (T_.has("ArrowUp") || T_.has("KeyW") ? 1 : 0); const l = hypot(x, y); if (l > 1) { x /= l; y /= l; } }
     if (offen || buch || fest) x = y = 0; const selbst = hypot(x, y) > .05; let vx = 0, vz = 0;
-    if (selbst) { w.ziele = []; w.dann = null; w.tut = null; const c = cos(blick.dreh), s = sin(blick.dreh); vx = (x * c + y * s) * 5.6; vz = (-x * s + y * c) * 5.6; }
+    if (selbst) { w.ziele = []; w.dann = null; w.tut = null; const c = cos(blick.dreh), s = sin(blick.dreh); const tempo = w.faehrt ? 9.5 : 5.6; vx = (x * c + y * s) * tempo; vz = (-x * s + y * c) * tempo; }
     else if (w.ziele.length && !offen && !fest) {
       const letzter = w.ziele.length === 1, [zx, zz] = w.ziele[0], dx = zx - w.x, dz = zz - w.z, d = hypot(dx, dz), da = letzter && w.wer && w.dann ? hypot(w.wer.x - w.x, w.wer.z - w.z) < 1.7 : d < (letzter ? .35 : .9);
       if (da || (w.stau || 0) > .7) { if (letzter || w.stau > .7) { w.ziele = []; w.stau = 0; const f = w.dann; w.dann = null; if (w.wer) w.yaw = Math.atan2(w.x - w.wer.x, w.z - w.wer.z); w.wer = null; if (f) f(); } else w.ziele.shift(); }
       else { const v = min(7.4, 2 + d * 3); vx = dx / d * v; vz = dz / d * v; }
     }
     if (w.tut) { w.yaw = drehe(w.yaw, w.soll + (w.dreh || 0), min(1, dt * 6)); if ((w.tutZeit -= dt) < 0) w.tut = null; }
-    const k = min(1, dt * 11); w.vx = (w.vx || 0) + (vx - (w.vx || 0)) * k; w.vz = (w.vz || 0) + (vz - (w.vz || 0)) * k;
+    const k = min(1, dt * (w.faehrt ? 4 : 11)); w.vx = (w.vx || 0) + (vx - (w.vx || 0)) * k; w.vz = (w.vz || 0) + (vz - (w.vz || 0)) * k;
     const x0 = w.x, z0 = w.z; w.x += w.vx * dt; w.z += w.vz * dt; if (hypot(w.vx, w.vz) > .05 && !w.tut) anstossen(w); w.v = hypot(w.x - x0, w.z - z0) / max(.001, dt);
     if (w.ziele.length) w.stau = w.v < .8 ? (w.stau || 0) + dt : 0;
-    if (w.v > .3) { w.yaw = drehe(w.yaw, Math.atan2(-w.vx, -w.vz), min(1, dt * 12)); const alt = w.lauf; w.lauf += w.v * dt * 2.7; if (Math.floor(alt / PI) !== Math.floor(w.lauf / PI)) ton.schritt(.35); w.winken = 0; }
+    if (w.v > .3) { w.yaw = drehe(w.yaw, Math.atan2(-w.vx, -w.vz), min(1, dt * (w.faehrt ? 7 : 12))); const alt = w.lauf; w.lauf += w.v * dt * 2.7; if (!w.faehrt && Math.floor(alt / PI) !== Math.floor(w.lauf / PI)) ton.schritt(.35); w.winken = 0; }
     if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25) { sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); redeZeit = 6; w.winken = 2; } }
     else if (!D.kam && !w.sagte && (w.weg2 = (w.weg2 || 0) + w.v * dt) > 7 && !redner && !offen && !fest) { w.sagte = true; sagen(w, matchMedia("(hover: hover)").matches ? "Zieh mit der Maus, dann drehst du die Kamera." : "Wisch oben im Bild, dann dreht sich die Kamera."); redeZeit = 5; }
     // Im Vorbeilaufen: Geschenk und Herz abholen, reife Sterne einsammeln
@@ -995,10 +1009,11 @@ export function dorf(K) {
       if (wunschBei && D.w && !D.w.ok && !D.w.alt && wunschBei.tun !== "balkon" && wunschBei.tun !== "bahn" && hypot(wunschBei.x - w.x, wunschBei.z - w.z) < 2.3) nahe = { w: wunschBei }; else if (!erst() && X.hausNah(w)) nahe = { haus: true };
       else { let b = 5; for (const p of plaetze) { const d = hypot(p.g.x - w.x, p.g.z - w.z); if (d < b) { b = d; nahe = { p }; } } }
     }
-    const key = nahe ? (nahe.haus ? "haus" : nahe.w ? "w" + nahe.w.id : nahe.p.g.id) : ""; if (key !== naheAlt) { naheAlt = key; if (wunschLeiste.hidden) anzeigen(); } if (!wunschLeiste.hidden && selbst) { wunschLeiste.hidden = true; anzeigen(); }
+    if (auto && !offen && !buch && !fest && !X.spielt() && !(nahe && nahe.w)) { if (!w.faehrt && hypot(auto.x - w.x, auto.z - w.z) < 2) nahe = { auto: 1 }; else if (w.faehrt && !nahe && w.v < .3) nahe = { auto: 2 }; } autoSchritt(w, dt);
+    const key = nahe ? (nahe.auto ? "auto" + nahe.auto : nahe.haus ? "haus" : nahe.w ? "w" + nahe.w.id : nahe.p.g.id) : ""; if (key !== naheAlt) { naheAlt = key; if (wunschLeiste.hidden) anzeigen(); } if (!wunschLeiste.hidden && selbst) { wunschLeiste.hidden = true; anzeigen(); }
     // Pfeil am Boden zeigt zum nächsten Schritt, solange er weiter weg ist
     const aktiv = X.pfeilZiel(), o = aktiv || geschenkBei || (wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : zielP && konto.sterne >= preisVon(zielP.g) ? zielP.g : null), dx = o ? o.x - w.x : 0, dz = o ? o.z - w.z : 0; pfeil.visible = !!o && !offen && !fest && blick.weit < .3 && !X.spielt() && hypot(dx, dz) > (aktiv ? 2.4 : 5.4);
-    if (pfeil.visible) { const a = Math.atan2(-dx, -dz), u = 1.25 + sin(t * 5) * .1; pfeil.position.set(w.x - sin(a) * u, max(boden(w.z), LK.hoehe(w.x, w.z)) + .16, w.z - cos(a) * u); pfeil.rotation.y = a; }
+    if (pfeil.visible) { const a = Math.atan2(-dx, -dz), u = (w.faehrt ? 2.3 : 1.25) + sin(t * 5) * .1; pfeil.position.set(w.x - sin(a) * u, max(boden(w.z), LK.hoehe(w.x, w.z)) + .16, w.z - cos(a) * u); pfeil.rotation.y = a; }
   }
   const zp = new T.Vector3(), zz = new T.Vector3();
   function kameraSchritt(dt, kam) {
@@ -1035,7 +1050,7 @@ export function dorf(K) {
   return {
     strecke, sperre, mitte, dreh: () => blick.yaw,
     auf() {
-      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
+      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; } if (karteAlt) fussKarte(); K.bodenEcken?.(eckenKarte, FX, FZ, FB * Z, FH * Z);
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },

@@ -687,3 +687,44 @@ body.spiel-offen .seiten-schnee { display: none; }
 .breit .ld-raum { left: auto; right: 1.2rem; bottom: 1.2rem; width: min(42%, 23rem); padding: 1rem; border-radius: 28px; } .breit .ld-zutaten { left: auto; width: min(44%, 24rem); bottom: 2rem; }
 @media (prefers-reduced-motion: reduce) { .ld-auftrag i, .ld-mehr .ld-start { animation: none; } }
 @media (hover: hover) { .ld-pin:not(.hoch, .ld-geschenk, .ld-herz, .ld-auftrag):hover { background: var(--papier); } }
+
+/* ---------- Abenteuer: Karte, Filmszenen (lauf-abenteuer.js) ---------- */
+.lauf-rahmen .lauf-knoepfe .lauf-abenteuer-knopf { grid-column: 1 / -1; flex-direction: row; gap: .6rem; min-height: 54px; font-size: 1.05rem; font-weight: 600; }
+.lauf-overlay.ergebnis .lauf-knoepfe .lauf-abenteuer-knopf { grid-column: auto; }
+.im-abenteuer .lauf-hud, .im-abenteuer .lauf-zu, .im-abenteuer .lauf-pause-knopf { display: none !important; }
+.ab-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ab-ui[hidden], .ab-ui [hidden] { display: none !important; }
+.ab-ui button { pointer-events: auto; }
+.ab-ui .ab-x { position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); margin: 0; color: #fff; filter: drop-shadow(0 1px 3px rgb(42 36 72 / .7)); }
+.ab-ui svg { width: 20px; height: 28px; flex: none; }
+.ab-ui .st { fill: rgb(42 36 72 / .18); } .ab-ui .fl { fill: rgb(42 36 72 / .14); } .ab-ui .do { stroke: var(--tinte); stroke-width: 1.4; opacity: .5; }
+.ab-ui :is(.an, .ab-stand) .st { fill: #ff7a9c; } .ab-ui :is(.an, .ab-stand) .fl { fill: #ffb52e; }
+.ab-stand { position: absolute; top: calc(var(--so) + 10px); left: 0; right: 0; margin: 0; display: flex; justify-content: center; align-items: center; gap: .35rem; font-size: 1.35rem; color: #fff; text-shadow: var(--hof); font-variant-numeric: tabular-nums; }
+.ab-pin { position: absolute; top: 0; left: 0; display: grid; justify-items: center; gap: 2px; min-width: 56px; min-height: 52px; padding: 0; border: 0; background: none; font: inherit; color: var(--tinte); cursor: pointer; }
+.ab-pin b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--papier); font-size: 1.1rem; font-weight: 700; box-shadow: 0 2px 6px rgb(42 36 72 / .4); transition: transform .2s; }
+.ab-pin.da b { transform: scale(1.18); background: linear-gradient(90deg, var(--m1), var(--m2)); }
+.ab-pin.zu b { opacity: .8; font-size: .95rem; }
+.ab-pin span { display: flex; gap: 3px; min-height: 9px; }
+.ab-pin i { width: 9px; height: 9px; border-radius: 50%; background: rgb(255 255 255 / .75); box-shadow: 0 0 0 1px rgb(42 36 72 / .35); }
+.ab-pin i.an { background: #ffa41e; }
+.ab-pin.nein b { animation: ab-nein .35s; }
+@keyframes ab-nein { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.ab-karte { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: 2.6rem 1.2rem calc(var(--su) + .9rem); color: var(--tinte); pointer-events: auto;
+  background: linear-gradient(rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .92) 2.4rem, rgb(var(--papier-rgb) / .97)); }
+.ab-karte > * { width: min(100%, 24rem); margin: 0; }
+.ab-grund { text-align: center; font-weight: 600; color: var(--stern); }
+.ab-name { text-align: center; font-size: 1.45rem; line-height: 1.15; }
+.ab-kerzen { list-style: none; padding: 0; display: grid; gap: .1rem; }
+.ab-kerzen li { display: flex; align-items: center; gap: .6rem; font-size: .98rem; }
+.ab-kerzen li.neu svg { animation: ab-an .7s ease-out both; }
+@keyframes ab-an { 0% { transform: scale(.3); } 55% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.ab-tun { display: flex; gap: .5rem; padding-top: .2rem; }
+.ab-tun .ab-los { flex: 1; min-height: 56px; font-size: 1.25rem; }
+.lauf-rahmen .ab-weiter { position: absolute; right: calc(var(--sr) + 10px); bottom: calc(var(--su) + 12px); min-height: 48px; padding: .4rem 1rem; border: 0; border-radius: 999px; background: rgb(42 36 72 / .45); color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
+.ab-ui.film :is(.ab-karte, .ab-pins, .ab-stand, .ab-x) { display: none; }
+@container (min-aspect-ratio: 5 / 4) {
+  .ab-karte { left: auto; top: 0; width: min(42cqw, 26rem); justify-content: center; padding: 1rem calc(var(--sr) + 1.4rem) 1rem 5rem; background: linear-gradient(90deg, rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .92) 5rem, rgb(var(--papier-rgb) / .97)); }
+  .ab-stand { right: 42cqw; }
+}
+@container (max-height: 620px) { .ab-kerzen svg { width: 15px; height: 21px; } .ab-kerzen li { font-size: .9rem; } .ab-name { font-size: 1.2rem; } .ab-tun .ab-los { min-height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .ab-pin.nein b, .ab-kerzen li.neu svg { animation: none; } }

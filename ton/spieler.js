@@ -1,5 +1,5 @@
 // Spielt die eingespielten Lieder und Geräusche beider Spiele. Aufnahmen: VSCO 2 Community Edition (CC0), eigene Arrangements.
-import { LAENGE, KLAENGE } from "./plan.js?v=1";
+import { LAENGE, KLAENGE } from "./plan.js?v=2";
 
 const bytes = new Map();                    // schon geladene, noch nicht entpackte Dateien
 export function vorladen(name) {

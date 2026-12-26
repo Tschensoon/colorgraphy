@@ -21,7 +21,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=6")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=7")).kontoStarten({ db: DB, rahmen });
   await KONTO.bereit();
   let ZA = null;                                        // anonyme Zählung je Level (lauf-zaehlung.js), das Spiel läuft auch ohne sie
   import("./lauf-zaehlung.js?v=1").then(m => { ZA = m.zaehlung({ db: DB, handy }); }).catch(() => {});
@@ -49,7 +49,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=75"), import("./lauf-ton.js?v=15"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=4"), import("./lauf-pfeile.js?v=6"), import("./lauf-pulli.js?v=4"), import("./lauf-turm.js?v=2"), import("./lauf-wolken.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js?v=1"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js?v=1"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=75"), import("./lauf-ton.js?v=16"), import("./lauf-flug.js?v=21"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=4"), import("./lauf-pfeile.js?v=6"), import("./lauf-pulli.js?v=4"), import("./lauf-turm.js?v=2"), import("./lauf-wolken.js?v=2"), import("./rennt/kern.js"), import("./rennt/welt.js?v=1"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js?v=1"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
         .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;
@@ -116,6 +116,7 @@ if (rahmen) {
   const A = { nah: false, zeit: 0, abstand: 16, bis: 5, lauf: 0, schritt: 0 };
   const R = { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false };    // Werte dieser Runde für Aufgaben, Ergebnis und Bestenliste
   const tipps = new Set();
+  const AB = { an: null, karte: false, m: null, laedt: false };   // Abenteuer (lauf-abenteuer.js)
 
   // Gerade Abschnitte mit rechtwinkligen Ecken. ab.ax/az = Anfang, ab.h = Richtung (0 nach -z, 1 nach +x, -1 nach -x), ab.dreh = Abbiegerichtung.
   let LK = null, LWM = null, LEM = null, LGM = null, LSM, LFM = null;           // Module aus rennt/: Kern, Welt, Effekte, Gabelung, Farbspur
@@ -286,10 +287,10 @@ if (rahmen) {
     let ax = 0, az = 0, h = 0, nr = startNr;
     if (vor) { [ax, az] = punkt(vor, vor.L, 0); h = vor.h + vor.dreh; nr = vor.nr + 1; }
     else if (RN.ab) { ({ ax, az, h } = RN.ab); }           // Zuschauen: die Strecke beginnt mitten drin, an der ausgerechneten Stelle
-    RZ = RN.an ? zufallsFolge(RN.seed + nr * 7919) : Math.random;
-    const erster = !vor && !RN.ab, L = erster ? 55 : Math.round(zufallS(34, 58));
+    RZ = RN.an || AB.an ? zufallsFolge((AB.an || RN).seed + nr * 7919) : Math.random;
+    const erster = !vor && !RN.ab, L = AB.an && (AB.an.lang || nr === AB.an.laenge && 62) || (erster ? 55 : Math.round(zufallS(34, 58)));
     const dreh = h === 0 ? (RZ() < .5 ? -1 : 1) : -h;   // nie nach Süden
-    const ab = { nr, erster, ax, az, h, L, dreh, zone: W.zoneFuer(nr), gruppe: new THREE.Group() };
+    const ab = { nr, erster, ax, az, h, L, dreh, zone: AB.an ? AB.an.zone : W.zoneFuer(nr), gruppe: new THREE.Group() };
     abschnitte.push(ab); szene.add(ab.gruppe); streckeNeu(abschnitte, abschnitte.length <= 4 && !kamPos);
     // Objekt an Wegposition s (entlang) / x (quer) setzen und in Laufrichtung drehen
     const setze = (obj, s, x, y = 0, extra = 0) => {
@@ -297,6 +298,7 @@ if (rahmen) {
     };
 
     // Weg, Wiese, Bäume und Berge kommen aus rennt/welt.js, Wegweiser, Pfeile und falscher Ast der Gabelung aus rennt/gabelung.js
+    if (AB.an) { AB.m.verteilen(ab, setze); return; }
     hindernisseVerteilen(ab, setze);
     // Ab und zu ein Booster an einer freien Stelle
     RZ = RN.an ? zufallsFolge(RN.seed + nr * 7919 + 4001) : Math.random;   // eigene Folge, unabhängig davon, wie viele Hindernisse davor gewürfelt wurden
@@ -336,7 +338,7 @@ if (rahmen) {
     huhn: "niedrig", enten: "niedrig", schneeball: "niedrig", stange: "hoch", eis: "eis", laternen: "hoch", gans: "niedrig", liane: "hoch", affe: "niedrig", qualle: "hoch", krabbe: "niedrig" };
   const HOEHE = { ball: .75, balken: .45, pfuetze: .15, laub: .5, huhn: .55, enten: .45, schneeball: .8, gans: .75, affe: .35, krabbe: .55 };
   const WELT_HINDERNISSE = [[], ["heuballen", "huhn"], ["enten"], ["laub"], ["laternen", "gans"], ["schneeball", "eis"], ["liane"], ["qualle", "krabbe"]];   // eigene je Welt
-  function hindernisNeu(ab, s, setze, schwer, vorher) {
+  function hindernisNeu(ab, s, setze, schwer, vorher, fest, ohneSterne) {
     const extra = WELT_HINDERNISSE[ab.zone] || [];
     let typ;
     if (extra.length && RZ() < .4 + genStufe(ab.nr) * .08) typ = wahlS(extra);   // später mehr bewegte Hindernisse
@@ -344,6 +346,7 @@ if (rahmen) {
       const r = RZ(), kw = .22 + .12 * schwer;
       typ = r < kw ? "kloetze" : r < kw + .25 ? "ball" : r < kw + .42 ? "balken" : r < kw + .55 ? "pfuetze" : "stange";
     }
+    if (fest) typ = fest;
     if (vorher && vorher.art === "block" && ART[typ] === "block") typ = "balken";   // nie zwei Sperren direkt hintereinander
     let spuren = [-1, 0, 1], mesh = null, bew = null;
     if (typ === "kloetze") {
@@ -371,7 +374,7 @@ if (rahmen) {
     else setze(W.hindernis("stange", 2 * H - .2), s, 0);   // Turnstange quer: ducken
     const h = { nr: ab.nr, ab, s, typ, art: ART[typ], hoehe: HOEHE[typ] || 0, tiefe: typ === "eis" ? 1.5 : .55, spuren, mesh, bew, getroffen: false };
     hindernisse.push(h);
-    sterneLegen(ab, s, setze, h);
+    if (!ohneSterne) sterneLegen(ab, s, setze, h);
     return h;
   }
 
@@ -421,6 +424,7 @@ if (rahmen) {
     spieler.koerper.rotation.set(0, 0, 0);
     tipps.clear();
     RN.ab = null;
+    if (AB.an) { FL.ab = R.frauBei = A.bis = Infinity; A.abstand = 99; R.fahne = R.jubel = true; AB.m.beginnen(AB.an); }
     if (RN.an) { FL.ab = Infinity; R.frauBei = Infinity; }   // Wettrennen: nur die Laufstrecke
     while (abschnitte.length < 4) abschnittNeu();
     kamYaw = 0; kamPos = null; streckeNeu(abschnitte, true);
@@ -437,7 +441,7 @@ if (rahmen) {
       if (zustand === "laeuft" && (art === "links" || art === "rechts")) { folieAnsetzen(); folieWisch((art === "links" ? -1 : 1) * huelle.clientWidth); }
       return;
     }
-    if (zustand !== "laeuft" || FL.an || DU.an || SL.an) return;
+    if (zustand !== "laeuft" || FL.an || DU.an || SL.an || (AB.an && AB.m.fertig())) return;
     const ab = abschnitte.find(a => a.nr === S.idx);
     if (art === "links" || art === "rechts") {
       const d = art === "links" ? -1 : 1;
@@ -529,6 +533,8 @@ if (rahmen) {
   function vollbildAus() {
     if (!vollbild) return;
     if (DO.an) dorfAus();
+    if (AB.an) { pauseFeld.hidden = true; abenteuerSchluss({ strecke: AB.an, kerzen: 0, grund: "" }); }
+    if (AB.karte) abenteuerZu();
     vollbild = false; rahmen.classList.remove("vollbild"); document.body.classList.remove("spiel-offen"); if (T) T.verlorenStop();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (zustand === "laeuft" || zustand === "pause" || zustand === "fang" || zustand === "rettung") { pauseFeld.hidden = true; weiterFeld.hidden = true; ende("Pause gemacht"); }
@@ -559,13 +565,15 @@ if (rahmen) {
   // Rundenende: zuerst eine kurze Szene (Anja fängt Fröbelinchen bzw. Fröbelinchen prallt ab), dann das Ergebnis
   function verlieren(grund, art) {
     if (zustand !== "laeuft") return;
+    if (AB.an && AB.m.absturz(art)) return;               // im Abenteuer kostet das erst einen Luftballon
     zustand = "fang"; schlussSzene = { grund, art, t: 0 };
     T.musikStop(); if (art === "anja") T.anja(); else T.knall();
-    T.verloren();                                       // Weckton, bis man „Nochmal“ drückt oder das Spiel schließt
+    if (!AB.an) T.verloren();                           // Weckton, bis man „Nochmal“ drückt oder das Spiel schließt
     if (navigator.vibrate) navigator.vibrate(art === "anja" ? [60, 40, 60] : 80);
     wackeln = .5;
   }
   function ende(grund) {
+    if (AB.an) { abenteuerSchluss({ strecke: AB.an, kerzen: 0, grund }); return; }
     if (ZA) ZA.ende(grund === "Pause gemacht" && zustand !== "fang" && zustand !== "rettung");
     SL.an = false; if (slotUI) slotUI.hidden = true;
     blende.style.opacity = 0;                           // nie mit Slot oder weißer Blende hinter dem Ergebnis stehen bleiben
@@ -1243,6 +1251,7 @@ if (rahmen) {
   const ANJA_FLUG = ["Flieg schneller!", "„Ich flieg dir hinterher!“", "„Warte, Fröbelinchen!“"];
   const ANJA_FAHRT = ["Fahr schneller!", "„Ich hol dich ein!“", "„Warte, Fröbelinchen!“"];   // Boot und Schlitten
   function anjaKommt(dauer) {
+    if (AB.an) return;
     if (B.ruhe > 0 || B.schubs) return;           // nach dem Schubser hat man Ruhe
     if (!A.nah) { meldung(`Achtung, ${JAGD()} kommt!`, wahl(!FL.an ? ANJA_RUFE : FL.art === "wasser" || FL.art === "schlitten" ? ANJA_FAHRT : ANJA_FLUG).replace("Fröbelinchen", NAME())); T.anja(); }
     A.nah = true; A.zeit = dauer;
@@ -1257,7 +1266,7 @@ if (rahmen) {
   }
   function komboWeg() { R.kombo = 0; }
   function stolpern() {
-    komboWeg();
+    komboWeg(); if (AB.an) AB.m.gestolpert();
     if (R.anjaPhase || (A.nah && A.abstand < 7)) { verlieren(`${JAGD()} hat dich erwischt!`, "anja"); return; }
     S.stolper = .5; tempo = Math.max(START_TEMPO, tempo * .85); GE.sternchen = 1.3;
     wackeln = .35; T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
@@ -1337,6 +1346,7 @@ if (rahmen) {
 
   let hudZahl = null;
   function hudZeigen() {
+    if (AB.an) { const [a, b] = AB.m.anzeige(); if (!hudZahl) { hud.innerHTML = '<b></b><span class="hud-wort"> Punkte · </span><span class="hud-werte"></span>'; hudZahl = hud.firstChild; } if (hudZahl.textContent !== a) hudZahl.textContent = a; hud.classList.remove("lang"); if (hud.lastChild.textContent !== b) hud.lastChild.textContent = b; return; }
     let t = `${Math.floor(punkte)} Punkte · ★ ${sternZahl}`;
     if (komboFaktor() > 1) t += ` · 🔥×${komboFaktor()}`;
     if (FL.an) t += FL.art === "schlitten" ? ` · 🛷 ${tempoKmh()} km/h` : "";   // die Zeit steht neben dem Zielbalken
@@ -1347,7 +1357,7 @@ if (rahmen) {
     if (B.langsam > 0) t += ` · 🐌 ${Math.ceil(B.langsam)}`;
     if (B.halb > 0) t += ` · ½ ${Math.ceil(B.halb)}`;
     if (RN.konter) t += " · 🪃";
-    if (hud.textContent !== t) {                        // Zahl groß, Werte klein darunter; der Text bleibt derselbe
+    if (hud.textContent !== t || AB.karte) {                        // Zahl groß, Werte klein darunter; der Text bleibt derselbe
       if (!hudZahl) { hud.innerHTML = '<b></b><span class="hud-wort"> Punkte · </span><span class="hud-werte"></span>'; hudZahl = hud.firstChild; }
       hudZahl.textContent = Math.floor(punkte); hud.classList.toggle("lang", punkte >= 1e5); hud.lastChild.textContent = t.slice(t.indexOf("★"));
     }
@@ -1511,6 +1521,7 @@ if (rahmen) {
       funkeln(bo.mesh.position, BOOSTER_FUNKEN[bo.typ], 18);
     }
 
+    if (AB.an) { AB.m.schritt(dt); hudZeigen(); return; }
     // Anja: kommt am Anfang nach 5 s, danach alle 15–22 s, und wenn man stolpert; ihre Schritte werden lauter, je näher sie ist
     if (B.schubs) { schubsSchritt(dt, v); hudZeigen(); return; }
     A.bis -= dt;
@@ -1527,7 +1538,7 @@ if (rahmen) {
     const sz = schlussSzene; sz.t += dt;
     if (sz.art === "anja") A.abstand += (1 - A.abstand) * Math.min(1, dt * 5);
     else spieler.koerper.rotation.z = Math.min(.5, sz.t * 1.5) * (S.spur >= 0 ? 1 : -1);
-    if (sz.t > 1.6 && (RN.an || !weiterAnbieten(sz))) ende(sz.grund);
+    if (sz.t > (AB.an ? 1 : 1.6) && (RN.an || AB.an || !weiterAnbieten(sz))) ende(sz.grund);
   }
   // Weiterspielen für Sterne: einmal pro Runde, kurze Bedenkzeit, die Knöpfe sind zuerst gesperrt (gegen versehentliches Tippen)
   const WEITER_PREIS = 5000, WEITER_ZEIT = 8, WEITER_SPERRE = .7, WEITER_SCHUTZ = 4;
@@ -1602,7 +1613,7 @@ if (rahmen) {
   function bild() {
     const echt = uhr.getDelta(), dt = Math.min(.05, echt);
     nachwaermen(echt);
-    if (ZA) ZA.bild(echt, zustand === "laeuft" ? (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an || FL.an ? FL.art : "welt" + aktZone) : DO.an ? "dorf" : null);
+    if (ZA) ZA.bild(echt, zustand === "laeuft" ? (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an || FL.an ? FL.art : AB.an ? null : "welt" + aktZone) : DO.an ? "dorf" : null);
     if (T) T.fahrt(zustand === "laeuft" && FL.an && !FL.landung ? FL.art : null, FL.v / 30);   // Pause, Verlieren und Landen blenden es von selbst aus
     if (zustand === "pause") { zeichnen(); return; }
     if (zustand === "rettung") { weiterSchritt(echt); zeichnen(); return; }
@@ -1612,6 +1623,7 @@ if (rahmen) {
     }
     else if (zustand === "fang") schlussSchritt(dt);
     if (DO.an) { dorfBild(dt); return; }
+    if (AB.karte) { abenteuerBild(dt); return; }
     if (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an) landschaftAn(false); else if (FL.an) landschaftAn(true);
     if (DU.an) { duellBild(dt); return; }
     if (FO.an) { folieBild(dt); return; }
@@ -1775,6 +1787,7 @@ if (rahmen) {
       }
     }
     for (const bo of booster) { bo.mesh.userData.innen.rotation.y += dt * 3; bo.mesh.position.y = wegY(bo.mesh.position.z) + 1.05 + Math.sin(performance.now() / 300 + bo.s) * .1; }
+    if (AB.an) AB.m.laufBild(dt, lauft);
     const tempoRun = zustand === "laeuft" ? .12 + (tempoFaktor() - 1) / .2 * .68 : 0; tempoZiel = tempoRun;
     kamera.fov += (((kamera.aspect < .8 ? 68 : 58) + tempoRun * 5) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
     // neue Welt erreicht: Boden, Farben, Wetter und Musik wechseln, Namen einblenden
@@ -1953,7 +1966,7 @@ if (rahmen) {
   const HALLE_STIMMUNG = { farbe: "#fff6ec", saett: 1.12, kontrast: 1.17, glanz: .32, licht: 1.5, himmel: .8 };   // Kissenschlacht und Einpacken
   const lichtZiel = { sonne: 2.8, himmel: .85, laterne: 0, scheibe: null };
   function stimmungSetzen(sofort) {
-    const st = BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : ZL.an ? ZL.an.stimmung : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? W.zonen[FL.art === "schlitten" ? WINTER() : flugHimmel()].stimmung : W.zonen[aktZone].stimmung;
+    const st = AB.karte ? AB_STIMMUNG : BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : ZL.an ? ZL.an.stimmung : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? W.zonen[FL.art === "schlitten" ? WINTER() : flugHimmel()].stimmung : W.zonen[aktZone].stimmung;
     W.regie.level(BU.an ? "buero" : PF.an ? "pfeile" : PU.an ? "pulli" : ZL.an ? ZL.an.id : DU.an || FO.an ? "halle" : FL.an ? (FL.art === "schlitten" ? FL.art : aktZone === 7 ? "wasser" : null) : null, sofort);   // Farben des Sonderlevels, null = Welt
     lichtZiel.st = st; lichtZiel.sonne = st.licht; lichtZiel.himmel = st.himmel; lichtZiel.laterne = st.laterne || 0; (lichtZiel.scheibe = lichtZiel.scheibe || new THREE.Color()).set(st.scheibe || "#ffffff");
     if (NB) { NB.stimmung(st); if (sofort) NB.schritt(0, true); }
@@ -1965,7 +1978,7 @@ if (rahmen) {
   const weich = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const tagFarbe = { farbe: null, saett: 1, kontrast: 1, glanz: 1 }, MOND = { c: null };
   function tagWerte() {
-    if (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an) return [0, 0];
+    if (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an || AB.an || AB.karte) return [0, 0];
     const u = tagUhr % 240;
     return [weich(68, 90, u) * (1 - weich(150, 174, u)), weich(52, 70, u) * (1 - weich(80, 96, u)) + weich(146, 160, u) * (1 - weich(166, 182, u))];
   }
@@ -3594,7 +3607,7 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=8");
+        const m = await import("./lauf-dorf.js?v=9");
         DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, bodenEcken: LS.welt.ecken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
@@ -3645,10 +3658,70 @@ if (rahmen) {
     if (dorf && typeof dorf === "object") konto.dorf = Object.assign(dorf, neu.dorf || {});
     for (const k of ["figuren", "besitz", "an"]) if (!Array.isArray(konto[k])) konto[k] = []; konto.sterne = +konto.sterne || 0;
     rekord = Math.max(rekord, +s.rekord || 0); erfahrung = +s.erfahrung || 0; if (Array.isArray(s.aufgaben)) erledigt = [...s.aufgaben]; tutorialFertig = tutorialFertig || !!s.tutorial;
+    if (AB.karte) AB.m.zeigen();
     if (zustand === "laeuft" || zustand === "pause") return;   // die Anzeigen im Menü kommen am Rundenende von selbst
     aufgabenZeigen(); stufeZeigen(erfahrung); figurKnoepfeZeigen(); dorfMarke();
   }, () => !DO.an);                                     // im Dorf nicht, dort wird gerade gebaut
   if (dorfKnopf) { dorfKnopf.hidden = false; dorfMarke(); dorfKnopf.addEventListener("click", dorfAuf); }
+
+  // ---------- Abenteuer: Karte, feste Strecken, Endgegner und Filmszenen stehen in lauf-abenteuer.js, hier nur die Anschlüsse ----------
+  // AB.an = laufende Strecke, AB.karte = Karte oder Filmszene zu sehen (eigene Bühne statt der Landschaft)
+  const abenteuerKnopf = $(".lauf-abenteuer-knopf"), zurKarte = document.createElement("button");
+  zurKarte.type = "button"; zurKarte.className = "pill ghost"; zurKarte.textContent = "Zur Karte"; zurKarte.hidden = true; pauseFeld.append(zurKarte);
+  const AB_STIMMUNG = { farbe: "#fffaf0", saett: 1.1, kontrast: 1.1, glanz: .35, licht: 1.9, himmel: .9 };
+  function abenteuerVorrat() {
+    return { THREE, W, LK, T, S, R, SPUR, H, handy, rahmen, huelle, szene, konto, punkt, wegYaw, winkel, funkeln, meldung, dampf: dorfPuff, konfetti: dorfFunken,
+      get spieler() { return spieler; }, get kamera() { return kamera; }, get abschnitte() { return abschnitte; }, get hindernisse() { return hindernisse; }, get sterne() { return sternZahl; }, get tempo() { return tempo; },
+      figur: () => figur, name: NAME, jagd: JAGD, verfolgerBauen, zufall: () => RZ(), schutz: (s) => { RE.schutz = Math.max(RE.schutz, s); }, geschuetzt: () => RE.schutz > 0, freude(s) { GE.freude = s; }, jubel(s) { GE.jubel = s; },
+      wackeln(s) { wackeln = Math.max(wackeln, s); }, bremsen(f) { tempo = Math.max(START_TEMPO * .8, tempo * f); }, stolpern, komboWeg, hindernis: (ab, s, setze, typ, ohne) => hindernisNeu(ab, s, setze, .15, null, typ, ohne),
+      setze(ab, obj, s, x, y = 0, extra = 0) { const [px, pz] = punkt(ab, s, x); obj.position.set(px, y + wegY(pz), pz); obj.rotation.y = wegYaw(ab) + extra; ab.gruppe.add(obj); return obj; },
+      stern(ab, s, sp, h = .9) { const m = this.setze(ab, W.toertchen(), s, sp * SPUR, h); sterne.push({ nr: ab.nr, s, spur: sp, h, mesh: m, weg: false }); },
+      blende(w) { blende.style.opacity = w; }, waermen(g) { g.traverse(o => { if (o.material && o.geometry) WARM.liste.unshift(o); }); },
+      speichern: () => schreib("froebelinchen-rennt-konto", konto), los: abenteuerLos, schluss: abenteuerSchluss, zu: abenteuerZu, dorf() { abenteuerZu(); dorfAuf(); } };
+  }
+  function abenteuerBuehne(an) {                         // Landschaft und alles vom Lauf aus dem Bild nehmen
+    for (const ab of abschnitte) ab.gruppe.visible = !an;
+    for (const o of [boden, ferneGruppe]) o.visible = !an;
+    W.luft.visible = !an && qualitaet < 3;
+    if (an) { schattenF.visible = schattenA.visible = anja.gruppe.visible = blase.visible = false; sternchen.forEach(st => { st.visible = false; }); wackeln = 0; }
+    else { W.sonder.aus(); if (kamera.view && kamera.view.enabled) kamera.clearViewOffset(); szene.fog.near = 45; szene.fog.far = 120; }
+    kamPos = null; const g = spieler.gruppe; g.visible = true; g.scale.setScalar(1); g.rotation.set(0, 0, 0); spieler.koerper.position.set(0, 0, 0); spieler.koerper.rotation.set(0, 0, 0); spieler.hals.rotation.set(0, 0, 0);
+    for (const l of [...spieler.beine, ...(zweiBeine(spieler) ? spieler.arme : [])]) { l.oben.rotation.set(0, 0, 0); l.unten.rotation.set(0, 0, 0); }
+  }
+  async function abenteuerAuf() {
+    if (AB.karte || AB.laedt || DO.an || (zustand !== "start" && zustand !== "aus")) return;
+    AB.laedt = true;
+    try {
+      if (handy && !vollbild) vollbildAn();
+      await laden(); T.start(); T.verlorenStop();
+      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=1"); AB.m = m.abenteuer(abenteuerVorrat()); }
+      if (zustand !== "start" && zustand !== "aus") return;
+      if (RN.an) rennenAus();
+      zustand = "aus"; AB.an = null; neu(); abenteuerKarte(null);
+    } finally { AB.laedt = false; }
+  }
+  function abenteuerKarte(erg) { AB.karte = true; abenteuerBuehne(true); ueber.hidden = true; topFeld.hidden = true; eintragForm.hidden = true; rahmen.classList.add("im-abenteuer"); stimmungSetzen(true); T.musik(12); AB.m.auf(erg); }
+  function abenteuerLos(strecke) {
+    rahmen.classList.remove("im-abenteuer");
+    AB.karte = false; abenteuerBuehne(false); AB.an = strecke; neu(); zustand = "laeuft"; window.froebelAktiv = "lauf"; uhr.getDelta(); zurKarte.hidden = false; T.musik(aktuelleMusik());
+  }
+  // Ende einer Strecke, geschafft oder nicht: Sterne und Erfahrung gutschreiben, Rekord und Bestenliste bleiben außen vor
+  function abenteuerSchluss(erg) {
+    zustand = "aus"; window.froebelAktiv = null; T.musikStop(); warnung.classList.remove("an"); pauseFeld.hidden = true; zurKarte.hidden = true; wackeln = 0; schlussSzene = null;
+    const p = Math.floor(punkte), plus = Math.round(sternZahl * dorfBonus()); konto.sterne += sternZahl + plus; erg.sterne = sternZahl + plus; AB.m.werten(erg);
+    schreib("froebelinchen-rennt-konto", konto); stufeNachRunde(p); AB.an = null; neu(); abenteuerKarte(erg);
+  }
+  function abenteuerZu() {
+    if (!AB.karte) return;
+    AB.karte = false; AB.m.zu(); abenteuerBuehne(false); rahmen.classList.remove("im-abenteuer"); T.musikStop(); blende.style.opacity = 0; stimmungSetzen(true); neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false; KONTO.nachsehen();
+  }
+  function abenteuerBild(dt) {
+    const t = performance.now() / 1000; landschaftAn(false); AB.m.bild(dt, t, kamera);
+    himmelKugel.position.copy(kamera.position); sonneZeigen(); sonneDrehen(0, 1, true); schattenNachfuehren(0, 0);
+    gesicht(dt, .5); W.animieren(t); lichtSchritt(dt); sonderLicht("park", AB.m.licht); teilchenSchritt(dt); zeichnen();
+  }
+  zurKarte.addEventListener("click", () => { if (AB.an && zustand === "pause") abenteuerSchluss({ strecke: AB.an, kerzen: 0, grund: "" }); });
+  if (abenteuerKnopf) abenteuerKnopf.addEventListener("click", abenteuerAuf);
 
   // ---------- Level 2: Luftwelt ----------
   // Ab 3000 Punkten fliegt Fröbelinchen eine Minute lang in ihrem Spielzeug-Flugzeug nach Norden (-z). Finger ziehen bzw. Pfeiltasten lenken
@@ -3672,7 +3745,7 @@ if (rahmen) {
   const anjaFahrzeug = () => FL.art === "wasser" ? anjaBoot : FL.art === "schlitten" ? anjaSchlitten : anjaFlieger;
   const WINTER = () => W.zonen.findIndex(z => z.hecke === "schnee");
   const zoneMusik = () => W.zonen[aktZone].musik ?? aktZone;
-  const aktuelleMusik = () => DU.an || FO.an ? 1 : BU.an ? 9 : PF.an || PU.an ? 6 : ZL.an ? ZL.an.lied : FL.an ? flugMusik() : zoneMusik();   // nach der Pause dasselbe Lied wie vorher
+  const aktuelleMusik = () => AB.an ? AB.an.lied ?? zoneMusik() : DU.an || FO.an ? 1 : BU.an ? 9 : PF.an || PU.an ? 6 : ZL.an ? ZL.an.lied : FL.an ? flugMusik() : zoneMusik();   // nach der Pause dasselbe Lied wie vorher
   const flugMusik = () => FL.art === "schlitten" ? 7 : FL.art === "wasser" ? 2 : 6;
   const tempoKmh = () => Math.round(FL.v * 2.6);
   const cockpitOrt = () => FL.art === "luft" && W.weihnachten ? "schlitten" : FL.art;   // Weihnachten: im Flug sitzt man im Rentierschlitten
