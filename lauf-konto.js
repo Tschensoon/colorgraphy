@@ -4,6 +4,8 @@
 
 const DOMAIN = "@spieler.colorgraphy.de";
 const SITZUNG = "froebelinchen-sitzung", GEHOERT = "froebelinchen-konto-id", KNAME = "froebelinchen-konto-name", ZEIT = "froebelinchen-rennt-stand-zeit";
+// Letzter gemeinsamer Stand mit dem Server, und Stände, die beim Verlassen der Seite losgeschickt wurden, ohne dass eine Antwort kam
+const BASIS = "froebelinchen-rennt-stand-basis", GESENDET = "froebelinchen-rennt-stand-gesendet";
 // Was zum Spielstand gehört (Kurzname → localStorage-Schlüssel). Qualität und Ton bleiben je Gerät.
 const TEILE = { erfahrung: "froebelinchen-rennt-erfahrung", rekord: "froebelinchen-rennt-rekord", konto: "froebelinchen-rennt-konto",
   aufgaben: "froebelinchen-rennt-aufgaben", figur: "froebelinchen-rennt-figur", tutorial: "froebelinchen-rennt-tutorial" };
@@ -25,7 +27,7 @@ const lesen = (k) => { try { const x = localStorage.getItem(k); return x === nul
 const setzen = (k, v) => { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
 export function kontoStarten({ db, rahmen }) {
-  let sitzung = lesen(SITZUNG) || null, offen = false, timer = null, laeuft = null;
+  let sitzung = lesen(SITZUNG) || null, offen = false, timer = null, laeuft = null, geprueft = 0, reihe = Promise.resolve(), neuMelden = null, darfNeu = () => true;
 
   async function auth(pfad, body) {
     const r = await fetch(`${db.url}/auth/v1/${pfad}`, { method: "POST", headers: { apikey: db.key, "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -70,41 +72,85 @@ export function kontoStarten({ db, rahmen }) {
       tutorial: !!(a.tutorial || b.tutorial), zeit: Date.now() };
   }
 
-  async function hochladen(keepalive) {
-    if (!sitzung) return;
-    const s = lokalerStand();
-    if (keepalive) {   // beim Verlassen der Seite: ohne Warten, ohne Erneuern
-      try { fetch(`${db.url}/rest/v1/rpc/stand_speichern`, { method: "POST", keepalive: true, headers: { apikey: db.key, Authorization: `Bearer ${sitzung.at}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_stand: s }) }); } catch (e) {}
-      return;
-    }
-    await rest("rpc/stand_speichern", { method: "POST", body: JSON.stringify({ p_stand: s }) });
-    offen = false;
+  // ---------- Abgleich: gespielt werden darf auf mehreren Geräten, auch abwechselnd bei offener Seite ----------
+  // Jeder Stand auf dem Server trägt in „ahn“ die Zeiten der Stände, die in ihm stecken. Daran erkennt das Gerät, was der Server schon von ihm hat.
+  const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const gesendete = () => { const l = lesen(GESENDET); return Array.isArray(l) ? l : []; };
+  const ahnen = (...st) => [...new Set(st.flatMap((x) => (x ? [+x.zeit || 0, ...(x.ahn || [])] : [])).filter(Boolean))].sort((a, b) => b - a).slice(0, 100);
+  const mitAhnen = (s, ...weitere) => ({ ...s, ahn: ahnen(lesen(BASIS), ...gesendete(), ...weitere).filter((z) => z !== s.zeit) });
+  function basisVon(server) {
+    const drin = new Set([+server.zeit || 0, ...(server.ahn || [])]);
+    const g = gesendete().find((x) => drin.has(x.zeit)), b = lesen(BASIS); if (g) return g;
+    return b && server.ahn && !drin.has(b.zeit) ? undefined : b;   // der Server kennt unseren letzten Stand nicht mehr: ein anderes Gerät hat ihn überschrieben
   }
-  function geaendert() {
-    setzen(ZEIT, Date.now()); offen = true;
-    clearTimeout(timer); timer = setTimeout(() => hochladen().catch(() => {}), 2500);
+  // Beide Seiten haben sich seit dem gemeinsamen Stand geändert: Zuwächse zusammenzählen, Käufe vereinigen, sonst gilt, was hier geändert wurde
+  function zusammen(lokal, server, basis) {
+    const kl = lokal.konto || {}, ks = server.konto || {}, kb = basis.konto || {}, zahl = (x) => +x || 0, liste = (x) => (Array.isArray(x) ? x : []);
+    const plus = (l, s, b) => Math.max(0, zahl(s) + zahl(l) - zahl(b)), beide = (l, s) => [...new Set([...liste(s), ...liste(l)])];
+    const wahl = (l, s, b) => { const aus = { ...s }; for (const k of Object.keys(l)) if (!gleich(l[k], b[k])) aus[k] = l[k]; return aus; };
+    const konto = { ...wahl(kl, ks, kb), sterne: plus(kl.sterne, ks.sterne, kb.sterne), figuren: beide(kl.figuren, ks.figuren), besitz: beide(kl.besitz, ks.besitz) };
+    if (kl.dorf || ks.dorf) Object.assign(konto, gleich(kl.dorf, kb.dorf) ? dorfVereinen(ks.dorf, kl.dorf) : dorfVereinen(kl.dorf, ks.dorf));
+    // Aufgaben fangen von vorn an, wenn alle geschafft sind: dann zählt die neue Liste
+    const ab = liste(basis.aufgaben), al = liste(lokal.aufgaben), as = liste(server.aufgaben), vonVorn = ab.some((x) => !al.includes(x));
+    return { ...wahl(lokal, server, basis), konto, aufgaben: vonVorn ? al : [...new Set([...as, ...al.filter((x) => !ab.includes(x))])],
+      erfahrung: Math.max(zahl(server.erfahrung), plus(lokal.erfahrung, server.erfahrung, basis.erfahrung)), rekord: Math.max(zahl(lokal.rekord), zahl(server.rekord)),
+      tutorial: !!(lokal.tutorial || server.tutorial), zeit: Date.now() };
   }
-  addEventListener("pagehide", () => { if (offen) hochladen(true); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && offen) hochladen(true); });
-  addEventListener("online", () => { if (offen) hochladen().catch(() => {}); });
+  const uebernehmen = (s) => { standSchreiben(s); if (neuMelden) neuMelden(lokalerStand()); };
+  const ungespeichert = () => { const b = lesen(BASIS); return !b || (+lesen(ZEIT) || 0) !== b.zeit; };
 
-  // Stand vom Server holen und mit dem Gerät abgleichen
+  async function senden(s) {
+    setzen(GESENDET, [s, ...gesendete().filter((g) => g.zeit !== s.zeit)].slice(0, 4));   // kommt keine Antwort, kann der Stand trotzdem angekommen sein
+    await rest("rpc/stand_speichern", { method: "POST", body: JSON.stringify({ p_stand: s }) });
+    setzen(BASIS, s); setzen(GESENDET, undefined);
+    offen = ungespeichert();                            // während des Hochladens kann schon wieder etwas dazugekommen sein
+  }
+  // Stand vom Server holen, mit dem Gerät zusammenführen und bei Bedarf hochladen
   async function abgleichen() {
-    const zeilen = await rest(`spieler?select=name,stand&id=eq.${sitzung.id}`);
+    const fuer = sitzung && sitzung.id, zeilen = await rest(`spieler?select=name,stand&id=eq.${fuer}`);
     if (!zeilen || !zeilen.length) throw Object.assign(new Error("Kein Spielerkonto gefunden"), { status: 401 });
-    const server = zeilen[0].stand || {}, lokal = lokalerStand(), gehoert = lesen(GEHOERT);
-    sitzung.name = zeilen[0].name; setzen(SITZUNG, sitzung);
-    let hoch = false;
-    if (gehoert === sitzung.id) {
-      if (lokal.zeit > (+server.zeit || 0)) { standSchreiben({ ...lokal, erfahrung: Math.max(+lokal.erfahrung || 0, +server.erfahrung || 0), rekord: Math.max(+lokal.rekord || 0, +server.rekord || 0) }); hoch = true; }
-      else standSchreiben(server);
+    if (!sitzung || sitzung.id !== fuer) return;         // inzwischen abgemeldet
+    const server = { ...(zeilen[0].stand || {}) }, gehoert = lesen(GEHOERT); server.zeit = +server.zeit || 0;
+    let hoch = null;
+    if (gehoert === fuer) {
+      const lokal = lokalerStand(), basis = basisVon(server);
+      const hierNeu = !basis || lokal.zeit !== basis.zeit, dortNeu = !basis || server.zeit !== basis.zeit;
+      if (dortNeu && server.zeit !== lokal.zeit && !darfNeu()) { offen = true; clearTimeout(timer); timer = setTimeout(() => hochladen().catch(() => {}), 20000); return; }   // gerade ungünstig (Dorf offen): später
+      if (!server.zeit) hoch = mitAhnen(lokal);
+      else if (server.zeit === lokal.zeit) { if (!basis) uebernehmen(server); }
+      else if (!basis) {                                // Stand aus der Zeit vor diesem Abgleich: der jüngere gilt, Käufe von beiden
+        const v = vereinen(lokal, server), j = lokal.zeit > server.zeit ? lokal : server;
+        const s = { ...v, ...j, konto: { ...v.konto, ...(j.konto || {}), figuren: v.konto.figuren, besitz: [...new Set([...((server.konto || {}).besitz || []), ...((lokal.konto || {}).besitz || [])])], ...dorfVereinen((j.konto || {}).dorf, v.konto.dorf) }, erfahrung: v.erfahrung, rekord: v.rekord, zeit: Date.now() };
+        uebernehmen(s); hoch = mitAhnen(s, server, lokal);
+      } else if (hierNeu && dortNeu) { const s = zusammen(lokal, server, basis); uebernehmen(s); hoch = mitAhnen(s, server, lokal); }
+      else if (hierNeu) hoch = mitAhnen(lokal, server);
+      else if (dortNeu) uebernehmen(server);
     } else if (!gehoert) {             // Gerät hat noch Spielstand aus der Zeit vor den Konten
-      standSchreiben(vereinen(lokal, server)); hoch = true;
-    } else standSchreiben(server);     // vorher war hier jemand anderes angemeldet
+      const s = vereinen(lokalerStand(), server); uebernehmen(s); hoch = mitAhnen(s, server);
+    } else { setzen(GESENDET, undefined); uebernehmen(server); }     // vorher war hier jemand anderes angemeldet
+    sitzung.name = zeilen[0].name; setzen(SITZUNG, sitzung);
     setzen(GEHOERT, sitzung.id); setzen(KNAME, sitzung.name);
     try { localStorage.setItem("froebelinchen-name", sitzung.name); } catch (e) {}
-    if (hoch) await hochladen();
+    geprueft = Date.now();
+    if (hoch) await senden(hoch); else { setzen(BASIS, server); setzen(GESENDET, undefined); offen = false; }
   }
+  // immer nur ein Abgleich gleichzeitig
+  function hochladen() { if (!sitzung) return Promise.resolve(); const p = reihe.then(() => sitzung && abgleichen()); reihe = p.catch(() => {}); return p; }
+  // Beim Verlassen der Seite bleibt keine Zeit zum Nachsehen. Ist das letzte Nachsehen lange her, wartet der Stand auf dem Gerät bis zum nächsten Besuch, statt etwas zu überschreiben.
+  function nochSchnell() {
+    if (!offen || !sitzung || Date.now() - geprueft > 900000) return;
+    const s = mitAhnen(lokalerStand()); setzen(GESENDET, [s, ...gesendete().filter((g) => g.zeit !== s.zeit)].slice(0, 4));
+    try { fetch(`${db.url}/rest/v1/rpc/stand_speichern`, { method: "POST", keepalive: true, headers: { apikey: db.key, Authorization: `Bearer ${sitzung.at}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_stand: s }) }).catch(() => {}); } catch (e) {}
+  }
+  function geaendert() {
+    setzen(ZEIT, Math.max(Date.now(), (+lesen(ZEIT) || 0) + 1)); offen = true;
+    clearTimeout(timer); timer = setTimeout(() => hochladen().catch(() => {}), 2500);
+  }
+  const nachsehen = () => { hochladen().catch(() => {}); };
+  addEventListener("pagehide", nochSchnell);
+  addEventListener("pageshow", (e) => { if (e.persisted) nachsehen(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) nochSchnell(); else if (geprueft) nachsehen(); });
+  addEventListener("online", () => { if (offen) nachsehen(); });
 
   // ---------- Anmeldefenster ----------
   function fensterZeigen(hinweis) {
@@ -152,7 +198,7 @@ export function kontoStarten({ db, rahmen }) {
           const email = kennung(name) + DOMAIN;
           const j = art === "neu" ? await auth("signup", { email, password: pw, data: { name } }) : await auth("token?grant_type=password", { email, password: pw });
           sitzungMerken(j, name);
-          await abgleichen();
+          await hochladen();
           tor.remove(); fertig();
         } catch (err) {
           const c = String(err.code || ""), m = String(err.message || "");
@@ -171,7 +217,7 @@ export function kontoStarten({ db, rahmen }) {
   async function bereit() {
     if (sitzung && sitzung.id) {
       try {
-        await Promise.race([abgleichen(), new Promise((_, nein) => setTimeout(() => nein(new Error("langsam")), 5000))]);
+        await Promise.race([hochladen(), new Promise((_, nein) => setTimeout(() => nein(new Error("langsam")), 5000))]);
         return;
       } catch (e) {
         // offline oder langsam: mit dem Gerätestand weiterspielen, sofern er zu diesem Konto gehört
@@ -183,11 +229,15 @@ export function kontoStarten({ db, rahmen }) {
   }
 
   async function abmelden() {
-    if (offen) { try { await hochladen(); } catch (e) {} }
+    if (offen || ungespeichert()) {
+      try { await Promise.race([hochladen(), new Promise((_, nein) => setTimeout(() => nein(new Error("langsam")), 6000))]); } catch (e) {}
+      if (ungespeichert() && !confirm("Dein letzter Spielstand ist noch nicht gespeichert, wahrscheinlich fehlt das Internet. Wenn du dich jetzt abmeldest, geht er verloren. Trotzdem abmelden?")) return;
+    }
+    clearTimeout(timer); offen = false;
     try { if (sitzung) await fetch(`${db.url}/auth/v1/logout`, { method: "POST", headers: { apikey: db.key, Authorization: `Bearer ${sitzung.at}` } }); } catch (e) {}
     sitzung = null; setzen(SITZUNG, undefined);
     for (const key of Object.values(TEILE)) setzen(key, undefined);
-    setzen(ZEIT, undefined); setzen(GEHOERT, undefined);
+    for (const k of [ZEIT, GEHOERT, BASIS, GESENDET]) setzen(k, undefined);
     location.reload();
   }
 
@@ -195,5 +245,5 @@ export function kontoStarten({ db, rahmen }) {
     return rest("rpc/eintragen_konto", { method: "POST", body: JSON.stringify({ p_punkte: punkte, p_sekunden: sekunden }) });
   }
 
-  return { bereit: () => laeuft || (laeuft = bereit()), name: () => sitzung && sitzung.name, geaendert, abmelden, eintragen, TEILE };
+  return { bereit: () => laeuft || (laeuft = bereit()), name: () => sitzung && sitzung.name, geaendert, abmelden, eintragen, nachsehen, beiNeuem(f, darf) { neuMelden = f; darfNeu = darf; }, TEILE };
 }

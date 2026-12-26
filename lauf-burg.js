@@ -127,7 +127,7 @@ export function burg(K) {
   const kraft = () => Math.min(1, Math.max(0, Z.zug.y));
   function bahn(p0, v0) { const tx = -Z.zug.x * 3.1, ty = .35 + kraft() * 4.7; p0.set(Z.zug.x * .75, SH - kraft() * .35, SZ + .1 + kraft() * 1.1); v0.set((tx - p0.x) / FLUG, (ty - p0.y) / FLUG + .5 * 16 * FLUG, (.35 - p0.z) / FLUG); return 16; }
   function schiessen() {
-    Z.zieht = false; if (!K.spielt() || Z.flug || Z.lade > 0 || Z.schuss >= SCHUSS) return; if (kraft() < .06) { Z.zug.x = Z.zug.y = 0; return; }
+    Z.zieht = false; if (!K.spielt() || Z.flug || Z.lade > 0 || Z.schuss >= SCHUSS || kraft() < .06) { Z.zug.x = Z.zug.y = 0; return; }   // auch beim Nachladen entspannen, sonst hinge das nächste Kissen gespannt da
     const f = { p: new T.Vector3(), v: new T.Vector3(), t: 0, traf: false, dreh: 0, nr: Z.schuss }; f.g = bahn(f.p, f.v); Z.flug = f; Z.schuss++; Z.zug.x = Z.zug.y = 0; Z.lade = 1.25; Z.schnapp = 1; for (const k of Z.k) if (k.ruht) k.still = 0; K.T.sprung(); K.T.schubs();
   }
 

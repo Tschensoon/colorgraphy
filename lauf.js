@@ -21,7 +21,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=5")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=6")).kontoStarten({ db: DB, rahmen });
   await KONTO.bereit();
   // Weihnachtszeit (bis einschließlich 31.12.2026): leiser Schneefall über der Seite und ein Gruß im Startmenü
   const weihnachtszeit = (() => {
@@ -86,8 +86,7 @@ if (rahmen) {
   const gekauft = (id) => alleFrei || figurDaten(id).preis === 0 || konto.figuren.includes(id);
   let figur = lies("froebelinchen-rennt-figur", "giraffe");
   // wer vor den Preisen schon mit einer freigeschalteten Figur gespielt hat, behält sie
-  if (frei(figur) && !gekauft(figur) && !konto.figurenGeprueft) { konto.figuren.push(figur); }
-  konto.figurenGeprueft = true; schreib("froebelinchen-rennt-konto", konto);
+  if (!konto.figurenGeprueft) { if (frei(figur) && !gekauft(figur)) konto.figuren.push(figur); konto.figurenGeprueft = true; schreib("froebelinchen-rennt-konto", konto); }
   if (!frei(figur) || !gekauft(figur)) figur = "giraffe";
   const NAME = () => (FIGUR_LISTE.find(f => f.id === figur) || FIGUR_LISTE[0]).name;
   // Wer verfolgt: sonst Anja, spielt man selbst Anja, ist Marlena hinter ihr her (auch beim Schubsen und in der Kissenschlacht)
@@ -318,7 +317,8 @@ if (rahmen) {
     const schwer = Math.min(1, ab.nr / 30);
     const tempoDort = Math.min(MAX_TEMPO, START_TEMPO + ab.nr * .45) * genTempoF(ab.nr);   // schneller: Hindernisse weiter auseinander
     const mindest = tempoDort * .95 + 3;              // gut eine Sekunde Reaktionszeit
-    let s = ab.erster ? 24 : 14;
+    // nach einem Sonderlevel läuft sie gleich in vollem Tempo los: gut zwei Sekunden bis zum ersten Hindernis (die weiße Blende kostet davon fast eine)
+    let s = !ab.erster ? 14 : ab.nr && !RN.an ? Math.max(24, tempo * tempoFaktor() * 2.2) : 24;
     while (s < ab.L - 11) {
       const typ = hindernisNeu(ab, s, setze, schwer, null);
       // Kombination: kurz danach ein zweites Hindernis, das man mit einer Bewegung schafft
@@ -414,7 +414,7 @@ if (rahmen) {
     Object.assign(R, { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false, kopf: 0, turm: 0, wolken: 0, wind: 0, knaeuel: 0, enten: 0, burg: 0 });
     RE.genutzt = false; RE.schutz = 0; RE.szene = null; weiterFeld.hidden = true;
     tempo = START_TEMPO; punkte = 0; sternZahl = 0; strecke = 0; wackeln = 0; schlussSzene = null;
-    Object.assign(S, { idx: 0, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
+    Object.assign(S, { falsch: -1, idx: 0, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
     Object.assign(A, { nah: false, zeit: 0, abstand: 16, bis: 5 });
     spieler.koerper.rotation.set(0, 0, 0);
     tipps.clear();
@@ -441,6 +441,7 @@ if (rahmen) {
       const d = art === "links" ? -1 : 1;
       // in der Abbiegezone wird ein Wisch in Abbiege-Richtung vorgemerkt, auch wenn er etwas früh kommt
       if (ab.L - S.s < ECKE * tempoFaktor() && S.s < ab.L + .6 && d === ab.dreh) { if (!S.abbiegen) T.spur(); S.abbiegen = d; return; }
+      if (ab.L - S.s < ECKE * tempoFaktor()) S.falsch = S.idx;   // an der Ecke in die falsche Richtung gewischt
       const neu = Math.max(-1, Math.min(1, S.spur + d));
       if (neu !== S.spur) { S.spur = neu; T.spur(); }
     } else if (art === "hoch") {
@@ -548,7 +549,7 @@ if (rahmen) {
     T.start(); T.verlorenStop();
     if (RN.an) { rennenAus(); neu(); }                  // nach einem Wettrennen wieder ein normales Spiel
     else if (zustand === "aus") neu();
-    zustand = "laeuft"; window.froebelAktiv = "lauf";
+    zustand = "laeuft"; window.froebelAktiv = "lauf"; KONTO.nachsehen();
     ueber.hidden = true; ladenZu(); topFeld.hidden = true; eintragForm.hidden = true; uhr.getDelta();
     T.musik(zoneMusik());
   });
@@ -625,7 +626,7 @@ if (rahmen) {
     { id: "burg", text: "Hol mit dem Katapult 6 Sterne herunter", lohn: 60, ok: () => (R.burg || 0) >= 6 },
     { id: "riff", text: "Tauch bis zum Unterwasser-Riff", lohn: 80, ok: () => R.welt >= 7 },
     { id: "meter2500", text: "Lauf 2500 Meter", lohn: 80, ok: () => strecke >= 2500 },
-    { id: "luftwelt", text: "Flieg in die Luftwelt", lohn: 100, ok: () => R.flug >= 1 },
+    { id: "luftwelt", text: "Flieg in die Luftwelt", lohn: 100, ok: () => R.fluege >= 1 },
     { id: "ringe10", text: "Flieg durch 10 Ringe in einer Runde", lohn: 60, ok: () => R.ringe >= 10 },
     { id: "tore15", text: "Fahr mit dem Schlitten durch 15 Tore", lohn: 60, ok: () => R.tore >= 15 },
   ];
@@ -701,7 +702,7 @@ if (rahmen) {
   }
   stufeZeigen(erfahrung);
   { const wer = document.createElement("p"); wer.className = "lauf-wer"; wer.append("👤 ", Object.assign(document.createElement("b"), { textContent: KONTO.name() }), " ");
-    const ab = Object.assign(document.createElement("button"), { type: "button", textContent: "Abmelden" }); ab.addEventListener("click", () => KONTO.abmelden());
+    const ab = Object.assign(document.createElement("button"), { type: "button", textContent: "Abmelden" }); ab.addEventListener("click", () => KONTO.abmelden());   // fragt nach, wenn noch etwas nicht gespeichert ist
     wer.append(ab); $(".lauf-wahl").append(wer); }
   function stufeNachRunde(p) {
     const alt = erfahrung, altStufe = stufeVon(alt);
@@ -1228,9 +1229,10 @@ if (rahmen) {
   }
   const ANJA_RUFE = ["Lauf schneller!", "„Fröbelinchen, bleib stehen!“", "„Ich krieg dich!“", "„Warte doch mal!“"];
   const ANJA_FLUG = ["Flieg schneller!", "„Ich flieg dir hinterher!“", "„Warte, Fröbelinchen!“"];
+  const ANJA_FAHRT = ["Fahr schneller!", "„Ich hol dich ein!“", "„Warte, Fröbelinchen!“"];   // Boot und Schlitten
   function anjaKommt(dauer) {
     if (B.ruhe > 0 || B.schubs) return;           // nach dem Schubser hat man Ruhe
-    if (!A.nah) { meldung(`Achtung, ${JAGD()} kommt!`, (FL.an ? wahl(ANJA_FLUG) : wahl(ANJA_RUFE)).replace("Fröbelinchen", NAME())); T.anja(); }
+    if (!A.nah) { meldung(`Achtung, ${JAGD()} kommt!`, wahl(!FL.an ? ANJA_RUFE : FL.art === "wasser" || FL.art === "schlitten" ? ANJA_FAHRT : ANJA_FLUG).replace("Fröbelinchen", NAME())); T.anja(); }
     A.nah = true; A.zeit = dauer;
   }
   // Kombo: jedes eingesammelte Törtchen (bzw. jeder Stern) ohne Stolpern zählt mit; alle 10 steigt der Faktor, bis ×5
@@ -1290,7 +1292,7 @@ if (rahmen) {
   function anjaPhasePruefen() {
     if (R.anjaPhase || punkte < ANJA_PHASE) return;
     R.anjaPhase = true; B.ruhe = 0; B.schubs = null; T.anja();
-    meldung(`${JAGD()} ist dir auf den Fersen!`, "Ab jetzt beendet jeder Stolperer die Runde");
+    meldung(`${JAGD()} ist dir auf den Fersen!`, "Ab jetzt beendet jeder Stolperer beim Laufen die Runde");
   }
   // neue Tempo-Stufe erreicht: kurz ankündigen
   function tempoPruefen() {
@@ -1410,7 +1412,7 @@ if (rahmen) {
       const weiter = abschnitte.find(a => a.nr === S.idx + 1);
       S.s = Math.max(0, S.s - ab.L); S.idx++; S.abbiegen = 0; ab = weiter;
     } else if (S.s > ab.L + H - .9) {
-      verlieren(S.spur === -ab.dreh ? "Falsche Seite! Achte auf den Wegweiser." : "Autsch, das Gebüsch! Achte auf den Wegweiser.", "hecke"); LS.gabel.ruetteln(...punkt(ab, S.s, 0)); return;
+      verlieren(S.falsch === S.idx ? "Falsche Seite! Achte auf den Wegweiser." : "Autsch, das Gebüsch! Achte auf den Wegweiser.", "hecke"); LS.gabel.ruetteln(...punkt(ab, S.s, 0)); return;
     }
     // Abschnitte nachladen und alte entfernen (inklusive Grafikspeicher)
     while (abschnitte[abschnitte.length - 1].nr < S.idx + 3) abschnittNeu();
@@ -1550,7 +1552,6 @@ if (rahmen) {
     B.schild = Math.max(B.schild, WEITER_SCHUTZ); A.nah = false; A.zeit = 0; A.abstand = FL.an ? 22 : 18; A.bis = 12;
     spieler.koerper.rotation.set(0, 0, 0); FL.trudeln = 0; wackeln = 0;
     if (sz.art === "hecke") S.abbiegen = abschnitte.find(a => a.nr === S.idx).dreh;   // sonst stünde sie gleich wieder vor dem Gebüsch
-    if (sz.art === "duell") { DU.ende = .6; DU.sieg = false; }                       // die Kissenschlacht ist damit vorbei, es geht zurück in die Laufwelt
     T.musik(DU.an ? zoneMusik() : aktuelleMusik()); hudZeigen();
     meldung("Weiter geht's!", `${WEITER_SCHUTZ} Sekunden geschützt · noch ${(konto.sterne + sternZahl).toLocaleString("de-DE")} ★`);
   }
@@ -2140,8 +2141,8 @@ if (rahmen) {
     duellAnzeige();
     if (DU.fehler >= 3) {
       DU.buchstaben.forEach(l => buchstabeWeg(l, "daneben")); DU.buchstaben = [];
-      setTimeout(() => { duellUI.hidden = true; }, 400);
-      verlieren(`${JAGD()} hat die Kissenschlacht gewonnen!`, "duell");
+      DU.ende = 1.6; DU.sieg = false; T.knall();          // verloren: keine Prämie, aber die Runde geht auf der Strecke weiter
+      meldung(`${JAGD()} hat die Kissenschlacht gewonnen!`, "Keine Prämie · weiter geht's");
     } else meldung(text, `Noch ${3 - DU.fehler} ${3 - DU.fehler === 1 ? "Herz" : "Herzen"}`);
   }
   function duellSieg(titel) {
@@ -2391,6 +2392,7 @@ if (rahmen) {
     } else {
       T.stolpern(); meldung("Fröbelinchen ist entwischt!", `${FO.lagen.length} von ${FOLIE_LAGEN} Lagen · weiter geht's`);
     }
+    hudZeigen();                                        // die Prämie soll gleich oben stehen, nicht erst wieder auf der Strecke
   }
   // Ein Strich zählt, wenn er lang genug ist und die Richtung gewechselt hat
   function folieWisch(dx) {
@@ -2565,7 +2567,7 @@ if (rahmen) {
     const rect = renderer.domElement.getBoundingClientRect();
     bStrahl.v.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     bStrahl.r.setFromCamera(bStrahl.v, kamera);
-    const t = bStrahl.r.intersectObjects(verstecke.map(v => v.tuer), true)[0];
+    const t = bStrahl.r.intersectObjects(verstecke.filter(v => !v.auf).map(v => v.tuer), true)[0];
     if (!t) return;
     let o = t.object; while (o && !o.userData.versteck) o = o.parent;
     if (o) bueroOeffnen(o.userData.versteck);
@@ -2822,7 +2824,7 @@ if (rahmen) {
     } else if (art === "hoch") pfeilSchiessen();
   }
   function pfeilSchiessen() {
-    if (PF.intro > 0 || PF.ende || PF.ausblenden || PF.laden || PF.pause > 0 || PF.magazin <= 0) return;
+    if (PF.intro > 0 || PF.ende || PF.ausblenden || PF.laden || PF.pause > 0 || PF.magazin <= 0 || PF.zeit >= PF.dauer) return;
     PF.magazin--; PF.schuesse++; PF.pause = .22;
     const m = PW.pfeil(); pBuehne.add(m);
     pBlaster.muendung.getWorldPosition(pfeilV); m.position.copy(pfeilV);
@@ -2873,7 +2875,7 @@ if (rahmen) {
     else if (PF.plan === "au" && PF.au <= 0) { PF.plan = "rennen"; let n = PF.deckung; while (n === PF.deckung) n = Math.floor(Math.random() * 3); PF.deckung = n; PF.nach = pGarten.deckungen[n].x; PF.zielTief = 0; }
     else if (PF.plan === "versteckt") PF.ax += (PF.nach - PF.ax) * Math.min(1, dt * 3);
     PF.tief += (PF.zielTief - PF.tief) * Math.min(1, dt * (PF.zielTief > PF.tief ? 9 : 6));
-    if (PF.zeit >= PF.dauer) { pfeileFertig(); return; }
+    if (PF.zeit >= PF.dauer && !pPfeile.some(p => p.fliegt)) { pfeileFertig(); return; }   // ein Pfeil in der Luft zählt noch mit
     pfeileAnzeige(); hudZeigen();
   }
   function pfeileFliegen(dt) {
@@ -3374,6 +3376,7 @@ if (rahmen) {
     zusatzK = {
       THREE, W, FW, T, kamera, renderer, handy, zufall, funkeln, meldung, R, get spieler() { return spieler; },
       spielt: () => zustand === "laeuft" && !ZL.ende && !ZL.ausblenden && ZL.intro <= 0,
+      lenkt: () => zustand === "laeuft" && !ZL.ende && !ZL.ausblenden,   // auch schon im Vorspann
       uhr: () => ZL.zeit, tastenX: () => FL.tasten.x, stossen(s) { wackeln = Math.max(wackeln, s); },
       // Daumenknüppel: der Finger darf überall liegen, gezogen wird die Richtung. Nach dem Loslassen geht es geradeaus weiter.
       knueppel() {
@@ -3408,8 +3411,8 @@ if (rahmen) {
     zusatzUI.innerHTML = `<div class="fo-kopf"><div class="fo-balken"><i></i><span></span></div><div class="fo-zeit"></div></div><p class="fo-tipp" aria-hidden="true"><span></span></p>`;
     blende.after(zusatzUI);
     // Farbenwind ist groß und kommt erst nach, wenn das Spiel steht; bis dahin lässt die Walze es aus
-    setTimeout(() => import("./lauf-wind.js?v=1").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
-    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=1"), import("./lauf-enten.js?v=1"), import("./lauf-burg.js?v=1")])
+    setTimeout(() => import("./lauf-wind.js?v=2").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
+    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=1"), import("./lauf-enten.js?v=1"), import("./lauf-burg.js?v=2")])
       .then(([k, e, b]) => { ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); ZL.alle.burg = b.burg(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
   }
   function zusatzBauen(id) { const L = ZL.alle[id]; ZL.fertig[id] = true; L.gruppe.visible = false; L.bauen(); szene.add(L.gruppe); return L; }
@@ -3473,7 +3476,7 @@ if (rahmen) {
     { id: "b1", text: "Schnapp dir einen Booster.", lohn: 15, ab: 0, ok: () => R.booster >= 1 }, { id: "w1", text: "Lauf bis zum Bauernhof.", lohn: 20, ab: 1, ok: () => R.welt >= 1 },
     { id: "s50", text: "Sammle 50 Sterne in einer Runde.", lohn: 30, ab: 2, ok: () => sternZahl >= 50 }, { id: "m900", text: "Lauf 900 Meter in einer Runde.", lohn: 30, ab: 2, ok: () => strecke >= 900 },
     { id: "b3", text: "Schnapp dir drei Booster in einer Runde.", lohn: 30, ab: 3, ok: () => R.booster >= 3 }, { id: "w2", text: "Lauf bis an den See.", lohn: 35, ab: 3, ok: () => R.welt >= 2 },
-    { id: "f1", text: "Flieg in die Luftwelt.", lohn: 60, ab: 6, ok: () => R.flug >= 1 }, { id: "w3", text: "Lauf bis in den Herbstwald.", lohn: 45, ab: 6, ok: () => R.welt >= 3 },
+    { id: "f1", text: "Flieg in die Luftwelt.", lohn: 60, ab: 6, ok: () => R.fluege >= 1 }, { id: "w3", text: "Lauf bis in den Herbstwald.", lohn: 45, ab: 6, ok: () => R.welt >= 3 },
     { id: "s100", text: "Sammle 100 Sterne in einer Runde.", lohn: 60, ab: 8, ok: () => sternZahl >= 100 }, { id: "m1600", text: "Lauf 1600 Meter in einer Runde.", lohn: 60, ab: 8, ok: () => strecke >= 1600 },
   ];
   function dorfWunschPruefen() {
@@ -3508,7 +3511,7 @@ if (rahmen) {
     if (!DO.an) return;
     DO.an = false; DO.m.zu(); rahmen.classList.remove("im-dorf"); T.musikStop(); delete LK.LANDSCHAFTEN[0].sperre;
     LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.sofort = LS.sp.fahrt = LS.sp.rund = false; spieler.gruppe.visible = true; if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
-    if (handy) qualitaetSetzen(qualitaet, true); neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false;
+    if (handy) qualitaetSetzen(qualitaet, true); neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false; KONTO.nachsehen();
   }
   function dorfFunken(x, y, z, farben = ["#ffd24a", "#ff6a8c", "#6fd3c4", "#ffffff"], zahl = 26, kraft = 1) {
     for (let i = 0; i < zahl; i++) {
@@ -3534,6 +3537,15 @@ if (rahmen) {
     landschaftSchritt(dt, p.x, p.y, p.z, erst); LS.sp.sofort = false;
     W.wetterSchritt(dt, kamera.position, zeit, 0, 0); teilchenSchritt(dt); zeichnen(); m.nachBild(dt, kamera);
   }
+  // Auf einem anderen Gerät wurde weitergespielt: den zusammengeführten Stand übernehmen. konto und konto.dorf behalten ihre Objekte, das Dorf hält sie fest.
+  KONTO.beiNeuem((s) => {
+    const dorf = konto.dorf, neu = JSON.parse(JSON.stringify(s.konto || {})); Object.assign(konto, neu);
+    if (dorf && typeof dorf === "object") konto.dorf = Object.assign(dorf, neu.dorf || {});
+    for (const k of ["figuren", "besitz", "an"]) if (!Array.isArray(konto[k])) konto[k] = []; konto.sterne = +konto.sterne || 0;
+    rekord = Math.max(rekord, +s.rekord || 0); erfahrung = +s.erfahrung || 0; if (Array.isArray(s.aufgaben)) erledigt = [...s.aufgaben]; tutorialFertig = tutorialFertig || !!s.tutorial;
+    if (zustand === "laeuft" || zustand === "pause") return;   // die Anzeigen im Menü kommen am Rundenende von selbst
+    aufgabenZeigen(); stufeZeigen(erfahrung); figurKnoepfeZeigen(); dorfMarke();
+  }, () => !DO.an);                                     // im Dorf nicht, dort wird gerade gebaut
   if (dorfKnopf) { dorfKnopf.hidden = false; dorfMarke(); dorfKnopf.addEventListener("click", dorfAuf); }
 
   // ---------- Level 2: Luftwelt ----------
@@ -3766,8 +3778,13 @@ if (rahmen) {
   function flugTreffer(o) {
     if (RE.schutz > 0) return;
     komboWeg();
-    if (R.anjaPhase || (A.nah && A.abstand < 7)) { verlieren(o.typ === "gewitter" ? `Blitz und Donner, ${JAGD()} hat dich!` : `${JAGD()} hat dich eingeholt!`, "anja"); return; }
-    FL.trudeln = .8; FL.v = Math.min(FL.v, Math.max(FL.art === "schlitten" ? SCHLITTEN_MIN : 16, FL.v * .85));
+    const langsam = FL.art === "schlitten" ? SCHLITTEN_MIN : 16;
+    if (R.anjaPhase || (A.nah && A.abstand < 7)) {      // im Sonderlevel endet die Runde nie: sie holt einen ein, das kostet viel Tempo, dann fällt sie zurück
+      FL.trudeln = 1.3; FL.v = Math.min(FL.v, Math.max(langsam, FL.v * .65)); wackeln = .5; T.stolpern(); if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+      Object.assign(A, { nah: false, zeit: 0, abstand: 22, bis: 8 });
+      meldung(o.typ === "gewitter" ? `Blitz und Donner, ${JAGD()} hat dich!` : `${JAGD()} hat dich eingeholt!`, "Das kostet Tempo · weiter geht's"); return;
+    }
+    FL.trudeln = .8; FL.v = Math.min(FL.v, Math.max(langsam, FL.v * .85));
     wackeln = .35; T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
     if (A.nah) meldung({ ballon: "Bumm, ein Ballon!", gewitter: "Blitz und Donner!", voegel: "Huch, Vögel!", pylon: "Bumm, eine Pylone!", fahne: "Autsch, die Fahne!", schneemann: "Bumm, ein Schneemann!" }[o.typ], `Pass auf, ${JAGD()} ist ganz nah!`);
     anjaKommt(6);

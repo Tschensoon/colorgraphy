@@ -76,11 +76,11 @@ export function wind(K) {
     ansage: "Segel auf, der Wind steht gut …", start: ["Farbenwind!", "Sammle Farbtropfen und mal das Tal bunt"],
     tipp: handy ? "Zieh nach links und rechts" : "Lenk mit ← und → oder zieh mit der Maus",
     anzeige: () => `💧 ${sp ? sp.tropfen : 0} von ${ZIEL}${sp && sp.tropfen >= ZIEL ? " ✓" : ""}`,
-    ziehen(px) { if (K.spielt()) Z.rest += px * LENKUNG; }, nurGedrueckt: true,
+    ziehen(px) { if (K.lenkt()) Z.rest += px * LENKUNG; }, nurGedrueckt: true,
     beginnen() { laeuft = true; Z.land = Math.floor(Math.random() * LANDSCHAFTEN.length); groesse(); anfang(); },
     enden() { laeuft = false; },
     schritt(dt, spielt) {
-      const tx = spielt ? K.tastenX() : 0; Z.tasten += (tx * 10 - Z.tasten) * (1 - Math.exp(-dt * 14));
+      const tx = K.lenkt() ? K.tastenX() : 0; Z.tasten += (tx * 10 - Z.tasten) * (1 - Math.exp(-dt * 14));
       const teil = Z.rest * (1 - Math.exp(-dt * 45)); Z.rest -= teil;       // Fingerweg über gut zwei Bilder verteilen
       if (!Z.schluss) sp.kraft = Math.max(sp.kraft, 60); else { sp.kraft = 100; sp.schutz = 1; }   // im Bonuslevel verblasst nichts, das Tal wird nur blasser
       ablauf.schritt(dt, Z.schluss ? 0 : teil + Z.tasten * dt);
