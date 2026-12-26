@@ -873,7 +873,7 @@ if (rahmen) {
   // ---------- Bestenliste ----------
   const ERLAUBT = /^[A-Za-zÄÖÜäöüßÀ-ÿ0-9 ._-]+$/;
   const SPERRE = ["arsch", "fick", "fotze", "hure", "nazi", "hitler", "wichs", "schlampe", "spast", "missgeburt", "fuck", "shit", "bitch", "cunt", "nigg", "porn"];
-  let offeneRunde = null, topStand = "laedt", topDaten = { alle: [], woche: [], wochenende: [] }, topReiter = "alle";
+  let offeneRunde = null, meinEintrag = null, topDaten = { alle: [], woche: [], wochenende: [] }, topReiter = "alle";
   const zeile = (rang, name, punkte, eigen) => {
     const li = document.createElement("li"); if (eigen) li.className = "eigen";
     for (const [k, t] of [["bl-rang", rang], ["bl-name", name], ["bl-punkte", punkte]]) {
@@ -882,18 +882,21 @@ if (rahmen) {
     return li;
   };
   function topZeigen() {
+    let markiert = false;
     const liste = topDaten[topReiter], liga = topReiter === "wochenende", we = wochenende();
     const bauen = () => liste.length
       ? liste.map((e, i) => {
-          const li = zeile(liga && i === 0 ? "🥇" : i + 1 + ".", e.name, tausend(e.punkte), e.name === KONTO.name());
+          const eigen = !markiert && meinEintrag && e.name === meinEintrag.name && e.punkte === meinEintrag.punkte;
+          if (eigen) markiert = true;
+          const li = zeile(liga && i === 0 ? "🥇" : i + 1 + ".", e.name, e.punkte, eigen);
           if (liga && i === 0) li.classList.add("gold");     // Weekend League: Platz 1 trägt die Goldmedaille
           return li;
         })
-      : topStand !== "da" ? [zeile("", topStand === "laedt" ? "Wird geladen …" : "Keine Verbindung zur Bestenliste. Versuch es gleich nochmal.", "", false)]
       : [zeile("", liga ? (we.laeuft ? "Noch keine Einträge in dieser Runde. Lauf los und hol dir die Goldmedaille!" : "In der letzten Runde gab es keine Einträge.")
           : topReiter === "woche" ? "Diese Woche noch keine Einträge. Lauf los!" : "Noch keine Einträge. Lauf los und trag dich als Erstes ein!", "", false)];
     topListe.replaceChildren(...bauen());
-    if (seitenOl && topStand === "da") { seitenOl.replaceChildren(...bauen()); seitenListe.hidden = false; }
+    markiert = false;
+    if (seitenOl) { seitenOl.replaceChildren(...bauen()); seitenListe.hidden = false; }
     for (const k of document.querySelectorAll(".bl-reiter button")) k.setAttribute("aria-selected", k.dataset.reiter === topReiter);
     for (const p of document.querySelectorAll(".bl-woche-info")) {
       p.hidden = topReiter === "alle";
@@ -919,27 +922,19 @@ if (rahmen) {
     const kurz = (d) => { const b = berlin(d); return `${b.day}.${b.month}.`; };
     return { laeuft: jetzt < bis, von: von.toISOString(), bis: bis.toISOString(), text: `${kurz(von)} bis ${kurz(bis)}` };
   }
-  // Je Spieler zählt nur sein bester Wert. Gelesen wird in Hunderterschritten, bis zehn Namen zusammen sind (höchstens fünfmal)
   const topHolen = async (filter) => {
-    const beste = new Map(), SEITE = 100;
-    for (let n = 0; n < 5 && beste.size < 10; n++) {
-      const r = await fetch(`${DB.url}/rest/v1/bestenliste?select=name,punkte&spiel=eq.rennt${filter}&order=punkte.desc,erstellt.asc&limit=${SEITE}&offset=${n * SEITE}`,
-                            { headers: { apikey: DB.key }, cache: "no-store" });
-      if (!r.ok) throw new Error(r.status);
-      const zeilen = await r.json();
-      for (const e of zeilen) if (!beste.has(e.name)) beste.set(e.name, e);
-      if (zeilen.length < SEITE) break;
-    }
-    return [...beste.values()].slice(0, 10);
+    const r = await fetch(`${DB.url}/rest/v1/bestenliste?select=name,punkte&spiel=eq.rennt${filter}&order=punkte.desc,erstellt.asc&limit=10`,
+                          { headers: { apikey: DB.key }, cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
   };
   async function bestenlisteLaden() {
     try {
       const we = wochenende();
       const [alle, woche, wochenendListe] = await Promise.all([topHolen(""), topHolen(`&erstellt=gte.${wochenStart()}`), topHolen(`&erstellt=gte.${we.von}&erstellt=lt.${we.bis}`)]);
-      topDaten = { alle, woche, wochenende: wochenendListe }; topStand = "da"; topZeigen(); return true;
+      topDaten = { alle, woche, wochenende: wochenendListe }; topZeigen();
     } catch (e) {
-      if (topStand !== "da") { topStand = "fehler"; topZeigen(); }   // schon einmal geladen: lieber die alte Liste als gar keine
-      return false;
+      topListe.replaceChildren(zeile("", "Die Bestenliste ist gerade nicht erreichbar.", "", false));
     }
   }
   function eintragenAnbieten(punkteRunde, sekunden) {
@@ -947,31 +942,31 @@ if (rahmen) {
     if (punkteRunde < 30 || sekunden < 1) { eintragForm.hidden = true; offeneRunde = null; return; }
     offeneRunde = { punkte: punkteRunde, sekunden };
     eintragName.value = KONTO.name(); eintragName.readOnly = true;
-    eintragForm.hidden = false; eintragen();
+    eintragForm.querySelector(".le-zeile").hidden = false; eintragForm.querySelector("label").hidden = false;
+    eintragForm.hidden = false;
   }
-  // Trägt die Runde von selbst ein, der Name steht durch das Konto fest. Nur wenn es scheitert, erscheint der Knopf zum Wiederholen.
-  const eintragZeile = (an) => { eintragForm.querySelector(".le-zeile").hidden = !an; eintragForm.querySelector("label").hidden = !an; };
-  let eintragNr = 0;
-  async function eintragen() {
+  eintragForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
     if (!offeneRunde) return;
-    const name = KONTO.name(), runde = offeneRunde, nr = ++eintragNr; offeneRunde = null;   // jede Runde nur einmal eintragen
-    const melden = (t, schlecht) => { if (nr !== eintragNr) return; eintragMeldung.textContent = t; eintragMeldung.classList.toggle("fehler", !!schlecht); };   // inzwischen läuft schon die nächste Runde: nichts mehr anzeigen
-    eintragZeile(false); melden("Wird in die Bestenliste eingetragen …");
+    const name = KONTO.name(), fehler = (t) => { eintragMeldung.textContent = t; eintragMeldung.classList.add("fehler"); };
+    eintragMeldung.classList.remove("fehler");
+    const runde = offeneRunde; offeneRunde = null;          // jede Runde nur einmal eintragen
+    const knopf = eintragForm.querySelector("button"); knopf.disabled = true; eintragMeldung.textContent = "Wird eingetragen …";
     try {
       await KONTO.eintragen(runde.punkte, runde.sekunden);
-      const frisch = await bestenlisteLaden(), platzIn = (l) => l.findIndex(x => x.name === name) + 1;
-      const listen = [["All Time", topDaten.alle], ["Diese Woche", topDaten.woche], ...(wochenende().laeuft ? [["Weekend League", topDaten.wochenende]] : [])];
-      const neu = frisch ? listen.filter(([, l]) => platzIn(l) && l[platzIn(l) - 1].punkte === runde.punkte) : [], w = frisch ? platzIn(topDaten.woche) : 0;
-      melden(neu.length ? "Eingetragen! " + neu.map(([t, l]) => `${t}: Platz ${platzIn(l)}`).join(" · ")
-        : w ? `Eingetragen. Dein Bestes diese Woche bleiben ${tausend(topDaten.woche[w - 1].punkte)} Punkte (Platz ${w}).`
-        : frisch ? "Eingetragen. Für die Top 10 hat es diesmal nicht gereicht." : "Eingetragen!");
-      if (neu.length && nr === eintragNr && zustand === "aus" && runde.punkte < rekord) T.rekord();   // beim neuen Rekord klang es schon
+      meinEintrag = { name, punkte: runde.punkte };
+      await bestenlisteLaden();
+      const platzIn = (l) => l.findIndex(x => x.name === name && x.punkte === runde.punkte) + 1;
+      const platz = platzIn(topDaten.alle), platzWoche = platzIn(topDaten.woche), platzLiga = wochenende().laeuft ? platzIn(topDaten.wochenende) : 0;
+      eintragMeldung.textContent = (platz ? `Eingetragen! All Time Platz ${platz}, diese Woche Platz ${platzWoche}.`
+        : platzWoche ? `Eingetragen! Diese Woche bist du auf Platz ${platzWoche}.` : "Eingetragen! Für die Top 10 hat es diesmal nicht gereicht.")
+        + (platzLiga ? ` Weekend League: Platz ${platzLiga}${platzLiga === 1 ? " 🥇" : ""}.` : "");
+      eintragForm.querySelector(".le-zeile").hidden = true; eintragForm.querySelector("label").hidden = true;
+      if (platz || platzWoche) T.rekord();
     } catch (err) {
-      if (nr !== eintragNr || zustand !== "aus") return;
-      offeneRunde = runde; eintragZeile(true); melden(err instanceof TypeError ? "Keine Verbindung. Bist du online?" : "Hat nicht geklappt: " + err.message, true);
-    }
-  }
-  eintragForm.addEventListener("submit", (e) => { e.preventDefault(); eintragen(); });
+      offeneRunde = runde; fehler("Hat nicht geklappt: " + err.message);
+    } finally { knopf.disabled = false; }
+  });
   for (const k of document.querySelectorAll(".bl-reiter button")) k.addEventListener("click", () => { topReiter = k.dataset.reiter; topZeigen(); });
   $(".lauf-top-knopf").addEventListener("click", () => { bestenlisteLaden(); topFeld.hidden = false; });
   $(".lt-zu").addEventListener("click", () => { topFeld.hidden = true; });
