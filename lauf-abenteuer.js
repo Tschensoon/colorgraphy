@@ -102,7 +102,7 @@ export function abenteuer(K) {
   }
 
   function beginnen(strecke) {
-    an = strecke; dinge = []; fluege = []; herden = []; spur = []; fertigZeit = 0; Object.assign(Z, { ballons: 3, wert: 0, nass: 0, stolper: 0, zuletzt: "", takt: 0 }); L.visible = true;
+    an = strecke; dinge = []; fluege = []; herden = []; spur = []; fertigZeit = 0; Object.assign(Z, { ballons: 3, wert: 0, nass: 0, stolper: 0, zuletzt: "", takt: 0, erfuellt: false, zielNr: strecke.laenge }); L.visible = true;
     for (const b of ballons) b.visible = true;
     if (an.typen.includes("wasser") && !wasserNetz) { wasserNetz = new T.InstancedMesh(kugel(1, 7, 5), new T.MeshBasicMaterial({ color: "#c8f0ff", transparent: true, opacity: .85, fog: false }), TROPFEN); wasserNetz.frustumCulled = false; L.add(wasserNetz); }
     if (wasserNetz) wasserNetz.count = 0;
@@ -119,7 +119,7 @@ export function abenteuer(K) {
       let typ = an.typen[floor(K.zufall() * an.typen.length)]; if (typ === Z.zuletzt && typ !== "wasser") typ = an.typen[(an.typen.indexOf(typ) + 1) % an.typen.length]; Z.zuletzt = typ;
       if (typ === "wasser") sprenger(ab, s, setze, ab.nr > 3 && K.zufall() < .55);
       else {
-        const wimpel = an.id === "w1-wimpel" && HUEPF.includes(typ), h = K.hindernis(ab, s, setze, typ, wimpel);
+        const wimpel = an.id === "w1-wimpel" && HUEPF.includes(typ), hier = s, h = K.hindernis(ab, s, (m, bei, x, hoch, ...rest) => { if (bei === hier && hoch === undefined) dinge.push({ art: "modell", nr: ab.nr, s: hier, mesh: m }); return setze(m, bei, x, hoch, ...rest); }, typ, wimpel);
         if (wimpel) { const sp = h.spuren.length === 3 ? floor(K.zufall() * 3) - 1 : h.spuren[0], m = wimpelNetz(); setze(m, s, sp * SPUR, 2.15); dinge.push({ art: "wimpel", nr: ab.nr, s, spur: sp, mesh: m }); for (let i = 0; i < 3; i++) K.stern(ab, s + 4 + i * 1.4, sp); }
       }
       if (an.id === "w1-kueken" && erst && ab.nr < an.laenge && s + 7 < ab.L - 6) { const sp = floor(K.zufall() * 3) - 1, m = kuekenNetz(); setze(m, s + 7, sp * SPUR, 0, PI * .8); dinge.push({ art: "kueken", nr: ab.nr, s: s + 7, spur: sp, mesh: m }); }
@@ -186,7 +186,7 @@ export function abenteuer(K) {
   // ---------- Spielschritt ----------
   function schritt(dt) {
     if (!an) return; const t = performance.now() / 1000, spurX = Math.round(S.x / SPUR);
-    if (fertigZeit) { fertigZeit += dt; if (fertigZeit > 1.5) K.blende(min(1, (fertigZeit - 1.5) / .5)); if (fertigZeit > 2.05) { const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: Z.ergebnis, gewonnen: true }); } return; }
+    if (fertigZeit) { const hier = K.abschnitte.find(a => a.nr === S.idx); if (hier && hier.L - S.s < 10) S.abbiegen = hier.dreh; fertigZeit += dt; if (fertigZeit > 1.5) K.blende(min(1, (fertigZeit - 1.5) / .5)); if (fertigZeit > 2.05) { const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: Z.ergebnis, gewonnen: true }); } return; }
     for (const d of dinge) {
       if (d.weg || d.nr !== S.idx) continue; const vor = d.s - S.s;
       if (d.art === "wimpel") { if (abs(vor) < .9 && spurX === d.spur && S.y > .35) { d.weg = true; d.mesh.visible = false; Z.wert++; K.funkeln(d.mesh.position, "#ffb93e", 12); ton.ring(); K.freude(.5); } }
@@ -195,11 +195,21 @@ export function abenteuer(K) {
       else if (d.art === "ball") { if (abs(vor) < 1 && spurX === d.spur && S.y < 1) schuss(d); else if (vor < -1.5) { d.weg = true; G.ball = null; G.welle = max(0, RUNDEN[min(2, G.runde)].wellen.length - 1); G.warte = .4; } }
       else if (d.art === "ziel" && vor < .4) { d.weg = true; geschafft(); }
     }
+    if (an && SAMMELN.includes(an.id) && !Z.erfuellt && !fertigZeit && (an.id === "w1-tor" ? K.sterne : Z.wert) >= an.ziel) erfuellt();
     if (an.wagen) gegner(dt);
     if (G.sieg && an && an.kampf) { G.sieg += dt; if (G.sieg > 1.7) K.blende(min(1, (G.sieg - 1.7) / .5)); if (G.sieg > 2.3) { G.sieg = 0; Z.ergebnis = 1; const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: 1, gewonnen: true }); } }
   }
+  // Strecken 1 bis 3: Aufgabe geschafft, das wird sofort gefeiert, und das Ziel rückt hinter die nächste Ecke
+  const SAMMELN = ["w1-tor", "w1-wimpel", "w1-kueken"];
+  function erfuellt() {
+    Z.erfuellt = true; const p = K.spieler.gruppe.position, ab = K.abschnitte.find(a => a.nr === S.idx + 1); K.konfetti(p.x, p.y + 1.8, p.z, BUNT, 24, 1); K.jubel(1); ton.ring(); K.meldung("Aufgabe geschafft!", "Nach der nächsten Ecke ist das Ziel");
+    if (!ab || ab.nr >= an.laenge) return; const nr = Z.zielNr = ab.nr;
+    for (let i = K.hindernisse.length - 1; i >= 0; i--) if (K.hindernisse[i].nr === nr) { const m = K.hindernisse[i].mesh; if (m) m.visible = false; K.hindernisse.splice(i, 1); }
+    for (const d of dinge) if (d.nr === nr && !d.weg) { d.weg = true; if (d.mesh) d.mesh.visible = false; if (d.teile) for (const q of d.teile) q.ring.visible = false; }
+    const m = new T.Mesh(torBauen(), M.matt); m.castShadow = true; K.setze(ab, m, 22, 0); dinge.push({ art: "ziel", nr, s: 22, mesh: m });
+  }
   function geschafft() {
-    fertigZeit = .001; const w = an.id === "w1-tor" ? K.sterne : Z.wert, ok = an.id === "w1-wasser" ? Z.nass === 0 : an.id === "w1-gas" ? Z.stolper <= 2 : w >= an.ziel;
+    fertigZeit = .001; const w = an.id === "w1-tor" ? K.sterne : Z.wert, ok = an.id === "w1-wasser" ? Z.nass === 0 : an.id === "w1-gas" ? Z.stolper <= 2 : Z.erfuellt || w >= an.ziel;
     Z.ergebnis = 1 | (ok ? 2 : 0) | (Z.ballons === 3 ? 4 : 0); K.schutz(5); K.jubel(1.5); ton.rekord(); const p = K.spieler.gruppe.position; K.konfetti(p.x, p.y + 1.8, p.z, BUNT, 30, 1.1);
   }
   const fertig = () => fertigZeit > 0 || G.sieg > 0;
@@ -215,14 +225,15 @@ export function abenteuer(K) {
     if (!Z.sagte) { Z.sagte = true; K.meldung("Ein Ballon ist weg!", "Beim dritten geht es von vorn los"); }
     return true;
   }
-  function kuekenWeg() { const h = herden.find(q => q === herden[herden.length - 1] && !q.flucht); if (!h) return; herden.pop(); Z.wert = herden.length; const m = h.m, seite = Math.random() < .5 ? -1 : 1, yaw = K.wegYaw(K.abschnitte.find(a => a.nr === S.idx), S.s); fluege.push({ m, von: m.position.clone(), nach: m.position.clone().add(v1.set(cos(yaw) * seite * 5, 0, -sin(yaw) * seite * 5)), t: 0, dauer: 1.2, hoch: .5, huepft: true, ende: true }); }
+  function kuekenWeg() { if (Z.erfuellt) return; const h = herden.find(q => q === herden[herden.length - 1] && !q.flucht); if (!h) return; herden.pop(); Z.wert = herden.length; const m = h.m, seite = Math.random() < .5 ? -1 : 1, yaw = K.wegYaw(K.abschnitte.find(a => a.nr === S.idx), S.s); fluege.push({ m, von: m.position.clone(), nach: m.position.clone().add(v1.set(cos(yaw) * seite * 5, 0, -sin(yaw) * seite * 5)), t: 0, dauer: 1.2, hoch: .5, huepft: true, ende: true }); }
   function gestolpert() { if (!an) return; Z.stolper++; if (an.id === "w1-kueken") kuekenWeg(); }
 
   function anzeige() {
-    if (!an) return ["", ""]; const st = `★ ${K.sterne}`;
+    if (!an) return ["", ""]; const st = `★ ${K.sterne}`, n = Z.zielNr - S.idx, weit = n > 1 ? `noch ${n} Ecken` : n === 1 ? "noch 1 Ecke" : "gleich im Ziel";
+    if (Z.erfuellt) return ["✓", weit];
     if (an.id === "w1-tor") return [`${min(K.sterne, an.ziel)}/${an.ziel}`, sammelgut];
-    if (an.id === "w1-wasser") return [Z.nass ? `${Z.nass}×` : "💧", Z.nass ? "nass" : `trocken · ${st}`];
-    if (an.id === "w1-gas") return [`${Z.stolper}/${an.ziel}`, `gestolpert · ${st}`];
+    if (an.id === "w1-wasser") return [Z.nass ? `${Z.nass}×` : "💧", Z.nass ? `nass · ${weit}` : `trocken · ${weit}`];
+    if (an.id === "w1-gas") return [`${Z.stolper}/${an.ziel}`, `gestolpert · ${weit}`];
     return [`${min(Z.wert, an.ziel)}/${an.ziel}`, `${an.kampf ? "Treffer" : an.id === "w1-kueken" ? "Küken" : "Wimpel"} · ${st}`];
   }
 

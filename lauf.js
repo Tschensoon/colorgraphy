@@ -3694,7 +3694,7 @@ if (rahmen) {
     try {
       if (handy && !vollbild) vollbildAn();
       await laden(); T.start(); T.verlorenStop();
-      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=1"); AB.m = m.abenteuer(abenteuerVorrat()); }
+      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=2"); AB.m = m.abenteuer(abenteuerVorrat()); }
       if (zustand !== "start" && zustand !== "aus") return;
       if (RN.an) rennenAus();
       zustand = "aus"; AB.an = null; neu(); abenteuerKarte(null);
