@@ -112,8 +112,9 @@ export function stilHindernisse(T, H) {
     }`, `varying vec3 vN, vF, vP; varying float vA;
     void main() { vec3 n = normalize( vN ), v = normalize( - vP ); if ( dot( n, v ) < 0.0 ) n = - n;
       float k = 1.0 - max( dot( n, v ), 0.0 ), l = .75 + .35 * dot( n, sHoch );
-      vec3 c = vF * l + ( mix( vF, vec3( 1.0, .86, .95 ), .7 ) ) * pow( k, 2.2 ) * 1.1 + sLicht * pow( k, 3.0 ) * max( dot( n, sSonne ) + .4, 0.0 ) * .7;
-      gl_FragColor = vec4( c, mix( .72 + .28 * k, 1.0, vA ) );${ENDE}}`, { transparent: true, side: T.DoubleSide });
+      float tag = 1.0 - sNacht; l *= 1.0 - .3 * tag; vec3 f = mix( vF, vF * vF, .6 * tag );
+      vec3 c = f * l + ( mix( vF, vec3( 1.0, .86, .95 ), .7 ) ) * pow( k, 2.2 ) * ( 1.1 - .75 * tag ) + sLicht * pow( k, 3.0 ) * max( dot( n, sSonne ) + .4, 0.0 ) * .7;
+      gl_FragColor = vec4( c, mix( .72 + .22 * tag + .28 * k * ( 1.0 - tag ), 1.0, vA ) );${ENDE}}`, { transparent: true, side: T.DoubleSide });
 
   // Schutzblase: Seifenhaut mit Farbschlieren, in der Mitte fast unsichtbar
   const matBlase = maler(`varying vec3 vN, vP, vO; void main() { vO = position; vec3 q = position * ( 1.0 + .012 * sin( position.y * 5.0 + sZeit * 4.0 ) ); vec4 mvPosition = modelViewMatrix * vec4( q, 1.0 ); vN = normalMatrix * normal; vP = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;

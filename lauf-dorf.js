@@ -3,8 +3,8 @@
 // Diese Datei baut Gebäude, Bewohner, Kamera und Bedienung. Licht und Zeichnen übernimmt der Abschnitt „Fröbeldorf“ in lauf.js.
 // Gespeichert wird in konto.dorf = { h: { garten: 1, … }, tag: "JJJJ-MM-TT" } (Stufen je Gebäude, Tag des letzten Geschenks).
 
-import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=1";
-import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=2";   // Aufgaben, kleine Spiele, eigenes Haus
+import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=2";
+import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=3";   // Aufgaben, kleine Spiele, eigenes Haus
 export const STUFEN = 3, BONUS = 2;                    // Prozent mehr Sterne je Runde und Gebäudestufe
 export const GEBAEUDE = [
   { id: "garten", aktion: "Gießen", bunt: ["#7fd4ff", "#bff0ff", "#ffffff"], name: "Garten", x: -6.3, z: 0, ry: 0.7, h: 2.6, preise: [150, 600, 2500], texte: ["Zwei Hochbeete mit Möhren, Salat und Tulpen.", "Dazu ein Gewächshaus und Sonnenblumen.", "Dazu ein Brunnen und ein Apfelbaum."] },
@@ -537,7 +537,7 @@ export function dorf(K) {
   });
   function bauen(p) {
     for (const s of [...p.sitze, ...(p.taten || [])]) if (s.wer) aufstehen(s.wer);
-    for (const k of [...p.o.children]) { p.o.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } weg(p);
+    for (const k of [...p.o.children]) { p.o.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } abmelden(p);
     const b = new Bau(true), l = new Bau(), n = stufe(p.g); let r = {};
     if (n) r = BAUEN[p.g.id](b, l, n); else bauplatz(b);
     const haus = b.netz(M.matt); p.o.add(haus); p.ecken = null; karteAlt = true;
@@ -554,7 +554,7 @@ export function dorf(K) {
   const gewachsen = () => WACHSEN.filter((q) => D.herz >= q.ab).length;
   function schmuecken() {
     const n = gewachsen(); if (n === schmuckStand) return; schmuckStand = n; drehBaum = null;
-    for (const k of [...schmuck.children]) { weg(k); schmuck.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } if (!n) return;
+    for (const k of [...schmuck.children]) { abmelden(k); schmuck.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } if (!n) return;
     const reihe = [4.6, -8.8, -8.8 - REIHE, -8.8 - 2 * REIHE, -8.8 - 3 * REIHE, ENDE - 5].map((z) => ({ z, b: new Bau() })), bei = (z) => reihe.reduce((p, q) => (abs(q.z - z) < abs(p.z - z) ? q : p)).b; let b = null;   // je Abschnitt ein Netz, damit vorn fein und hinten grob sein kann
     const l = new Bau(), y = (z) => boden(z), zwischen = [0, 1, 2, 3].map((i) => -8.8 - i * REIHE);
     for (const z of [4.6, ...zwischen]) for (const u of [-1, 1]) {
@@ -592,7 +592,7 @@ export function dorf(K) {
   function abstufen(o, k = o, wo = null) {
     const q = { o, wo, ist: 0, schatten: true, netze: [], werfer: [] }; o.traverse((m) => { if (!m.isMesh) return; if (m.castShadow) q.werfer.push(m); if (m.userData.bau && dreiecke(m.geometry) > 60) q.netze.push({ m, form: [m.geometry] }); }); stufenListe.set(k, q);
   }
-  function weg(k) { const q = stufenListe.get(k); if (!q) return; for (const n of q.netze) for (const g of n.form) if (g) g.dispose(); stufenListe.delete(k); }
+  function abmelden(k) { const q = stufenListe.get(k); if (!q) return; for (const n of q.netze) for (const g of n.form) if (g) g.dispose(); stufenListe.delete(k); }
   function sparen(kam) {
     let gebaut = 0;
     if (handy) { for (const w of leute) w.weit = w === ich ? 0 : kam.position.distanceTo(w.g.getWorldPosition(vS)); vorn.length = 0; vorn.push(...leute); vorn.sort((a, b) => a.weit - b.weit); }
@@ -794,20 +794,21 @@ export function dorf(K) {
   const pin = (klasse) => { const k = document.createElement("button"); k.type = "button"; k.className = "ld-pin " + klasse; $(".ld-pins").append(k); return k; };
   for (const p of plaetze) { p.pin = pin(""); p.pin.addEventListener("click", () => (ernte(p) >= ERNTE_AB ? ernten(p) : oeffnen(p))); }
   const wunschPin = pin("ld-herz"); wunschPin.addEventListener("click", () => wunschBei && antippen(wunschBei));
+  const autoPin = pin("ld-hauspin"); autoPin.textContent = "Aussteigen"; autoPin.addEventListener("click", () => aussteigen());
   const geschenkPin = pin("ld-geschenk"); geschenkPin.innerHTML = `<span class="ld-paket"><i>🎁</i></span>`; geschenkPin.setAttribute("aria-label", "Geschenk abholen"); geschenkPin.addEventListener("click", () => geschenkBei && antippen(geschenkBei));
   // Die Leiste unten zeigt immer genau einen nächsten Schritt: Geschenk, Herz, Sterne abholen, bauen oder dafür laufen
   const BILD = { garten: "🌷", spielplatz: "🛝", teich: "🦆", cafe: "🧁", werkstatt: "🎨", baumhaus: "🌳", musik: "🎵", tiere: "🐑", ballon: "🎈", sternwarte: "🔭" };
-  const zielK = $(".ld-ziel"); let zielP = null, zielTu = null; zielK.addEventListener("click", () => zielTu && zielTu());
+  const zielK = $(".ld-ziel"); let gesehen = null, hausEben = false, zielP = null, zielTu = null; zielK.addEventListener("click", () => zielTu && zielTu());
   function ziel() {
     zielP = null; for (const p of plaetze) if (stufe(p.g) < STUFEN && (!zielP || preisVon(p.g) < preisVon(zielP.g))) zielP = p;
     D.ziel = zielP ? { n: zielP.g.name, p: preisVon(zielP.g) } : null; if (!an) return;
     const reif = plaetze.filter((p) => ernte(p) >= ERNTE_AB), zeig = (i, b, em, tu, klasse = "", anteil = -1, klein = "") => { zielK.className = "ld-ziel " + klasse; zielK.children[0].textContent = i; zielK.querySelector("b").textContent = b; zielK.querySelector("u").hidden = anteil < 0; zielK.querySelector("s").style.width = `${max(0, min(1, anteil)) * 100}%`; zielK.querySelector("small").textContent = klein; zielK.querySelector("em").textContent = em; zielTu = tu; };
-    const L = X.leisteAktiv(), A = L ? null : X.leisteAngebot(), N = nahe && nahe.p, S = N ? stufe(N.g) : 0;     // steht man direkt vor etwas, geht es in der Leiste darum
-    if (nahe && nahe.auto) zeig("🚗", auto.gold ? "Goldenes Rutschauto" : "Dein Rutschauto", nahe.auto > 1 ? "Aussteigen" : "Einsteigen", nahe.auto > 1 ? aussteigen : einsteigen);
+    const L = X.leisteAktiv(), A = L ? null : X.leisteAngebot(), N = nahe && nahe.p !== gesehen ? nahe.p : null, S = N ? stufe(N.g) : 0;     // steht man direkt vor etwas, geht es in der Leiste darum
+    if (nahe && nahe.auto) zeig("🚗", auto.gold ? "Goldenes Rutschauto" : "Dein Rutschauto", "Einsteigen", einsteigen);
     else if (nahe && nahe.haus) zeig("🏠", "Dein Haus", "Reingehen", () => X.zumHaus());
     else if (L) zeig(...L);
     else if (nahe && nahe.w) zeig("♥\uFE0E", `${K.name(nahe.w.id)} wünscht sich etwas`, "Anhören", () => wunschBei && wunschTippen(wunschBei), "herz");
-    else if (N && (S || N !== zielP)) zeig(BILD[N.g.id], N.g.name, "Ansehen", () => oeffnen(N), "", -1, S && SPIELE[N.g.id] ? `Mit Spiel: ${SPIELE[N.g.id].name}` : S >= STUFEN ? "Fertig ausgebaut" : S ? `Stufe ${S} von ${STUFEN}` : `Bauplatz, ${zahl(preisVon(N.g))} ★`);
+    else if (N && (S || N !== zielP)) zeig(BILD[N.g.id], N.g.name, "Ansehen", () => oeffnen(N), "", -1, S && SPIELE[N.g.id] ? `Mit Spiel: ${SPIELE[N.g.id].name}` : S >= STUFEN ? "Fertig ausgebaut" : S && konto.sterne >= preisVon(N.g) ? `Ausbauen für ${zahl(preisVon(N.g))} ★` : S ? `Stufe ${S} von ${STUFEN}` : `Bauplatz, ${zahl(preisVon(N.g))} ★`);
     else if (geschenkBei) zeig("🎁", `${K.name(geschenkBei.id)} hat ein Geschenk`, "Öffnen", () => { const w = geschenkBei; zuWem(w, () => w === geschenkBei && antippen(w)); }, "da");
     else if (wunschBei && D.w && D.w.ok) zeig("♥\uFE0E", `${K.name(wunschBei.id)} sagt danke`, "Abholen", () => { const w = wunschBei; zuWem(w, () => w === wunschBei && antippen(w)); }, "da herz");
     else if (reif.length) zeig("★", `${reif.reduce((n, p) => n + ernte(p), 0)} Sterne gesammelt`, "Abholen", () => reif.forEach((p, i) => setTimeout(() => ernten(p), i * 160)), "da");
@@ -831,7 +832,7 @@ export function dorf(K) {
   function wunschNeu() { const alt = D.w && D.w.id, r = K.wuensche.filter((q) => q.id !== alt && D.herz >= q.ab), w = leute.filter((q) => q !== ich && q !== geschenkBei && q.tun !== "balkon" && q.tun !== "bahn"); if (!r.length || !w.length) return; const andere = w.filter((q) => q.id !== K.figur()), q = wahl(andere.length ? andere : w); D.w = { id: wahl(r).id, von: q.id, ok: false }; K.speichern(); }
   const wunschLeiste = $(".ld-wunsch"); wunschLeiste.querySelector("button").addEventListener("click", () => K.laufen());
   function wunschTippen(w) {
-    if (!D.w.ok) { const q = wunschText(); wunschLeiste.querySelector("p").textContent = `${K.name(w.id)} wünscht sich: ${q.text}`; wunschLeiste.hidden = false; zielK.hidden = true; ton.spur(); return; }
+    if (!D.w.ok) { const q = wunschText(); wunschLeiste.querySelector("p").textContent = `${K.name(w.id)} wünscht sich: ${q.text} Dafür gibt es ♥\uFE0E und ${q.lohn}\u00A0★.`; wunschLeiste.hidden = false; zielK.hidden = true; ton.spur(); return; }
     const q = wunschText(); wunschBei = null; D.w = { id: D.w.id, ok: false, alt: true }; belohnen(w, q ? q.lohn : 20);
   }
   function belohnen(w, lohn, satz = "Danke!") {             // Herz und Sterne für einen Wunsch oder eine Aufgabe
@@ -842,7 +843,7 @@ export function dorf(K) {
   }
   // Aktionen: das Gebäude dreht ein paar Sekunden auf, der Ballon fliegt einmal übers Dorf
   let fest = null, buch = false;
-  function feiern(p) { const s = p.taten && p.taten[0]; if (ich && s && p.gebaut) { if (s.wer && s.wer !== ich) aufstehen(s.wer); const v = s.p.o.localToWorld(new T.Vector3(s.x, 0, s.z)); ich.ziele = []; ich.x = v.x; ich.z = v.z; ich.tut = s.art; ich.tutZeit = 5.5; ich.soll = ich.yaw = p.o.rotation.y + s.ry; }   // die eigene Figur macht mit
+  function feiern(p) { const s = p.taten && p.taten[0]; if (ich && s && p.gebaut) { aussteigen(); if (s.wer && s.wer !== ich) aufstehen(s.wer); const v = s.p.o.localToWorld(new T.Vector3(s.x, 0, s.z)); ich.ziele = []; ich.x = v.x; ich.z = v.z; ich.tut = s.art; ich.tutZeit = 5.5; ich.soll = ich.yaw = p.o.rotation.y + s.ry; }   // die eigene Figur macht mit
     fest = { p, t: 0, dauer: p.g.id === "ballon" && stufe(p.g) > 1 ? 15 : 5.5, n: 0 }; ui.classList.add("schau"); karte.hidden = true; ton[p.g.id === "ballon" ? "abflug" : "ring"](); for (const w of leute) { w.winken = 3; if (w.tun !== "sitzen") w.huepf = 1.35; } }
   function festEnde() { if (!fest) return; const p = fest.p, zu = fest.zu; fest = null; if (zu) { p.o.scale.setScalar(1); ui.classList.remove("schau"); schliessen(); return; } p.o.scale.setScalar(1); ui.classList.remove("schau"); if (offen === p) karte.hidden = false; }
   function festSchritt(dt) {
@@ -880,14 +881,14 @@ export function dorf(K) {
     if (buch && !offen) {                                 // Karte zur Dorfstufe: was mit den nächsten Herzen dazukommt
       const da = gewachsen(), ab = max(0, min(da - 1, WACHSEN.length - 3)), liste = WACHSEN.slice(ab, ab + 3); $(".ld-name").textContent = "Dein Dorf wächst"; $(".ld-stufe").textContent = da < WACHSEN.length ? `Noch ${WACHSEN[da].ab - D.herz} ♥\uFE0E bis zur nächsten Überraschung` : `Alle ${WEITER} ♥\uFE0E gibt es ${HERZLOHN} ★ vom ganzen Dorf`;
       $(".ld-weg").innerHTML = liste.map((q, i) => `<li class="${ab + i < da ? "da" : ab + i === da ? "jetzt" : ""}"><i>${ab + i < da ? "✓" : q.ab}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = liste[i].text; });
-      $(".ld-nutzen").textContent = n ? `Deine Gebäude bringen +${n * BONUS} % Sterne je Runde` : ""; $(".ld-bauen").hidden = true; $(".ld-hinweis").textContent = "Herzen bekommst du für erfüllte Wünsche der Bewohner."; return;
+      $(".ld-nutzen").textContent = n ? `Deine Gebäude bringen +${n * BONUS} % Sterne je Runde` : ""; $(".ld-bauen").hidden = true; $(".ld-hinweis").textContent = "Herzen gibt es für Aufgaben und Wünsche der Bewohner."; return;
     }
     if (!offen) return; const g = offen.g, s = stufe(g), voll = s >= STUFEN, preis = voll ? 0 : preisVon(g), fehlt = voll ? 0 : preis - konto.sterne, k = $(".ld-bauen");
     $(".ld-name").textContent = g.name; $(".ld-stufe").innerHTML = [0, 1, 2].map((i) => `<i class="${i < s ? "da" : ""}">★</i>`).join(""); $(".ld-stufe").setAttribute("aria-label", `Stufe ${s} von ${STUFEN}`); $(".ld-weg").innerHTML = "<li><span></span></li>"; $(".ld-weg span").textContent = voll ? "Fertig ausgebaut" : g.texte[s];
-    $(".ld-nutzen").textContent = voll ? `Bringt dir +${STUFEN * BONUS} % Sterne je Runde` : `Bringt +${BONUS} % Sterne in jeder Runde`;
-    k.hidden = voll || fehlt > 0; lauf.hidden = !(fehlt > 0); k.textContent = voll ? "" : `${s ? "Ausbauen" : "Bauen"} · ${preis ? `${zahl(preis)} ★` : "geschenkt"}`; const S = s && SPIELE[g.id]; $(".ld-hinweis").textContent = [fehlt > 0 ? `${zahl(konto.sterne)} von ${zahl(preis)} ★` : "", S ? X.bestzeit(S.art) : ""].filter(Boolean).join(" · "); $(".ld-spiel").hidden = !S; if (S) $(".ld-spiel").textContent = S.name; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
+    $(".ld-nutzen").textContent = voll ? `Bringt +${STUFEN * BONUS} % Sterne je Runde und ${STUFEN} ★ je Stunde` : `Bringt +${BONUS} % Sterne je Runde und 1 ★ je Stunde`;
+    k.hidden = voll || fehlt > 0; lauf.hidden = !(fehlt > 0); k.textContent = voll ? "" : `${s ? "Ausbauen" : "Bauen"} · ${preis ? `${zahl(preis)} ★` : "geschenkt"}`; const S = s && SPIELE[g.id]; $(".ld-hinweis").textContent = [fehlt > 0 ? `${zahl(konto.sterne)} von ${zahl(preis)} ★` : "", S ? X.bestzeit(S.art) : "", S ? X.lohnHeute(S.art) : ""].filter(Boolean).join(" · "); $(".ld-spiel").hidden = !S; if (S) $(".ld-spiel").textContent = S.name; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
   }
-  function oeffnen(p) { festEnde(); buch = false; if (ernte(p) >= ERNTE_AB) ernten(p); offen = p; karte.hidden = false; ui.classList.add("nah"); ton.spur(); anzeigen(); }
+  function oeffnen(p) { festEnde(); buch = false; gesehen = p; if (ernte(p) >= ERNTE_AB) ernten(p); offen = p; karte.hidden = false; ui.classList.add("nah"); ton.spur(); anzeigen(); }
   function schliessen() { festEnde(); buch = false; wunschLeiste.hidden = true; offen = null; karte.hidden = true; ui.classList.remove("nah"); anzeigen(); }
   $(".ld-x").addEventListener("click", schliessen); $(".ld-zurueck").addEventListener("click", () => X.raus() || K.verlassen());
   $(".ld-spiel").addEventListener("click", () => { if (offen && !fest && offen.pop >= 1) X.start(SPIELE[offen.g.id].art); });
@@ -959,11 +960,12 @@ export function dorf(K) {
   function anstossen(w) {
     for (const p of plaetze) {
       if (!stufe(p.g)) continue; const c = cos(p.o.rotation.y), s = sin(p.o.rotation.y), dx = w.x - p.g.x, dz = w.z - p.g.z; if (abs(dx) + abs(dz) > 8) continue;
-      let x = dx * c - dz * s, z = dx * s + dz * c; const [B, h, v] = UMRISS[p.g.id], R = .35; if (abs(x) > B + R || z < h - R || z > v + R) continue;
+      let x = dx * c - dz * s, z = dx * s + dz * c; const [B, h, v] = UMRISS[p.g.id], R = w.faehrt ? .95 : .35; if (abs(x) > B + R || z < h - R || z > v + R) continue;
       const a = B + R - abs(x), b = z - h + R, d = v + R - z; if (d <= a && d <= b) z = v + R; else if (a <= b) x = (x < 0 ? -1 : 1) * (B + R); else z = h - R; w.x = p.g.x + x * c + z * s; w.z = p.g.z - x * s + z * c;
     }
-    const n = gewachsen(); if (n) for (const z of [4.6, -8.8, -21.8, -34.8, -47.8]) for (const u of [-1, 1]) { weg(w, u * 4.1, z, .85); if (n > 1 && z < 4) weg(w, u * 3.9, z + 1.5, .5); } if (n > 3) weg(w, 0, ENDE - 5, 1.65); if (n > 4) weg(w, -5.2, ENDE - 3, 1.35);
-    for (const q of leute) if (q !== w && (q.tun === "stehen" || q.tun === "gehen" || q.tun === "tun" || q.tun === "reden")) weg(w, q.x, q.z, .72);
+    const n = gewachsen(), A = w.faehrt ? .6 : 0; if (n) for (const z of [4.6, -8.8, -21.8, -34.8, -47.8]) for (const u of [-1, 1]) { weg(w, u * 4.1, z, .85 + A); if (n > 1 && z < 4) weg(w, u * 3.9, z + 1.5, .5 + A); } if (n > 3) weg(w, 0, ENDE - 5, 1.65 + A); if (n > 4) weg(w, -5.2, ENDE - 3, 1.35 + A);
+    if (bahn && !erst()) for (const g of bahn.wagen) weg(w, g.position.x, g.position.z, .75 + A); if (auto && !w.faehrt) weg(w, auto.x, auto.z, 1.1);
+    for (const q of leute) if (q !== w && (q.tun === "stehen" || q.tun === "gehen" || q.tun === "tun" || q.tun === "reden")) weg(w, q.x, q.z, .72 + A * .7);
     X.anstossen(w); w.x = max(-9.5, min(9.5, w.x)); w.z = max(ENDE - 7.5, min(11, w.z));
   }
   // Von selbst hinlaufen: über Haupt- und Querweg, danach dann() ausführen
@@ -974,17 +976,22 @@ export function dorf(K) {
   // Rutschauto aus dem Abenteuer: Einsteigen über die Leiste, dann fährt man damit, im Haus und bei Spielen bleibt es draußen stehen
   let auto = null; const AUTO_GR = .8, AUTO_SITZ = .72;
   function autoStellen() {
-    const s = wagenStand(konto); if (!s) return; if (auto && auto.gold !== s.gold) { wurzel.remove(auto.g); auto = null; }
-    if (!auto) { auto = { ...rutschauto(T, W.sonder, s.gold), gold: s.gold }; auto.g.scale.setScalar(AUTO_GR); wurzel.add(auto.g); }
-    Object.assign(auto, { x: -2.2, z: startZ - 1.6, yaw: -.5, v: 0 }); autoZeigen();
+    const s = wagenStand(konto); if (!s) return; if (auto && auto.gold !== s.gold) { abmelden(auto.g); wurzel.remove(auto.g); auto = null; }
+    if (!auto) {                                          // mit den sparsamen Formen des Dorfs: es zählt samt Schatten
+      const B = Object.assign(Object.create(F), { rbox: kiste, rzyl, kugel: (r, a, b) => (r < .06 ? F.kugel(r, 4, 3) : kugel(r, a, b)) });
+      auto = { ...rutschauto(T, B, s.gold), gold: s.gold }; auto.g.scale.setScalar(AUTO_GR); wurzel.add(auto.g); auto.k.parent.children.forEach((m) => { if (m.isInstancedMesh) m.castShadow = !handy; }); schattenGrob(auto.g); abstufen(auto.g);
+    }
+    const stand = QUERWEGE.map((z) => z - 3.9); Object.assign(auto, { x: -4.8, z: stand.find((z) => z < startZ - 4) ?? stand[4], yaw: -1.15, v: 0, eben: false }); autoZeigen();   // neben dem Hauptweg, links vor der Figur, nicht auf den Schienen
   }
   const autoZeigen = () => { auto.g.position.set(auto.x, max(boden(auto.z), LK.hoehe(auto.x, auto.z)) + .02, auto.z); auto.g.rotation.y = auto.yaw; };
-  function einsteigen() { if (!ich || !auto) return; ich.faehrt = true; ich.x = auto.x; ich.z = auto.z; ich.yaw = auto.yaw; ich.ziele = []; ich.dann = null; naheAlt = "-"; ton.booster(); anzeigen(); }
-  function aussteigen() { if (!ich || !ich.faehrt) return; ich.faehrt = false; ich.x += cos(ich.yaw) * 1.3; ich.z -= sin(ich.yaw) * 1.3; anstossen(ich); naheAlt = "-"; anzeigen(); }
-  function autoSchritt(w, dt) { if (!auto) return; if (w.faehrt) { const d = w.v * dt; auto.x = w.x; auto.z = w.z; auto.yaw = w.yaw; auto.rollen(d / AUTO_GR, 0); auto.k.position.y = w.v > .5 ? abs(sin(performance.now() / 90)) * .02 : 0; if (w.v > 4 && (auto.rauch = (auto.rauch || 0) - dt) < 0) { auto.rauch = .25; K.puff(w.x + sin(w.yaw) * 1.5, w.g.position.y + .2, w.z + cos(w.yaw) * 1.5); } } autoZeigen(); }
+  function einsteigen() { if (!ich || !auto || ich.faehrt) return; ich.tut = null; ich.faehrt = true; ich.x = auto.x; ich.z = auto.z; ich.yaw = auto.yaw; ich.ziele = []; ich.dann = null; naheAlt = "-"; ton.booster(); anzeigen(); }
+  function aussteigen() { if (!ich || !ich.faehrt) return; ich.faehrt = false; ich.v = ich.vx = ich.vz = 0; ich.ziele = []; ich.dann = null; auto.eben = true; ich.x += cos(ich.yaw) * 1.3; ich.z -= sin(ich.yaw) * 1.3; anstossen(ich); naheAlt = "-"; anzeigen(); }
+  // Die Bimmelbahn schiebt ein Auto beiseite, das auf den Schienen steht
+  function autoSchieben() { if (!bahn || erst()) return; for (const g of bahn.wagen) { const dx = auto.x - g.position.x, dz = auto.z - g.position.z, d = hypot(dx, dz); if (d > 1.5) continue; const x = auto.x; weg(auto, g.position.x, g.position.z, 1.5); auto.x += (abs(x) > 2.75 ? Math.sign(x) : -Math.sign(x || 1)) * .03; } }
+  function autoSchritt(w, dt) { if (!auto) return; if (w.faehrt) { const d = w.v * dt; auto.x = w.x; auto.z = w.z; auto.yaw = w.yaw; auto.rollen(d / AUTO_GR, 0); auto.k.position.y = w.v > .5 ? abs(sin(performance.now() / 90)) * .02 : 0; if (w.v > 4 && (auto.rauch = (auto.rauch || 0) - dt) < 0) { auto.rauch = .25; K.puff(w.x + sin(w.yaw) * 1.5, w.g.position.y + .2, w.z + cos(w.yaw) * 1.5); } } else { autoSchieben(); if (auto.eben && hypot(auto.x - w.x, auto.z - w.z) > 2.6) auto.eben = false; } autoZeigen(); }
   function heldSchritt(w, dt, t) {
     if (w.faehrt && (X.sperrt() || X.spielt())) aussteigen();
-    if (X.sperrt()) { nahe = null; pfeil.visible = false; if (!X.wohnt()) w.v = 0; return; }
+    if (X.sperrt()) { nahe = null; hausEben ||= X.wohnt(); pfeil.visible = false; if (!X.wohnt()) w.v = 0; return; }
     let x = stick.x, y = stick.y; const T_ = tasten; if (!x && !y && T_.size) { x = (T_.has("ArrowRight") || T_.has("KeyD") ? 1 : 0) - (T_.has("ArrowLeft") || T_.has("KeyA") ? 1 : 0); y = (T_.has("ArrowDown") || T_.has("KeyS") ? 1 : 0) - (T_.has("ArrowUp") || T_.has("KeyW") ? 1 : 0); const l = hypot(x, y); if (l > 1) { x /= l; y /= l; } }
     if (offen || buch || fest) x = y = 0; const selbst = hypot(x, y) > .05; let vx = 0, vz = 0;
     if (selbst) { w.ziele = []; w.dann = null; w.tut = null; const c = cos(blick.dreh), s = sin(blick.dreh); const tempo = w.faehrt ? 9.5 : 5.6; vx = (x * c + y * s) * tempo; vz = (-x * s + y * c) * tempo; }
@@ -998,7 +1005,7 @@ export function dorf(K) {
     const x0 = w.x, z0 = w.z; w.x += w.vx * dt; w.z += w.vz * dt; if (hypot(w.vx, w.vz) > .05 && !w.tut) anstossen(w); w.v = hypot(w.x - x0, w.z - z0) / max(.001, dt);
     if (w.ziele.length) w.stau = w.v < .8 ? (w.stau || 0) + dt : 0;
     if (w.v > .3) { w.yaw = drehe(w.yaw, Math.atan2(-w.vx, -w.vz), min(1, dt * (w.faehrt ? 7 : 12))); const alt = w.lauf; w.lauf += w.v * dt * 2.7; if (!w.faehrt && Math.floor(alt / PI) !== Math.floor(w.lauf / PI)) ton.schritt(.35); w.winken = 0; }
-    if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25) { sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); redeZeit = 6; w.winken = 2; } }
+    if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25 && !w.ziele.length && (w.gesagt || 0) < 2) { w.gesagt = (w.gesagt || 0) + 1; sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); redeZeit = 6; w.winken = 2; } }
     else if (!D.kam && !w.sagte && (w.weg2 = (w.weg2 || 0) + w.v * dt) > 7 && !redner && !offen && !fest) { w.sagte = true; sagen(w, matchMedia("(hover: hover)").matches ? "Zieh mit der Maus, dann drehst du die Kamera." : "Wisch oben im Bild, dann dreht sich die Kamera."); redeZeit = 5; }
     // Im Vorbeilaufen: Geschenk und Herz abholen, reife Sterne einsammeln
     if (w.v > .5 && !offen && !fest && !X.spielt()) {
@@ -1006,13 +1013,14 @@ export function dorf(K) {
       for (const p of plaetze) if (p.reif && hypot(p.g.x - w.x, p.g.z - w.z) < 6.6) ernten(p);
     }
     nahe = null; if (!offen && !buch && !fest && !X.spielt()) {
-      if (wunschBei && D.w && !D.w.ok && !D.w.alt && wunschBei.tun !== "balkon" && wunschBei.tun !== "bahn" && hypot(wunschBei.x - w.x, wunschBei.z - w.z) < 2.3) nahe = { w: wunschBei }; else if (!erst() && X.hausNah(w)) nahe = { haus: true };
+      if (wunschBei && D.w && !D.w.ok && !D.w.alt && wunschBei.tun !== "balkon" && wunschBei.tun !== "bahn" && hypot(wunschBei.x - w.x, wunschBei.z - w.z) < 2.3) nahe = { w: wunschBei }; else if (!erst() && X.hausNah(w)) nahe = hausEben ? null : { haus: true };
       else { let b = 5; for (const p of plaetze) { const d = hypot(p.g.x - w.x, p.g.z - w.z); if (d < b) { b = d; nahe = { p }; } } }
     }
-    if (auto && !offen && !buch && !fest && !X.spielt() && !(nahe && nahe.w)) { if (!w.faehrt && hypot(auto.x - w.x, auto.z - w.z) < 2) nahe = { auto: 1 }; else if (w.faehrt && !nahe && w.v < .3) nahe = { auto: 2 }; } autoSchritt(w, dt);
-    const key = nahe ? (nahe.auto ? "auto" + nahe.auto : nahe.haus ? "haus" : nahe.w ? "w" + nahe.w.id : nahe.p.g.id) : ""; if (key !== naheAlt) { naheAlt = key; if (wunschLeiste.hidden) anzeigen(); } if (!wunschLeiste.hidden && selbst) { wunschLeiste.hidden = true; anzeigen(); }
+    if (hausEben && !X.hausNah(w)) hausEben = false; if (gesehen && hypot(gesehen.g.x - w.x, gesehen.g.z - w.z) > 6.5) gesehen = null;
+    if (auto) { const frei = !offen && !buch && !fest && !X.spielt(); if (frei && !w.faehrt && !(nahe && (nahe.w || auto.eben && nahe.p !== gesehen)) && hypot(auto.x - w.x, auto.z - w.z) < 2.1) nahe = { auto: true }; auto.steht = frei && w.faehrt && w.v < .5 ? (auto.steht || 0) + dt : 0; autoSchritt(w, dt); }   // aussteigen: Schild über dem Auto, sobald es steht, die Leiste bleibt frei
+    const key = nahe ? (nahe.auto ? "auto" : nahe.haus ? "haus" : nahe.w ? "w" + nahe.w.id : nahe.p.g.id) : ""; if (key !== naheAlt) { naheAlt = key; if (wunschLeiste.hidden) anzeigen(); } if (!wunschLeiste.hidden && selbst) { wunschLeiste.hidden = true; anzeigen(); }
     // Pfeil am Boden zeigt zum nächsten Schritt, solange er weiter weg ist
-    const aktiv = X.pfeilZiel(), o = aktiv || geschenkBei || (wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : zielP && konto.sterne >= preisVon(zielP.g) ? zielP.g : null), dx = o ? o.x - w.x : 0, dz = o ? o.z - w.z : 0; pfeil.visible = !!o && !offen && !fest && blick.weit < .3 && !X.spielt() && hypot(dx, dz) > (aktiv ? 2.4 : 5.4);
+    const aktiv = X.pfeilZiel(), o = aktiv || geschenkBei || (wunschBei && D.w && D.w.ok && !D.w.alt ? wunschBei : zielP && konto.sterne >= preisVon(zielP.g) ? zielP.g : null), dx = o ? o.x - w.x : 0, dz = o ? o.z - w.z : 0; pfeil.visible = !!o && !offen && !fest && blick.weit < .3 && (!X.spielt() || !!aktiv) && hypot(dx, dz) > (aktiv ? 2.4 : 5.4);
     if (pfeil.visible) { const a = Math.atan2(-dx, -dz), u = (w.faehrt ? 2.3 : 1.25) + sin(t * 5) * .1; pfeil.position.set(w.x - sin(a) * u, max(boden(w.z), LK.hoehe(w.x, w.z)) + .16, w.z - cos(a) * u); pfeil.rotation.y = a; }
   }
   const zp = new T.Vector3(), zz = new T.Vector3();
@@ -1042,7 +1050,7 @@ export function dorf(K) {
 
   // ---------- Schnittstelle für lauf.js ----------
   let an = false;
-  X = mehr({ schattenGrob, abstufen, weg, T, W, LK, K, D, F, M, konto, ton, handy, wurzel, leute, plaetze, stufe, boden, ui, blick, tasten, huelle, ENDE, teile: { kiste, rzyl, kugel, dach, fenster, tuer, toertchen, stange, blumenkasten }, pin, setzePin, sagen, zeichen, aufstehen, absteigen, trennen, zuWem, hinlaufen, anzeigen, ziel, plus, belohnen, erst, heute, schliessen,
+  X = mehr({ schattenGrob, abstufen, weg: abmelden, T, W, LK, K, D, F, M, konto, ton, handy, wurzel, leute, plaetze, stufe, boden, ui, blick, tasten, huelle, ENDE, teile: { kiste, rzyl, kugel, dach, fenster, tuer, toertchen, stange, blumenkasten }, pin, setzePin, sagen, zeichen, aufstehen, absteigen, trennen, zuWem, hinlaufen, anzeigen, ziel, plus, belohnen, erst, heute, schliessen, aussteigen,
     warten: () => warteschlange.length > 0 || blick.weit > .3, wer: () => ({ ich, geschenk: geschenkBei, wunsch: wunschBei, redner }) });
   const mitte = new T.Vector3();
   const strecke = [{ ax: 0, az: 60, h: 0, L: 400, t0: 60, wuchs: 1, dreh: 1 }, ...QUERWEGE.map((z) => ({ ax: -6.2, az: z, h: 1, L: 12.4, t0: -1e6, wuchs: 1, dreh: 1 }))];
@@ -1050,7 +1058,7 @@ export function dorf(K) {
   return {
     strecke, sperre, mitte, dreh: () => blick.yaw,
     auf() {
-      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
+      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = gesehen = null; hausEben = false; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; } if (karteAlt) fussKarte(); K.bodenEcken?.(eckenKarte, FX, FZ, FB * Z, FH * Z);
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },
@@ -1069,7 +1077,7 @@ export function dorf(K) {
       for (const p of plaetze) p.o.visible = !offen || fest && fest.dauer > 10 || p === offen || p.g.z < offen.g.z + 6;   // in der Nahsicht steht sonst der vordere Nachbar im Bild
       const frei = !offen || fest && fest.dauer > 10; for (const k of schmuck.children) k.visible = frei || k === himmel; if (bahn && !erst()) for (const g of bahn.wagen) g.visible = frei;   // Laternen und Kübel stehen sonst vor dem Gebäude
       if (fest && fest.dauer < 10) { const u = Math.abs(sin(fest.t * 5.6)) * .05 * min(1, fest.dauer - fest.t); fest.p.o.scale.set(1 - u * .4, 1 + u, 1 - u * .4); }
-      const eng = X.eng(); for (const k of schmuck.children) k.visible &&= !eng; if (bahn && eng) for (const g of bahn.wagen) g.visible = false; kameraSchritt(dt, kam); for (const w of leute) if (w !== ich) w.g.visible = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 3.4;   // wer der Kamera vor die Nase läuft, verdeckt sonst alles
+      const eng = X.eng(); for (const k of schmuck.children) k.visible &&= !eng; if (bahn && eng) for (const g of bahn.wagen) g.visible = false; if (auto) auto.g.visible = !eng; kameraSchritt(dt, kam); for (const w of leute) if (w !== ich) w.g.visible = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 3.4;   // wer der Kamera vor die Nase läuft, verdeckt sonst alles
       X.schritt(dt, t); sparen(kam); mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
     },
     nachBild(dt, kam) {                                  // Schilder erst setzen, wenn die Kamera feststeht
@@ -1081,6 +1089,7 @@ export function dorf(K) {
         const b = huelle.clientWidth, h = huelle.clientHeight, br = p.pin.offsetWidth / 2, x = max(br + 6, min(b - br - 6, (zp.x * .5 + .5) * b)), Y = (.5 - zp.y * .5) * h, H = p.pin.offsetHeight, frei = p.zeigen && kam.position.distanceTo(p.o.position) < (p.reif ? 27 : stufe(p.g) ? 40 : 36) && Y - H > 84 && !belegt.some(([u, v, B, o]) => abs(u - x) < B + br && Y > v - o && Y - H < v);
         setzePin(p.pin, p.g.x, y, p.g.z, kam, !still && frei); if (frei && zp.z < 1) belegt.push([x, Y, br, H]);
       }
+      if (auto && ich) setzePin(autoPin, ich.x, ich.g.position.y + 2.5, ich.z, kam, !still && !!ich.faehrt && auto.steht > .25); else autoPin.style.visibility = "hidden";
       X.pins(kam, still); const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, !still); } else geschenkPin.style.visibility = "hidden";
       for (const e of wolken) { if (e.t >= 1) continue; e.t += dt / 1.9; if (e.t >= 1 || !leute.includes(e.w)) { e.t = 1; e.k.hidden = true; continue; } const y = kopf(e.w); e.k.style.opacity = min(1, e.t * 6, (1 - e.t) * 3).toFixed(2); setzePin(e.k, zz.x + .25, y + .1 + e.t * .7, zz.z, kam, (!still || !!fest) && e.w !== geschenkBei && e.w !== wunschBei && e.w !== redner); }
       if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner) + .35; setzePin(rede, zz.x, y, zz.z, kam, true); } }

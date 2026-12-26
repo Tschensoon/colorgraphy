@@ -167,7 +167,7 @@ export function kontoStarten({ db, rahmen }) {
         <div class="lk-reiter" role="tablist"><button type="button" role="tab" data-art="neu" aria-selected="true">Registrieren</button><button type="button" role="tab" data-art="an" aria-selected="false">Anmelden</button></div>
         <p class="lk-text"></p>
         <label>Benutzername<input name="name" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next" required></label>
-        <label>Passwort<input name="pw" type="password" minlength="6" autocomplete="new-password" enterkeyhint="next" required></label>
+        <div class="lk-pw"><label>Passwort<input name="pw" type="password" minlength="6" autocomplete="new-password" enterkeyhint="next" required></label><button type="button" class="lk-zeigen" aria-pressed="false">zeigen</button></div>
         <label class="lk-nur-neu">Passwort wiederholen<input name="pw2" type="password" autocomplete="new-password" enterkeyhint="go"></label>
         <p class="lk-meldung" role="status"></p>
         <button type="submit" class="pill lk-los">Konto anlegen</button>
@@ -177,6 +177,10 @@ export function kontoStarten({ db, rahmen }) {
       rahmen.append(tor);
       tor.querySelector(".lk-zu").addEventListener("click", () => { rahmen.classList.remove("vollbild"); document.body.classList.remove("spiel-offen"); });
       const f = tor.querySelector("form"), meldung = tor.querySelector(".lk-meldung"), los = tor.querySelector(".lk-los"), text = tor.querySelector(".lk-text");
+      tor.querySelector(".lk-zeigen").addEventListener("click", (e) => {
+        const an = f.pw.type === "password"; f.pw.type = f.pw2.type = an ? "text" : "password";
+        e.target.textContent = an ? "verbergen" : "zeigen"; e.target.setAttribute("aria-pressed", String(an));
+      });
       const hatAltstand = (+lesen(TEILE.erfahrung) || 0) > 0 && !lesen(GEHOERT);
       let art = hatAltstand || !lesen(KNAME) ? "neu" : "an";
       const fehler = (t) => { meldung.textContent = t; meldung.classList.toggle("fehler", !!t); };

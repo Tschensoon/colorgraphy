@@ -2,15 +2,15 @@
 // lauf.js ruft abenteuer(K) einmal auf (Abschnitt „Abenteuer“) und meldet Aufbau, Spielschritt, Bild und Zusammenstöße.
 // Gespeichert wird in konto.abenteuer: k { Kennung der Strecke: Bits 1 im Ziel, 2 Aufgabe, 4 alle Ballons }, film (1 = Anfang gesehen, 2 = Schluss gesehen). Kennungen nie ändern.
 
-import { rutschauto } from "./lauf-rutschauto.js?v=1";
+import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=2";
 
-// laenge = Nummer des Abschnitts mit dem Ziel, typen = Hindernisse, seed = feste Strecke, lang = Länge jedes Abschnitts
+// laenge = Nummer des Abschnitts mit dem Ziel, typen = Hindernisse, seed = feste Strecke, lang = Länge jedes Abschnitts, luft = Meter zusätzlich zwischen zwei Hindernissen (sonst 5)
 export const STRECKEN = [
-  { id: "w1-tor", name: "Zum Gartentor", aufgabe: "Sammle 25 Törtchen", ziel: 25, laenge: 8, zone: 0, seed: 4711, typen: ["balken", "kloetze", "pfuetze", "stange", "kloetze"] },
-  { id: "w1-wimpel", name: "Wimpel fürs Fest", aufgabe: "Hol 8 Wimpel im Sprung", ziel: 8, laenge: 8, zone: 0, seed: 1203, typen: ["balken", "kloetze", "ball", "balken", "stange", "pfuetze"] },
-  { id: "w1-kueken", name: "Küken nach Hause", aufgabe: "Bring 5 Küken ins Ziel", ziel: 5, laenge: 8, zone: 0, seed: 888, typen: ["kloetze", "balken", "stange", "ball"] },
-  { id: "w1-wasser", name: "Rasensprenger", aufgabe: "Komm trocken ins Ziel", ziel: 0, laenge: 8, zone: 0, seed: 77, typen: ["wasser", "wasser", "balken", "wasser", "kloetze"] },
-  { id: "w1-gas", name: "Anja gibt Gas", aufgabe: "Stolpere höchstens zweimal", ziel: 2, laenge: 8, zone: 0, seed: 5150, typen: ["balken", "stange", "pfuetze"], wagen: 17 },
+  { id: "w1-tor", name: "Zum Gartentor", aufgabe: "Sammle 25 Törtchen", ziel: 25, laenge: 7, zone: 0, seed: 4711, typen: ["balken", "kloetze", "pfuetze", "stange", "kloetze"] },
+  { id: "w1-wimpel", name: "Wimpel fürs Fest", aufgabe: "Hol 8 Wimpel im Sprung", ziel: 8, laenge: 7, zone: 0, seed: 137, luft: 2, typen: ["balken", "ball", "pfuetze", "kloetze", "ball", "balken", "pfuetze"] },
+  { id: "w1-kueken", name: "Küken nach Hause", aufgabe: "Bring 5 Küken ins Ziel", ziel: 5, laenge: 7, zone: 0, seed: 160, luft: 3, typen: ["kloetze", "balken", "stange", "ball"] },
+  { id: "w1-wasser", name: "Rasensprenger", aufgabe: "Komm trocken ins Ziel", ziel: 0, laenge: 6, zone: 0, seed: 122, luft: 3, typen: ["wasser", "balken", "wasser", "kloetze"] },
+  { id: "w1-gas", name: "Anja gibt Gas", aufgabe: "Stolpere höchstens zweimal", ziel: 2, laenge: 6, zone: 0, seed: 5150, typen: ["balken", "stange", "pfuetze"], wagen: 17 },
   { id: "w1-anja", name: "Die Festtorte", aufgabe: "Triff das Rutschauto dreimal", ziel: 3, laenge: 1e6, zone: 0, seed: 31337, typen: [], lang: 70, wagen: 14, kampf: true, lied: 15 },
 ];
 const LOHN = 20, BITS = [1, 2, 4];
@@ -33,18 +33,18 @@ export function abenteuer(K) {
     for (let i = 0; i < n; i++) { const t = (i + .5) / n; b.add(wimpelForm(.17 * gr, .38 * gr), BUNT[i % 5], { x: a[0] + (z[0] - a[0]) * t, y: a[1] + (z[1] - a[1]) * t - 4 * durch * t * (1 - t), z: a[2] + (z[2] - a[2]) * t, ry, ao: 0, art: 3 }); }
   }
   // Festtorte: drei Böden mit Guss, Kirschen und Kerzen, steht auf y = 0
-  function torteBauen(b, gr = 1, o = {}) {
-    const m = matrix(o.x || 0, o.y || 0, o.z || 0, 0, gr); b.add(rzyl(.78, .78, .06, .03, 20), "#fff4e0", { in: m, y: .03, ao: .1 });
+  function torteBauen(b, gr = 1, o = {}) {                // o.fern: gröber, für die Torte auf dem fahrenden Auto
+    const F = o.fern, KU = F ? [5, 4] : [7, 5], seg = F ? 14 : 20, m = matrix(o.x || 0, o.y || 0, o.z || 0, 0, gr); b.add(rzyl(.78, .78, .06, .03, 20), "#fff4e0", { in: m, y: .03, ao: .1 });
     [[.66, .34, "#ff9ab4", .06], [.48, .3, "#fff1d6", .4], [.3, .26, "#ff9ab4", .7]].forEach(([r, h, f, y], k) => {
-      b.add(rzyl(r, r, h, .05, 20), f, { in: m, y: y + h / 2, oben: f, ao: .2 }).add(rzyl(r + .02, r + .02, .09, .04, 20), k === 1 ? "#ff7a9c" : "#ffffff", { in: m, y: y + h - .02, ao: 0 });
-      const n = 12 - k * 3; for (let i = 0; i < n; i++) { const w = i / n * PI * 2; b.add(kugel(.055, 7, 5), k === 1 ? "#ff7a9c" : "#ffffff", { in: m, x: cos(w) * (r + .01), z: sin(w) * (r + .01), y: y + h - .08 - (i % 2) * .05, sy: 1.5, ao: 0 }); if (k < 2 && i % 2) b.add(kugel(.06, 8, 6), "#e0304a", { in: m, x: cos(w) * (r - .08), z: sin(w) * (r - .08), y: y + h + .06, oben: "#ff7a7a", ao: 0 }); }
+      b.add(rzyl(r, r, h, .05, seg), f, { in: m, y: y + h / 2, oben: f, ao: .2 }).add(rzyl(r + .02, r + .02, .09, .04, seg), k === 1 ? "#ff7a9c" : "#ffffff", { in: m, y: y + h - .02, ao: 0 });
+      const n = 12 - k * 3; for (let i = 0; i < n; i++) { const w = i / n * PI * 2; b.add(kugel(.055, ...KU), k === 1 ? "#ff7a9c" : "#ffffff", { in: m, x: cos(w) * (r + .01), z: sin(w) * (r + .01), y: y + h - .08 - (i % 2) * .05, sy: 1.5, ao: 0 }); if (k < 2 && i % 2) b.add(kugel(.06, ...(F ? [6, 4] : [8, 6])), "#e0304a", { in: m, x: cos(w) * (r - .08), z: sin(w) * (r - .08), y: y + h + .06, oben: "#ff7a7a", ao: 0 }); }
     });
-    for (let i = 0; i < 5; i++) { const w = i / 5 * PI * 2; b.add(rzyl(.022, .022, .2, .005, 7), BUNT[i], { in: m, x: cos(w) * .17, z: sin(w) * .17, y: 1.06, ao: 0 }).add(kugel(.032, 7, 6), "#ffd23f", { in: m, x: cos(w) * .17, z: sin(w) * .17, y: 1.2, sy: 1.6, oben: "#fff6c0", ao: 0 }); }
+    for (let i = 0; i < 5; i++) { const w = i / 5 * PI * 2; b.add(rzyl(.022, .022, .2, .005, F ? 5 : 7), BUNT[i], { in: m, x: cos(w) * .17, z: sin(w) * .17, y: 1.06, ao: 0 }).add(kugel(.032, ...(F ? [5, 4] : [7, 6])), "#ffd23f", { in: m, x: cos(w) * .17, z: sin(w) * .17, y: 1.2, sy: 1.6, oben: "#fff6c0", ao: 0 }); }
     return b;
   }
   // Anja (oder Marlena) sitzt auf dem Auto, die Torte steht hinten drauf
-  function gespann() {
-    const w = rutschauto(T, SO, false), f = K.verfolgerBauen(), t = torteBauen(new Bau(), .72).netz(M.glanz); f.gruppe.position.set(0, .1, .18); w.k.add(f.gruppe); t.position.set(0, .95, 1.12); w.k.add(t);
+  function gespann(fern = false) {
+    const w = rutschauto(T, SO, false, fern), f = K.verfolgerBauen(), t = torteBauen(new Bau(), .72, { fern }).netz(M.glanz); f.gruppe.position.set(0, .1, .18); w.k.add(f.gruppe); t.position.set(0, .95, 1.12); w.k.add(t);
     if (handy) { t.castShadow = false; f.gruppe.traverse((o) => { o.castShadow = false; }); }   // der Schatten des Autos reicht
     return { ...w, fahrer: f, torte: t, wer: f.wer };
   }
@@ -106,7 +106,7 @@ export function abenteuer(K) {
     for (const b of ballons) b.visible = true;
     if (an.typen.includes("wasser") && !wasserNetz) { wasserNetz = new T.InstancedMesh(kugel(1, 7, 5), new T.MeshBasicMaterial({ color: "#c8f0ff", transparent: true, opacity: .85, fog: false }), TROPFEN); wasserNetz.frustumCulled = false; L.add(wasserNetz); }
     if (wasserNetz) wasserNetz.count = 0;
-    if (an.wagen) { if (!wagen || wagen.wer !== jagd()) { if (wagen) L.remove(wagen.g); wagen = gespann(); L.add(wagen.g); K.waermen(wagen.g); } Object.assign(G, { abst: an.wagen - 9, soll: an.wagen, quer: 0, zq: 0, neu: true, warte: 2.4, runde: 0, welle: 0, ball: null, luecke: 0, treffer: 0, kreisel: 0, sieg: 0, hupe: 0 }); wagen.torte.visible = true; wagen.k.rotation.set(0, 0, 0); wagen.k.position.set(0, 0, 0); }
+    if (an.wagen) { if (!wagen || wagen.wer !== jagd()) { if (wagen) L.remove(wagen.g); wagen = gespann(handy); L.add(wagen.g); K.waermen(wagen.g); } Object.assign(G, { abst: an.wagen - 9, soll: an.wagen, quer: 0, zq: 0, neu: true, warte: 2.4, runde: 0, welle: 0, ball: null, luecke: 0, treffer: 0, kreisel: 0, sieg: 0, hupe: 0, fehl: false }); wagen.torte.visible = true; wagen.k.rotation.set(0, 0, 0); wagen.k.position.set(0, 0, 0); }
     if (wagen) wagen.g.visible = !!an.wagen;
   }
   const HUEPF = ["balken", "pfuetze", "ball"];
@@ -114,15 +114,16 @@ export function abenteuer(K) {
     if (!an || ab.nr > an.laenge) return;
     if (ab.nr === an.laenge) { const m = new T.Mesh(torBauen(), M.matt); m.castShadow = true; setze(m, 22, 0); dinge.push({ art: "ziel", nr: ab.nr, s: 22, mesh: m }); for (let i = 0; i < 6; i++) K.stern(ab, 10 + i * 1.6, 0); return; }
     if (an.kampf) return;
-    const mindest = min(18, 9 + ab.nr * .5) * .95 + (an.wagen ? 13 : 5); let s = ab.erster ? 22 : 14, erst = true;
+    const mindest = min(18, 9 + ab.nr * .5) * .95 + (an.luft || (an.wagen ? 13 : 5)); let s = ab.erster ? 30 : 14, erst = true;   // am Anfang Zeit, die Aufgabe zu lesen
+    if (ab.erster && an.id === "w1-tor") for (let i = 0; i < 6; i++) K.stern(ab, 12 + i * 1.5 + (i > 2 ? 2 : 0), i > 2 ? 1 : 0);
     while (s < ab.L - 12) {
-      let typ = an.typen[floor(K.zufall() * an.typen.length)]; if (typ === Z.zuletzt && typ !== "wasser") typ = an.typen[(an.typen.indexOf(typ) + 1) % an.typen.length]; Z.zuletzt = typ;
-      if (typ === "wasser") sprenger(ab, s, setze, ab.nr > 3 && K.zufall() < .55);
+      let typ = an.typen[floor(K.zufall() * an.typen.length)]; if (typ === Z.zuletzt && typ !== "wasser") typ = an.typen[(an.typen.indexOf(typ) + 1) % an.typen.length]; if (an.id === "w1-wasser" && erst) typ = "wasser"; Z.zuletzt = typ;   // jeder Abschnitt beginnt mit einem Sprenger
+      if (typ === "wasser") sprenger(ab, s, setze, ab.nr > 2 && K.zufall() < .55);
       else {
         const wimpel = an.id === "w1-wimpel" && HUEPF.includes(typ), hier = s, h = K.hindernis(ab, s, (m, bei, x, hoch, ...rest) => { if (bei === hier && hoch === undefined) dinge.push({ art: "modell", nr: ab.nr, s: hier, mesh: m }); return setze(m, bei, x, hoch, ...rest); }, typ, wimpel);
         if (wimpel) { const sp = h.spuren.length === 3 ? floor(K.zufall() * 3) - 1 : h.spuren[0], m = wimpelNetz(); setze(m, s, sp * SPUR, 2.15); dinge.push({ art: "wimpel", nr: ab.nr, s, spur: sp, mesh: m }); for (let i = 0; i < 3; i++) K.stern(ab, s + 4 + i * 1.4, sp); }
       }
-      if (an.id === "w1-kueken" && erst && ab.nr < an.laenge && s + 7 < ab.L - 6) { const sp = floor(K.zufall() * 3) - 1, m = kuekenNetz(); setze(m, s + 7, sp * SPUR, 0, PI * .8); dinge.push({ art: "kueken", nr: ab.nr, s: s + 7, spur: sp, mesh: m }); }
+      if (an.id === "w1-kueken" && s + 6 < ab.L - 12.5) { const sp = floor(K.zufall() * 3) - 1, m = kuekenNetz(); setze(m, s + 6, sp * SPUR, 0, PI * .8); dinge.push({ art: "kueken", nr: ab.nr, s: s + 6, spur: sp, mesh: m }); }
       erst = false; s += mindest + K.zufall() * 4;
     }
   }
@@ -138,10 +139,10 @@ export function abenteuer(K) {
 
   // ---------- Rutschauto auf der Strecke ----------
   // Ein Wurf braucht eine Landestelle weit genug vor und hinter der Ecke, sonst wartet Anja damit
-  function landeplatz(abst) { const o = wo(abst, 0); return o.ab && o.s > 9 && o.s < o.ab.L - 13 && !K.hindernisse.some(h => h.nr === o.ab.nr && abs(h.s - o.s) < 7.5) && !(o.ab.nr >= an.laenge) ? o : null; }
+  function landeplatz(abst) { const o = wo(abst, 0); return o.ab && o.s > (an.kampf ? 14 : 9) && o.s < o.ab.L - 13 && !K.hindernisse.some(h => h.nr === o.ab.nr && abs(h.s - o.s) < 7.5) && !(o.ab.nr >= an.laenge) ? o : null; }
   function werfen(spuren, o) {
     for (const sp of spuren) {
-      const m = W.hindernis("kloetze"), r = marke(RING_ROT, FL_ROT); K.setze(o.ab, r, o.s, sp * SPUR, .07); K.setze(o.ab, m, o.s, sp * SPUR); const nach = m.position.clone(), von = wagen.torte.getWorldPosition(V()); von.y += .2; m.position.copy(von);
+      const m = W.hindernis("kloetze"), r = marke(RING_ROT, FL_ROT); W.schattenSparen(m); K.setze(o.ab, r, o.s, sp * SPUR, .07); K.setze(o.ab, m, o.s, sp * SPUR); const nach = m.position.clone(), von = wagen.torte.getWorldPosition(V()); von.y += .2; m.position.copy(von);
       fluege.push({ m, von, nach, t: 0, dauer: .6, hoch: 2.2, ring: r });
     }
     K.hindernisse.push({ nr: o.ab.nr, ab: o.ab, s: o.s, typ: "kloetze", art: "block", hoehe: 0, tiefe: .55, spuren, mesh: null, bew: null, getroffen: false }); ton.spur(); G.wurf = .45;
@@ -152,17 +153,21 @@ export function abenteuer(K) {
     if ((G.warte -= dt) > 0 || fertigZeit || G.sieg) return;
     if (an.kampf) {
       const r = RUNDEN[min(2, G.runde)];
-      if (G.ball) return;                                 // der Ball liegt, erst wird er geschossen oder verpasst
+      if (G.ball) { if (G.ball.nr < S.idx) verpasst(G.ball); return; }   // der Ball liegt, erst wird er geschossen oder verpasst
       if (G.welle >= r.wellen.length) { const o = landeplatz(G.soll + 1); if (!o) return; ballLegen(o); return; }
       const o = landeplatz(G.soll + 1); if (!o) return;
-      const zwei = r.wellen[G.welle] === 2; let spuren;
+      const zwei = r.wellen[G.welle] === 2 && !G.fehl; let spuren;
       if (zwei) { const frei = max(-1, min(1, G.luecke + (Math.random() < .5 ? -1 : 1) * (Math.random() < .75 ? 1 : 0))); G.luecke = frei; spuren = [-1, 0, 1].filter(x => x !== frei); }
-      else { const hier = max(-1, min(1, Math.round(S.x / SPUR))); spuren = [Math.random() < .7 ? hier : floor(Math.random() * 3) - 1]; if (G.luecke === spuren[0]) G.luecke = spuren[0] ? 0 : 1; }
+      else { const hier = max(-1, min(1, Math.round(S.x / SPUR))); spuren = [Math.random() < .7 ? hier : floor(Math.random() * 3) - 1]; G.luecke = spuren[0] !== hier ? hier : hier ? 0 : Math.random() < .5 ? -1 : 1; }   // die Törtchen zeigen auf die nächste freie Spur
       werfen(spuren, o); for (let i = 0; i < 2; i++) K.stern(o.ab, o.s + 1.5 + i * 1.4, G.luecke); G.welle++; G.warte = r.pause; G.zq = (Math.random() - .5) * 2.4;
     } else { const o = landeplatz(G.soll + 1); if (!o) return; werfen([Math.random() < .6 ? max(-1, min(1, Math.round(S.x / SPUR))) : floor(Math.random() * 3) - 1], o); G.warte = 1.9 + Math.random() * .8; G.zq = (Math.random() - .5) * 2.6; }
   }
+  function verpasst(d) {                                  // ein einzelner Wurf, dann kommt der nächste Ball in die eigene Spur
+    d.weg = true; d.ring.visible = false; G.ball = null; G.fehl = true; G.welle = RUNDEN[min(2, G.runde)].wellen.length - 1; G.warte = .4; K.meldung("Daneben!", "Gleich kommt noch ein Ball");
+  }
   function ballLegen(o) {
-    const sp = floor(Math.random() * 3) - 1, m = new T.Mesh(ballForm(), M.glanz), r = marke(RING_GOLD, RING_GOLD); r.children[1].visible = false; m.castShadow = true; K.setze(o.ab, r, o.s, sp * SPUR, .07); K.setze(o.ab, m, o.s, sp * SPUR, .62);
+    // erster Ball und der nach einem verpassten: eigene Spur, sonst eine Spur daneben
+    const hier = max(-1, min(1, Math.round(S.x / SPUR))), sp = !G.sagte || G.fehl ? hier : hier ? 0 : Math.random() < .5 ? -1 : 1, m = new T.Mesh(ballForm(), M.glanz), r = marke(RING_GOLD, RING_GOLD); r.children[1].visible = false; m.castShadow = true; K.setze(o.ab, r, o.s, sp * SPUR, .07); K.setze(o.ab, m, o.s, sp * SPUR, .62);
     const nach = m.position.clone(), von = wagen.torte.getWorldPosition(V()); m.position.copy(von); fluege.push({ m, von, nach, t: 0, dauer: .7, hoch: 2.4, rollt: true }); G.ball = { art: "ball", nr: o.ab.nr, ab: o.ab, s: o.s, spur: sp, mesh: m, ring: r }; dinge.push(G.ball); G.warte = .2;
     if (!G.sagte) { G.sagte = true; K.meldung("Der gelbe Ball!", "Lauf hinein, dann fliegt er nach vorn"); } ton.ring();
   }
@@ -170,7 +175,7 @@ export function abenteuer(K) {
     d.weg = true; d.ring.visible = false; fluege = fluege.filter(f => f.m !== d.mesh); const m = d.mesh; L.attach(m); fluege.push({ m, von: m.position.clone(), nachWagen: true, t: 0, dauer: .5, hoch: 1.5, rollt: true, dann: treffer }); G.ball = null; G.warte = 3; ton.schubs(); K.wackeln(.18); K.freude(.6); K.funkeln(m.position, "#ffe05a", 10);
   }
   function treffer() {
-    G.treffer = ++Z.wert; G.kreisel = 1; G.runde++; G.welle = 0; G.warte = 2.1; G.abst = max(8.5, G.abst - 4); ton.knall(); K.wackeln(.35); wagen.g.getWorldPosition(v2); v2.y += 1.2; for (const f of ["#ffe05a", "#ff7a5c", "#ffffff"]) K.funkeln(v2, f, 10); if (navigator.vibrate) navigator.vibrate(60);
+    G.treffer = ++Z.wert; G.fehl = false; G.kreisel = 1; G.runde++; G.welle = 0; G.warte = 2.1; G.abst = max(8.5, G.abst - 4); ton.knall(); K.wackeln(.35); wagen.g.getWorldPosition(v2); v2.y += 1.2; for (const f of ["#ffe05a", "#ff7a5c", "#ffffff"]) K.funkeln(v2, f, 10); if (navigator.vibrate) navigator.vibrate(60);
     if (Z.wert >= an.ziel) { G.sieg = .001; K.schutz(20); K.jubel(1.5); ton.rekord(); G.soll = 11; }
     else { K.meldung(Z.wert === 1 ? "Treffer!" : "Noch einer!", Z.wert === 1 ? `„Na warte!“` : `${jagd()} wird wild`); ton.anja(); }
   }
@@ -191,18 +196,19 @@ export function abenteuer(K) {
       if (d.weg || d.nr !== S.idx) continue; const vor = d.s - S.s;
       if (d.art === "wimpel") { if (abs(vor) < .9 && spurX === d.spur && S.y > .35) { d.weg = true; d.mesh.visible = false; Z.wert++; K.funkeln(d.mesh.position, "#ffb93e", 12); ton.ring(); K.freude(.5); } }
       else if (d.art === "kueken") { if (abs(vor) < .9 && spurX === d.spur && S.y < .8) { d.weg = true; L.attach(d.mesh); herden.push({ m: d.mesh, da: 0 }); Z.wert = herden.length; K.funkeln(d.mesh.position, "#ffe05a", 10); ton.stern(herden.length); K.freude(.5); } }
-      else if (d.art === "wasser") { if (abs(vor) < .55 && !d.getroffen && d.nass.includes(spurX)) { d.getroffen = true; if (K.geschuetzt()) continue; Z.nass++; v1.copy(K.spieler.gruppe.position); v1.y += 1; for (const f of ["#8fdcff", "#ffffff", "#5fb8f0"]) K.funkeln(v1, f, 10); K.stolpern(); } }
-      else if (d.art === "ball") { if (abs(vor) < 1 && spurX === d.spur && S.y < 1) schuss(d); else if (vor < -1.5) { d.weg = true; G.ball = null; G.welle = max(0, RUNDEN[min(2, G.runde)].wellen.length - 1); G.warte = .4; } }
+      else if (d.art === "wasser") { if (abs(vor) < .55 && !d.getroffen && d.nass.includes(spurX)) { d.getroffen = true; if (K.geschuetzt()) continue; if (!Z.nass++) K.meldung("Nass geworden!", `Trocken bleibst du bei den ${sammelgut === "Sterne" ? "Sternen" : sammelgut}`); v1.copy(K.spieler.gruppe.position); v1.y += 1; for (const f of ["#8fdcff", "#ffffff", "#5fb8f0"]) K.funkeln(v1, f, 10); K.stolpern(); } }
+      else if (d.art === "ball") { if (abs(vor) < 1 && spurX === d.spur && S.y < 1) schuss(d); else if (vor < -1.5) verpasst(d); }
       else if (d.art === "ziel" && vor < .4) { d.weg = true; geschafft(); }
     }
     if (an && SAMMELN.includes(an.id) && !Z.erfuellt && !fertigZeit && (an.id === "w1-tor" ? K.sterne : Z.wert) >= an.ziel) erfuellt();
     if (an.wagen) gegner(dt);
-    if (G.sieg && an && an.kampf) { G.sieg += dt; if (G.sieg > 1.7) K.blende(min(1, (G.sieg - 1.7) / .5)); if (G.sieg > 2.3) { G.sieg = 0; Z.ergebnis = 1; const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: 1, gewonnen: true }); } }
+    if (G.sieg && an && an.kampf) { const hier = K.abschnitte.find(a => a.nr === S.idx); if (hier && hier.L - S.s < 10) S.abbiegen = hier.dreh; G.sieg += dt;   // nach dem letzten Treffer biegt sie selbst ab, sonst bliebe sie an der Ecke hängen
+      if (G.sieg > 1.7) K.blende(min(1, (G.sieg - 1.7) / .5)); if (G.sieg > 2.3) { G.sieg = 0; Z.ergebnis = 1; const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: 1, gewonnen: true }); } }
   }
   // Strecken 1 bis 3: Aufgabe geschafft, das wird sofort gefeiert, und das Ziel rückt hinter die nächste Ecke
   const SAMMELN = ["w1-tor", "w1-wimpel", "w1-kueken"];
   function erfuellt() {
-    Z.erfuellt = true; const p = K.spieler.gruppe.position, ab = K.abschnitte.find(a => a.nr === S.idx + 1); K.konfetti(p.x, p.y + 1.8, p.z, BUNT, 24, 1); K.jubel(1); ton.ring(); K.meldung("Aufgabe geschafft!", "Nach der nächsten Ecke ist das Ziel");
+    Z.erfuellt = true; const p = K.spieler.gruppe.position, ab = K.abschnitte.find(a => a.nr === S.idx + 1); K.konfetti(p.x, p.y + 1.8, p.z, BUNT, 24, 1); K.jubel(1); ton.ring(); K.meldung("Aufgabe geschafft!", S.idx < Z.zielNr ? "Nach der nächsten Ecke ist das Ziel" : "Gleich bist du im Ziel");
     if (!ab || ab.nr >= an.laenge) return; const nr = Z.zielNr = ab.nr;
     for (let i = K.hindernisse.length - 1; i >= 0; i--) if (K.hindernisse[i].nr === nr) { const m = K.hindernisse[i].mesh; if (m) m.visible = false; K.hindernisse.splice(i, 1); }
     for (const d of dinge) if (d.nr === nr && !d.weg) { d.weg = true; if (d.mesh) d.mesh.visible = false; if (d.teile) for (const q of d.teile) q.ring.visible = false; }
@@ -211,6 +217,7 @@ export function abenteuer(K) {
   function geschafft() {
     fertigZeit = .001; const w = an.id === "w1-tor" ? K.sterne : Z.wert, ok = an.id === "w1-wasser" ? Z.nass === 0 : an.id === "w1-gas" ? Z.stolper <= 2 : Z.erfuellt || w >= an.ziel;
     Z.ergebnis = 1 | (ok ? 2 : 0) | (Z.ballons === 3 ? 4 : 0); K.schutz(5); K.jubel(1.5); ton.rekord(); const p = K.spieler.gruppe.position; K.konfetti(p.x, p.y + 1.8, p.z, BUNT, 30, 1.1);
+    K.meldung("Im Ziel!", ok ? "Aufgabe geschafft" : an.id === "w1-wasser" ? "Leider nass geworden" : an.id === "w1-gas" ? `${Z.stolper}-mal gestolpert` : `${w} von ${an.ziel} ${{ Sterne: "Sternen", Wimpel: "Wimpeln" }[sachen()] || sachen()}`);
   }
   const fertig = () => fertigZeit > 0 || G.sieg > 0;
   function aufraeumen() { an = null; L.visible = false; for (const f of fluege) if (f.m.parent) f.m.parent.remove(f.m); for (const h of herden) L.remove(h.m); fluege = []; herden = []; dinge = []; G.sieg = 0; G.ball = null; fertigZeit = 0; }
@@ -222,19 +229,21 @@ export function abenteuer(K) {
     if (Z.ballons <= 0) return false;
     Z.stolper++; ton.knall(); K.wackeln(.4); if (navigator.vibrate) navigator.vibrate(60); K.bremsen(.75); S.stolper = .5; K.schutz(2.2); K.komboWeg(); kuekenWeg();
     if (art === "hecke") { const ab = K.abschnitte.find(a => a.nr === S.idx); S.s = ab.L - .2; S.abbiegen = ab.dreh; }
-    if (!Z.sagte) { Z.sagte = true; K.meldung("Ein Ballon ist weg!", "Beim dritten geht es von vorn los"); }
+    if (Z.ballons === 2) K.meldung("Ein Ballon ist weg!", "Beim dritten geht es von vorn los"); else K.meldung("Nur noch ein Ballon!", "Ist der weg, geht es von vorn los");
     return true;
   }
-  function kuekenWeg() { if (Z.erfuellt) return; const h = herden.find(q => q === herden[herden.length - 1] && !q.flucht); if (!h) return; herden.pop(); Z.wert = herden.length; const m = h.m, seite = Math.random() < .5 ? -1 : 1, yaw = K.wegYaw(K.abschnitte.find(a => a.nr === S.idx), S.s); fluege.push({ m, von: m.position.clone(), nach: m.position.clone().add(v1.set(cos(yaw) * seite * 5, 0, -sin(yaw) * seite * 5)), t: 0, dauer: 1.2, hoch: .5, huepft: true, ende: true }); }
-  function gestolpert() { if (!an) return; Z.stolper++; if (an.id === "w1-kueken") kuekenWeg(); }
+  function kuekenWeg() { if (Z.erfuellt) return; const h = herden.find(q => q === herden[herden.length - 1] && !q.flucht); if (!h) return; herden.pop(); Z.wert = herden.length; K.meldung("Ein Küken ist weg!", "Sammle ein anderes ein"); const m = h.m, seite = Math.random() < .5 ? -1 : 1, yaw = K.wegYaw(K.abschnitte.find(a => a.nr === S.idx), S.s); fluege.push({ m, von: m.position.clone(), nach: m.position.clone().add(v1.set(cos(yaw) * seite * 5, 0, -sin(yaw) * seite * 5)), t: 0, dauer: 1.2, hoch: .5, huepft: true, ende: true }); }
+  function gestolpert() { if (!an) return; Z.stolper++; if (an.id === "w1-kueken") kuekenWeg(); else if (an.id === "w1-gas" && Z.stolper === an.ziel + 1) K.meldung("Das war einmal zu viel", "Lauf trotzdem weiter ins Ziel"); }
+  const sachen = () => an.kampf ? "Treffer" : an.id === "w1-tor" ? sammelgut : an.id === "w1-kueken" ? "Küken" : "Wimpel";
 
   function anzeige() {
-    if (!an) return ["", ""]; const st = `★ ${K.sterne}`, n = Z.zielNr - S.idx, weit = n > 1 ? `noch ${n} Ecken` : n === 1 ? "noch 1 Ecke" : "gleich im Ziel";
+    if (!an) return ["", ""]; const n = Z.zielNr - S.idx, weit = n > 1 ? `noch ${n} Ecken` : n === 1 ? "noch 1 Ecke" : "gleich im Ziel";
     if (Z.erfuellt) return ["✓", weit];
-    if (an.id === "w1-tor") return [`${min(K.sterne, an.ziel)}/${an.ziel}`, sammelgut];
+    if (an.id === "w1-tor") return [`${min(K.sterne, an.ziel)}/${an.ziel}`, `${sammelgut} · ${weit}`];
     if (an.id === "w1-wasser") return [Z.nass ? `${Z.nass}×` : "💧", Z.nass ? `nass · ${weit}` : `trocken · ${weit}`];
-    if (an.id === "w1-gas") return [`${Z.stolper}/${an.ziel}`, `gestolpert · ${weit}`];
-    return [`${min(Z.wert, an.ziel)}/${an.ziel}`, `${an.kampf ? "Treffer" : an.id === "w1-kueken" ? "Küken" : "Wimpel"} · ${st}`];
+    if (an.id === "w1-gas") return [Z.stolper > an.ziel ? `${Z.stolper}×` : `${Z.stolper}/${an.ziel}`, `gestolpert · ${weit}`];
+    if (an.kampf) { const n = RUNDEN[min(2, G.runde)].wellen.length - G.welle; return [`${min(Z.wert, an.ziel)}/${an.ziel}`, G.sieg || Z.wert >= an.ziel ? "Treffer" : G.ball || n < 1 ? "Treffer · gelber Ball!" : `Treffer · Ball nach ${n} ${n > 1 ? "Würfen" : "Wurf"}`]; }
+    return [`${min(Z.wert, an.ziel)}/${an.ziel}`, `${sachen()} · ${weit}`];
   }
 
   // je Bild im Lauf, nach Figur und vor Kamera
@@ -250,7 +259,7 @@ export function abenteuer(K) {
       else if (d.art === "wasser") {
         const weit = d.nr === S.idx ? d.s - S.s : 40; if (weit < -3 || weit > 34) { for (const q of d.teile) q.ring.visible = weit > 0; continue; }
         for (const q of d.teile) {
-          const ruhe = 1 - weich((weit - 13) / 5), x = q.sp * SPUR * ruhe + sin(t * 2.3 + q.ph) * SPUR * 1.15 * (1 - ruhe); q.x = x; const [a, c] = K.punkt(d.ab, d.s, x), y = LK.wegHoehe(c); q.ring.position.set(a, y + .07, c); q.ring.visible = true;
+          const ruhe = 1 - weich((weit - 15) / 5), x = q.sp * SPUR * ruhe + sin(t * 2.3 + q.ph) * SPUR * 1.15 * (1 - ruhe); q.x = x; const [a, c] = K.punkt(d.ab, d.s, x), y = LK.wegHoehe(c); q.ring.position.set(a, y + .07, c); q.ring.visible = true;
           const [u, w] = K.punkt(d.ab, d.s, q.seite * (H + .35)); tropfen(u, LK.wegHoehe(w) + .72, w, a, y + .1, c, t + q.ph, handy ? 26 : 38, .34);
         }
       }
@@ -318,25 +327,29 @@ export function abenteuer(K) {
   // ---------- Karte ----------
   const ui = document.createElement("div"); ui.className = "ab-ui"; ui.hidden = true;
   const KERZE = '<svg viewBox="0 0 24 34" aria-hidden="true"><path class="fl" d="M12 1.5c3.6 4.2 4.6 6.3 4.6 8.4a4.6 4.6 0 0 1-9.2 0C7.4 7.8 8.4 5.700 12 1.500Z"/><rect class="st" x="7.500" y="16" width="9" height="17" rx="2.500"/><path class="do" d="M12 13v4"/></svg>';
-  ui.innerHTML = `<button type="button" class="panel-x ab-x" aria-label="Karte schließen"></button><p class="ab-stand">${KERZE}<b></b></p><div class="ab-pins"></div>
-    <div class="ab-karte"><p class="ab-grund" role="status"></p><h3 class="ab-name"></h3><ul class="ab-kerzen"></ul><div class="ab-tun"><button type="button" class="pill ghost ab-film">Film</button><button type="button" class="pill ab-los">Los</button></div></div>
+  ui.innerHTML = `<button type="button" class="panel-x ab-x" aria-label="Karte schließen"></button><p class="ab-stand">${KERZE}<b></b><small></small></p><div class="ab-pins"></div>
+    <div class="ab-karte"><p class="ab-grund" role="status"></p><h3 class="ab-name"></h3><ul class="ab-kerzen"></ul><div class="ab-tun"><button type="button" class="pill ghost ab-film">Film</button><button type="button" class="pill ghost ab-dorf">Ins Dorf</button><button type="button" class="pill ghost ab-wieder">Nochmal</button><button type="button" class="pill ab-los">Los</button></div></div>
     <button type="button" class="ab-weiter" hidden>Überspringen</button>`;
   K.rahmen.append(ui); const $ = (s) => ui.querySelector(s), pins = ORTE.map((_, i) => { const p = document.createElement("button"); p.type = "button"; p.className = "ab-pin"; p.addEventListener("click", () => waehle(i)); $(".ab-pins").append(p); return p; });
   let gewaehlt = 0, held = 0, film = null, ergebnis = null, hell = 0, neuKamera = true; const kPos = V(), kZiel = V(), licht = { weit: 16, ort: [0, -1] };
   const naechste = () => { for (let i = 0; i < STRECKEN.length; i++) if (offen(i) && !(kerzen(i) & 1)) return i; for (let i = 0; i < BOSS; i++) if (zahlVon(kerzen(i)) < 3) return i; return BOSS; };
   const wegStelle = (i) => { let b = 0, d = 1e9; WEG.forEach((p, k) => { const q = hypot(p.x - ORTE[i][0], p.z - ORTE[i][1]); if (q < d) { d = q; b = k; } }); return b; };
-  function waehle(i) { if (!offen(i)) { const p = pins[i]; p.classList.remove("nein"); void p.offsetWidth; p.classList.add("nein"); return; } if (gewaehlt !== i) { ergebnis = null; ton.spur(); } gewaehlt = i; zeigen(); }
+  function waehle(i) { if (!offen(i)) { const p = pins[i]; p.classList.remove("nein"); void p.offsetWidth; p.classList.add("nein"); $(".ab-grund").textContent = `Erst Strecke ${1 + STRECKEN.findIndex((_, k) => !(kerzen(k) & 1))} schaffen`; $(".ab-grund").hidden = false; return; } if (gewaehlt !== i) { ergebnis = null; ton.spur(); } gewaehlt = i; zeigen(); }
+  // nach einem Sieg führt der große Knopf sofort zur nächsten Strecke, „Nochmal“ steht klein daneben
+  const danach = () => { const i = ergebnis && ergebnis.gewonnen && !ergebnis.strecke.kampf ? naechste() : gewaehlt; return i === BOSS && kerzen(BOSS) & 1 ? gewaehlt : i; };
   function zeigen() {
     const s = STRECKEN[gewaehlt], k = kerzen(gewaehlt), nochmal = ergebnis && !ergebnis.gewonnen && ergebnis.grund;
-    $(".ab-stand b").textContent = `${alleKerzen()}/${BOSS * 3}`; $(".ab-name").textContent = s.name; $(".ab-grund").textContent = ergebnis ? (ergebnis.gewonnen ? `Geschafft! +${ergebnis.sterne + ergebnis.lohn} ★` : ergebnis.grund) : ""; $(".ab-grund").hidden = !$(".ab-grund").textContent;
+    $(".ab-stand b").textContent = `${alleKerzen()}/${BOSS * 3}`; $(".ab-name").textContent = s.name; const auto = wagenStand(konto), weiter = danach() !== gewaehlt; $(".ab-stand small").textContent = auto && auto.gold ? "" : alleKerzen() < BOSS * 3 ? `Alle ${BOSS * 3}: goldenes Rutschauto` : "Jetzt noch die Festtorte";
+    $(".ab-grund").textContent = ergebnis ? (ergebnis.gewonnen ? `${ergebnis.frisch && auto && auto.gold ? "Dein Rutschauto ist jetzt golden!" : "Geschafft!"} +${ergebnis.sterne + ergebnis.lohn} ★` : ergebnis.grund) : ""; $(".ab-grund").hidden = !$(".ab-grund").textContent;
     const zeilen = s.kampf ? [[1, s.aufgabe]] : [[1, "Komm ins Ziel"], [2, s.aufgabe], [4, "Behalte alle drei Ballons"]];
-    $(".ab-kerzen").innerHTML = zeilen.map(([b, t]) => `<li class="${k & b ? "an" : ""}${ergebnis && ergebnis.frisch & b ? " neu" : ""}">${KERZE}<span>${t}</span></li>`).join("");
-    $(".ab-los").textContent = nochmal || k & 1 ? "Nochmal" : "Los"; $(".ab-film").hidden = !((gewaehlt === 0 && stand().film) || (s.kampf && stand().film > 1));
+    $(".ab-kerzen").innerHTML = zeilen.map(([b, t]) => `<li class="${k & b ? "an" : ""}${ergebnis && ergebnis.frisch & b ? " neu" : ""}">${KERZE}<span>${t}</span>${!(k & b) || ergebnis && ergebnis.frisch & b ? `<em>+${s.kampf ? LOHN * 5 : LOHN} ★</em>` : ""}</li>`).join("")
+      + (s.kampf ? `<li class="ab-preis"><b>🎁</b><span>${!auto ? "Rutschauto für dein Dorf" : auto.gold ? "Goldenes Rutschauto im Dorf" : "Rutschauto steht im Dorf"}</span></li>` : "");
+    $(".ab-wieder").hidden = !weiter; $(".ab-dorf").hidden = !(s.kampf && auto); $(".ab-los").textContent = weiter ? "Weiter" : nochmal || k & 1 ? "Nochmal" : "Los"; $(".ab-film").hidden = weiter || !((gewaehlt === 0 && stand().film) || (s.kampf && stand().film > 1));
     pins.forEach((p, i) => { const z = kerzen(i), frei = offen(i); p.className = `ab-pin${frei ? "" : " zu"}${i === gewaehlt ? " da" : ""}${z & 1 ? " fertig" : ""}`; p.setAttribute("aria-label", `${STRECKEN[i].name}${frei ? "" : ", noch zu"}`); p.innerHTML = `<b>${i === BOSS ? "🎂" : frei ? i + 1 : "🔒"}</b><span>${i === BOSS || !frei ? "" : [1, 2, 4].map(b => `<i class="${z & b ? "an" : ""}"></i>`).join("")}</span>`; });
     if (gebaut) scheiben.forEach((m, i) => m.material.color.set(kerzen(i) & 1 ? "#ffc93c" : offen(i) ? "#fff4e0" : "#a89fb8"));
   }
-  $(".ab-los").addEventListener("click", () => { if (!film) losGehts(gewaehlt); }); $(".ab-x").addEventListener("click", () => K.zu()); $(".ab-film").addEventListener("click", () => filmAn(gewaehlt === BOSS ? "schluss" : "anfang")); $(".ab-weiter").addEventListener("click", () => film && filmAus());
-  function losGehts(i) { zu(); K.blende(1); hell = 1; const s = STRECKEN[i]; K.los(s); K.meldung(s.name, s.aufgabe); aufhellen(); }
+  $(".ab-los").addEventListener("click", () => { if (!film) losGehts(danach()); }); $(".ab-wieder").addEventListener("click", () => { if (!film) losGehts(gewaehlt); }); $(".ab-dorf").addEventListener("click", () => { if (!film) K.dorf(); }); $(".ab-x").addEventListener("click", () => K.zu()); $(".ab-film").addEventListener("click", () => filmAn(gewaehlt === BOSS ? "schluss" : "anfang")); $(".ab-weiter").addEventListener("click", () => film && filmAus());
+  function losGehts(i) { zu(); K.blende(1); hell = 1; const s = STRECKEN[i]; K.los(s); K.meldung(s.name, s.kampf ? "Weich aus und warte auf den gelben Ball" : s.aufgabe); aufhellen(); }
   function aufhellen() { const t0 = performance.now(), f = () => { const w = 1 - (performance.now() - t0) / 450; if (an && fertig()) return; K.blende(max(0, w)); if (w > 0) requestAnimationFrame(f); else hell = 0; }; f(); }
   function werten(erg) {                                  // vor dem Zurückkehren auf die Karte: Kerzen eintragen
     const a = stand(), i = STRECKEN.indexOf(erg.strecke), alt = a.k[erg.strecke.id] | 0; erg.frisch = erg.kerzen & ~alt; erg.lohn = zahlVon(erg.frisch) * (erg.strecke.kampf ? LOHN * 5 : LOHN); a.k[erg.strecke.id] = alt | erg.kerzen; konto.sterne += erg.lohn; erg.i = i; if (an) aufraeumen();
@@ -345,15 +358,15 @@ export function abenteuer(K) {
     if (!gebaut) bauen(); B.visible = true; ui.hidden = false; neuKamera = true; ergebnis = erg && (erg.gewonnen || erg.grund) ? erg : null; hell = 1; K.blende(1);
     if (erg) { held = wegStelle(erg.i); gewaehlt = erg.gewonnen && !erg.strecke.kampf && erg.frisch & 1 ? erg.i : erg.i; } else { gewaehlt = naechste(); held = wegStelle(gewaehlt); }
     zeigen();
-    if (erg && erg.gewonnen && erg.strecke.kampf) filmAn("schluss"); else if (!stand().film) filmAn("anfang");
+    if (erg && erg.gewonnen && erg.strecke.kampf && !(stand().film > 1)) filmAn("schluss"); else if (!stand().film) filmAn("anfang");
     else if (erg && erg.gewonnen) { if (erg.frisch) ton.rekord(); else ton.ende(); weiterTakt = .001; } else if (ergebnis) ton.ende();
   }
-  let weiterTakt = 0;                                     // nach einem Sieg wandert die Figur von selbst zur nächsten Strecke
+  let weiterTakt = 0;                                     // sind alle Kerzen einer Strecke an, wandert die Figur von selbst zur nächsten
   function zu() { B.visible = false; ui.hidden = true; if (film) { film = null; ui.classList.remove("film"); } for (const g of gaeste) g.gruppe.visible = false; if (buehneAuto) buehneAuto.g.visible = false; weiterTakt = 0; ergebnis = null; }
 
   // ---------- Filmszenen ----------
   function filmAn(art) {
-    leute(); film = { art, t: 0, dauer: art === "anfang" ? 14.6 : 13, da: new Set() }; ui.classList.add("film"); $(".ab-weiter").hidden = false; neuKamera = true; hell = 1; ergebnis = art === "schluss" ? ergebnis : null;
+    leute(); film = { art, t: 0, dauer: art === "anfang" ? 14.6 : 11.6, da: new Set() }; ui.classList.add("film"); $(".ab-weiter").hidden = false; neuKamera = true; hell = 1; ergebnis = art === "schluss" ? ergebnis : null;
     gaeste.forEach((g) => { g.gruppe.visible = true; }); buehneAuto.g.visible = true; buehneTorte.visible = false; buehneTorte.rotation.set(0, 0, 0); tischTorte.visible = true;
     buehneAuto.fahrer.gruppe.position.set(0, .1, .18); buehneAuto.fahrer.gruppe.rotation.y = 0; buehneAuto.k.rotation.set(0, 0, 0); buehneAuto.k.position.set(0, 0, 0);
   }
@@ -372,7 +385,7 @@ export function abenteuer(K) {
     // Auto: braust von rechts heran, bremst vor dem Tisch, fährt auf dem Weg davon
     if (f < 3) a.position.set(14, 0, 11.8); else if (f < 4.7) { const u = 1 - (1 - teil(f, 3, 4.7)) ** 2.2; a.position.set(13 - 11.8 * u, 0, 11.8); a.rotation.y = PI / 2; A.rollen(dt * 14 * (1 - u)); }
     else if (f < 7.2) { a.position.set(1.2, 0, 11.8); a.rotation.y = PI / 2; }
-    else { const u = weich(teil(f, 7.2, 10.8)) * .72, k = min(WEG.length - 2, floor(u * (WEG.length - 1))), p = WEG[k], n = WEG[k + 1], fr = u * (WEG.length - 1) - k; v2.set(p.x + (n.x - p.x) * fr, 0, p.z + (n.z - p.z) * fr); if (f < 7.7) a.position.lerp(v2, e(dt, 6)); else a.position.copy(v2); drehen(a, Math.atan2(p.x - n.x, p.z - n.z), e(dt, 7)); A.rollen(dt * 7); if ((film.rauch = (film.rauch || 0) - dt) < 0) { film.rauch = .1; K.dampf(a.position.x, .3, a.position.z + 1); } }
+    else { const u = (1 - (1 - teil(f, 7.2, 14.8)) ** 2) * .97, k = min(WEG.length - 2, floor(u * (WEG.length - 1))), p = WEG[k], n = WEG[k + 1], fr = u * (WEG.length - 1) - k; v2.set(p.x + (n.x - p.x) * fr, 0, p.z + (n.z - p.z) * fr); if (f < 7.7) a.position.lerp(v2, e(dt, 6)); else a.position.copy(v2); drehen(a, Math.atan2(p.x - n.x, p.z - n.z), e(dt, 7)); A.rollen(dt * 7); if ((film.rauch = (film.rauch || 0) - dt) < 0) { film.rauch = .1; K.dampf(a.position.x, .3, a.position.z + 1); } }
     A.k.position.y = abs(sin(t * 13)) * .02; A.k.rotation.z = f > 3 && f < 4.9 ? -.05 : 0; haltung(A.fahrer, "sitz", t); if (f > 5 && f < 6.6) { A.fahrer.gruppe.rotation.y = -PI / 2 * weich(teil(f, 5, 5.3)) * (1 - weich(teil(f, 6.2, 6.6))); A.fahrer.arme.forEach((q) => { q.oben.rotation.x = 1.5 + sin(teil(f, 5.1, 6.4) * PI) * .9; }); } else A.fahrer.gruppe.rotation.y = 0;
     // Torte: vom Tisch im Bogen auf die Ladefläche
     A.torte.visible = f > 6.3; tischTorte.visible = f < 5.4; buehneTorte.visible = f >= 5.4 && f <= 6.3; if (buehneTorte.visible) { const u = weich(teil(f, 5.4, 6.3)); A.torte.getWorldPosition(v2); buehneTorte.position.set(0, .88, 14.2).lerp(v2, u); buehneTorte.position.y += sin(u * PI) * 1.1; }
@@ -382,7 +395,7 @@ export function abenteuer(K) {
     einmal("hupe", 2.9, () => ton.anja()); einmal("brems", 4.2, () => { ton.schubs(); K.wackeln(.2); }); einmal("klau", 5.4, () => ton.ducken()); einmal("schreck", 6.4, () => ton.stolpern()); einmal("weg", 7.2, () => ton.abflug()); einmal("mut", 11, () => ton.booster());
     if (f < 3) { const u = weich(f / 3); kameraAuf(mix3([-1.8, 2.9, 22 + w], [0, 2.4, 20.2 + w], u), [0, .95, 14]); }
     else if (f < 5) kameraAuf([-.9, 2.5, 19.8 + w], [.3, 1, 13]);
-    else if (f < 7.2) { const u = weich(teil(f, 5, 7.2)); kameraAuf(mix3([-2 * w, 2, 7.6 - w], [-1 * w, 1.8, 7 - w], u), [.75, 1.05, 12.2]); }
+    else if (f < 7.2) { const u = weich(teil(f, 5, 7.2)); kameraAuf(mix3([-3.7, 2, 7.6], [-3.1, 1.8, 8], u), [.75, 1.05, 12.2]); }   // vor dem Gartentor, sonst verdeckt der Bogen das Auto
     else if (f < 10.8) { const u = weich(teil(f, 7.2, 10.8)); kameraAuf(mix3([.6, 2.6, 19.4 + w], [.4, 4.6, 18.4 + w], u), [a.position.x * .7, .9, max(2, a.position.z - .5)]); }
     else if (f < 11.9) kameraAuf([-3.5 - w * .35, 1.3, 10.3 - w * .35], [-.85, .95, 13.05]);
     else { const u = weich(teil(f, 11.9, 14.6)); kameraAuf(mix3([-.3, 2.9, 17 + w], [-.4, 8, 21], u), mix3([-.8, .8, 11], [-.4, 0, 4], u)); }
@@ -394,16 +407,16 @@ export function abenteuer(K) {
       a.position.set(bx - .2, 0, bz + 7.6 - 4.6 * (1 - (1 - u) ** 1.6)); a.rotation.y = 0; A.k.rotation.y = sin(u * PI * 2) * .5 * (1 - u); A.k.rotation.x = u >= 1 ? .22 * max(0, 1 - teil(f, 1.25, 1.8)) * -1 : 0; A.rollen(dt * 5 * (1 - u));
       if (f < 1.25) { haltung(A.fahrer, "sitz", t); F.position.set(0, .1, .18); F.rotation.y = 0; } else { const q = teil(f, 1.25, 2.15); haltung(A.fahrer, q < 1 ? "fliegt" : "sitz", t); F.position.set(.2 * q, .1 + sin(q * PI) * 1.9 + .02 * q, .18 - 3.05 * q); F.rotation.y = q * PI; if (q >= 1) A.fahrer.arme.forEach((x, i) => { x.oben.rotation.set(sin(t * 6 + i) * .2, 0, (i ? 1 : -1) * 1); }); }
       A.torte.visible = f < 1.25; buehneTorte.visible = f >= 1.25; const zx = bx - 2.7, zz = bz + 3.1;
-      if (f >= 1.25) { const q = teil(f, 1.25, 3.3); buehneTorte.position.set(a.position.x + (zx - a.position.x) * q, 1 + (q < 1 ? 4 * 3.1 * q * (1 - q) : 0) + .92 * q, a.position.z + 1.1 + (zz - .25 - a.position.z - 1.1) * q); buehneTorte.rotation.set(0, q * 7, sin(q * PI) * .25); }
+      if (f >= 1.25) { const q = teil(f, 1.25, 3.3); buehneTorte.position.set(a.position.x + (zx - a.position.x) * q, 1 + (q < 1 ? 4 * 2.2 * q * (1 - q) : 0) + .92 * q, a.position.z + 1.1 + (zz - .25 - a.position.z - 1.1) * q); buehneTorte.rotation.set(0, q * 7, sin(q * PI) * .25); }
       const lauf = teil(f, .7, 2.9); g.visible = true; g.position.set(zx - .3 * (1 - lauf), 0, zz + 5 * (1 - lauf)); if (lauf < 1) { haltung(s, "lauf", t); g.rotation.y = 0; if (lauf > .55) s.arme && s.arme.forEach((x) => { x.oben.rotation.set(2.4, 0, 0); }); } else { drehen(g, PI * .92, e(dt, 6)); haltung(s, "hebt", t); }
       einmal("rutsch", .1, () => ton.schubs()); einmal("hui", 1.25, () => ton.sprung()); einmal("platsch", 2.12, () => { ton.knall(); K.wackeln(.3); for (let i = 0; i < 3; i++) K.konfetti(bx, .8, bz, ["#ffffff", "#8fdcff", "#5fb8f0"], 22, 1.1 + i * .25); }); einmal("fang", 3.3, () => { ton.rekord(); K.konfetti(zx, 2.8, zz, BUNT, 20, .8); });
-      if (f < 2.7) kameraAuf([bx - 4.6 * w, 2.5, bz + 6.4 * w], [bx + .5, 1, bz + 1.4]); else { const q = weich(teil(f, 2.7, 5.4)); kameraAuf(mix3([zx + .7, 1.9, zz + 5.2 * w], [zx + .3, 1.6, zz + 4.3 * w], q), [zx, 1.35, zz]); }
+      if (f < 2.7) kameraAuf([bx - 2.4, 3.1, bz + 8 * w], [bx - 1.1, 1 + .7 * weich(teil(f, 1.2, 1.9)), bz + 1.2]); else { const q = weich(teil(f, 2.7, 5.4)); kameraAuf(mix3([zx + .7, 1.9, zz + 5.2 * w], [zx + .3, 1.6, zz + 4.3 * w], q), [zx, 1.35, zz]); }
     } else {                                              // das Fest
       a.visible = true; if (!film.da.has("fest")) { film.da.add("fest"); hell = 1; ton.rekord(); a.position.set(-5.2, 0, 13.4); a.rotation.y = -.6; A.k.rotation.set(0, 0, 0); A.torte.visible = false; buehneTorte.visible = false; tischTorte.visible = true; F.position.set(0, 0, 0); } A.rollen(0);
       gaeste.forEach((q, i) => { const [x, z] = PLATZ[i]; q.gruppe.visible = true; q.gruppe.position.set(i === 2 ? 2.7 : x, 0, i === 2 ? 14.3 : 12.75); schau(q.gruppe, x * .7, 20); haltung(q, "jubel", t + i * .5, .8); });
       a.updateMatrixWorld(); v2.set(-.72, 0, 12.6); a.worldToLocal(v2); F.position.copy(v2); F.rotation.y = PI - a.rotation.y; haltung(A.fahrer, "klatschen", t); g.position.set(.62, 0, 12.6); g.rotation.y = PI; haltung(s, "jubel", t);
       if ((film.funke = (film.funke || 0) - dt) < 0) { film.funke = .55; K.konfetti((Math.random() - .5) * 5, 2.4 + Math.random(), 12.5, BUNT, 14, .8); v1.set(-.72, 1.1, 12.7); K.funkeln(v1, "#8fdcff", 3); }
-      const q = weich(teil(f, 5.4, 12.6)); kameraAuf(mix3([.8, 1.9, 19 + w * .4], [0, 3.6, 21.5 + w * 1.6], q), mix3([0, 1.1, 13.4], [0, 1.3, 13], q));
+      const q = weich(teil(f, 5.4, 11.2)); kameraAuf(mix3([.8, 1.9, 19 + w * .4], [0, 3.6, 21.5 + w * 1.6], q), mix3([0, 1.1, 13.4], [0, 1.3, 13], q));
     }
   }
 
@@ -417,8 +430,8 @@ export function abenteuer(K) {
     } else {
       const ziel = wegStelle(gewaehlt), d = ziel - held, geht = abs(d) > .5; held += sign(d) * min(abs(d), dt * 26); const k = max(0, min(WEG.length - 2, floor(held))), p = WEG[k], n = WEG[k + 1], fr = held - k; g.position.set(p.x + (n.x - p.x) * fr, .17, p.z + (n.z - p.z) * fr);
       if (geht) { const q = d > 0 ? 1 : -1; drehen(g, Math.atan2((p.x - n.x) * q, (p.z - n.z) * q), e(dt, 10)); haltung(s, "lauf", t); } else { drehen(g, PI, e(dt, 6)); haltung(s, ergebnis && ergebnis.gewonnen ? "jubel" : "steht", t, .8); }
-      g.scale.setScalar(1.25); if (weiterTakt && (weiterTakt += dt) > 2.6) { weiterTakt = 0; const i = naechste(); if (ergebnis && ergebnis.frisch & 1 && i !== gewaehlt) { gewaehlt = i; ergebnis = null; zeigen(); ton.spur(); } }
-      licht.weit = 17; licht.ort = [0, -1]; if (hoch) { fov = 44; kPos.set(sin(t * .14) * .5, 25.5, 24.5); kZiel.set(0, 0, -1.2); vy = .145; } else { fov = 38; kPos.set(sin(t * .14) * .5, 24, 27); kZiel.set(0, 0, -.6); vx = .2; }
+      g.scale.setScalar(1.25); if (weiterTakt && (weiterTakt += dt) > 2.6) { weiterTakt = 0; const i = naechste(); if (ergebnis && ergebnis.frisch & 1 && zahlVon(kerzen(gewaehlt)) === 3 && i !== gewaehlt) { gewaehlt = i; ergebnis = null; zeigen(); ton.spur(); } }
+      licht.weit = 17; licht.ort = [0, -1]; if (hoch) { fov = 44; kPos.set(sin(t * .14) * .5, 25.5, 24.5); kZiel.set(0, 0, -1.2); vy = h < 620 ? .19 : .145; } else { fov = 38; kPos.set(sin(t * .14) * .5, 24, 27); kZiel.set(0, 0, -.6); vx = .2; }
     }
     if (film) g.scale.setScalar(1);
     kam.position.copy(kPos); kam.fov = fov; if (vx || vy) kam.setViewOffset(b, h, vx * b, vy * h, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateProjectionMatrix(); kam.lookAt(kZiel); kam.updateMatrixWorld(); neuKamera = false;

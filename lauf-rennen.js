@@ -17,7 +17,7 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
   const standZeile = document.createElement("p"); standZeile.className = "lr-info lr-raum-stand"; standZeile.hidden = true;
   $(".lr-spieler").before(standZeile);
   try { nameFeld.value = localStorage.getItem("froebelinchen-name") || ""; } catch (e) {}
-  try { const k = localStorage.getItem("froebelinchen-konto-name"); if (k) { nameFeld.value = JSON.parse(k); nameFeld.readOnly = true; } } catch (e) {}
+  try { const k = localStorage.getItem("froebelinchen-konto-name"); if (k) { nameFeld.value = JSON.parse(k); nameFeld.readOnly = true; nameFeld.closest("label").hidden = true; } } catch (e) {}
 
   const zeigen = (teil) => { for (const t of [teilStart, teilWarten, teilZaehler, teilLobby]) t.hidden = t !== teil; };
   const melden = (text, fehler) => { status.textContent = text; status.classList.toggle("fehler", !!fehler); };
@@ -42,7 +42,10 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
   function neuVerbinden(gleich) {
     if (!rolle || neuTimer) return;
     if (++versuche > 60) return abbruch("Verbindung verloren. Bitte noch einmal versuchen.");
-    if (!laeuft && rolle === "gastgeber" && !zaehler && !imRaum) $(".lr-info").textContent = "Verbinde neu …";
+    if (!laeuft && !zaehler && !imRaum) {
+      const weg = versuche > 2 && "Keine Verbindung. Bist du online? Ich versuche es weiter …";
+      if (rolle === "gastgeber") $(".lr-info").textContent = weg || "Verbinde neu …"; else if (weg) melden(weg, true);
+    }
     neuTimer = setTimeout(() => { neuTimer = null; leitung(); }, gleich ? 50 : Math.min(4000, 600 * versuche));
   }
   function verbinden(bereit) {
@@ -92,6 +95,7 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
       const text = String(p.text || "").slice(0, 200);
       if (text && !verboten(text)) chatZeile(er.name, text, false);
     } else if (art === "tschuess" && imRaum && p.id !== ich) gegnerWeg();
+    else if (art === "tschuess" && zaehler && p.id !== ich) { clearInterval(zaehler); zaehler = null; imRaum = true; gegnerWeg(); }   // beim Herunterzählen gegangen: nicht gegen niemanden loslaufen
     else if (art === "tschuess" && laeuft && er && p.id !== ich) { erFort = true; weg(); }   // nach dem Rennen gegangen: keine Revanche mehr möglich
     else if (art === "start" && rolle === "gast" && p.an === ich && imRaum && !zaehler && !laeuft) herunterzaehlen(p.seed | 0);
     else if (art === "voll" && p.an === ich && !imRaum && !zaehler && !laeuft) abbruch("Dieses Rennen ist schon voll.");
@@ -113,6 +117,7 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
     zeigen(teilLobby); melden(""); raumZeigen(); statusSenden();
     clearInterval(raumTakt);
     raumTakt = setInterval(() => {
+      if (!verbunden) { erZuletzt = Date.now(); $(".lr-raum-info").textContent = "Keine Verbindung. Ich versuche es weiter …"; return; }   // das eigene Netz fehlt, nicht der Gegner
       statusSenden();
       if (Date.now() - erZuletzt > 12000) gegnerWeg();       // meldet sich nicht mehr: hat die Lobby verlassen
     }, 1500);
@@ -137,9 +142,9 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
   }
   function startPruefen() {                               // der Gastgeber gibt den Start, sobald beide bereit sind
     if (rolle !== "gastgeber" || !imRaum || !ichBereit || !erBereit || zaehler || laeuft) return;
-    const seed = Math.floor(Math.random() * 2147483647), start = () => rufen("start", { an: er.id, seed });
-    start(); setTimeout(start, 250); setTimeout(start, 600);  // dreimal, falls eine Nachricht verloren geht
+    const seed = Math.floor(Math.random() * 2147483647), an = er.id, start = () => { if (zaehler) rufen("start", { an, seed }); };
     herunterzaehlen(seed);
+    start(); setTimeout(start, 250); setTimeout(start, 600);  // dreimal, falls eine Nachricht verloren geht
   }
   function gegnerWeg() {
     if (!imRaum) return;
@@ -217,16 +222,16 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
       if (n === 6) melden("Der Gastgeber antwortet noch nicht. Ich versuche es weiter …");
       rufen("hallo", { id: ich, name: name() });
     };
-    verbinden(() => { clearInterval(hallo); hallo = null; if (zaehler || laeuft || imRaum) return; klopfen(); hallo = setInterval(klopfen, 1200); });
+    verbinden(() => { clearInterval(hallo); hallo = null; if (zaehler || laeuft || imRaum) return; melden("Suche das Rennen …"); klopfen(); hallo = setInterval(klopfen, 1200); });
   });
   $(".lr-teilen").addEventListener("click", async () => {
     const link = `${location.origin}${location.pathname}?rennen=${code}`, text = `Wettrennen bei Fröbelinchen rennt! Code: ${code}`;
     try {
       if (navigator.share) await navigator.share({ title: "Fröbelinchen rennt", text, url: link });
       else { await navigator.clipboard.writeText(link); $(".lr-info").textContent = "Link kopiert. Warte auf deinen Gegner …"; }
-    } catch (e) {}
+    } catch (e) { if (e.name !== "AbortError") $(".lr-info").textContent = "Teilen geht hier nicht. Sag deinem Gegner einfach den Code."; }
   });
-  const zu = () => { feld.hidden = true; if (!laeuft) { if (imRaum) rufen("tschuess", { id: ich }); trennen(); vergessen(); zeigen(teilStart); melden(""); } };
+  const zu = () => { feld.hidden = true; if (!laeuft) { if (imRaum || zaehler) rufen("tschuess", { id: ich }); trennen(); vergessen(); zeigen(teilStart); melden(""); } };
   $(".lr-x").addEventListener("click", zu);
   knopf.addEventListener("click", () => oeffnen());
 
@@ -237,8 +242,9 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
     else if (rolle === "gastgeber") zeigen(zaehler ? teilZaehler : teilWarten);     // wartet schon mit einem Code: dort weitermachen
     else { zeigen(teilStart); melden(""); if (mitCode) codeFeld.value = String(mitCode).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); }
     feld.hidden = false;
+    if (mitCode && !rolle && codeFeld.value.length === 4 && name() && !nameFehler(name())) $(".lr-form").requestSubmit();   // Einladungslink: gleich beitreten
   }
-  function ende() { if (er && (imRaum || laeuft)) rufen("tschuess", { id: ich }); trennen(); }
+  function ende() { if (er && (imRaum || zaehler || laeuft)) rufen("tschuess", { id: ich }); trennen(); }
   // Seite wurde neu geladen, während ein Rennen auf den Gegner wartete (höchstens 15 Minuten her): mit demselben Code weiter warten
   let wartet = false;
   try {

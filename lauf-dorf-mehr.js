@@ -122,8 +122,8 @@ export function mehr(X) {
     if (a.a === "bring") return [q.b, `Hol ${q.n}`, "Hinlaufen", () => zuDing(d)];
     return [q.b, `Sammle fünf ${q.n}`, "Hinlaufen", () => { const z = naechstes(); if (z) zuDing(z); }, "", (5 - dinge.length) / 5, `${5 - dinge.length} von 5`];
   }
-  function leisteAngebot() { const w = aufgabe && !aufgabe.s ? geber() : null; return w ? ["❗", `${K.name(w.id)} braucht Hilfe`, "Helfen", () => { const z = geber(); if (z) X.zuWem(z, () => tippen(z)); }, "da", -1, `Aufgabe ${nummer()} von ${D.auf.l.length}`] : null; }
-  const pfeilZiel = () => { if (!aufgabe || !aufgabe.s) return null; const w = zielPerson(); if (w) return w; const d = naechstes(); return d && (aufgabe.a !== "such" || tippZeit > 0) ? d : null; };
+  function leisteAngebot() { const w = aufgabe && !aufgabe.s ? geber() : null; return w ? ["❗", `${K.name(w.id)} braucht Hilfe`, "Helfen", () => { const z = geber(); if (z) X.zuWem(z, () => tippen(z)); }, "da", -1, `Aufgabe ${nummer()} von ${D.auf.l.length} · ♥\uFE0E und ${LOHN} ★`] : null; }
+  const pfeilZiel = () => { if (spiel) return spiel.hilfe || null; if (!aufgabe || !aufgabe.s) return null; const w = zielPerson(); if (w) return w; const d = naechstes(); return d && (aufgabe.a !== "such" || tippZeit > 0) ? d : null; };
   const wartet = (w) => w.tun !== "gast" && !!aufgabe && !spiel && w === zielPerson();
 
   // ---------- Kleine Spiele: gemeinsamer Rahmen ----------
@@ -135,9 +135,10 @@ export function mehr(X) {
   }
   function freigeben() { for (const w of gaeste) if (w.tun === "gast") { w.tun = "stehen"; w.zeit = .5 + random() * 2; w.g.visible = true; } gaeste.length = 0; }
   function start(art) {
-    X.schliessen(); aufraeumen(); const p = X.wer().ich; if (!p) return; p.ziele = []; p.dann = null; p.tut = null; spiel = { art, t: 0, vor: 2.4, strafe: 0, zurueck: [p.x, p.z] }; ui.classList.add("spielt"); fertigK.hidden = true; uhrK.hidden = false; BAHN[art](); spiel.zahl = 0; uhr(); ton.ring();
+    X.schliessen(); X.aussteigen(); aufraeumen(); const p = X.wer().ich; if (!p) return; p.ziele = []; p.dann = null; p.tut = null; spiel = { art, t: 0, vor: 2.4, strafe: 0, zurueck: [p.x, p.z] }; ui.classList.add("spielt"); fertigK.hidden = true; uhrK.hidden = false; BAHN[art](); spiel.zahl = 0; uhr(); ton.ring();
   }
-  function uhr() { uhrK.firstChild.textContent = sek(spiel.t); uhrK.lastChild.textContent = spiel.text || ""; }
+  const REGEL = { rutsche: "Wische zu den Sternen für mehr Tempo", versteck: "Lauf dorthin, wo es wackelt", backen: "Bau den Kuchen von unten nach oben nach" };   // steht beim Herunterzählen unter der Uhr
+  function uhr() { uhrK.firstChild.textContent = sek(spiel.t); uhrK.lastChild.textContent = (spiel.vor > 0 || spiel.t < 1.5) && REGEL[spiel.art] || spiel.text || ""; }
   function spielSchritt(dt, t) {
     const s = spiel; if (!s) return;
     if (s.vor > 0) { s.vor -= dt; const n = Math.ceil(s.vor / .8); if (n !== s.zahl) { s.zahl = n; startK.hidden = false; startK.textContent = n > 0 ? n : "Los!"; startK.style.animation = "none"; void startK.offsetWidth; startK.style.animation = ""; ton[n > 0 ? "ring" : "booster"](); } if (s.vor <= 0) setTimeout(() => { startK.hidden = true; }, 550); }
@@ -146,7 +147,7 @@ export function mehr(X) {
   function geschafft() {
     const s = spiel, alt = +D.zeiten[s.art] || 0, zeit = Math.round(s.t * 10) / 10, neu = !alt || zeit < alt; s.fertig = true; uhr(); if (neu) D.zeiten[s.art] = zeit; if (!D.spielt || D.spielt.tag !== X.heute()) D.spielt = { tag: X.heute() };
     const lohn = D.spielt[s.art] ? 0 : SPIELLOHN; if (lohn) { D.spielt[s.art] = 1; konto.sterne += lohn; } K.speichern(); ton[neu ? "rekord" : "booster"]();
-    s.nach = setTimeout(() => { if (spiel !== s) return; uhrK.hidden = true; backK.hidden = true; $(".ld-fertig .ld-name").textContent = neu ? "Neue Bestzeit!" : "Geschafft!"; $(".ld-ergebnis").textContent = `${sek(zeit)} s`; $(".ld-best").textContent = [neu ? (alt ? `Vorher ${sek(alt)} s` : "") : `Bestzeit ${sek(D.zeiten[s.art])} s`, lohn ? `+${lohn} ★` : ""].filter(Boolean).join(" · "); fertigK.hidden = false; X.anzeigen(); }, 1300);
+    s.nach = setTimeout(() => { if (spiel !== s) return; uhrK.hidden = true; backK.hidden = true; $(".ld-fertig .ld-name").textContent = neu ? "Neue Bestzeit!" : "Geschafft!"; $(".ld-ergebnis").textContent = `${sek(zeit)} s`; $(".ld-best").textContent = [neu ? (alt ? `Vorher ${sek(alt)} s` : "") : `Bestzeit ${sek(D.zeiten[s.art])} s`, lohn ? `+${lohn} ★` : `Morgen wieder +${SPIELLOHN} ★`].filter(Boolean).join(" · "); fertigK.hidden = false; X.anzeigen(); }, 1300);
   }
   function aufraeumen() {
     const s = spiel; if (!s) return; clearTimeout(s.nach); spiel = null; for (const o of s.weg || []) G.remove(o); freigeben(); const p = X.wer().ich; if (p) { p.tun = "held"; p.vx = p.vz = p.v = 0; [p.x, p.z] = s.zurueck; p.g.rotation.set(0, p.yaw, 0); p.f.koerper.rotation.x = 0; }
@@ -172,7 +173,8 @@ export function mehr(X) {
     }
     const g = new T.Group(), netz = b.netz(M.matt, false); netz.frustumCulled = false; g.add(netz); G.add(g);
     const sg = new Bau().add(sternForm(.36, .5, .12), "#ffc93a", { ao: 0 }).geo(), kg = new Bau().add(kugel(.5, 12, 8), "#ffffff", { sy: .7, ao: .15, oben: "#ffffff" }).add(kugel(.3, 9, 7), "#e8f2ff", { x: .3, y: .1 }).add(kugel(.28, 9, 7), "#e8f2ff", { x: -.32, y: .05 }).geo(), dinge = [];
-    let k_ = 0; for (let s = 16; s < L - 14; s += 8.2, k_++) { const a = sin(k_ * 2.1) * .85; for (let j = 0; j < 3; j++) dinge.push({ s: s + j * 1.7, a, stern: true }); if (k_ % 2) dinge.push({ s: s + 1.7, a: a > 0 ? a - 1.05 : a + 1.05, stern: false }); if (k_ > 8 && k_ % 3 === 0) dinge.push({ s: s + 5.2, a: a * .4, stern: false }); }
+    // Sterne bringen Tempo. Sie liegen nie ganz außen, wohin die Fliehkraft trägt: ohne Lenken dauert es rund 20 s, gut gelenkt 14 s
+    let k_ = 0; for (let s = 16; s < L - 14; s += 8.2, k_++) { const a = sin(k_ * 2.1) * .68; for (let j = 0; j < 3; j++) dinge.push({ s: s + j * 1.7, a, stern: true }); if (k_ % 2) dinge.push({ s: s + 1.7, a: a > 0 ? a - 1.05 : a + 1.05, stern: false }); if (k_ > 8 && k_ % 3 === 0) dinge.push({ s: s + 5.2, a: a * .4, stern: false }); }
     for (const d of dinge) { d.o = new T.Mesh(d.stern ? sg : kg, d.stern ? M.licht : M.matt); g.add(d.o); }
     rutsche = { g, L, n, O, R, N, V, dinge };
   }
@@ -185,17 +187,17 @@ export function mehr(X) {
   function rutscheAn() {
     if (!rutsche || rutsche.y !== boden(-60)) { if (rutsche) G.remove(rutsche.g); rutscheBauen(); rutsche.y = boden(-60); } rutsche.g.visible = true;
     Object.assign(spiel, { s: 6, v: 0, a: 0, za: 0, wackel: 0, sterne: 0, folge: 0, k: 1 }); for (const d of rutsche.dinge) { d.weg = false; lage(d.s, d.a, d.stern ? .5 : .28, L1); d.o.position.copy(L1.p); d.o.rotation.y = Math.atan2(L1.v.x, L1.v.z); }
-    X.wer().ich.tun = "bahn"; spiel.text = "Wische links und rechts";
+    X.wer().ich.tun = "bahn";
   }
   function rutscheSchritt(dt, t) {
     const s = spiel, p = X.wer().ich, B = rutsche; if (!p) return;
     if (s.vor <= 0 && !s.fertig) {
-      const tz = X.tasten; if (tz.size) s.za += ((tz.has("ArrowRight") || tz.has("KeyD") ? 1 : 0) - (tz.has("ArrowLeft") || tz.has("KeyA") ? 1 : 0)) * dt * 3.2; const soll = 11.5 + 3 * s.s / B.L; s.v += (soll - s.v) * e(dt, s.v < soll ? 1.6 : .35);
+      const tz = X.tasten; if (tz.size) s.za += ((tz.has("ArrowRight") || tz.has("KeyD") ? 1 : 0) - (tz.has("ArrowLeft") || tz.has("KeyA") ? 1 : 0)) * dt * 3.2; const soll = 9 + 3 * s.s / B.L; s.v += (soll - s.v) * e(dt, s.v < soll ? 1.6 : .35);
       s.za -= L1.kruemmung * s.v * s.v * dt * .03; s.za = max(-1.12, min(1.12, s.za)); s.a += (s.za - s.a) * e(dt, 9); s.s += s.v * dt; s.wackel = max(0, s.wackel - dt * 1.6);
       for (const d of B.dinge) if (!d.weg && abs(d.s - s.s) < .5 + s.v * dt * .5 && abs(d.a - s.a) < (d.stern ? .42 : .34)) {
-        d.weg = true; if (d.stern) { s.v = min(20, s.v + 1.15); s.sterne++; ton.stern(s.folge++ % 6); if (s.sterne % 3 === 0) K.funken(d.o.position.x, d.o.position.y, d.o.position.z, ["#ffd24a", "#ffffff"], 5, .5); } else { s.v *= .42; s.wackel = 1; s.folge = 0; K.puff(d.o.position.x, d.o.position.y, d.o.position.z); ton.spur(); if (navigator.vibrate) navigator.vibrate(30); }
+        d.weg = true; if (d.stern) { s.v = min(21, s.v + 1.15); s.sterne++; ton.stern(s.folge++ % 6); if (s.sterne % 3 === 0) K.funken(d.o.position.x, d.o.position.y, d.o.position.z, ["#ffd24a", "#ffffff"], 5, .5); } else { s.v *= .65; s.wackel = 1; s.folge = 0; K.puff(d.o.position.x, d.o.position.y, d.o.position.z); ton.spur(); if (navigator.vibrate) navigator.vibrate(30); }
       }
-      s.text = `${s.sterne} ★`; if (s.s >= B.L - 3) { s.s = B.L - 3; geschafft(); K.funken(L1.p.x, L1.p.y + 2, L1.p.z, ["#ff6a8c", "#ffd24a", "#6fd3c4", "#ffffff"], 40); p.winken = 3; }
+      s.text = `Noch ${max(0, Math.round(B.L - 3 - s.s))} m`; if (s.s >= B.L - 3) { s.s = B.L - 3; geschafft(); K.funken(L1.p.x, L1.p.y + 2, L1.p.z, ["#ff6a8c", "#ffd24a", "#6fd3c4", "#ffffff"], 40); p.winken = 3; }
     }
     for (const d of B.dinge) { const w = d.s - s.s; d.o.visible = !d.weg && w > -1.4 && w < 35; if (d.o.visible) d.o.scale.setScalar(max(.01, min(1, (35 - w) / 6))); if (d.stern && d.o.visible) d.o.rotation.y += dt * 3; }
     lage(s.s, s.a, 0, L1); const c = cos(s.a), si = sin(s.a); v1.copy(L1.r).multiplyScalar(c).addScaledVector(L1.n, si); v2.copy(L1.n).multiplyScalar(c).addScaledVector(L1.r, -si); v3.copy(L1.v).negate(); m4.makeBasis(v1, v2, v3); p.g.quaternion.setFromRotationMatrix(m4); p.g.rotateZ(sin(t * 22) * .16 * s.wackel - (s.za - s.a) * .25);
@@ -217,10 +219,11 @@ export function mehr(X) {
   function versteckSchritt(dt) {
     const s = spiel, p = X.wer().ich; if (s.vor > 0) { for (const w of gaeste) w.g.visible = false; return; }
     if (!s.fertig && (s.hinweis -= dt) < 0) { s.hinweis = 1.7; const l = s.plaetze.filter((q) => q.w && !q.offen); if (l.length) { const q = l[(s.runde = (s.runde || 0) + 1) % l.length]; q.wackel = 1; X.zeichen(q.w, ["🤭", "👀", "🤫"]); } }
+    if ((s.seit = (s.seit || 0) + dt) > 8 && !s.fertig) { const l = s.plaetze.filter((q) => q.w && !q.offen); s.hilfe = l.sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0] || null; } else s.hilfe = null;   // acht Sekunden nichts gefunden: der Pfeil am Boden hilft
     for (const q of s.plaetze) {
       q.wackel = max(0, q.wackel - dt * .9); q.o.rotation.z = sin(q.wackel * 24) * .09 * q.wackel;
       if (!q.offen && !s.fertig && hypot(q.x - p.x, q.z - p.z) < 1.9) {
-        q.offen = .001; K.puff(q.x, q.o.position.y + .8, q.z); if (q.w) { const w = q.w; w.versteckt = false; w.g.visible = true; w.huepf = 1.35; w.winken = 3; w.yaw = Math.atan2(w.x - p.x, w.z - p.z); s.da++; s.text = `${s.da} von ${s.n} gefunden`; ton.booster(); X.zeichen(w, ["😆", "🎉"]); K.funken(q.x, q.o.position.y + 1, q.z, undefined, 16); if (s.da >= s.n) { geschafft(); s.zurueck = [p.x, p.z]; for (const g of gaeste) { g.huepf = 1.35; g.winken = 3; } } } else ton.spur();
+        q.offen = .001; K.puff(q.x, q.o.position.y + .8, q.z); if (q.w) { const w = q.w; w.versteckt = false; w.g.visible = true; w.huepf = 1.35; w.winken = 3; w.yaw = Math.atan2(w.x - p.x, w.z - p.z); s.da++; s.seit = 0; s.text = `${s.da} von ${s.n} gefunden`; ton.booster(); X.zeichen(w, ["😆", "🎉"]); K.funken(q.x, q.o.position.y + 1, q.z, undefined, 16); if (s.da >= s.n) { geschafft(); s.zurueck = [p.x, p.z]; for (const g of gaeste) { g.huepf = 1.35; g.winken = 3; } } } else ton.spur();
       }
       if (q.offen && q.offen < 1) { q.offen = min(1, q.offen + dt * 3.5); q.o.scale.setScalar(max(.001, 1 - q.offen * q.offen)); if (q.offen === 1) q.o.visible = false; }
     }
@@ -251,8 +254,8 @@ export function mehr(X) {
   function zutaten() { const s = spiel, [a] = s.torten[s.nr][s.i]; [...$(".ld-zutaten").children].forEach((k, i) => { k.innerHTML = tortenBild([[a, i]]); k.setAttribute("aria-label", { b: ["Heller Boden", "Schokoboden", "Erdbeerboden"], c: ["Sahne", "Minzcreme", "Himbeercreme"], t: ["Kirschen", "Stern", "Kerzen"] }[a][i]); }); [...$(".ld-bestellung").querySelectorAll("i")].reverse().forEach((q, i) => q.classList.toggle("jetzt", i === s.i)); }
   [...$(".ld-zutaten").children].forEach((k, i) => k.addEventListener("pointerdown", () => {
     const s = spiel; if (!s || s.art !== "backen" || s.vor > 0 || s.fertig || s.pause > 0) return; const l = s.torten[s.nr], [a, r] = l[s.i];
-    if (i !== r) { s.t += 2; k.classList.remove("falsch"); void k.offsetWidth; k.classList.add("falsch"); ton.spur(); if (navigator.vibrate) navigator.vibrate(40); return; }
-    const m = schicht(a, i); m.position.y = s.h + 1.4; m.userData.y = s.h; s.stapel.add(m); s.h += a === "b" ? .26 : a === "c" ? .1 : 0; s.i++; ton.stern(s.i); if (s.i < l.length) { zutaten(); return; }
+    if (i !== r) { s.t += 2; s.text = "Falsche Schicht: +2 Sekunden"; k.classList.remove("falsch"); void k.offsetWidth; k.classList.add("falsch"); ton.spur(); if (navigator.vibrate) navigator.vibrate(40); return; }
+    const m = schicht(a, i); m.position.y = s.h + 1.4; m.userData.y = s.h; s.stapel.add(m); s.h += a === "b" ? .26 : a === "c" ? .1 : 0; s.i++; s.text = `Kuchen ${s.nr + 1} von ${s.torten.length}`; ton.stern(s.i); if (s.i < l.length) { zutaten(); return; }
     const w = s.kunden[s.nr % s.kunden.length]; if (w) { w.huepf = 1.35; w.winken = 1.2; X.zeichen(w, ["😋", "❤️"]); } s.o.localToWorld(v1.set(0, 1.6, .1)); K.funken(v1.x, v1.y, v1.z, ["#ff9ab4", "#ffd24a", "#ffffff"], 14, .5); ton.booster(); s.nr++; if (s.nr >= s.torten.length) geschafft(); else s.pause = .55;
   }));
   function backenSchritt(dt) {
@@ -331,7 +334,7 @@ export function mehr(X) {
   const PLATZ = { bett: [-1.0, .62, -.8, PI / 2 + PI, true], sofa: [1.55, .62, .1, PI / 2, true] }, STEHT = [-.55, 0, 1.15, PI, false];   // wo die Figur hingeht: x, y, z, Blick (0 schaut nach hinten), sitzt
   function zumHaus() { const p = X.wer().ich; if (!p) return; draussen(0, 3.2); const x = v1.x, z = v1.z; if (hypot(p.x - x, p.z - z) < 2.4) { raumAuf(); return; } X.hinlaufen(x, z, raumAuf, p.z < 3 && abs(p.x) < 6 ? [[0, 8.4]] : []); }
   function raumAuf() {
-    const p = X.wer().ich; if (!p || raum || spiel) return; X.schliessen(); D.haus.da = 1; raum = { fach: KATALOG.find((q) => q.id === "bett"), probe: null, x: -.4, z: 2.0, y: 0, ziel: STEHT, sitzt: false }; p.ziele = []; p.dann = null; p.v = 0; ui.classList.add("wohnt"); raumK.hidden = false; raumBauen(); innen.visible = true; ton.spur(); K.speichern(); blick.neu = true; raumZeigen();
+    const p = X.wer().ich; if (!p || raum || spiel) return; X.schliessen(); X.aussteigen(); D.haus.da = 1; raum = { fach: KATALOG.find((q) => q.id === "bett"), probe: null, x: -.4, z: 2.0, y: 0, ziel: STEHT, sitzt: false }; p.ziele = []; p.dann = null; p.v = 0; ui.classList.add("wohnt"); raumK.hidden = false; raumBauen(); innen.visible = true; ton.spur(); K.speichern(); blick.neu = true; raumZeigen();
   }
   function raumZu() { if (!raum) return; const p = X.wer().ich; raum = null; hausBauen(); raumBauen(); innen.visible = false; haus.visible = true; raumK.hidden = true; ui.classList.remove("wohnt"); if (p) { draussen(0, 3.4); p.tun = "held"; p.x = v1.x; p.z = v1.z; p.yaw = H.ry + PI; p.v = p.vx = p.vz = 0; p.f.fleck.visible = true; } blick.gier = blick.auto = 0; blick.neu = true; X.anzeigen(); }
   const fachK = $(".ld-faecher"), wahlK = $(".ld-auswahl"), kaufK = $(".ld-moebel button");
@@ -385,6 +388,7 @@ export function mehr(X) {
       const w = still || raum || spiel ? null : zielPerson(); pinBei = w; if (w) { const s = aufgabe.s ? wasVon(aufgabe).b : "!"; if (auftragPin.dataset.a !== s) { auftragPin.dataset.a = s; auftragPin.innerHTML = `<i>${s}</i>`; auftragPin.setAttribute("aria-label", aufgabe.s ? "Abgeben" : "Aufgabe annehmen"); } w.g.getWorldPosition(v1); X.setzePin(auftragPin, v1.x, v1.y + 1.9, v1.z, kam, w !== X.wer().redner); } else auftragPin.style.visibility = "hidden";
       const zeig = !still && !raum && !spiel && !D.haus.da && !X.erst(); X.setzePin(hausPin, H.x, haus.position.y + 4.6, H.z, kam, zeig);
     },
+    lohnHeute: (art) => (D.spielt && D.spielt.tag === X.heute() && D.spielt[art] ? "" : `Heute +${SPIELLOHN} ★`),
     bestzeit: (art) => (D.zeiten[art] ? `Bestzeit ${sek(+D.zeiten[art])} s` : ""),
     pruefen: { get aufgabe() { return aufgabe; }, get dinge() { return dinge; }, get spiel() { return spiel; }, get raum() { return raum; }, get rutsche() { return rutsche; }, person: zielPerson, raumAuf, raumZu, nehmen, KATALOG },
   };

@@ -1,6 +1,6 @@
 // Level 2 von „Fröbelinchen rennt“: die Luftwelt. Hier stehen die Bausteine (Flugzeuge, Wolkenmeer, Inseln,
 // Ringe, Heißluftballons, Gewitterwolken, Vogelschwärme). Geflogen wird entlang -z, die Spiellogik steht in lauf.js.
-import { flugStil } from "./stil-flug.js?v=2";
+import { flugStil } from "./stil-flug.js?v=3";
 export function flugWelt(T, W) {
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];
@@ -268,7 +268,34 @@ export function flugWelt(T, W) {
   // Die Größe richtet sich nach dem Kopf; nur lange Hälse wie bei der Giraffe zeigen den ganzen Hals, sonst schaut nur der Kopf über den Rand.
   const halsBox = new T.Box3(), halsMass = new T.Vector3(), halsPunkt = new T.Vector3(), kopfPunkt = new T.Vector3();
   const COCKPIT = { luft: [.4, .26], wasser: [.31, .05], schlitten: [.5, .05] }, KOPF_BREITE = .46, KOPF_MAX = 1.2, KOPF_UEBER_RAND = .27;
+  // Beine, Arme und Rumpf stecken unsichtbar im Fahrzeug, ihre Dreiecke würden trotzdem mitgerechnet: solange gilt eine Fassung ohne sie.
+  // BODEN: Höhe knapp unter Cockpitboden, Deck und Sitzbrett, vom Sitz aus gemessen. Was tiefer liegt, sieht man nie
+  const kurzNetze = new WeakMap(), BODEN = { luft: .33, wasser: .17, schlitten: .22 };
+  function netzKuerzen(f, ort) {
+    const k = f.gruppe.children.find(c => c.isSkinnedMesh); if (!k) return;
+    const geo = k.geometry, weg = k.skeleton.bones.map(b => { for (let o = b; o && o !== f.gruppe; o = o.parent) if (!o.visible) return true; return false; }), art = weg.map(Number).join("") + ort, sitz = f.gruppe.parent;
+    if (!sitz) return;
+    if (!kurzNetze.has(geo)) kurzNetze.set(geo, {});
+    const lager = kurzNetze.get(geo);
+    if (!lager[art]) {
+      const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, ix = geo.index.array, haut = geo.userData.haut || ix.length, zu = new Uint8Array(si.count), neu = []; let hautNeu = 0;
+      const hals = f.hals || f.zopf.parent, dreh = hals.rotation.x, m = new T.Matrix4(), v = new T.Vector3(), p = new T.Vector3(), po = geo.attributes.position; hals.rotation.x = 0;
+      sitz.updateWorldMatrix(true, true); k.skeleton.update(); hals.rotation.x = dreh; const heim = sitz.matrixWorld.clone().invert(), bm = k.skeleton.boneMatrices;
+      for (let i = 0; i < si.count; i++) {
+        p.set(0, 0, 0); zu[i] = 1;
+        for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j), b = si.getComponent(i, j); if (w <= 0) continue; if (!weg[b]) zu[i] = 0; p.addScaledVector(v.fromBufferAttribute(po, i).applyMatrix4(m.fromArray(bm, b * 16)), w); }
+        if (p.applyMatrix4(heim).y < BODEN[ort]) zu[i] = 1;
+      }
+      for (let i = 0; i < ix.length; i += 3) { if (i === haut) hautNeu = neu.length; if (!(zu[ix[i]] && zu[ix[i + 1]] && zu[ix[i + 2]])) neu.push(ix[i], ix[i + 1], ix[i + 2]); }
+      const g = new T.BufferGeometry(); for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]);
+      g.setIndex(neu); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; Object.assign(g.userData, geo.userData, { geteilt: true, haut: hautNeu || neu.length }); lager[art] = g;
+    }
+    const g = lager[art]; f.cockpitNetz = { k, geo, vor: k.onBeforeShadow, nach: k.onAfterShadow };
+    k.geometry = g; k.onBeforeShadow = () => g.setDrawRange(0, g.userData.haut); k.onAfterShadow = () => g.setDrawRange(0, Infinity);
+  }
+  function netzGanz(f) { const c = f.cockpitNetz; if (c) { c.k.geometry = c.geo; c.k.onBeforeShadow = c.vor; c.k.onAfterShadow = c.nach; f.cockpitNetz = null; } }
   function insCockpit(f, ort = "luft") {
+    netzGanz(f);
     const [COCKPIT_Y, COCKPIT_Z] = COCKPIT[ort] || COCKPIT.luft;
     const koerper = f.koerper || f.k, hals = f.hals || f.zopf.parent, g = f.gruppe, person = f.mensch || !f.hals, eltern = g.parent;
     // Bei Personen gehört das Gesicht zum Körpermodell: Es bleibt sichtbar, der Rumpf steckt im Flugzeug.
@@ -285,8 +312,10 @@ export function flugWelt(T, W) {
     if (langerHals) g.position.set(0, COCKPIT_Y - .06 - halsBox.min.y * skala, COCKPIT_Z - (halsPunkt.z + kopfPunkt.z) / 2 * skala);
     else g.position.set(0, COCKPIT_Y + KOPF_UEBER_RAND - kopfPunkt.y * skala, COCKPIT_Z - kopfPunkt.z * skala);
     if (eltern) eltern.add(g);
+    netzKuerzen(f, COCKPIT[ort] ? ort : "luft");
   }
   function ausCockpit(f) {
+    netzGanz(f);
     for (const c of f.cockpitAus || []) c.visible = true;
     f.cockpitAus = null;
   }
@@ -581,7 +610,7 @@ export function flugWelt(T, W) {
     s.quadraticCurveTo(-.82, .54, -.98, .76); s.quadraticCurveTo(-1.14, 1.05, -1.42, 1.06); s.quadraticCurveTo(-1.62, 1.03, -1.56, .86); s.quadraticCurveTo(-1.48, .78, -1.36, .84);
     s.quadraticCurveTo(-1.3, .6, -1.16, .42); s.quadraticCurveTo(-1.05, .26, -.86, .24); s.closePath();
     const koerper = new T.ExtrudeGeometry(s, { depth: .94, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 2, curveSegments: 14 }).translate(0, 0, -.47).rotateY(-Math.PI / 2);
-    const entlang = (x, p, r, n = 80) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(([z, y]) => new T.Vector3(x, y, z))), n, r, 7, false);
+    const entlang = (x, p, r, n = 48) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(([z, y]) => new T.Vector3(x, y, z))), n, r, 6, false);
     const OBEN = [[1.08, .78], [.9, .72], [.78, .54], [.2, .52], [-.5, .52], [-.82, .57], [-.98, .78], [-1.14, 1.05], [-1.42, 1.08], [-1.59, 1.02], [-1.56, .87], [-1.4, .84]];
     const KUFE = [[1.42, .08], [1.3, .03], [.3, .03], [-.8, .03], [-1.35, .12], [-1.72, .42], [-1.86, .76], [-1.74, .98], [-1.56, .96]];
     return {
@@ -636,6 +665,6 @@ export function flugWelt(T, W) {
     g.userData.fahnen = fahnen; g.userData.masten = masten;
     return g;
   }
-  const { sammeln, schwarm, luftSchritt, bojenBlinken, pylone, boje, heissluftballon, gewitter, voegel, regenbogen } = FS;
-  return { sammeln, schwarm, luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, schlitten, tor, boot, pylone, boje, flieger, ring, heissluftballon, gewitter, voegel, regenbogen, wolkenBallen };
+  const { sammeln, schwarm, stern, luftSchritt, bojenBlinken, pylone, boje, heissluftballon, gewitter, voegel, regenbogen } = FS;
+  return { sammeln, schwarm, stern, luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, schlitten, tor, boot, pylone, boje, flieger, ring, heissluftballon, gewitter, voegel, regenbogen, wolkenBallen };
 }

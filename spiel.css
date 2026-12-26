@@ -170,6 +170,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-rahmen .lauf-zu { display: none; position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); z-index: 4; }
 .lauf-rahmen.vollbild .lauf-zu { display: block; }
 .lauf-steuer { position: absolute; top: calc(var(--so) + 4px); right: calc(var(--sr) + 6px); z-index: 4; display: flex; flex-direction: row-reverse; }
+.lauf-rahmen:has(.lauf-overlay:not([hidden])) .lauf-pause-knopf { display: none; }   /* im Menü gibt es nichts anzuhalten */
 .lauf-rahmen.panel-offen .lauf-zu, .lauf-rahmen.panel-offen .lauf-steuer, .lauf-rahmen.panel-offen .lauf-hud,
 .lauf-rahmen:has(.lauf-shop:not([hidden])) :is(.lauf-zu, .lauf-steuer), .lauf-rahmen:has(.lauf-overlay:not([hidden])) .lauf-hud { display: none !important; }
 
@@ -255,8 +256,8 @@ body.spiel-offen .seiten-schnee { display: none; }
   font: inherit; font-weight: 500; line-height: 1.1; color: var(--tinte); cursor: pointer; }
 .lauf-figur .lf-bild { font-size: 2.1rem; line-height: 1; transition: transform .2s; }
 .lauf-figur .lf-name { max-width: 100%; font-size: .74rem; hyphens: auto; overflow-wrap: anywhere; }
-.lauf-figur button:disabled { cursor: default; color: var(--leise); }
-.lauf-figur button:disabled .lf-bild { opacity: .38; filter: grayscale(1); }
+.lauf-figur button[aria-disabled="true"] { cursor: default; color: var(--leise); }
+.lauf-figur button[aria-disabled="true"] .lf-bild { opacity: .38; filter: grayscale(1); }
 .lauf-figur button[aria-pressed="true"] { font-weight: 600; }
 .lauf-figur button[aria-pressed="true"] .lf-bild { transform: scale(1.16); }
 .lauf-figur button[aria-pressed="true"]::before { content: ""; position: absolute; left: 6%; right: 6%; top: 1.5rem; height: 1.4rem; z-index: -1; background: var(--mal); opacity: .75; -webkit-mask: var(--fleck) 0 0 / 100% 100% no-repeat; mask: var(--fleck) 0 0 / 100% 100% no-repeat; }
@@ -265,7 +266,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-figur button.bestaetigen { background: rgb(255 181 69 / .32); animation: figur-frage .4s ease-out; }
 @keyframes figur-frage { 40% { transform: scale(1.1); } }
 .fig-hinweis { margin: 0; font-size: .85rem; font-weight: 600; color: var(--stern); }
-.fig-hinweis { min-height: 1.4em; }
+.fig-hinweis { min-height: 2.9em; max-width: 24rem; text-wrap: balance; }
 .lauf-knoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
 .lauf-kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-width: 0; min-height: 66px; padding: .3rem .1rem; border: 0; border-radius: 18px; background: var(--zart); color: var(--tinte); font: inherit; font-size: .88rem; font-weight: 500; line-height: 1.15; cursor: pointer; transition: transform .15s; }
 .lauf-kachel:active { transform: scale(.97); }
@@ -312,13 +313,13 @@ body.spiel-offen .seiten-schnee { display: none; }
 .fs-zeile > * { white-space: nowrap; }
 @container (max-width: 350px) { .lauf-overlay .fs-ep { display: none; } }
 @container (max-aspect-ratio: 5 / 4) and (max-height: 720px) {
-  .lauf-aufgaben, .lauf-tipp { display: none; }
+  .lauf-aufgaben > p, .lauf-aufgaben li + li, .lauf-tipp { display: none; }   /* wenig Höhe: nur die erste Aufgabe */
   .lauf-kachel { min-height: 58px; }
   .lauf-rahmen .lauf-knoepfe .lauf-los, .lauf-rahmen .lauf-knoepfe .lauf-revanche { min-height: 56px; }
 }
 /* Nach der Runde auf niedrigen Bildern: Knöpfe als eine Reihe Zeichen, damit Punkte und Namensfeld ganz zu sehen sind */
 @container (max-height: 720px) {
-  .lauf-overlay.ergebnis .lauf-knoepfe { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .lauf-overlay.ergebnis .lauf-knoepfe { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .45rem .3rem; }
   .lauf-overlay.ergebnis .lauf-kachel { min-height: 48px; }
   .lauf-overlay.ergebnis .lauf-kachel span, .lauf-eintragen label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .le-punkte b { font-size: 3rem; }
@@ -328,7 +329,7 @@ body.spiel-offen .seiten-schnee { display: none; }
   .lauf-shop.lauf-figuren { gap: .4rem; }
 }
 @container (max-aspect-ratio: 5 / 4) and (max-height: 600px) {
-  .le-werte, .lauf-text small { display: none; }
+  .le-werte, .lauf-text small, .lauf-aufgaben { display: none; }
   .le-punkte b { font-size: 2.5rem; }
 }
 /* Breites Bild: Papier von rechts, Figur links frei. Punkte links neben dem Schließen-Knopf, die Mitte bleibt für Balken und Meldungen */
@@ -360,16 +361,17 @@ body.spiel-offen .seiten-schnee { display: none; }
   .lauf-overlay:not(.ergebnis) .lauf-info { flex: 1 1 52%; }
   .lauf-overlay .fs-ep { display: none; }
   .lauf-kachel { min-height: 54px; }
+  .lauf-overlay:not(.ergebnis) .fig-sterne { margin-right: 3.2rem; }   /* daneben liegt der Tonknopf */
   .lauf-pause, .lauf-rettung { gap: .4rem; }
 }
 
 /* ---------- Laden, Bestenliste, Wettrennen, Chat: ganze Fläche Papier ---------- */
 .lauf-shop { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .7rem; padding: calc(var(--so) + 1rem) calc(var(--sr) + 1.2rem) calc(var(--su) + 1rem) calc(var(--sl) + 1.2rem); background: var(--papier); overflow-y: auto; overscroll-behavior: contain; }
 .lauf-shop > * { flex: none; }
-.panel-x { position: sticky; top: 0; align-self: flex-end; z-index: 1; margin: -.4rem -.6rem -3rem 0; background: rgb(var(--papier-rgb) / .9); }
+.panel-x { position: sticky; top: 0; align-self: flex-end; z-index: 2; margin: -.4rem -.6rem -3rem 0; background: rgb(var(--papier-rgb) / .9); }
 .ls-bank { margin: 0; font-weight: 600; }
 .lauf-shop > .ls-bank { font-weight: 300; font-size: 2.1rem; line-height: 1.15; letter-spacing: -.03em; }
-.ls-kopf { display: flex; align-items: center; gap: 1.1rem; width: 100%; max-width: 640px; text-align: left; }
+.ls-kopf { display: flex; align-items: center; gap: 1.1rem; width: 100%; max-width: 640px; text-align: left; position: sticky; top: calc(var(--so) * -1 - 1rem); z-index: 1; padding: .3rem 0; background: var(--papier); }   /* bleibt beim Scrollen stehen: dort sieht man die Anprobe und was fehlt */
 .ls-bild { width: clamp(96px, 32cqw, 150px); height: auto; aspect-ratio: 1; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #fffaf0, #ffdca6 58%, #ff9fae 120%); }
 .ls-titel { margin: 0; padding-right: 1.8rem; font-weight: 300; font-size: clamp(1.25rem, 5.6cqw, 1.7rem); line-height: 1.12; letter-spacing: -.025em; }
 .ls-kopf .ls-bank { margin-top: .3rem; color: var(--stern); }
@@ -382,7 +384,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ls-liste li span { flex: 1; }
 .ls-liste button { min-height: 44px; min-width: 88px; border: 0; padding: .2rem .6rem; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; background: linear-gradient(var(--m2), var(--m2)) center calc(50% + .85em) / 3.2em 2px no-repeat; color: var(--tinte); }
 .ls-liste button.an { background-image: none; color: var(--gut); }
-.ls-liste button:disabled { background-image: none; color: var(--leise); font-weight: 500; cursor: default; }
+.ls-liste button.zu-teuer { background-image: none; color: var(--leise); font-weight: 500; cursor: default; }
 @container (max-height: 460px) { .ls-bild { width: 96px; } .ls-liste li img { width: 64px; height: 64px; } }
 
 .lauf-rahmen .bl-reiter, .lk-reiter { display: flex; width: 100%; max-width: 24rem; margin: 0 auto; padding: 0; gap: .4rem; border-radius: 0; background: none; border-bottom: 1px solid var(--linie); }
@@ -398,6 +400,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* Chat */
 .chat-online { margin: 0; font-size: .9rem; color: var(--leise); max-width: 32rem; }
+.chat-name-zeile[hidden] { display: none !important; }
 .chat-name-zeile { display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: .95rem; font-weight: 500; }
 .chat-name-zeile input { width: 11rem; }
 .chat-liste, .lr-chat { list-style: none; margin: 0; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--linie); text-align: left; }
@@ -482,7 +485,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .du-balken.rechts span { text-align: right; }
 .du-balken.rechts i { background: linear-gradient(90deg, #ff6a8c, #c98af0); }
 .du-zeit, .fo-zeit { min-width: 2.6rem; text-align: center; font-weight: 300; font-size: 2.1rem; line-height: 1; color: #fff; text-shadow: var(--hof); font-variant-numeric: tabular-nums; }
-.du-herzen { position: absolute; top: calc(var(--so) + 8.3rem); left: 50%; transform: translateX(-50%); font-size: 1.25rem; letter-spacing: .25rem; filter: drop-shadow(0 1px 3px rgb(42 36 72 / .5)); }
+.du-herzen { position: absolute; top: calc(var(--so) + 8.3rem); left: 50%; transform: translateX(-50%); font-size: 1.25rem; letter-spacing: .1rem; white-space: nowrap; font-weight: 700; color: #fff; filter: drop-shadow(0 1px 3px rgb(42 36 72 / .5)); }
 .du-bahn { position: absolute; left: 0; right: 0; top: 27%; height: 5rem; pointer-events: auto; touch-action: none; cursor: pointer; }
 .du-ziel { position: absolute; left: 22%; top: 50%; width: 4.8rem; height: 4.8rem; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #fff; background: rgb(255 255 255 / .16); box-shadow: 0 0 0 3px rgb(var(--tinte-rgb) / .3), 0 0 22px rgb(255 255 255 / .5); transition: border-color .15s, box-shadow .15s; }
 .duell.bereit:not(.fehler):not(.richtig) .du-ziel { border-color: #ffc55c; box-shadow: 0 0 0 6px rgb(255 197 92 / .5); }
@@ -546,6 +549,8 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lk-karte .lauf-titel { text-align: center; }
 .lk-text { margin: 0; font-size: .95rem; color: var(--leise); text-align: center; }
 .lk-karte label { display: flex; flex-direction: column; gap: .25rem; font-size: .92rem; font-weight: 500; }
+.lk-pw { position: relative; }
+.lk-zeigen { position: absolute; top: -.8rem; right: 0; min-height: 44px; padding: 0 .2rem .4rem 1.5rem; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--leise); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .lauf-rahmen .lk-los { width: 100%; min-height: 62px; font-size: 1.2rem; }
 .lk-meldung { margin: 0; font-size: .92rem; font-weight: 600; }
 .lk-meldung.fehler { color: var(--schlecht); }
@@ -553,6 +558,12 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lk-klein { margin: 0; font-size: .8rem; color: var(--leise); }
 .lk-klein a { color: var(--tinte); }
 .lauf-konto-tor.anmelden .lk-nur-neu, .lauf-konto-tor:not(.anmelden) .lk-nur-an { display: none; }
+@container (max-height: 620px) {   /* kleine Handys: ohne Scrollen, Titel nicht unter dem Schließen-Knopf */
+  .lauf-konto-tor { padding-top: calc(var(--so) + .6rem); padding-bottom: calc(var(--su) + .6rem); }
+  .lk-karte { gap: .45rem; }
+  .lk-karte .lauf-titel { font-size: 1.6rem; }
+  .lauf-rahmen .lk-los { min-height: 52px; }
+}
 .lauf-konto-tor .lk-zu { display: none; position: absolute; z-index: 1; top: calc(var(--so) + 4px); right: 6px; }
 .lauf-rahmen.vollbild .lk-zu { display: block; }
 
@@ -672,7 +683,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-ergebnis { font-size: 2.6rem; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; } .ld-best { color: var(--stern); font-weight: 600; } .ld-best:empty { display: none; }
 .ld-fertig .pill { width: 100%; min-height: 54px; margin-top: .35rem; }
 .ld-bestellung { position: absolute; top: calc(var(--so) + 6.2rem); left: 50%; transform: translateX(-50%); padding: .7rem 1.1rem; border-radius: 22px; background: var(--papier); box-shadow: 0 4px 16px rgb(42 36 72 / .3); }
-.ld-torte { display: flex; flex-direction: column; align-items: center; } .ld-torte i { font-style: normal; font-size: 1.5rem; line-height: 1.05; color: var(--tinte); } .ld-torte .b { width: 62px; height: 19px; border-radius: 4px; } .ld-torte .c { width: 70px; height: 11px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(42 36 72 / .1); }
+.ld-torte { display: flex; flex-direction: column; align-items: center; } .ld-torte i { font-style: normal; font-size: 1.5rem; line-height: 1.05; color: var(--tinte); } .ld-torte .b { width: 62px; height: 19px; border-radius: 4px; } .ld-torte .c { width: 70px; height: 11px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px rgb(42 36 72 / .3); }
 .ld-bestellung i.jetzt { outline: 3px solid #ff8a3c; outline-offset: 2px; border-radius: 6px; }
 .ld-zutaten { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--su) + 1.4rem); max-width: 24rem; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
 .ld-zutaten button { min-height: 96px; display: grid; place-items: center; border: 0; border-radius: 24px; background: var(--papier); box-shadow: 0 5px 16px rgb(42 36 72 / .35); cursor: pointer; touch-action: manipulation; } .ld-zutaten button:active { transform: scale(.95); }
@@ -690,7 +701,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* ---------- Abenteuer: Karte, Filmszenen (lauf-abenteuer.js) ---------- */
 .lauf-rahmen .lauf-knoepfe .lauf-abenteuer-knopf { grid-column: 1 / -1; flex-direction: row; gap: .6rem; min-height: 54px; font-size: 1.05rem; font-weight: 600; }
-.lauf-overlay.ergebnis .lauf-knoepfe .lauf-abenteuer-knopf { grid-column: auto; }
+@container (max-height: 720px) { .lauf-overlay.ergebnis .lauf-knoepfe .lauf-abenteuer-knopf { grid-column: auto; min-height: 48px; } }
 .im-abenteuer .lauf-hud, .im-abenteuer .lauf-zu, .im-abenteuer .lauf-pause-knopf { display: none !important; }
 .ab-ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .ab-ui[hidden], .ab-ui [hidden] { display: none !important; }
@@ -709,7 +720,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ab-pin i.an { background: #ffa41e; }
 .ab-pin.nein b { animation: ab-nein .35s; }
 @keyframes ab-nein { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-.ab-karte { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: 2.6rem 1.2rem calc(var(--su) + .9rem); color: var(--tinte); pointer-events: auto;
+.ab-karte { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: 2.6rem 1.2rem calc(var(--su) + .9rem); color: var(--tinte); pointer-events: none;
   background: linear-gradient(rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .92) 2.4rem, rgb(var(--papier-rgb) / .97)); }
 .ab-karte > * { width: min(100%, 24rem); margin: 0; }
 .ab-grund { text-align: center; font-weight: 600; color: var(--stern); }
@@ -718,13 +729,19 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ab-kerzen li { display: flex; align-items: center; gap: .6rem; font-size: .98rem; }
 .ab-kerzen li.neu svg { animation: ab-an .7s ease-out both; }
 @keyframes ab-an { 0% { transform: scale(.3); } 55% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.ab-kerzen em { margin-left: auto; font-style: normal; font-weight: 600; color: var(--stern); white-space: nowrap; }
+.ab-preis b { width: 20px; flex: none; text-align: center; font-weight: 400; }
+.ab-stand { flex-wrap: wrap; row-gap: 0; }
+.ab-stand small { flex-basis: 100%; text-align: center; font-size: .82rem; font-weight: 500; line-height: 1.1; }
+.ab-stand small:empty { display: none; }
+.ab-tun .ghost { padding-inline: .75rem; white-space: nowrap; }
 .ab-tun { display: flex; gap: .5rem; padding-top: .2rem; }
-.ab-tun .ab-los { flex: 1; min-height: 56px; font-size: 1.25rem; }
+.ab-tun .ab-los { flex: 1; min-width: 0; padding-inline: .5rem; min-height: 56px; font-size: 1.25rem; }
 .lauf-rahmen .ab-weiter { position: absolute; right: calc(var(--sr) + 10px); bottom: calc(var(--su) + 12px); min-height: 48px; padding: .4rem 1rem; border: 0; border-radius: 999px; background: rgb(42 36 72 / .45); color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
 .ab-ui.film :is(.ab-karte, .ab-pins, .ab-stand, .ab-x) { display: none; }
 @container (min-aspect-ratio: 5 / 4) {
   .ab-karte { left: auto; top: 0; width: min(42cqw, 26rem); justify-content: center; padding: 1rem calc(var(--sr) + 1.4rem) 1rem 5rem; background: linear-gradient(90deg, rgb(var(--papier-rgb) / 0), rgb(var(--papier-rgb) / .92) 5rem, rgb(var(--papier-rgb) / .97)); }
   .ab-stand { right: 42cqw; }
 }
-@container (max-height: 620px) { .ab-kerzen svg { width: 15px; height: 21px; } .ab-kerzen li { font-size: .9rem; } .ab-name { font-size: 1.2rem; } .ab-tun .ab-los { min-height: 48px; } }
+@container (max-height: 620px) { .ab-kerzen svg { width: 15px; height: 21px; } .ab-preis b { width: 15px; } .ab-kerzen li { font-size: .9rem; } .ab-name { font-size: 1.2rem; } .ab-tun .ab-los { min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .ab-pin.nein b, .ab-kerzen li.neu svg { animation: none; } }

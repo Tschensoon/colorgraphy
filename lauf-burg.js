@@ -1,17 +1,17 @@
-// Sonderphase „Burgen-Katapult“: In der Turnhalle steht eine Burg aus Bauklötzen. Mit der Schleuder fliegen Kissen hinein, drei Schüsse für alle Sterne. Bleibt eins übrig, ist das zweite Ziel geschafft.
+// Sonderphase „Burgen-Katapult“: In der Turnhalle steht eine Burg aus Bauklötzen. Mit der Schleuder fliegen Kissen hinein, vier Schüsse für alle Sterne. Bleibt eins übrig, ist das zweite Ziel geschafft.
 // Die Klötze sind starre Kästen mit eigener kleiner Physik: Ecken gegen Boden und Kästen, dazu eine Stützprüfung für alles, was noch steht.
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
 export function burg(K) {
   const { THREE: T, W, handy, kamera } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
-  const SCHUSS = 3, G = 13, MATTE = .125, SZ = 8.2, SH = 1.32, FLUG = .72, KR = .42;   // MATTE = Oberkante der Matte, SZ/SH = Ort der Schleuder, KR = Kissenradius
-  const HOLZ = ["#f6b05e", "#ff7a6a", "#58b8e8", "#6fc88a", "#ffcf4a", "#a88af0", "#ff9ac0"], KISSEN = ["#ff6b7f", "#5fb8e8", "#ffc93c"];   // ein Kissen je Schuss
+  const SCHUSS = 4, G = 13, MATTE = .125, SZ = 8.2, SH = 1.32, FLUG = .72, KR = .42;   // MATTE = Oberkante der Matte, SZ/SH = Ort der Schleuder, KR = Kissenradius
+  const HOLZ = ["#f6b05e", "#ff7a6a", "#58b8e8", "#6fc88a", "#ffcf4a", "#a88af0", "#ff9ac0"], KISSEN = ["#ff6b7f", "#5fb8e8", "#ffc93c", "#7cc65a"];   // ein Kissen je Schuss
   // Halbe Maße je Klotzart
   const ART = { saeule: [.24, .55, .28], balken: [.76, .15, .36], wuerfel: [.3, .3, .3], ziegel: [.5, .25, .24], dach: [.76, .36, .34], spitze: [.36, .42, .36], stern: [.23, .23, .1] };
   const PLATZ = { stern: 8, ziegel: 26 };   // Klötze je Netz, sonst 16; mehr darf keine Burg brauchen
   const gruppe = new T.Group(); gruppe.visible = false;
   const Z = { k: [], schuss: 0, sterne: 0, alle: 0, zug: { x: 0, y: 0 }, zieht: false, flug: null, lade: 0, ruhe: 0, schluss: -1, wach: 0, vorbei: false, kissenNr: 0, jubel: 0, kx: 0, burg: Math.floor(Math.random() * 5) };   // burg: Nummer in BURGEN, nie zweimal hintereinander dieselbe
   const v = new T.Vector3(), a = new T.Vector3(), b3 = new T.Vector3(), n = new T.Vector3(), r1 = new T.Vector3(), r2 = new T.Vector3(), rel = new T.Vector3(), tan = new T.Vector3(), q = new T.Quaternion(), qi = new T.Quaternion(), m4 = new T.Matrix4(), sk = new T.Vector3(1, 1, 1), dq = new T.Quaternion();
-  const netze = {}; let kissenN = [], gummi = [], punkte = null, sack = null;
+  const netze = {}; let kissenN = [], gummi = [], punkte = null, treffer = null, sack = null;
 
   function bauen() {
     gruppe.add(SO.halle(W));
@@ -37,6 +37,7 @@ export function burg(K) {
       const g = new T.Group().add(bk.netz(M.matt)); g.scale.setScalar(1.62); gruppe.add(g); return g; });
     // Flugbahn: helle Punkte
     punkte = new T.InstancedMesh(new T.SphereGeometry(.075, 10, 8), new T.MeshBasicMaterial({ color: "#fff6d0", transparent: true, opacity: .92 }), 12); punkte.frustumCulled = false; gruppe.add(punkte);
+    treffer = new T.Mesh(new T.RingGeometry(.2, .29, 28), new T.MeshBasicMaterial({ color: "#ff3f6a", transparent: true, depthTest: false })); treffer.renderOrder = 5; treffer.visible = false; gruppe.add(treffer);   // hier schlägt das Kissen ein
     // Körbchen für die wartenden Kissen
     const k = new Bau(); k.add(rzyl(.5, .6, .42, .05, 24), "#e8a45c", { y: .22, oben: "#ffd8a0", art: 2, ao: .3 }).add(new T.TorusGeometry(.59, .05, 8, 28).rotateX(Math.PI / 2), "#ffd8a0", { y: .43, ao: 0 }); sack = k.netz(M.matt); sack.position.set(1.15, 0, SZ - .9); sack.scale.setScalar(.8); gruppe.add(sack);
     gruppe.updateMatrixWorld(true);
@@ -131,8 +132,9 @@ export function burg(K) {
   // Zielen: der Zug bestimmt den Punkt auf der Burg, die Bahn dorthin wird ausgerechnet
   const kraft = () => Math.min(1, Math.max(0, Z.zug.y));
   function bahn(p0, v0) { const tx = -Z.zug.x * 3.1, ty = .35 + kraft() * 4.7; p0.set(Z.zug.x * .75, SH - kraft() * .35, SZ + .1 + kraft() * 1.1); v0.set((tx - p0.x) / FLUG, (ty - p0.y) / FLUG + .5 * 16 * FLUG, (.35 - p0.z) / FLUG); return 16; }
+  const bereit = () => Z.schuss < SCHUSS && Z.sterne < Z.alle && !Z.flug && Z.lade < .3;   // liegt ein Kissen in der Schleuder, darf es auch fliegen. Sind alle Sterne unten, bleibt der Rest gespart
   function schiessen() {
-    Z.zieht = false; if (!K.spielt() || Z.flug || Z.lade > 0 || Z.schuss >= SCHUSS || kraft() < .06) { Z.zug.x = Z.zug.y = 0; return; }   // auch beim Nachladen entspannen, sonst hinge das nächste Kissen gespannt da
+    Z.zieht = false; if (!K.spielt() || !bereit() || kraft() < .06) { Z.zug.x = Z.zug.y = 0; return; }   // auch beim Nachladen entspannen, sonst hinge das nächste Kissen gespannt da
     const f = { p: new T.Vector3(), v: new T.Vector3(), t: 0, traf: false, dreh: 0, nr: Z.schuss }; f.g = bahn(f.p, f.v); Z.flug = f; Z.schuss++; Z.zug.x = Z.zug.y = 0; Z.lade = 1.25; Z.schnapp = 1; for (const k of Z.k) if (k.ruht) k.still = 0; K.T.sprung(); K.T.schubs();
   }
 
@@ -141,7 +143,7 @@ export function burg(K) {
     stimmung: { farbe: "#fff6ec", saett: 1.12, kontrast: 1.15, glanz: .35, licht: 1.6, himmel: .85 },
     ansage: "In der Turnhalle steht eine Klötzchenburg …", get ziele() { return [Z.alle, Z.alle + 1]; }, wert: () => Z.sterne + (Z.schluss >= 0 && Z.sterne >= Z.alle ? SCHUSS - Z.schuss : 0),   // übrige Kissen zählen erst am Schluss, dann fällt das zweite Ziel
     zielText: (stufe) => stufe < 2 ? "Alle Sterne unten!" : SCHUSS - Z.schuss > 1 ? `${SCHUSS - Z.schuss} Kissen übrig!` : "Ein Kissen übrig!", zielOrt: () => v.set(0, 3, 2),
-    start: ["Burgen-Katapult!", `${SCHUSS} Kissen: Hol alle Sterne herunter`],
+    start: ["Burgen-Katapult!", `Alle Sterne mit ${SCHUSS} Kissen, eins übrig gibt extra`],
     tipp: handy ? "Nach unten ziehen, zielen, loslassen" : "Mit der Maus nach unten ziehen und loslassen", nurGedrueckt: true,
     anzeige: () => `⭐ ${Z.sterne} von ${Z.alle}${Z.sterne >= Z.alle ? " ✓" : `  ·  ${SCHUSS - Z.schuss} Kissen`}`,
     ziehen(dx, breite, dy = 0) { if (!K.spielt()) return; Z.zieht = true; const k = 1 / Math.max(260, Math.min(460, breite)); Z.zug.x = Math.max(-1, Math.min(1, Z.zug.x + dx * k * 2.5)); Z.zug.y = Math.max(0, Math.min(1, Z.zug.y + dy * k * 1.75)); },
@@ -161,24 +163,23 @@ export function burg(K) {
       if (!spielt) { Z.zug.x *= 1 - Math.min(1, dt * 8); Z.zug.y *= 1 - Math.min(1, dt * 8); } else if (K.tastenX()) { Z.zieht = true; Z.zug.x = Math.max(-1, Math.min(1, Z.zug.x - K.tastenX() * dt)); Z.zug.y = Math.max(Z.zug.y, .4); }
       const teile = Math.max(1, Math.ceil(dt / .0125)), h = Math.min(.0167, dt / teile); for (let i = 0; i < teile; i++) physik(h);
       if (Z.wach > 0 && (Z.wach -= dt) <= 0) stuetzen();
-      if (Z.flug && (Z.flug.t > 2.2 || Z.flug.traf && Z.flug.v.length() < .6)) Z.flug = null;
+      if (Z.flug && (Z.flug.t > 1.5 || Z.flug.traf && (Z.flug.t > 1.3 || Z.flug.v.length() < .6))) Z.flug = null;
       for (const k of Z.k) if (k.holen && !k.weg && (k.holen += dt) > .75) k.weg = true;
-      if (spielt && (Z.sterne >= Z.alle || Z.schuss >= SCHUSS) && !Z.flug) { const ruhig = Z.sterne >= Z.alle || Z.k.every(k => k.steht || k.ruht || k.weg); Z.ruhe += ruhig ? dt : dt * .4; if (Z.ruhe > .9) Z.vorbei = true; }
+      if (spielt && (Z.sterne >= Z.alle || Z.schuss >= SCHUSS) && !Z.flug) { const ruhig = Z.sterne >= Z.alle || Z.k.every(k => k.steht || k.ruht || k.weg); Z.ruhe += ruhig ? dt : dt * .4; if (Z.ruhe > (Z.sterne >= Z.alle ? 1.2 : .9)) Z.vorbei = true; }
     },
     schluss() {                                           // Lohn und Fanfare für die Ziele kommen aus lauf.js
-      Z.schluss = 0;
-      if (Z.sterne >= Z.alle) K.meldung("Burg geschafft!", "Alle Sterne sind unten");
-      else { K.T.booster(); K.meldung(`${Z.sterne} von ${Z.alle} Sternen`, "Für alle gibt es den Bonus · weiter geht's"); }
+      Z.schluss = 0;   // sind alle unten, bleibt die Meldung mit dem Lohn stehen
+      if (Z.sterne < Z.alle) { K.T.booster(); K.meldung(`${Z.sterne} von ${Z.alle} Sternen`, "Für alle gibt es den Bonus · weiter geht's"); }
       return 3.4;
     },
     bild(dt, t) {
       for (const k of Z.k) { if (k.weg && k.aus) continue; let s = 1; v.copy(k.p); if (k.holen) { const u = Math.min(1, k.holen / .75); v.y += u * 1.6; v.z += u * 2.5; s = k.weg ? 0 : 1 + Math.sin(u * Math.PI) * .7 - u * .4; q.setFromAxisAngle(a.set(0, 1, 0), t * 12); } else if (k.stern && k.steht) { q.setFromAxisAngle(a.set(0, 1, 0), Math.sin(t * 2.4 + k.i) * .5); s = 1.1 + Math.sin(t * 3 + k.i) * .05; } else q.copy(k.q); m4.compose(v, q, sk.setScalar(s)); netze[k.art].setMatrixAt(k.i, m4); if (k.weg) k.aus = true; }
       for (const id in netze) netze[id].instanceMatrix.needsUpdate = true;
       // Kissen: eins fliegt, eins liegt in der Schleuder, die übrigen warten im Korb
-      const bereit = Z.schuss < SCHUSS && !Z.flug && Z.lade < .5, zug = kraft(), wx = Z.zug.x * .75, wy = SH - zug * .35, wz = SZ + .1 + zug * 1.1, f = Z.flug;
-      kissenN.forEach((g, i) => { g.visible = true; g.rotation.set(0, 0, 0); g.scale.setScalar(1.62); if (f && f.nr === i) { g.position.copy(f.p); g.position.y -= .1; g.rotation.set(-f.dreh, .3, f.dreh * .3); f.letzt = 1; } else if (i < Z.schuss) g.visible = false; else if (i === Z.schuss && bereit) { g.position.set(wx, wy - .1, wz); g.rotation.set(1.25, 0, 0); g.scale.setScalar(1.5 * Math.min(1, (.5 - Z.lade) * 5 + .2)); } else { const j = i - Z.schuss; g.position.set(sack.position.x + Math.sin(j * 2.4) * .12, .25 + (SCHUSS - 1 - i) * .15, sack.position.z + Math.cos(j * 2.4) * .1); g.rotation.set(0, j * 1.1, 0); g.scale.setScalar(1.05); } });
-      gummi.forEach((g, i) => { const o = i ? 1 : -1, zx = bereit ? wx + o * .3 : 0, zy = bereit ? wy : SH + .02, zz = bereit ? wz + .1 : SZ - Math.sin(Z.schnapp * 9) * Z.schnapp * .5; a.set(o * .46, 1.36, SZ); v.set(zx, zy, zz); g.position.copy(a).add(v).multiplyScalar(.5); g.scale.set(1, 1, a.distanceTo(v)); g.lookAt(gruppe.localToWorld(v.clone())); });
-      const zeigt = Z.zieht && bereit && zug > .05; punkte.visible = zeigt; if (zeigt) { const g = bahn(v, a); for (let i = 0; i < 12; i++) { const u = (i + .7 + (t * 2.2) % 1) / 12.5 * FLUG, s = 1.25 - i * .055; m4.makeScale(s, s, s); m4.setPosition(v.x + a.x * u, v.y + a.y * u - .5 * g * u * u, v.z + a.z * u); punkte.setMatrixAt(i, m4); } punkte.instanceMatrix.needsUpdate = true; }
+      const da = bereit(), zug = kraft(), wx = Z.zug.x * .75, wy = SH - zug * .35, wz = SZ + .1 + zug * 1.1, f = Z.flug;
+      kissenN.forEach((g, i) => { g.visible = true; g.rotation.set(0, 0, 0); g.scale.setScalar(1.62); if (f && f.nr === i) { g.position.copy(f.p); g.position.y -= .1; g.rotation.set(-f.dreh, .3, f.dreh * .3); g.scale.multiplyScalar(Math.min(1, Math.max(.01, ((f.traf ? 1.3 : 1.5) - f.t) * 5))); } else if (i < Z.schuss) g.visible = false; else if (i === Z.schuss && da) { g.position.set(wx, wy - .1, wz); g.rotation.set(1.25, 0, 0); g.scale.setScalar(1.5 * Math.min(1, (.3 - Z.lade) * 6 + .2)); } else { const j = i - Z.schuss; g.position.set(sack.position.x + Math.sin(j * 2.4) * .12, .25 + (SCHUSS - 1 - i) * .15, sack.position.z + Math.cos(j * 2.4) * .1); g.rotation.set(0, j * 1.1, 0); g.scale.setScalar(1.05); } });
+      gummi.forEach((g, i) => { const o = i ? 1 : -1, zx = da ? wx + o * .3 : 0, zy = da ? wy : SH + .02, zz = da ? wz + .1 : SZ - Math.sin(Z.schnapp * 9) * Z.schnapp * .5; a.set(o * .46, 1.36, SZ); v.set(zx, zy, zz); g.position.copy(a).add(v).multiplyScalar(.5); g.scale.set(1, 1, a.distanceTo(v)); g.lookAt(gruppe.localToWorld(v.clone())); });
+      const zeigt = Z.zieht && da && zug > .06; punkte.visible = treffer.visible = zeigt; if (zeigt) { const g = bahn(v, a); for (let i = 0; i < 12; i++) { const u = (i + .7 + (t * 2.2) % 1) / 12.5 * FLUG, s = 1.25 - i * .055; m4.makeScale(s, s, s); m4.setPosition(v.x + a.x * u, v.y + a.y * u - .5 * g * u * u, v.z + a.z * u); punkte.setMatrixAt(i, m4); } punkte.instanceMatrix.needsUpdate = true; const u = FLUG; treffer.position.set(v.x + a.x * u, v.y + a.y * u - .5 * g * u * u, v.z + a.z * u); treffer.scale.setScalar(1 + Math.sin(t * 7) * .08); }
       const fg = K.spieler, g = fg.gruppe, ende = Z.schluss >= 0, jubel = ende || Z.jubel > 0, vor = ende ? Math.min(1, Z.schluss / .6) : 0; g.position.set(-1.15 + vor * .1, jubel ? Math.abs(Math.sin(t * 8)) * .16 : 0, SZ + .25 - vor * 1.1); g.rotation.set(0, ende ? Math.PI - .3 : -.5, 0); g.scale.setScalar(1); K.haltung(jubel ? "jubel" : "steht", t);
       // Kamera hinter der Schleuder, am Schluss näher an der Burg
       const hoch = kamera.aspect < .8, e = ende ? 1 - (1 - Math.min(1, Z.schluss / 1.4)) ** 3 : 0, fov = hoch ? 40 : 38; Z.kx += ((f && f.traf ? f.p.x * .15 : -Z.zug.x * .3) - Z.kx) * Math.min(1, dt * 4);

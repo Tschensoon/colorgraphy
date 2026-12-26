@@ -32,7 +32,7 @@ export function knaeuel(K) {
   const FARBE = new T.Color(), blick = new T.Frustum(), rund = new T.Sphere();
   let wolle = null, anke = null, deko = null, ankeDing = null;
   let saat = 1; const zz = () => { saat = (saat * 16807) % 2147483647; return saat / 2147483647; };
-  const cm = () => Math.round(Z.r * 200);
+  const cm = () => Math.round(Z.r * 200), DUNKEL = [.3, .27, .44];   // DUNKEL: Farbe von allem, was noch zu groß ist
 
   function bauen() {
     const b = new Bau(), gl = new Bau(), zw = new Bau(), fest = W.weihnachten;
@@ -77,7 +77,7 @@ export function knaeuel(K) {
     // Sachen: je Art ein Instanznetz, packen() füllt es in jedem Bild nur mit dem, was zu sehen ist. Schatten werfen einfache Formen.
     for (const a of SACHEN) {
       const bb = new Bau(); a.bau(bb); const geo = bb.geo(), m = a.m = new T.InstancedMesh(geo, a.id === "topf" ? M.zwei : a.id === "buch" || a.id === "teddy" ? M.matt : M.glanz, a.n);
-      m.receiveShadow = true; m.frustumCulled = false; for (let i = 0; i < a.n; i++) m.setColorAt(i, FARBE.set(a.f[i % a.f.length])); a.farben = m.instanceColor.array.slice(); gruppe.add(m);
+      m.receiveShadow = true; m.frustumCulled = false; for (let i = 0; i < a.n; i++) m.setColorAt(i, FARBE.set(a.f[i % a.f.length])); a.voll = m.instanceColor.array.slice(); a.farben = a.voll.slice(); gruppe.add(m);
       geo.computeBoundingSphere(); a.huelle = geo.boundingSphere.center.length() + geo.boundingSphere.radius; a.folge = new Int16Array(a.n).fill(-1); a.alt = new Int16Array(a.n).fill(-1);
       if (a.r > .12) {
         geo.computeBoundingBox(); const k = geo.boundingBox, g = k.getSize(v); let f;
@@ -99,7 +99,12 @@ export function knaeuel(K) {
     for (const a of [...SACHEN].reverse()) for (let i = 0; i < a.n; i++) platz(a, i, a.ab > 1.1 ? .72 : a.ab > .8 ? .45 : a.ab > .5 ? .3 : 0, a.ab < .3 ? .75 : 1.3);
     ankeDing = { a: { id: "anke", ab: 1.12, v: .5, r: .55, y: .75, p: 300 }, x: 3.2, z: -5.6, y: .75, dreh: -.3, q: new T.Quaternion(), los: null, stoss: 0, sx: 0, sz: 0, person: true };
     for (let i = Z.dinge.length - 1; i >= 0; i--) { const d = Z.dinge[i]; if (Math.hypot(d.x - ankeDing.x, d.z - ankeDing.z) < d.a.r + .75) { d.x += d.x > ankeDing.x ? 1.3 : -1.3; d.x = Math.max(-BX, Math.min(BX, d.x)); } }
-    Z.dinge.push(ankeDing); for (const a of SACHEN) a.dinge = Z.dinge.filter(d => d.a === a); for (const d of Z.dinge) { d.q.setFromEuler(eu.set(0, d.dreh, 0)); setzen(d); }
+    Z.dinge.push(ankeDing); for (const a of SACHEN) a.dinge = Z.dinge.filter(d => d.a === a); for (const d of Z.dinge) { d.q.setFromEuler(eu.set(0, d.dreh, 0)); setzen(d); } faerben(true);
+  }
+  // Was klebt, leuchtet in voller Farbe, was noch zu groß ist, bleibt dunkel. Sobald eine Art klein genug ist, hüpft sie einmal.
+  function faerben(neu) {
+    for (const a of SACHEN) { const hell = Z.r >= a.ab; if (!neu && hell === a.hell) continue; const hopp = !neu && hell; a.hell = hell; for (let i = 0; i < a.farben.length; i++) a.farben[i] = a.voll[i] * (hell ? 1 : DUNKEL[i % 3]); a.alt.fill(-1); a.neu = true;
+      if (hopp) for (const d of a.dinge) if (!d.los) { d.stoss = 1; d.sx = d.sz = 0; } }
   }
   function setzen(d) {                                // Lage in der Welt, bei Festgeklebtem aus der Drehung des Knäuels
     if (d.los) { v.copy(d.los.o).applyQuaternion(ball.quaternion).add(ball.position); q.copy(ball.quaternion).multiply(d.los.q); } else { v.set(d.x, d.y + (d.stoss > 0 ? Math.sin(d.stoss * Math.PI) * .1 : 0), d.z); q.copy(d.q); if (d.stoss > 0) { q.multiply(qi.setFromEuler(eu.set(0, 0, Math.sin(d.stoss * 14) * d.stoss * .2))); } }
@@ -131,7 +136,7 @@ export function knaeuel(K) {
     ball.position.set(Z.x, Z.y, Z.z); qi.copy(ball.quaternion).invert();
     v.set(d.x - Z.x, Math.max(-.5, (d.y - Z.y) / Z.r) * Z.r, d.z - Z.z).normalize().multiplyScalar(Z.r * .94 + d.a.r * (d.person ? .15 : .22));
     d.los = { o: v.clone().applyQuaternion(qi), q: qi.clone().multiply(d.q), weg: false };
-    const alt = cm(); Z.vol += d.a.v; Z.stueck++; Z.r = Math.cbrt(Z.vol); Z.puff = 1; Z.serie = Z.serieT > 0 ? Z.serie + 1 : 1; Z.serieT = .9;
+    const alt = cm(); Z.vol += d.a.v; Z.stueck++; Z.r = Math.cbrt(Z.vol); Z.rest--; faerben(); Z.puff = 1; Z.serie = Z.serieT > 0 ? Z.serie + 1 : 1; Z.serieT = .9;
     K.lohn(d.a.p, d.a.p >= 40 ? 1 : 0); K.R.knaeuel = Math.max(K.R.knaeuel || 0, cm());
     v.set(d.x, Z.y + Z.r * .8 + .3, d.z);
     if (d.person) { K.T.kichern(); K.T.rekord(); K.meldung("Anke klebt fest!", "Samt Kaffee · +300 Punkte"); K.funkeln(v, "#ffd23f", 8); }
@@ -142,21 +147,22 @@ export function knaeuel(K) {
   return {
     id: "knaeuel", name: "Riesen-Wollknäuel", zeichen: "🧶", dauer: 40, lied: 1, licht: "kita", gruppe, bauen,
     stimmung: { farbe: "#fff6ea", saett: 1.1, kontrast: 1.12, glanz: .35, licht: 1.7, himmel: .85 },
-    ansage: "Im Kita-Zimmer liegt ein Wollknäuel …", start: ["Riesen-Wollknäuel!", "Roll über alles, was kleiner ist als dein Knäuel"],
+    ansage: "Im Kita-Zimmer liegt ein Wollknäuel …", start: ["Riesen-Wollknäuel!", "Helle Sachen kleben, dunkle erst später"],
     tipp: handy ? "Zieh dahin, wo es rollen soll" : "Pfeiltasten oder Maus ziehen", nurGedrueckt: true,
     ziele: ZIELE, wert: cm, zielText: (stufe) => stufe > 1 ? "3 Meter, riesig!" : "2 Meter groß!", zielOrt: () => v.set(Z.x, Z.y + Z.r + 1, Z.z),
-    anzeige: () => `🧶 ${cm()} von ${K.ziel} cm${K.stufe >= ZIELE.length ? " ✓" : ""}`,
+    anzeige: () => K.stufe < ZIELE.length ? `🧶 ${cm()} von ${K.ziel} cm` : `🧶 ${cm()} cm ✓  ·  ${Z.rest ? `noch ${Z.rest} ${Z.rest === 1 ? "Sache" : "Sachen"}` : "alles weg"}`,
+    get vorbei() { return Z.leer > .8; },                // Zimmer leer: nicht bis zum Ende der Zeit herumrollen
     ziehen: stock.ziehen, loslassen: stock.loslassen,
     beginnen() {
-      stock.neu(0, -1); Object.assign(Z, { r: START, vol: START ** 3, sr: START, x: 0, z: 2, y: START, vx: 0, vz: 0, hebt: 0, stueck: 0, serie: 0, serieT: 0, schluss: -1, puff: 0, blick: 0, kx: 0, kz: 2, prall: 0 });
-      ball.quaternion.identity(); ball.position.set(0, START, 2); stellen(); K.R.knaeuel = K.R.knaeuel || 0;
+      stock.neu(0, -1); Object.assign(Z, { r: START, vol: START ** 3, sr: START, x: 0, z: 2, y: START, vx: 0, vz: 0, hebt: 0, stueck: 0, serie: 0, serieT: 0, schluss: -1, puff: 0, blick: 0, kx: 0, kz: 2, prall: 0, leer: 0 });
+      ball.quaternion.identity(); ball.position.set(0, START, 2); stellen(); Z.rest = Z.dinge.length; K.R.knaeuel = K.R.knaeuel || 0;
     },
     enden() {},
     schritt(dt, spielt) {
       const [rx, rz] = stock.richtung(), tempo = spielt ? 2.5 + Z.r * 1.35 : 0, zieh = Math.min(1, dt * (spielt ? 4.6 : 2.4));
       if (Z.schluss >= 0) Z.schluss += dt;
       Z.vx += (rx * tempo - Z.vx) * zieh; Z.vz += (rz * tempo - Z.vz) * zieh;
-      Z.sr += (Z.r - Z.sr) * Math.min(1, dt * 7); Z.puff = Math.max(0, Z.puff - dt * 4); Z.serieT -= dt; Z.prall -= dt;
+      Z.sr += (Z.r - Z.sr) * Math.min(1, dt * 7); Z.puff = Math.max(0, Z.puff - dt * 4); Z.serieT -= dt; Z.prall -= dt; if (!Z.rest) Z.leer += dt;
       let x = Z.x + Z.vx * dt, z = Z.z + Z.vz * dt; const rand = Z.sr * .55;
       if (Math.abs(x) > BX + .9 - rand - .3) { x = Math.sign(x) * (BX + .6 - rand); Z.vx *= -.35; } if (z < ZN - .7 + rand) { z = ZN - .7 + rand; Z.vz *= -.35; } if (z > ZS) { z = ZS; Z.vz *= -.35; }
       const dx = x - Z.x, dz = z - Z.z, weit = Math.hypot(dx, dz); Z.x = x; Z.z = z;
@@ -174,13 +180,13 @@ export function knaeuel(K) {
         // noch zu groß: abprallen, das Ding rutscht ein Stück
         const nx = ax / w, nz = az / w, vn = Z.vx * nx + Z.vz * nz; { const s = (nah - w) * .45; d.x = Math.max(-BX - .3, Math.min(BX + .3, d.x + nx * s)); d.z = Math.max(ZN, Math.min(ZS + .4, d.z + nz * s)); d.stoss = Math.max(d.stoss, .02); } Z.x = d.x - nx * nah; Z.z = d.z - nz * nah;   // Großes lässt sich schieben, sonst klemmt das Knäuel in Ecken
        
-        if (vn > 0) { Z.vx -= nx * vn * 1.5; Z.vz -= nz * vn * 1.5; if (vn > 1.2 && Z.prall <= 0) { Z.prall = .5; d.stoss = 1; d.sx = nx * 1.6; d.sz = nz * 1.6; K.T.ducken(); } }
+        if (vn > 0) { Z.vx -= nx * vn * 1.5; Z.vz -= nz * vn * 1.5; if (vn > 1.2 && Z.prall <= 0) { Z.prall = .5; d.stoss = 1; d.sx = nx * 1.6; d.sz = nz * 1.6; K.T.ducken(); v.set(d.x, d.y + d.a.r + .3, d.z); K.zahl("zu groß", v, "#ffffff"); } }
       }
       Z.hebt += (Math.min(.5, Math.max(0, hub)) - Z.hebt) * Math.min(1, dt * 9); Z.y = Z.sr + Z.hebt;
     },
     schluss(stufe) {
       Z.schluss = 0; const c = cm();
-      if (stufe) { K.T.rekord(); K.meldung(`${c} cm Wolle und Kram!`, stufe > 1 ? "Beide Ziele geschafft" : "Ziel geschafft"); v.set(Z.x, Z.y + Z.r + 1, Z.z); for (const f of ["#ffd54a", "#ff7aa2", "#6ec6ff"]) K.funkeln(v, f, 5); }
+      if (stufe) { K.T.rekord(); K.meldung(Z.rest ? `${c} cm Wolle und Kram!` : "Alles eingerollt!", stufe > 1 ? "Beide Ziele geschafft" : "Ziel geschafft"); v.set(Z.x, Z.y + Z.r + 1, Z.z); for (const f of ["#ffd54a", "#ff7aa2", "#6ec6ff"]) K.funkeln(v, f, 5); }
       else { K.T.booster(); K.meldung(`${c} cm groß`, `Ab ${ZIELE[0]} gibt es den Bonus · weiter geht's`); }
       return 3.6;
     },

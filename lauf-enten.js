@@ -2,23 +2,23 @@
 // Läuft die Figur in die eigene Schlange, büxen die Küken dahinter aus. Den Rahmen stellt lauf.js, Abschnitt „Zusatzlevel“.
 export function enten(K) {
   const { THREE: T, W, handy, kamera } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
-  const ZIELE = [20, 25], MAX = 48, BX = 6.6, ZN = -7.4, ZS = 6.6, TEICH = { x: 0, z: -3.6, r: 2.35 }, UFER = TEICH.r + .95, ABSTAND = .52, LOS = 4, NAH = UFER + 2;   // NAH: so weit vom Teich zählt die Schlange bei Zeitende noch
+  const ZIELE = [20, 30], MAX = 48, BX = 6.6, ZN = -7.4, ZS = 6.6, TEICH = { x: 0, z: -3.6, r: 2.35 }, UFER = TEICH.r + .95, ABSTAND = .52, LOS = 4, NAH = UFER + 2;   // NAH: so weit vom Teich zählt die Schlange bei Zeitende noch
   const BUNT = ["#ff6b8a", "#ffc93c", "#7c5ce0", "#5fb8e8", "#ff9a4a"];
   const gruppe = new T.Group(); gruppe.visible = false;
   const Z = { x: 0, z: 4, dreh: 0, tempo: 0, spur: [], schlange: [], kueken: [], da: 0, bad: [], sperre: 0, hopp: 0, wurf: 0, schluss: -1, neu: 0, kx: 0, kz: 3 };
   const stock = K.knueppel(), v = new T.Vector3(), q = new T.Quaternion(), eu = new T.Euler(0, 0, 0, "YXZ"), sk = new T.Vector3(), m4 = new T.Matrix4();
   // Hindernisse: [x, z, Radius]
-  const FEST = [[-4.7, .6, .55], [4.9, -.4, .55], [3.3, 3.5, .62], [-3.2, 4.4, .5], [-5.4, -5.4, .6], [5.6, -5.8, .6]];
+  const FEST = [[3.3, 3.5, .62], [-3.2, 4.4, .5]];
   let netz = null, schattenN = null, mama = null, wasser = null, ringe = [];
 
   function kueken(b) {                                    // ein Küken: Körper, Kopf, Schnabel, Bürzel, Füße; schaut nach -z
-    b.add(kugel(.2, 11, 8), "#ffb92e", { y: .22, sz: 1.22, sy: .92, oben: "#fff08a", ao: .25, art: 3 }).add(kugel(.145, 10, 8), "#ffc93c", { y: .45, z: -.13, oben: "#fff4a0", ao: .05, art: 3 });
-    b.add(kugel(.055, 8, 6), "#ff7a2e", { y: .43, z: -.275, sy: .5, sz: 1.25, ao: 0 }).add(new T.ConeGeometry(.07, .15, 7), "#ffc93c", { y: .3, z: .25, rx: .85, oben: "#fff08a", ao: 0 });
-    for (const s of [-1, 1]) b.add(kugel(.026, 7, 6), "#2a2448", { x: s * .075, y: .48, z: -.245, ao: 0 }).add(kugel(.009, 5, 4), "#ffffff", { x: s * .07, y: .49, z: -.268, ao: 0 }).add(kugel(.1, 9, 7), "#ffb42a", { x: s * .175, y: .24, z: .02, sx: .4, sz: 1.3, rx: .25, oben: "#ffe676", ao: .1 }).add(kugel(.05, 7, 5), "#ff8a3a", { x: s * .08, y: .02, z: -.05, sy: .4, sz: 1.5, ao: 0 });
+    b.add(kugel(.2, 10, 7), "#ffb92e", { y: .22, sz: 1.22, sy: .92, oben: "#fff08a", ao: .25, art: 3 }).add(kugel(.145, 9, 7), "#ffc93c", { y: .45, z: -.13, oben: "#fff4a0", ao: .05, art: 3 });
+    b.add(kugel(.055, 6, 4), "#ff7a2e", { y: .43, z: -.275, sy: .5, sz: 1.25, ao: 0 }).add(new T.ConeGeometry(.07, .15, 7), "#ffc93c", { y: .3, z: .25, rx: .85, oben: "#fff08a", ao: 0 });
+    for (const s of [-1, 1]) b.add(kugel(.026, 6, 4), "#2a2448", { x: s * .075, y: .48, z: -.245, ao: 0 }).add(kugel(.009, 4, 3), "#ffffff", { x: s * .07, y: .49, z: -.268, ao: 0 }).add(kugel(.1, 7, 5), "#ffb42a", { x: s * .175, y: .24, z: .02, sx: .4, sz: 1.3, rx: .25, oben: "#ffe676", ao: .1 }).add(kugel(.05, 5, 4), "#ff8a3a", { x: s * .08, y: .02, z: -.05, sy: .4, sz: 1.5, ao: 0 });
     b.add(new T.ConeGeometry(.018, .07, 5), "#ffe066", { y: .6, z: -.12, rx: .4, ao: 0 });
   }
   function bauen() {
-    const b = new Bau(), gl = new Bau(), fest = W.weihnachten, tx = TEICH.x, tz = TEICH.z, C = new T.Color();
+    const b = new Bau(), gl = new Bau(), hinten = new Bau(), fest = W.weihnachten, tx = TEICH.x, tz = TEICH.z, C = new T.Color();
     gruppe.add(SO.aussicht(new T.CylinderGeometry(70, 70, 150, 40, 1, true, Math.PI * .5, Math.PI).translate(0, 40, 0), { ...SO.AUSSICHT.tag, ort: [.2, .24] }));
     // Wiese mit Weg rund um den Teich
     const wegAn = (x, z) => { const r = Math.hypot(x - tx, z - tz), a = Math.abs(r - UFER - .35) - .62, w = Math.abs(x - Math.sin(z * .55) * .7) - .62; return Math.min(a, z > tz + UFER ? w : 9); };
@@ -33,19 +33,19 @@ export function enten(K) {
       }` })); wasser.position.set(tx, .05, tz); gruppe.add(wasser);
     for (const [x, z, s] of [[-1.5, .9, .3], [-1.1, 1.35, .22], [1.6, -.9, .32], [1.2, -1.4, .2], [1.75, .5, .2]]) { gl.add(new T.CircleGeometry(s, 16, .3, 5.7).rotateX(-Math.PI / 2), "#3f9f6a", { x: tx + x, y: .075, z: tz + z, oben: "#3f9f6a", ao: 0 }); if (s > .28) for (let i = 0; i < 7; i++) gl.add(kugel(.06, 7, 5), "#ff9fc0", { x: tx + x + Math.cos(i * .9) * .055, y: .13, z: tz + z + Math.sin(i * .9) * .055, sy: 1.3, oben: "#fff0f6", ao: 0 }); }
     for (let i = 0; i < 16; i++) { const w = 3.6 + (i % 8) * .1 + (i > 7 ? 1.75 : 0), r = TEICH.r - .05 + (i % 3) * .12, h = .8 + (i * 5 % 4) * .16, x = tx + Math.cos(w) * r, z = tz + Math.sin(w) * r; b.add(new T.CylinderGeometry(.012, .02, h, 5), "#4f9f5a", { x, y: h / 2, z, rz: Math.sin(i * 3) * .1, oben: "#a8d86a", ao: 0 }); if (i % 2) b.add(kapsel(.04, .16, 7), "#9a5a3a", { x: x - Math.sin(i * 3) * .05, y: h, z, oben: "#c8845a", ao: 0 }); }
-    // Hecke, Bäume, Bank, Laterne, Pilze
-    for (let i = 0; i < 17; i++) { const s = Math.sin(i * 2.7) * .5 + .5; b.add(SO.busch(.85, i * 1.7, 2, .15), "#2f8a5c", { x: -8.8 + i * 1.1, y: .55, z: -9.4 + s * .3, sy: .95 + s * .15, oben: s > .5 ? "#c4e070" : "#98d070", ao: .45 }); }
+    // Hecke, Bäume (alle am Rand, sonst verdecken die Kronen Figur und Küken), Bank, Laterne, Pilze
+    for (let i = 0; i < 17; i++) { const s = Math.sin(i * 2.7) * .5 + .5; hinten.add(SO.busch(.85, i * 1.7, 2, .15), "#2f8a5c", { x: -8.8 + i * 1.1, y: .55, z: -9.4 + s * .3, sy: .95 + s * .15, oben: s > .5 ? "#c4e070" : "#98d070", ao: .45 }); }
     for (const s of [-1, 1]) for (let i = 0; i < 12; i++) b.add(SO.busch(.8, i * 2.3 + s, 2, .15), "#2f8a5c", { x: s * (8.1 + Math.sin(i * 3) * .15), y: .48, z: -8.4 + i * 1.35, oben: i % 2 ? "#c4e070" : "#98d070", ao: .45 });
-    for (const [x, z, s, u, o] of [[-4.7, .6, 1, "#2f9a6a", "#d0ee7c"], [4.9, -.4, 1.08, "#e0608a", "#ffd0dc"], [-5.4, -5.4, 1.15, "#e0608a", "#ffc4d4"], [5.6, -5.8, 1.2, "#2f9a6a", "#d0ee7c"], [-9.6, -12, 2, "#3f9a70", "#c8e87c"], [9, -13, 2.1, "#e8864a", "#ffe08a"], [1.5, -14, 1.9, "#3f9a70", "#d8ec84"]]) SO.baum(b, x, z, s, u, o, "#8a5a5a", x);
+    for (const [x, z, s, u, o] of [[-7.7, .6, 1, "#2f9a6a", "#d0ee7c"], [7.8, -.4, 1.08, "#e0608a", "#ffd0dc"], [-7.8, -6.4, 1.15, "#e0608a", "#ffc4d4"], [7.9, -6.8, 1.2, "#2f9a6a", "#d0ee7c"], [-9.6, -12, 2, "#3f9a70", "#c8e87c"], [9, -13, 2.1, "#e8864a", "#ffe08a"], [1.5, -14, 1.9, "#3f9a70", "#d8ec84"]]) SO.baum(z < -9 ? hinten : b, x, z, s, u, o, "#8a5a5a", x);
     { const m = SO.matrix(3.3, 0, 3.5, -.5); for (let i = 0; i < 3; i++) b.add(rbox(1.5, .06, .14, .025, 1), "#e8935a", { in: m, y: .46, z: -.16 + i * .16, oben: "#ffc890", art: 2, ao: 0 }); for (let i = 0; i < 2; i++) b.add(rbox(1.5, .14, .05, .02, 1), "#e8935a", { in: m, y: .68 + i * .2, z: .24 + i * .03, oben: "#ffc890", art: 2, ao: 0 }); for (const s of [-1, 1]) b.add(rbox(.08, .46, .42, .03, 1), "#5a78c8", { in: m, x: s * .6, y: .23, oben: "#9ab8f0" }).add(rbox(.07, .55, .06, .02, 1), "#5a78c8", { in: m, x: s * .6, y: .7, z: .29, oben: "#9ab8f0" }); }
     b.add(rzyl(.16, .1, .2, .04, 14), "#5a5aa8", { x: -3.2, y: .1, z: 4.4 }).add(rzyl(.05, .045, 2.3, .02, 10), "#5a5aa8", { x: -3.2, y: 1.2, z: 4.4, oben: "#8a8ad8" }); gl.add(kugel(.2, 16, 12), "#ffe6a0", { x: -3.2, y: 2.5, z: 4.4, oben: "#fffbe0", ao: 0 }).add(new T.ConeGeometry(.24, .16, 14), "#5a5aa8", { x: -3.2, y: 2.72, z: 4.4, ao: 0 });
     for (const [x, z] of [[-6.2, 2.7], [-6, 3], [6.3, 1.8], [6.1, -3], [-6.6, -2.4]]) gl.add(rzyl(.05, .04, .18, .02, 9), "#fff4e0", { x, y: .09, z, ao: .2 }).add(kugel(.13, 12, 8), "#f2505e", { x, y: .18, z, sy: .72, oben: "#ff9a8a", ao: 0 });
     // Wegweiser zum Teich
     b.add(rzyl(.05, .045, 1.1, .02, 9), "#d98a5a", { x: 1.45, y: .55, z: 1.2, art: 2 }); gl.add(rbox(.8, .34, .07, .03, 1), "#fff4e0", { x: 1.45, y: 1.05, z: 1.24, rz: .08, ao: 0 }).add(kugel(.09, 12, 9), "#ffc93c", { x: 1.36, y: 1.04, z: 1.3, sz: .3, sx: 1.4, ao: 0 }).add(kugel(.06, 10, 8), "#ffc93c", { x: 1.5, y: 1.13, z: 1.3, sz: .3, ao: 0 }).add(kugel(.028, 7, 5), "#ff7a2e", { x: 1.575, y: 1.125, z: 1.3, sz: .4, ao: 0 });
-    gruppe.add(b.netz(M.matt), gl.netz(M.glanz));
+    gruppe.add(b.netz(M.matt), gl.netz(M.glanz), hinten.netz(M.matt, false));   // hintere Hecke und ferne Bäume ohne Schatten
     const frei = (x, z) => wegAn(x, z) < .3 || Math.hypot(x - tx, z - tz) < TEICH.r + .35;
     gruppe.add(SO.gras((handy ? 620 : 1600) * (fest ? .8 : 1) | 0, [-7.8, 7.8, -8.8, 7.6], { unten: "#3f9a58", oben: "#d4ec70", hoch: .2, halme: 7, frei }));
-    gruppe.add(SO.blumen(handy ? 150 : 260, [-7.6, 7.6, -8.6, 7.2], undefined, { hoch: .2, gross: .062, frei }));
+    gruppe.add(SO.blumen(handy ? 110 : 260, [-7.6, 7.6, -8.6, 7.2], undefined, { hoch: .2, gross: .062, frei }));
     if (fest) { const t = W.weihnachtsbaum(); t.position.set(-6.7, 0, -8.2); t.scale.setScalar(.8); gruppe.add(t); }
     // Entenmama auf dem Teich
     const e = new Bau(); e.add(kugel(.42, 18, 14), "#f4e6dc", { y: .16, sz: 1.4, sy: .78, oben: "#ffffff", ao: .25, art: 3 }).add(kapsel(.12, .3, 10), "#f8ece2", { y: .5, z: -.38, rx: .15, oben: "#ffffff", ao: 0 }).add(kugel(.19, 14, 11), "#fff4ea", { y: .78, z: -.44, oben: "#ffffff", ao: 0 }).add(kugel(.08, 9, 7), "#ff8a2e", { y: .75, z: -.66, sy: .5, sz: 1.5, ao: 0 }).add(new T.ConeGeometry(.15, .3, 8), "#ffffff", { y: .34, z: .6, rx: .9, ao: 0 });
@@ -83,7 +83,7 @@ export function enten(K) {
     ziehen: stock.ziehen, loslassen: stock.loslassen,
     beginnen() {
       stock.neu(0, -1); for (const k of Z.kueken) { k.art = "weg"; k.s = 0; }
-      Object.assign(Z, { x: 0, z: 4.6, dreh: 0, tempo: 0, spur: [], schlange: [], da: 0, bad: [], sperre: 0, wurf: 0, schluss: -1, neu: 0, kx: 0, kz: 4, warte: 0, serie: 0 });
+      Object.assign(Z, { x: 0, z: 4.6, dreh: 0, tempo: 0, spur: [], schlange: [], da: 0, bad: [], sperre: 0, wurf: 0, schluss: -1, neu: 0, kx: 0, kz: 4, warte: 0, serie: 0, ruf: false });
       for (let i = 0; i < 400; i++) Z.spur.push([Z.x, Z.z + i * .06]);
       for (let i = 0; i < LOS; i++) schluepfen(); K.R.enten = K.R.enten || 0;
     },
@@ -126,7 +126,8 @@ export function enten(K) {
       if (Z.sperre <= 0) for (let i = 5; i < Z.schlange.length; i++) { const k = Z.schlange[i]; if (Math.hypot(k.x - Z.x, k.z - Z.z) < .4) {
         const frei = Z.schlange.splice(i); for (const f of frei) { const w2 = Math.random() * 6.28; Object.assign(f, { art: "frei", vx: Math.cos(w2) * 4.5, vz: Math.sin(w2) * 4.5, dreh: w2, immun: .8, t: Math.random() * 3 }); }
         Z.sperre = 1.2; Z.wurf = 1; K.T.stolpern(); K.meldung("Hoppla!", frei.length > 1 ? `${frei.length} Küken büxen aus` : "Ein Küken büxt aus"); break; } }
-      if ((Z.neu -= dt) <= 0) { Z.neu = 1.25; if (Z.kueken.filter(k => k.art === "frei").length < LOS) schluepfen(); }
+      if ((Z.neu -= dt) <= 0) { const da = Z.kueken.reduce((m, k) => m + (k.art === "frei" && imBild(k, 0)), 0); if (da < LOS) schluepfen(); Z.neu = da < 2 ? .6 : 1.1; }   // wird es leer im Bild, kommt schneller Nachschub
+      if (!Z.ruf && K.uhr() > this.dauer - 8 && Z.schlange.length && Math.hypot(Z.x - TEICH.x, Z.z - TEICH.z) > NAH) { Z.ruf = true; K.meldung("Ab zum Teich!", "Gleich ist die Zeit um"); K.T.ducken(); }
     },
     schluss() {                                           // Lohn und Fanfare für die Ziele kommen aus lauf.js, das den Wert gleich danach noch einmal prüft
       Z.schluss = 0; const n = Z.schlange.length;
@@ -143,7 +144,7 @@ export function enten(K) {
       }
       netz.count = schattenN.count = 1 + Z.kueken.reduce((m, k) => k.art === "weg" ? m : Math.max(m, k.i), 0); netz.instanceMatrix.needsUpdate = true;
       const mw = t * .28; mama.position.set(TEICH.x + Math.cos(mw) * 1.15, .02 + Math.sin(t * 1.7) * .02, TEICH.z + Math.sin(mw) * 1.15); mama.rotation.set(0, -mw + Math.PI, Math.sin(t * 1.3) * .03);
-      ringe[0].material.opacity += ((Z.schlange.length >= 4 && Z.schluss < 0 ? .45 + .3 * Math.sin(t * 6) : 0) - ringe[0].material.opacity) * Math.min(1, dt * 6);
+      ringe[0].material.opacity += (((Z.schlange.length >= 4 || Z.ruf && Z.schlange.length) && Z.schluss < 0 ? .45 + .3 * Math.sin(t * 6) : 0) - ringe[0].material.opacity) * Math.min(1, dt * 6);
       const f = K.spieler, g = f.gruppe, ende = Z.schluss >= 0; if (ende) Z.dreh += Math.atan2(Math.sin(Math.PI - Z.dreh), Math.cos(Math.PI - Z.dreh)) * Math.min(1, dt * 4);
       g.position.set(Z.x, ende ? Math.abs(Math.sin(t * 8)) * .16 : 0, Z.z); g.rotation.set(0, Z.dreh, Math.sin(Z.wurf * 20) * Z.wurf * .15); g.scale.setScalar(.92);
       K.haltung(ende ? "jubel" : Z.tempo > .5 ? "lauf" : "steht", t);

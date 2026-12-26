@@ -8,7 +8,7 @@ export function turm(K) {
   const BUNT = [["#f2604e", "#ffb09a"], ["#ffb93e", "#fff0b0"], ["#4a9fe0", "#b0e4fc"], ["#f07ab0", "#ffc4dc"], ["#8a74e0", "#ccc0fc"], ["#4fb79e", "#b4ecd0"]];
   const gruppe = new T.Group(), saeule = new T.Group(); saeule.rotation.y = -Math.PI / 4; saeule.position.y = FUSS;   // Ecke nach vorn: beide Laufrichtungen sind zu sehen
   gruppe.visible = false; gruppe.add(saeule);
-  const Z = { schicht: null, turm: [], stuecke: [], serie: 0, pech: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, deko: null };
+  const Z = { schicht: null, turm: [], stuecke: [], serie: 0, pech: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, vor: 0, deko: null };
   const KASTEN = new T.BoxGeometry(1, 1, 1), KLOTZ = new T.MeshBasicMaterial();
   const v = new T.Vector3(), blickAuf = new T.Vector3(), ballons = [];
 
@@ -21,11 +21,16 @@ export function turm(K) {
       const n = Math.max(1, Math.round(lang / .17));
       for (let i = 0; i < n; i++) {
         const u = (i + .5) / n * lang - lang / 2, l = .05 + .11 * streu(nr * 9 + i + seite * 40), q = seite ? [u, t / 2 + .008] : [b / 2 + .008, u];
-        o.add(new T.SphereGeometry(1, 7, 5), guss, { x: q[0], y: .25 - l * .3, z: q[1], sx: seite ? .062 : .034, sy: l, sz: seite ? .034 : .062, oben: gussO, ao: 0 });
-        o.add(new T.SphereGeometry(.034, 6, 4), "#fff4e4", { x: q[0], y: .03, z: q[1], ao: 0 });
+        o.add(new T.SphereGeometry(1, 6, 5), guss, { x: q[0], y: .25 - l * .3, z: q[1], sx: seite ? .062 : .034, sy: l, sz: seite ? .034 : .062, oben: gussO, ao: 0 });
+        o.add(new T.SphereGeometry(.036, 5, 4), gussO, { x: q[0], y: .03, z: q[1], ao: 0 });
       }
     }
     const m = o.netz(M.glanz, false), s = new T.Mesh(KASTEN, KLOTZ); s.scale.set(b, .36, t); s.position.y = .18; s.castShadow = true; s.layers.set(1); m.add(s); return m;   // Schatten wirft nur ein einfacher Kasten (Ebene 1)
+  }
+  // Schatten: die unteren Böden wirft zusammen ein einziger hoher Kasten, sonst kostet jeder Boden einen Aufruf mehr
+  function schattenSaeule() {
+    const i = Z.turm.length - 4; if (i < 1) return;
+    const h = (i + 1) * HOCH, s = Z.turm[i].m.children[0]; s.scale.y = h; s.position.y = HOCH - h / 2; Z.turm[i - 1].m.children[0].visible = false;
   }
   const weg = (m) => { m.removeFromParent(); m.geometry.dispose(); };
 
@@ -75,15 +80,15 @@ export function turm(K) {
   const oben = () => Z.turm[Z.turm.length - 1] || { x: 0, z: 0, b: KANTE, t: KANTE };
   const hoehe = () => Z.turm.length * HOCH;
   function naechster() {
-    const u = oben(), achse = Z.nr % 2 ? "z" : "x", plus = Z.serie ? .1 : 0, b = Math.min(KANTE, Math.max(.5, u.b + plus)), t = Math.min(KANTE, Math.max(.5, u.t + plus));
+    const u = oben(), achse = Z.nr % 2 ? "z" : "x", plus = Z.pech ? .2 * Math.min(3, Z.pech) : Z.serie ? .1 : 0, b = Math.min(KANTE, Math.max(.5, u.b + plus)), t = Math.min(KANTE, Math.max(.5, u.t + plus));
     const m = boden(b, t, Z.nr); saeule.add(m);
-    Z.schicht = { m, b, t, x: u.x, z: u.z, achse, ph: -Math.PI / 2, seite: Z.nr % 4 < 2 ? 1 : -1, tempo: Math.min(4.1, 2.2 + Z.turm.length * .085) / WEIT * .8 ** Math.min(2, Z.pech) };   // nach einem Fehlwurf langsamer, damit keine Pechsträhne entsteht
+    Z.schicht = { m, b, t, x: u.x, z: u.z, achse, ph: -Math.PI / 2, seite: Z.nr % 4 < 2 ? 1 : -1, tempo: Math.min(4.1, 2.2 + Z.turm.length * .085) / WEIT * .8 ** Math.min(2, Z.pech) };   // nach einem Fehlwurf breiter und langsamer, damit keine Pechsträhne entsteht
     Z.nr++; lage(Z.schicht);
   }
   function lage(s) { s[s.achse] = oben()[s.achse] + s.seite * Math.sin(s.ph) * WEIT; s.m.position.set(s.x, hoehe() + .3, s.z); }
   function abfall(b, t, nr, x, y, z, rx, rz) { const m = boden(Math.max(.06, b), Math.max(.06, t), nr); m.position.set(x, y, z); saeule.add(m); Z.stuecke.push({ m, v: new T.Vector3(rx * 1.3, .6, rz * 1.3), d: new T.Vector3(rz * 3.4, 0, -rx * 3.4), t: 0 }); }
   function tippen() {
-    const s = Z.schicht; if (!s || !K.spielt()) return;
+    const s = Z.schicht; if (!s || !K.lenkt() || Z.vor < .8) return;   // schon im Vorspann, sobald die Blende offen ist
     Z.schicht = null;
     const u = oben(), a = s.achse, g = a === "x" ? "b" : "t", ab = s[a] - u[a], y = hoehe(), nr = Z.nr - 1, r = Math.sign(ab);
     let perfekt = Math.abs(ab) <= GENAU;
@@ -92,13 +97,16 @@ export function turm(K) {
       const lo = Math.max(s[a] - s[g] / 2, u[a] - u[g] / 2), hi = Math.min(s[a] + s[g] / 2, u[a] + u[g] / 2), rest = hi - lo;
       if (rest < .1) {                                   // ganz daneben: der Boden fällt ins Gras, gleich kommt ein neuer
         weg(s.m); abfall(s.b, s.t, nr, s.x, y + .3, s.z, a === "x" ? r : 0, a === "z" ? r : 0);
-        Z.serie = 0; Z.pech++; K.T.stolpern(); K.meldung("Platsch!", "Der nächste sitzt"); Z.pause = .55; return;
+        Z.serie = 0; Z.pech++; K.T.stolpern(); K.meldung("Platsch!", "Der nächste sitzt"); Z.pause = .35; return;
       }
-      const ueber = s[g] - rest, mitte = (lo + hi) / 2, aussen = mitte + r * (rest + ueber) / 2;
-      weg(s.m); s[g] = rest; s[a] = mitte; s.m = boden(s.b, s.t, nr); saeule.add(s.m);
-      if (ueber > .03) abfall(a === "x" ? ueber : s.b, a === "z" ? ueber : s.t, nr, a === "x" ? aussen : s.x, y, a === "z" ? aussen : s.z, a === "x" ? r : 0, a === "z" ? r : 0);
+      if (Z.pech) s[a] = u[a];                           // nach einem Fehlwurf rutscht der nächste zurecht und bleibt ganz: so wird ein schmaler Turm wieder breit
+      else {
+        const ueber = s[g] - rest, mitte = (lo + hi) / 2, aussen = mitte + r * (rest + ueber) / 2;
+        weg(s.m); s[g] = rest; s[a] = mitte; s.m = boden(s.b, s.t, nr); saeule.add(s.m);
+        if (ueber > .03) abfall(a === "x" ? ueber : s.b, a === "z" ? ueber : s.t, nr, a === "x" ? aussen : s.x, y, a === "z" ? aussen : s.z, a === "x" ? r : 0, a === "z" ? r : 0);
+      }
     }
-    s.m.position.set(s.x, y + .3, s.z); s.fall = .3; s.fv = 0; s.druck = 0; s.perfekt = perfekt; Z.pech = 0; Z.turm.push(s); Z.pause = .16;
+    s.m.position.set(s.x, y + .3, s.z); s.fall = .3; s.fv = 0; s.druck = 0; s.perfekt = perfekt; Z.pech = 0; Z.turm.push(s); Z.pause = .16; schattenSaeule();
     K.R.turm = Math.max(K.R.turm || 0, Z.turm.length);
     v.set(s.x, y + .5, s.z); saeule.localToWorld(v);
     if (perfekt) {
@@ -118,11 +126,12 @@ export function turm(K) {
     taste(art) { if (art === "hoch" || art === "runter") tippen(); },
     beginnen() {
       for (const s of Z.turm) weg(s.m); for (const s of Z.stuecke) weg(s.m); if (Z.schicht) weg(Z.schicht.m);
-      Object.assign(Z, { schicht: null, turm: [], stuecke: [], serie: 0, pech: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, pause: 0 }); Z.deko.visible = false;
+      Object.assign(Z, { schicht: null, turm: [], stuecke: [], serie: 0, pech: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, pause: 0, vor: 0 }); Z.deko.visible = false;
       naechster(); K.R.turm = K.R.turm || 0;
     },
     enden() { for (const s of Z.turm) weg(s.m); for (const s of Z.stuecke) weg(s.m); if (Z.schicht) weg(Z.schicht.m); Z.turm = []; Z.stuecke = []; Z.schicht = null; },
     schritt(dt, spielt) {
+      Z.vor += dt; spielt = K.lenkt();
       if (Z.schicht) { Z.schicht.ph += dt * Z.schicht.tempo * (spielt ? 1 : .6); lage(Z.schicht); }
       else if (spielt && (Z.pause -= dt) <= 0) naechster();
       for (const s of Z.turm) if (s.fall > 0 || s.druck > 0) {   // fallen, dann kurz stauchen

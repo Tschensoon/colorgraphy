@@ -69,7 +69,7 @@ export function wolken(K) {
     tipp: handy ? "Zieh nach links und rechts" : "Lenk mit der Maus oder mit ← und →",
     ziele: ZIELE, wert: () => Math.max(0, Z.best - Z.start), zielText: (st) => `${ZIELE[st - 1]} Meter${st > 1 ? ": Gipfelstürmer!" : " geschafft!"}`, zielOrt: () => v.set(Z.x, Z.y + 1, .3),
     anzeige: () => `☁️ ${meter()} von ${K.ziel} m${K.stufe >= ZIELE.length ? " ✓" : ""}`,
-    ziehen(px, breite) { if (!K.spielt()) return; Z.gelenkt = true; Z.zx = Math.max(-RAND - .3, Math.min(RAND + .3, Z.zx + px / breite * HALB * 2 * 1.25)); },
+    ziehen(px, breite) { if (!K.lenkt()) return; Z.gelenkt = true; Z.zx = Math.max(-RAND - .3, Math.min(RAND + .3, Z.zx + px / breite * HALB * 2 * 1.25)); },
     beginnen() {
       for (const w of Z.wolken) { w.an = false; w.m.visible = false; } for (const s of Z.sterne) { s.an = false; s.m.visible = false; }
       Object.assign(Z, { x: 0, y: 0, vy: 0, zx: 0, vx: 0, best: 0, start: 0, naechstY: 2, letztX: 0, letztTyp: "", kamY: 2.4, serie: 0, druck: 0, dreh: 0, blick: 0, boden: true, schluss: 0, gelandet: false, gelenkt: false });
@@ -86,11 +86,12 @@ export function wolken(K) {
       }
       Z.druck = Math.max(0, Z.druck - dt * 4); Z.dreh = Math.max(0, Z.dreh - dt * 1.1);
       if (Z.boden && spielt) { Z.boden = false; Z.vy = HUEPF; Z.druck = 1; K.T.sprung(); }
-      if (Z.boden || Z.gelandet) return;
+      if (Z.gelandet) return;
       // Lenken: Finger und Maus setzen das Ziel, gehaltene Pfeiltasten schieben es
-      const tx = K.tastenX(); if (tx && spielt) Z.zx = Math.max(-RAND, Math.min(RAND, Z.x + tx * 1.4));
+      const tx = K.tastenX(); if (tx && K.lenkt()) Z.zx = Math.max(-RAND, Math.min(RAND, Z.x + tx * 1.4));
       if (Z.schluss) Z.zx = 0;
       const alt = Z.x; Z.x += Math.max(-13 * dt, Math.min(13 * dt, (Z.zx - Z.x) * Math.min(1, dt * 14))); Z.vx += ((Z.x - alt) / Math.max(dt, .001) - Z.vx) * Math.min(1, dt * 10);
+      if (Z.boden) { Z.x = Math.max(-1.3, Math.min(1.3, Z.x)); return; }   // im Vorspann läuft sie schon auf der großen Wolke hin und her
       const vor = Z.y; Z.vy -= G * dt; Z.y += Z.vy * dt;
       if (Z.vy < 0) for (const w of Z.wolken) if (w.an && !w.weg && vor >= w.y - .02 && Z.y <= w.y && Math.abs(Z.x - w.x) < .98 * w.gross + .16) {
         if (Z.schluss) {
@@ -132,12 +133,13 @@ export function wolken(K) {
       Z.staub.position.set(0, Z.kamY - 7, 0);
       // Himmel: der Horizont sinkt, die Farben wandern vom Morgenblau ins Abendrosa, oben kommen Sterne
       const u = himmel.material.uniforms, a = Math.min(1, Math.max(0, Z.kamY / 75)), e = a * a * (3 - 2 * a);
-      for (const k of ["oben", "mitte", "hor"]) u[k].value.copy(FARBE[k][0]).lerp(FARBE[k][1], e); u.heb.value = -.15 - a * .6; dunst.color.copy(u.mitte.value).lerp(WEISS, .22); u.nacht.value = Math.max(0, a - .5) * 1.6;
+      for (const k of ["oben", "mitte", "hor"]) u[k].value.copy(FARBE[k][0]).lerp(FARBE[k][1], e); u.heb.value = -.15 - a * .6; dunst.color.copy(u.mitte.value).lerp(u.oben.value, e * .75).lerp(WEISS, .22);   // oben violett statt rosa, sonst sehen sie aus wie Sprungwolken
+      u.nacht.value = Math.max(0, a - .5) * 1.6;
       // Figur: schaut nach vorn, neigt sich in die Lenkrichtung, federt beim Absprung und dreht sich auf rosa Wolken
       const f = K.spieler, g = f.gruppe, seite = Math.max(-1, Math.min(1, Z.vx / 6)), q = Math.sin(Z.druck * Math.PI) * .2;
       Z.blick += (seite - Z.blick) * Math.min(1, dt * 9);
       g.position.set(Z.x, Z.y - .06, 0); g.rotation.set(0, Math.PI + Z.blick * .75 + (Z.dreh > 0 ? (1 - Z.dreh) ** 2 * -Math.PI * 2 : 0), -Z.blick * .22); g.scale.set(1 + q * .4, 1 - q + (Z.vy > 6 ? .05 : 0), 1 + q * .4);
-      K.haltung(Z.gelandet ? "jubel" : Z.boden ? "steht" : Z.vy > 0 ? "hoch" : "fallen", t);
+      K.haltung(Z.gelandet ? "jubel" : Z.boden ? (Math.abs(Z.vx) > .4 ? "lauf" : "steht") : Z.vy > 0 ? "hoch" : "fallen", t);
       kamera.position.set(0, Z.kamY + .5, D); himmel.position.copy(kamera.position); K.wackeln(dt); kamera.lookAt(0, Z.kamY + (hoch ? .4 : .3), 0); K.sichtfeld(fov, dt);
       this.hoch = Z.kamY - 1;
     },

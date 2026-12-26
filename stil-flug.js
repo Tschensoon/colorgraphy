@@ -59,7 +59,8 @@ export function flugStil(T, W, std) {
       const g = backen(bau(i)); g.updateMatrixWorld(true);
       return g.children.filter(k => k.isMesh).map(k => {
         const im = new T.InstancedMesh(k.geometry, k.material, max); im.castShadow = k.castShadow; im.frustumCulled = false; im.count = 0; im.renderOrder = k.renderOrder;
-        im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.userData.max = max; schwarm.add(im); return im;
+        im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.userData.max = max; im.userData.wirft = k.castShadow; schwarm.add(im);
+        im.onBeforeShadow = () => { im.userData.alle = im.count; im.count = im.userData.werfer; }; im.onAfterShadow = () => { im.count = im.userData.alle; }; return im;
       });
     }));
   }
@@ -69,10 +70,13 @@ export function flugStil(T, W, std) {
     const n = o.userData.netze; if (n) for (const im of n) if (im.count < im.userData.max) im.setMatrixAt(im.count++, o.matrixWorld);
     for (let i = 0; i < o.children.length; i++) setze(o.children[i]);
   };
-  // je Bild vor dem Zeichnen: alle Platzhalter unter den angegebenen Gruppen einsammeln
-  function sammeln(...gruppen) {
+  // je Bild vor dem Zeichnen: alle Platzhalter unter den angegebenen Gruppen einsammeln. Nur was in „werfer“ steht, wirft Schatten:
+  // Wolkenmeer und Wasser zeigen keine, dort kosten die Schatten von Ringen, Ballons und Pylonen nur Dreiecke
+  function sammeln(werfer, rest = []) {
     for (const im of schwarm.children) im.count = 0;
-    for (const g of gruppen) if (g && g.visible) { g.updateMatrixWorld(); setze(g); }
+    for (const g of werfer) if (g && g.visible) { g.updateMatrixWorld(); setze(g); }
+    for (const im of schwarm.children) { im.userData.werfer = im.count; im.castShadow = im.userData.wirft && im.count > 0; }
+    for (const g of rest) if (g && g.visible) { g.updateMatrixWorld(); setze(g); }
     for (const im of schwarm.children) { im.visible = im.count > 0; if (im.count) im.instanceMatrix.needsUpdate = true; }
   }
 
@@ -182,6 +186,9 @@ export function flugStil(T, W, std) {
     return g;
   });
 
+  // Sterne auf dem Flugweg: rund 30 auf einmal, als Instanzen ein Aufruf
+  const stern = () => platz("stern", 1, 160, () => { const g = new T.Group(), m = W.sternFlug(); m.castShadow = false; g.add(m); return g; });
+
   // ---------- Wasser: Schaum, Pylonen, Bojen ----------
   const schaumGeo = new T.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2);
   const schaumMat = new T.ShaderMaterial({ uniforms: { ...STIL.U }, transparent: true, depthWrite: false,
@@ -240,5 +247,5 @@ export function flugStil(T, W, std) {
   const regenbogen = () => { const g = new T.Group(); g.add(new T.Mesh(bogenGeo, bogenMat)); return g; };
   // Brennerflammen flackern
   const luftSchritt = (t) => { flammeMat.emissiveIntensity = 2.4 + Math.sin(t * 17) * .5 + Math.sin(t * 41) * .4; };
-  return { luftSchritt, bugMat, kielMat, backen, platz, sammeln, schwarm, ring, heissluftballon, gewitter, voegel, regenbogen, pylone, boje, bojenBlinken };
+  return { luftSchritt, bugMat, kielMat, backen, platz, sammeln, schwarm, stern, ring, heissluftballon, gewitter, voegel, regenbogen, pylone, boje, bojenBlinken };
 }

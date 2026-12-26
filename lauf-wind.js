@@ -9,7 +9,7 @@ import { baueDinge } from "./farbenwind/dinge.js";
 import { baueEffekte } from "./farbenwind/effekte.js";
 
 export function wind(K) {
-  const { handy, renderer } = K, ZIELE = [40, 80], FAKTOR = .25, LENKUNG = .032, VORLAUF = 14;   // VORLAUF: die gemächlichen ersten Sekunden des alten Spiels überspringen
+  const { handy, renderer } = K, ZIELE = [40, 60], FAKTOR = .25, LENKUNG = .032, VORLAUF = 14;   // VORLAUF: die gemächlichen ersten Sekunden des alten Spiels überspringen
   const gruppe = new T.Group(), szene = new T.Scene(), kamera = new T.PerspectiveCamera(62, 1, .3, 700); gruppe.visible = false; szene.add(kamera);
   let maske, ablauf, sp, welt, figur, dinge, effekte, laeuft = false, bB = 0, bH = 0, guete = -1;
   const daumen = new Daumen(), blick = new T.Vector3(), v = new T.Vector3();
