@@ -9,7 +9,7 @@ import { baueDinge } from "./farbenwind/dinge.js";
 import { baueEffekte } from "./farbenwind/effekte.js";
 
 export function wind(K) {
-  const { handy, renderer } = K, ZIEL = 40, FAKTOR = .25, LENKUNG = .032, VORLAUF = 14;   // VORLAUF: die gemächlichen ersten Sekunden des alten Spiels überspringen
+  const { handy, renderer } = K, ZIELE = [40, 80], FAKTOR = .25, LENKUNG = .032, VORLAUF = 14;   // VORLAUF: die gemächlichen ersten Sekunden des alten Spiels überspringen
   const gruppe = new T.Group(), szene = new T.Scene(), kamera = new T.PerspectiveCamera(62, 1, .3, 700); gruppe.visible = false; szene.add(kamera);
   let maske, ablauf, sp, welt, figur, dinge, effekte, laeuft = false, bB = 0, bH = 0, guete = -1;
   const daumen = new Daumen(), blick = new T.Vector3(), v = new T.Vector3();
@@ -75,7 +75,8 @@ export function wind(K) {
     stimmung: { farbe: "#ffffff", saett: 1, kontrast: 1, glanz: .4, licht: 2, himmel: .9 },
     ansage: "Segel auf, der Wind steht gut …", start: ["Farbenwind!", "Sammle Farbtropfen und mal das Tal bunt"],
     tipp: handy ? "Zieh nach links und rechts" : "Lenk mit ← und → oder zieh mit der Maus",
-    anzeige: () => `💧 ${sp ? sp.tropfen : 0} von ${ZIEL}${sp && sp.tropfen >= ZIEL ? " ✓" : ""}`,
+    ziele: ZIELE, wert: () => sp ? sp.tropfen : 0, zielText: (st) => `${ZIELE[st - 1]} Farbtropfen${st > 1 ? ": Farbenprofi!" : "!"}`,   // ohne zielOrt: eigene Szene, dort sieht man die Funken nicht
+    anzeige: () => `💧 ${sp ? sp.tropfen : 0} von ${K.ziel}${K.stufe >= ZIELE.length ? " ✓" : ""}`,
     ziehen(px) { if (K.lenkt()) Z.rest += px * LENKUNG; }, nurGedrueckt: true,
     beginnen() { laeuft = true; Z.land = Math.floor(Math.random() * LANDSCHAFTEN.length); groesse(); anfang(); },
     enden() { laeuft = false; },
@@ -89,10 +90,10 @@ export function wind(K) {
       const t = ablauf.mischung(), g = t * t * (3 - 2 * t); if (g !== Z.t || t < 1) { Z.t = g; setzeLandschaft(Z.a, Z.b, g); }
       maske.update(dt, sp.pos.z); kameraFuehren(dt); welt.update(dt, sp, kamera); figur.update(dt, sp); dinge.update(dt, sp); Z.dt = (Z.dt || 0) + dt;
     },
-    schluss() {
+    schluss(stufe) {
       Z.schluss = 1; const n = sp.tropfen; bus.sende("rausch", { an: true });
-      if (n >= ZIEL) { K.lohn(600, 15); K.T.rekord(); K.meldung(`${n} Farbtropfen!`, "+600 Punkte · +15 ★"); }
-      else { K.T.booster(); K.meldung(`${n} Farbtropfen`, `Ab ${ZIEL} gibt es den Bonus · weiter geht's`); }
+      if (stufe) { K.T.rekord(); K.meldung(`${n} Farbtropfen!`, stufe > 1 ? "Beide Ziele geschafft" : `Ab ${ZIELE[1]} gibt es noch mehr Sterne`); }
+      else { K.T.booster(); K.meldung(`${n} Farbtropfen`, `Ab ${ZIELE[0]} gibt es den Bonus · weiter geht's`); }
       return 3.6;
     },
     bild() { groesse(); zeichnen(Math.min(.05, Z.dt || 0)); Z.dt = 0; },

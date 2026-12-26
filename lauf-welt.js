@@ -1,9 +1,9 @@
 // Aussehen für „Fröbelinchen rennt“: Oberflächen (im Browser gemalt), Figuren, Kita-Welt und Hindernisse.
 // Alles wird hier aus Code erzeugt, es gibt keine fremden Bilder oder Modelle. Maße in Metern, Figuren schauen nach -z.
-import { stil } from "./stil-kern.js?v=2";
+import { stil } from "./stil-kern.js?v=3";
 import { wildnis } from "./stil-wildnis.js?v=1";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
-import { sonder } from "./stil-sonder.js?v=7";
+import { sonder } from "./stil-sonder.js?v=8";
 import { luftwerk } from "./stil-luft.js?v=1";
 import { figuren } from "./stil-figuren.js?v=6";
 import { farbregie } from "./stil-farben.js?v=4";

@@ -1,10 +1,11 @@
 // Baukasten für die Sonderlevel im Farbenwind-Look: weiche Grundformen, die mit Vertexfarben zu wenigen Netzen verschmolzen
 // werden, gemalte Aussicht (Himmel, Sonne, Wolken, Bergketten), Sonnenflecken, Gras und Blumen. Dazu das Licht je Sonderlevel.
 import { U as LU } from "./rennt/kern.js";
+import { gebacken } from "./stil-licht.js?v=1";
 let S = null;
 export function sonder(T, STIL) {
   if (S) return S;
-  const std = (o) => new T.MeshStandardMaterial(o);
+  const std = (o) => new T.MeshStandardMaterial(o), LB = gebacken(T);
   const M = {
     matt: std({ vertexColors: true, roughness: .92 }), glanz: std({ vertexColors: true, roughness: .38 }),
     zwei: std({ vertexColors: true, roughness: .92, side: T.DoubleSide }), licht: new T.MeshBasicMaterial({ vertexColors: true }),
@@ -17,17 +18,22 @@ export function sonder(T, STIL) {
       else if ( a == 2.0 ) { float ein = texture2D( uRau, u * vec2( .33, .06 ) ).r, m = texture2D( uRau, u * vec2( 2.6, .16 ) + ein * .35 ).a, f = texture2D( uRau, u * vec2( 9.0, .5 ) ).a; m = smoothstep( .3, .7, m );
         sH = m * .0035 + f * .003; diffuseColor.rgb *= .80 + .26 * m + .16 * ( f - .5 ); sG = 1.15 - .3 * m; }
       else if ( a == 3.0 ) { float w = sin( u.x * 260.0 ) * sin( u.y * 260.0 ), n = texture2D( uRau, u * .9 ).a, nah = 1.0 - smoothstep( 3.0, 8.0, length( vViewPosition ) ); sH = w * .0008 * nah; diffuseColor.rgb *= .92 + .16 * n + .06 * w * nah; }
-      else if ( a == 4.0 ) { float n = texture2D( uRau, u * .55 ).a, f = texture2D( uRau, u * 2.7 ).a, g = texture2D( uRau, u * .06 ).r; sH = n * .02 + f * .008; diffuseColor.rgb *= .90 + .2 * g + .08 * ( f - .5 ); }
+      else if ( a == 4.0 ) { float n = texture2D( uRau, u * .55 ).a, f = texture2D( uRau, u * 2.7 ).a, g = texture2D( uRau, u * .06 ).r; sH = n * .02 + f * .008; diffuseColor.rgb *= .90 + .2 * g + .08 * ( f - .5 );
+        if ( abs( q.z - uWandZ ) < .02 && k.z > .9 ) diffuseColor.rgb *= texture2D( uWand, ( q.xy - uWandO.xy ) * uWandO.zw ).rgb * 1.275; }
       else if ( a == 5.0 ) { float n = texture2D( uRau, u * 1.6 ).a, f = texture2D( uRau, u * 5.0 ).a; sH = n * .03 + f * .01; diffuseColor.rgb *= .72 + .4 * n + .16 * f; }
       else if ( a == 6.0 ) { float w = sin( u.x * 95.0 ), n = texture2D( uRau, u * 1.4 ).a; sH = w * .0008 + n * .004; diffuseColor.rgb *= .92 + .035 * w + .12 * ( n - .3 ); }
       else { float n = texture2D( uRau, u * 1.3 ).a; diffuseColor.rgb *= .97 + .06 * n; sG = .85 + .35 * n; } }`;
   const RELIEF = `{ vec3 dx = dFdx( - vViewPosition ), dy = dFdy( - vViewPosition ), r1 = cross( dy, normal ), r2 = cross( normal, dx ); float d = dot( dx, r1 ), h1 = dFdx( sH ), h2 = dFdy( sH ); normal = normalize( abs( d ) * normal - sign( d ) * ( h1 * r1 + h2 * r2 ) * .8 ); }`;
+  // Gegen weiße Pünktchen an Kanten: Bei der Kantenglättung rechnet ein Randpunkt mit einer Normalen von knapp außerhalb der Fläche (daher centroid),
+  // und ein einzelner greller Glanzpunkt überstrahlt den ganzen Bildpunkt (daher die niedrige Obergrenze).
+  const RANDFEST = (s) => s.replace(/#include <(normal_pars_vertex|normal_pars_fragment|opaque_fragment)>/g, (_, k) => T.ShaderChunk[k].replace("varying vec3 vNormal", "centroid varying vec3 vNormal").replace("vec3( 24.0 )", "vec3( 1.6 )"));
   function stoff(m) {
     m.onBeforeCompile = function (sh) {
-      STIL.haken.call(this, sh); sh.uniforms.uLaub = LU.uLaub; sh.uniforms.uRau = { value: RAUSCH };
+      STIL.haken.call(this, sh); sh.uniforms.uLaub = LU.uLaub; sh.uniforms.uRau = { value: RAUSCH }; Object.assign(sh.uniforms, LB.WAND);
       sh.vertexShader = "attribute float art; varying float vArt; varying vec3 vO, vNo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vArt = art; vO = position; vNo = normal;");
-      sh.fragmentShader = "varying float vArt; varying vec3 vO, vNo; uniform sampler2D uLaub, uRau;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + HOEHE)
+      sh.fragmentShader = "varying float vArt; varying vec3 vO, vNo; uniform sampler2D uLaub, uRau, uWand; uniform vec4 uWandO; uniform float uWandZ;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + HOEHE)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughnessFactor * sG, .08, 1.0 );").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + RELIEF);
+      sh.vertexShader = RANDFEST(sh.vertexShader); sh.fragmentShader = RANDFEST(sh.fragmentShader);
     };
     m.customProgramCacheKey = () => "sonder-stoff"; return m;
   }
@@ -249,13 +255,13 @@ export function sonder(T, STIL) {
   }, true);
   function dielenBoden(b, t, farben = ["#e8a86c", "#e09a60", "#f0b67c", "#dc9560"], fuge = "rgba(120,60,70,.42)", kachel = 2.4) {
     const g = new T.PlaneGeometry(b, t).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * b / kachel, uv.getY(i) * t / kachel);
-    const mat = std({ map: dielen(farben, fuge), roughness: .5, envMapIntensity: .35 }), fen = { value: [0, 1, 2].map(() => new T.Vector4()) }, wz = { value: -5 }, fl = { value: new T.Color("#ffe2b8") };
+    const mat = std({ map: dielen(farben, fuge), roughness: .5, envMapIntensity: .35 }), fen = { value: [0, 1, 2].map(() => new T.Vector4()) }, wz = { value: -5 }, fl = { value: new T.Color("#ffe2b8") }, lk = { value: LB.WEISS }, lo = { value: new T.Vector4(0, 0, 1, 1) };
     // gewachste Dielen: Maserung, Relief in den Fugen und das Fenster als weicher Spiegel (fenster: [x, unten, Breite, Höhe] in Weltmaßen)
     mat.onBeforeCompile = function (sh) {
-      STIL.haken.call(this, sh); Object.assign(sh.uniforms, { uRau: { value: RAUSCH }, uFen: fen, uWZ: wz, uFL: fl });
+      STIL.haken.call(this, sh); Object.assign(sh.uniforms, { uRau: { value: RAUSCH }, uFen: fen, uWZ: wz, uFL: fl, uBoden: lk, uBodenO: lo });
       sh.vertexShader = "varying vec3 vWe;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n vWe = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
-      sh.fragmentShader = "varying vec3 vWe; uniform sampler2D uRau; uniform vec4 uFen[3]; uniform float uWZ; uniform vec3 uFL;\n" + sh.fragmentShader
-        .replace("#include <map_fragment>", `float sBrett = 0.0, sH = 0.0; { vec3 roh = texture2D( map, vMapUv ).rgb; float m = texture2D( uRau, vWe.xz * .11 ).r; sBrett = smoothstep( .15, .6, dot( roh, vec3( .3, .59, .11 ) ) ); sH = dot( roh, vec3( .3, .59, .11 ) ) * .009 * ( 1.0 - smoothstep( 4.0, 11.0, length( vViewPosition ) ) ); diffuseColor.rgb *= roh * ( .84 + .3 * m ); }`)
+      sh.fragmentShader = "varying vec3 vWe; uniform sampler2D uRau; uniform vec4 uFen[3]; uniform float uWZ; uniform vec3 uFL; uniform sampler2D uBoden; uniform vec4 uBodenO;\n" + sh.fragmentShader
+        .replace("#include <map_fragment>", `float sBrett = 0.0, sH = 0.0; { vec3 roh = texture2D( map, vMapUv ).rgb; float m = texture2D( uRau, vWe.xz * .11 ).r; sBrett = smoothstep( .15, .6, dot( roh, vec3( .3, .59, .11 ) ) ); sH = dot( roh, vec3( .3, .59, .11 ) ) * .009 * ( 1.0 - smoothstep( 4.0, 11.0, length( vViewPosition ) ) ); diffuseColor.rgb *= roh * ( .84 + .3 * m ) * texture2D( uBoden, ( vWe.xz - uBodenO.xy ) * uBodenO.zw ).rgb * 1.275; }`)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness * ( 1.15 - .35 * sBrett );")
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + RELIEF)
         .replace("#include <opaque_fragment>", `{ vec3 V = normalize( vWe - cameraPosition ), N = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ), R = reflect( V, normalize( mix( vec3( 0.0, 1.0, 0.0 ), N, .35 ) ) ); float fr = .24 + .60 * pow( 1.0 - max( - V.y, 0.0 ), 2.5 ), licht = 0.0;
@@ -266,6 +272,7 @@ export function sonder(T, STIL) {
     };
     mat.customProgramCacheKey = () => "sonder-dielen";
     const m = new T.Mesh(g, mat); m.receiveShadow = true;
+    m.lichtkarte = (t, f) => { lk.value = t; lo.value.set(f[0], f[1], 1 / f[2], 1 / f[3]); };
     m.spiegel = (z, liste, farbe) => { wz.value = z; liste.slice(0, 3).forEach((f, i) => fen.value[i].set(...f)); fl.value.set(farbe); return m; }; return m;
   }
   // Wand mit Verlauf (unten dunkler, oben heller) in einem Netz
@@ -384,7 +391,7 @@ export function sonder(T, STIL) {
       Object.assign(sc, { left: -L.schatten, right: L.schatten, top: L.schatten, bottom: -L.schatten }); sc.updateProjectionMatrix();
     }
     for (const u in L.U) if (U[u]) { if (U[u].value.isColor) U[u].value.set(L.U[u]); else U[u].value = L.U[u]; }
-    STIL.fuell = L.fuell; STIL.welt.set(...L.welt).normalize();
+    LB.wand(name); STIL.fuell = L.fuell; STIL.welt.set(...L.welt).normalize();
     k.sonne.color.set(L.sonne[0]); k.sonne.intensity = L.sonne[1]; k.himmelLicht.color.set(L.himmel[0]); k.himmelLicht.groundColor.set(L.himmel[1]); k.himmelLicht.intensity = L.himmel[2];
     k.laterne.color.set(L.laterne[0]); k.laterne.intensity = L.laterne[1]; k.laterne.position.set(L.laterne[2], L.laterne[3], L.laterne[4]);
     const [mx, mz] = k.ort || L.mitte; k.sonne.target.position.set(mx, 1, mz); k.sonne.position.set(...L.seite).normalize().multiplyScalar(24).add(k.sonne.target.position);
@@ -399,7 +406,7 @@ export function sonder(T, STIL) {
     for (const u in w) if (U[u]) { if (U[u].value.copy) U[u].value.copy(w[u]); else U[u].value = w[u]; }
     STIL.fuell = alt.fuell; k.sonne.color.copy(alt.sonne); k.sonne.intensity = alt.si; k.himmelLicht.color.copy(alt.hc); k.himmelLicht.groundColor.copy(alt.hg); k.himmelLicht.intensity = alt.hi; k.laterne.color.copy(alt.lc); k.laterne.intensity = alt.li;
     [sc.left, sc.right, sc.top, sc.bottom] = alt.cam; sc.updateProjectionMatrix(); k.weg.forEach((o, i) => { if (o) o.visible = alt.weg[i]; });
-    alt = an = null;
+    LB.wand(null); alt = an = null;
   }
 
   // ---------- Turnhalle (Kissenschlacht und Einpacken) ----------
@@ -458,8 +465,9 @@ export function sonder(T, STIL) {
       const fl = lichtfleck(6.4, 8.5, "#ffa860", .46, -.12); fl.position.set(.3, .015, .6);
       const st = strahl([[-1.9, 9.6, -4.6, .8, -1.2, .1, 3, 1.5], [0, 10.4, -4.6, .8, .6, .1, 3.4, 1.5], [1.9, 9.6, -4.6, .8, 2.6, .1, 3, 1.5]], "#ffc890", .27);
       halleVorlage = [bo, n1, n2, n3, au, fl, st];
+      LB.raum("halle", { netze: [n1, n2], fenster: [au], boden: { netz: bo, feld: [-8, -5, 16, 12] }, wand: { z: WZ, feld: [-8, 0, 16, 12] } });
     }
-    for (const o of halleVorlage) g.add(o.clone());
+    for (const o of halleVorlage) { const k = o.clone(); g.add(k); if (o === halleVorlage[2]) LB.ruhig("halle", k); }
     g.add(schweben(36, 8, 7, 7, "#ffd9a0", .035, .55));
     if (fest) {
       const li = []; for (let i = 0; i < 44; i++) { const x = -11 + i * .5; li.push([x, 1.72 - Math.abs(Math.sin(x * Math.PI / 4)) * .42 + (i % 2 ? .08 : -.08), -4.42]); }
@@ -493,5 +501,5 @@ export function sonder(T, STIL) {
     const g = new T.Group(); g.add(new Bau().add(rzyl(.085, .085, .96, .03, 16), "#f0a860", { oben: "#ffd49a" }).add(rzyl(.105, .105, .05, .02, 16), "#e85f6a", { y: .46, ao: 0 }).add(rzyl(.105, .105, .05, .02, 16), "#e85f6a", { y: -.46, ao: 0 }).netz(M.glanz));
     const f = new T.Mesh(rzyl(.19, .19, .78, .03, 22), std({ color: "#cfeaff", roughness: .15, transparent: true, opacity: .62, emissive: "#9cc8ff", emissiveIntensity: .15 })); g.add(f); return g;
   }
-  return S = { M, klon, rbox, rzyl, kugel, kapsel, busch, bogen, bogenRahmen, vorhang, rohr, sternForm, Bau, matrix, aussicht, AUSSICHT, lichtfleck, strahl, schweben, leinwand, dielen, dielenBoden, wand, pflanze, baum, gras, blumen, lichter, licht, aus, halle, kissen, stuhl, folienRolle, folienLage };
+  return S = { LB, LICHT, M, klon, rbox, rzyl, kugel, kapsel, busch, bogen, bogenRahmen, vorhang, rohr, sternForm, Bau, matrix, aussicht, AUSSICHT, lichtfleck, strahl, schweben, leinwand, dielen, dielenBoden, wand, pflanze, baum, gras, blumen, lichter, licht, aus, halle, kissen, stuhl, folienRolle, folienLage };
 }

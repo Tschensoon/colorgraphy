@@ -15,16 +15,18 @@ export function pfeilWelt(T, W, handy) {
     const deckungen = (handy ? [[-2.1, 1.2, 1.25], [0, 1.1, 1.15], [2.1, 1.2, 1.25]] : [[-2.8, 1.4, 1.25], [0, 1.25, 1.15], [2.8, 1.4, 1.25]]).map(([x, b, h]) => ({ x, b, h }));
     // Himmel, Sonne und Berge ringsum
     g.add(SO.aussicht(new T.CylinderGeometry(70, 70, 150, 40, 1, true, Math.PI * .55, Math.PI * .9).translate(0, 40, 0), SO.AUSSICHT.tag));
-    const wiese = new T.PlaneGeometry(120, 120, 60, 60).rotateX(-Math.PI / 2), bo = new Bau().add(wiese, "#4fa65c", { ao: 0, fn: (f, o) => {
+    const wiese = new T.PlaneGeometry(120, 120, handy ? 48 : 60, handy ? 48 : 60).rotateX(-Math.PI / 2), bo = new Bau().add(wiese, "#4fa65c", { ao: 0, fn: (f, o) => {
       const t = .5 + .5 * Math.sin(o.x * .9 + Math.sin(o.z * .7) * 1.6), w = Math.max(0, Math.min(1, (-o.z - 9) / 30)); f.lerp(new T.Color("#8ccc62"), t * .55 + w * .4); } }).netz(M.matt, false); g.add(bo);
     // Hecke aus runden Büschen, dahinter Bäume und das Häuschen
-    for (let i = 0; i < 23; i++) { const x = -12 + i * 1.09, s = Math.sin(i * 2.7) * .5 + .5; b.add(SO.busch(.92, i * 1.7, 2, .15), "#1f7a62", { x, y: .72 + s * .12, z: -11 + s * .3, sy: .98 + s * .14, oben: s > .5 ? "#a4d868" : "#8ccf74", ao: .45 }); }
-    for (const [x, z, s, u, o] of [[4.6, -14.5, 1.45, "#b8506e", "#ffb0bc"], [-6.6, -15, 1.7, "#2a8460", "#a4dc5c"], [2.4, -19, 1.5, "#3f9474", "#b4e07c"], [8.6, -17, 1.9, "#2f8a62", "#9ad850"], [-10.5, -18, 1.8, "#c0647e", "#ffc4cc"], [-1.6, -21, 1.35, "#c8788c", "#ffdadc"]]) SO.baum(b, x, z, s, u, o, "#8a5a6a", x);
+    const fern = new Bau();   // eigenes Netz ohne Schatten: der fiele nur hinter die Hecke
+    for (let i = 0; i < 23; i++) { const x = -12 + i * 1.09, s = Math.sin(i * 2.7) * .5 + .5; fern.add(SO.busch(.92, i * 1.7, 2, .15), "#1f7a62", { x, y: .72 + s * .12, z: -11 + s * .3, sy: .98 + s * .14, oben: s > .5 ? "#a4d868" : "#8ccf74", ao: .45 }); }
+    for (const [x, z, s, u, o] of [[4.6, -14.5, 1.45, "#b8506e", "#ffb0bc"], [-6.6, -15, 1.7, "#2a8460", "#a4dc5c"], [2.4, -19, 1.5, "#3f9474", "#b4e07c"], [8.6, -17, 1.9, "#2f8a62", "#9ad850"], [-10.5, -18, 1.8, "#c0647e", "#ffc4cc"], [-1.6, -21, 1.35, "#c8788c", "#ffdadc"]]) SO.baum(fern, x, z, s, u, o, "#8a5a6a", x);
     const hm = SO.matrix(-3.6, 0, -16.5, .22, 1.15);   // Kita-Häuschen mit rundem Dach
-    b.add(rbox(3.6, 2.6, 2.6, .25, 3), "#ffcf9a", { art: 4, in: hm, y: 1.3, oben: "#fff0cc" });
-    { const d = new T.Shape(); d.moveTo(-2.2, 0); d.quadraticCurveTo(-1.3, .5, 0, 1.9); d.quadraticCurveTo(1.3, .5, 2.2, 0); d.quadraticCurveTo(0, -.14, -2.2, 0); b.add(new T.ExtrudeGeometry(d, { depth: 2.9, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -1.45), "#e0586a", { in: hm, y: 2.5, oben: "#ff9f86", ao: .15 }); }
-    for (const x of [-1, 1]) { b.add(SO.bogenRahmen(.66, .95, .1, .08), "#fffaf0", { in: hm, x, y: .95, z: 1.3, ao: 0 }); b.add(SO.bogen(.66, .95), "#5a9ad8", { in: hm, x, y: .95, z: 1.32, oben: "#ffe6b0", ao: 0 }); }
-    b.add(rzyl(.2, .2, 1, .05, 12), "#f0a07a", { art: 5, in: hm, x: 1.1, y: 4, z: -.3, oben: "#ffd0a8" });
+    fern.add(rbox(3.6, 2.6, 2.6, .25, 3), "#ffcf9a", { art: 4, in: hm, y: 1.3, oben: "#fff0cc" });
+    { const d = new T.Shape(); d.moveTo(-2.2, 0); d.quadraticCurveTo(-1.3, .5, 0, 1.9); d.quadraticCurveTo(1.3, .5, 2.2, 0); d.quadraticCurveTo(0, -.14, -2.2, 0); fern.add(new T.ExtrudeGeometry(d, { depth: 2.9, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, -1.45), "#e0586a", { in: hm, y: 2.5, oben: "#ff9f86", ao: .15 }); }
+    for (const x of [-1, 1]) { fern.add(SO.bogenRahmen(.66, .95, .1, .08), "#fffaf0", { in: hm, x, y: .95, z: 1.3, ao: 0 }); fern.add(SO.bogen(.66, .95), "#5a9ad8", { in: hm, x, y: .95, z: 1.32, oben: "#ffe6b0", ao: 0 }); }
+    fern.add(rzyl(.2, .2, 1, .05, 12), "#f0a07a", { art: 5, in: hm, x: 1.1, y: 4, z: -.3, oben: "#ffd0a8" });
+    g.add(fern.netz(M.matt, false));
     // Pfosten, Zielscheiben auf Staffeleien
     const pz = -9.6, ph = 3.15;
     for (const s of [-1, 1]) { b.add(rzyl(.1, .075, ph, .03, 12), "#d98a5a", { art: 2, x: s * px, y: ph / 2, z: pz, oben: "#ffc890" }); gl.add(kugel(.13, 14, 10), "#ffb93e", { x: s * px, y: ph + .06, z: pz, oben: "#ffe89c" }); }
@@ -58,8 +60,8 @@ export function pfeilWelt(T, W, handy) {
     // Gras und Blumen, unter den Kartons frei
     const frei = (x, z) => deckungen.some(d => Math.abs(x - d.x) < d.b / 2 + .12 && Math.abs(z - DZ) < .5);
     const bx = handy ? 5.4 : 10;
-    g.add(SO.gras((handy ? 1200 : 2400) * (W.weihnachten ? .7 : 1) | 0, [-bx, bx, -10.4, 1.6], { unten: "#2a8a5a", oben: "#b4e25c", hoch: .28, halme: 7, frei }));
-    g.add(SO.blumen(handy ? 150 : 300, [-bx, bx, -10.2, .4], undefined, { hoch: .24, gross: .062, frei: (x, z) => frei(x, z) || Math.abs(z - AZ) < .3 }));
+    g.add(SO.gras((handy ? 1100 : 2400) * (W.weihnachten ? .7 : 1) | 0, [-bx, bx, -10.4, 1.6], { unten: "#2a8a5a", oben: "#b4e25c", hoch: .28, halme: 7, frei }));
+    g.add(SO.blumen(handy ? 105 : 300, [-bx, bx, -10.2, .4], undefined, { hoch: .24, gross: .062, frei: (x, z) => frei(x, z) || Math.abs(z - AZ) < .3 }));
     // Wimpelkette
     const hoehe = (u) => ph - .08 - .62 * (1 - Math.pow(u * 2 - 1, 2)), nW = handy ? 15 : 27, kp = []; for (let i = 0; i <= 20; i++) kp.push([-px + i / 20 * px * 2, hoehe(i / 20), pz]);
     g.add(new Bau().add(SO.rohr(kp, .016, 50, 5), "#fff0d4", { ao: 0 }).netz(M.matt, false));

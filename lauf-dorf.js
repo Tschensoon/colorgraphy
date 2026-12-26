@@ -3,7 +3,7 @@
 // Diese Datei baut Gebäude, Bewohner, Kamera und Bedienung. Licht und Zeichnen übernimmt der Abschnitt „Fröbeldorf“ in lauf.js.
 // Gespeichert wird in konto.dorf = { h: { garten: 1, … }, tag: "JJJJ-MM-TT" } (Stufen je Gebäude, Tag des letzten Geschenks).
 
-import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=1";   // Aufgaben, kleine Spiele, eigenes Haus
+import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=2";   // Aufgaben, kleine Spiele, eigenes Haus
 export const STUFEN = 3, BONUS = 2;                    // Prozent mehr Sterne je Runde und Gebäudestufe
 export const GEBAEUDE = [
   { id: "garten", aktion: "Gießen", bunt: ["#7fd4ff", "#bff0ff", "#ffffff"], name: "Garten", x: -6.3, z: 0, ry: 0.7, h: 2.6, preise: [150, 600, 2500], texte: ["Zwei Hochbeete mit Möhren, Salat und Tulpen.", "Dazu ein Gewächshaus und Sonnenblumen.", "Dazu ein Brunnen und ein Apfelbaum."] },
@@ -41,7 +41,7 @@ const LETZTE = WACHSEN[WACHSEN.length - 1].ab, WEITER = 5, HERZLOHN = 150;
 export const stufen = (konto) => { const h = (konto.dorf && konto.dorf.h) || {}; return GEBAEUDE.reduce((n, g) => n + Math.max(0, Math.min(STUFEN, h[g.id] | 0)), 0); };
 
 export function dorf(K) {
-  const { THREE: T, W, LK, szene, rahmen, huelle, konto, handy, ton } = K, F = W.sonder, { Bau, rbox, busch, sternForm, matrix, M } = F;
+  const { THREE: T, W, LK, szene, rahmen, huelle, konto, handy, ton } = K, F = Object.create(W.sonder), { rbox, busch, matrix, M } = F;
   const { sin, cos, PI, min, max, hypot, abs, random } = Math, zahl = (n) => Math.floor(n).toLocaleString("de-DE");
   if (!konto.dorf || typeof konto.dorf !== "object") konto.dorf = { h: {} };
   konto.dorf.h ||= {};
@@ -54,9 +54,122 @@ export function dorf(K) {
 
   // ---------- Bauteile ----------
   const HOLZ = "#a8683f", HOLZ2 = "#d99a62", CREME = "#fff1d6", KORALLE = "#ee6a5c", GOLD = "#ffbe45", TUERKIS = "#35aaa2", LILA = "#8a6ad0", STEIN = "#c9b8b4", GRUEN = "#3f9a55", HELL = "#a9d957";
+  // ---------- Feinheiten: jede Form gibt es nah (0), ab 11,5 m (1), ab 26 m (2) und als Schattenwerfer (3) ----------
+  // Bau merkt sich seine Formen und setzt sie bei Bedarf gröber neu zusammen. Umriss und Farbe bleiben, es wird nichts zusammengezogen, darum gibt es keine Löcher.
+  const merke = (g, form) => { const p = g.attributes.position.array; g.userData.form = { ...form, probe: [p[0], p[1], p[2]] }; return g; };
+  const formVon = (g) => { const f = g.userData.form, p = g.attributes.position.array; return f && f.probe.every((v, i) => p[i] === v) ? f : null; };   // nach .rotateX() und Ähnlichem gilt die Notiz nicht mehr
+  // Quader mit einfach abgeschrägten Kanten: 44 Dreiecke statt 108, die Normalen der Flächen lassen die Schräge rund wirken
+  const kantenListe = (() => {
+    const ix = [], e = (c, a) => c * 3 + a, dazu = (...v) => ix.push(v);
+    for (let a = 0; a < 3; a++) { const u = 1 << (a + 1) % 3, w = 1 << (a + 2) % 3, q = 1 << a, A = (a + 1) % 3, B = (a + 2) % 3;
+      for (const c of [0, q]) { dazu(e(c, a), e(c | u, a), e(c | u | w, a)); dazu(e(c, a), e(c | u | w, a), e(c | w, a)); }
+      for (const c of [0, u, w, u | w]) { dazu(e(c, A), e(c | q, A), e(c | q, B)); dazu(e(c, A), e(c | q, B), e(c, B)); } }
+    for (let c = 0; c < 8; c++) dazu(e(c, 0), e(c, 1), e(c, 2)); return ix;
+  })(); let kantenIx = null;
+  function kante(b, h, t, r) {
+    r = min(r, b / 2 - 1e-4, h / 2 - 1e-4, t / 2 - 1e-4); const H = [b / 2, h / 2, t / 2], pos = [], nor = [];
+    for (let c = 0; c < 8; c++) for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) { const v = c >> k & 1 ? 1 : -1; pos.push(v * (k === a ? H[k] : H[k] - r)); nor.push(k === a ? v : 0); }
+    kantenIx ||= kantenListe.flatMap(([i, j, k]) => { const P = (n, d) => pos[n * 3 + d], u = [0, 1, 2].map((d) => P(j, d) - P(i, d)), v = [0, 1, 2].map((d) => P(k, d) - P(i, d)); return (u[1] * v[2] - u[2] * v[1]) * P(i, 0) + (u[2] * v[0] - u[0] * v[2]) * P(i, 1) + (u[0] * v[1] - u[1] * v[0]) * P(i, 2) > 0 ? [i, j, k] : [i, k, j]; });
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); g.setIndex(kantenIx); return g;
+  }
+  // Hauswände und Böden: dieselbe Form mit unterteilten Flächen (rund alle 55 cm), sonst hätte die Verschattung nur die vier Ecken zum Einfärben
+  const istWand = (b, h, t) => h > 1 && max(b, t) > 1.4 && min(b, t) > 1, istFlaeche = (b, h, t) => h < .6 && min(b, t) > 1.9 && max(b, t) > 2.6, felder = (l) => max(1, Math.round(l / .55));
+  function geteilt(b, h, t, r) {
+    const g = kante(b, h, t, r), pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], ix = kantenIx.filter((_, i) => i >= 108 || i % 36 >= 12), H = [b / 2, h / 2, t / 2], hoch = istWand(b, h, t);
+    for (let a = 0; a < 3; a++) for (const v of [-1, 1]) {
+      const A = (a + 1) % 3, B = (a + 2) % 3, la = H[A] - r + .001, lb = H[B] - r + .001, eins = a === 1 && (hoch || v < 0), teile = (k, l) => eins || k === 1 && !hoch ? 1 : felder(2 * l), n = teile(A, la), m = teile(B, lb), o = pos.length / 3;   // der Millimeter Überstand schließt die Naht zur Schräge
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const p = [0, 0, 0]; p[a] = v * H[a]; p[A] = la * (2 * i / n - 1); p[B] = lb * (2 * j / m - 1); pos.push(...p); for (let k = 0; k < 3; k++) nor.push(k === a ? v : 0); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = o + i * (m + 1) + j, q = k + m + 1; v > 0 ? ix.push(k, q, q + 1, k, q + 1, k + 1) : ix.push(k, q + 1, q, k, k + 1, q + 1); }
+    }
+    const f = new T.BufferGeometry(); f.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); f.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); f.setIndex(ix); return f;
+  }
+  // Aus einem regelmäßigen Punktgitter nur einige Zeilen und Spalten nehmen (W Punkte je Zeile), Dreiecke ohne Fläche entfallen
+  function gitter(g, W_, zeilen, spalten, um) {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, pos = [], nor = [], ix = [], n = spalten.length;
+    for (const z of zeilen) for (const q of spalten) { const i = (z * W_ + q) * 3; pos.push(P[i], P[i + 1], P[i + 2]); const j = abs(N[i]) + abs(N[i + 1]) + abs(N[i + 2]) > .1 ? i : (z * W_ + (q ? q - 1 : q + 1)) * 3; nor.push(N[j], N[j + 1], N[j + 2]); }   // am Pol fehlt manchen Punkten die Richtung
+    const gleich = (a, b) => abs(pos[a * 3] - pos[b * 3]) + abs(pos[a * 3 + 1] - pos[b * 3 + 1]) + abs(pos[a * 3 + 2] - pos[b * 3 + 2]) < 1e-6, dazu = (a, b, c) => { if (!gleich(a, b) && !gleich(b, c) && !gleich(a, c)) um ? ix.push(a, c, b) : ix.push(a, b, c); };
+    for (let z = 0; z < zeilen.length - 1; z++) for (let q = 0; q < n - 1; q++) { const a = z * n + q, b = a + n; dazu(a, b, a + 1); dazu(b, b + 1, a + 1); }
+    const f = new T.BufferGeometry(); f.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); f.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); f.setIndex(ix); f.userData.art = g.userData.art; return f;
+  }
+  const teilen = (n, ziel) => { const m = max(1, min(n, Math.round(ziel))); return Array.from({ length: m + 1 }, (_, i) => Math.round(i * n / m)); };
+  // s Feinheit, mass Ausdehnung der fertigen Form [größte, mittlere] in Metern; null = weglassen
+  function feinheit(g, s, mass, haus) {
+    const q = g.parameters || {}, f = formVon(g); if (s === 2 && mass[0] < .07 || s === 3 && (mass[0] < .16 || mass[1] < .05)) return null;
+    if (f && f.kiste) { const [b, h, t, r] = f.kiste; if (haus && s < 3 && (istWand(b, h, t) || istFlaeche(b, h, t))) return geteilt(b, h, t, r); if (!s) return r <= .045 ? kante(b, h, t, r) : g; return s === 1 && min(b, h, t) > .2 ? kante(b, h, t, r) : new T.BoxGeometry(b, h, t); }
+    if (haus && s < 3 && !f && g.type === "BoxGeometry" && istFlaeche(q.width, q.height, q.depth) && g.attributes.position.array[0] === Math.fround(q.width / 2) && g.attributes.position.array[2] === Math.fround(q.depth / 2)) return new T.BoxGeometry(q.width, q.height, q.depth, felder(q.width), 1, felder(q.depth));
+    if (f && f.stern && s) { const [r, i, t] = f.stern; return sternEinfach(r, i, t, s === 1); }
+    if (g.type === "LatheGeometry" && q.points.length === 10) return gitter(g, 10, teilen(q.segments, s ? s < 2 ? max(8, q.segments * .7) : mass[1] > 1 ? 9 : 6 : 99), s < 2 || s === 2 && mass[1] > .35 ? (s || g.userData.rand <= .045 ? [0, 1, 4, 5, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) : [0, 4, 5, 9]);
+    if (g.type === "SphereGeometry") { const n = max(3, q.widthSegments), m = max(2, q.heightSegments), gross = mass[1] > .9, [a, b] = !s ? [99, 99] : s === 1 ? (gross ? [n * .8, m] : mass[1] < .23 ? [min(n, 6), min(m, 4)] : [min(n, 8), min(m, 6)]) : gross && s === 2 ? [min(n, 9), min(m, 7)] : mass[1] < .25 ? [min(n, 4), min(m, 3)] : [min(n, 6), min(m, 4)]; return gitter(g, n + 1, teilen(m, b), teilen(n, a)); }
+    if (g.type === "TorusGeometry" && s) return gitter(g, q.tubularSegments + 1, teilen(q.radialSegments, s < 2 || s === 2 && mass[0] > 1.5 ? 4 : 3), teilen(q.tubularSegments, mass[0] > 1.5 && s === 1 ? 99 : max(6, q.tubularSegments / 2)), true);
+    if (g.type === "TubeGeometry" && s) return gitter(g, q.radialSegments + 1, teilen(q.tubularSegments, max(4, q.tubularSegments * (s < 2 ? .6 : .4))), teilen(q.radialSegments, 3));
+    if (g.type === "CylinderGeometry" && s && q.heightSegments === 1 && q.radialSegments > 4 && mass[1] < .3 && !q.openEnded) return gitter(g, q.radialSegments + 1, [0, 1], teilen(q.radialSegments, s < 2 ? 5 : 3));
+    return g;
+  }
+  function sternEinfach(r, innen, tief, rund) {            // rund: gekappte Spitzen und eine Schräge statt der vollen Rundung
+    const s = new T.Shape(), pk = []; for (let i = 0; i < 10; i++) { const w = i / 5 * PI + PI / 2, q = i % 2 ? r * innen : r; if (rund && i % 2 === 0) for (const d of [-.1, .1]) pk.push([w + d, q * .82]); else pk.push([w, q * (rund ? .95 : 1)]); } pk.forEach(([w, q], i) => s[i ? "lineTo" : "moveTo"](cos(w) * q, sin(w) * q));
+    return new T.ExtrudeGeometry(s, rund ? { depth: tief * .4, bevelEnabled: true, bevelThickness: tief * .3, bevelSize: r * .12, bevelSegments: 1 } : { depth: tief, bevelEnabled: false }).translate(0, 0, rund ? -tief * .2 : -tief / 2);
+  }
+  class Bau extends W.sonder.Bau {
+    constructor(haus = false) { super(); this.formen = []; this.haus = haus; }
+    add(g, farbe, o = {}) {
+      const a = this.p.length; super.add(feinheit(g, 0, [1, 1], this.haus), farbe, o); const u = [1e9, 1e9, 1e9], v = [-1e9, -1e9, -1e9]; for (let i = a; i < this.p.length; i++) { const k = i % 3, w = this.p[i]; if (w < u[k]) u[k] = w; if (w > v[k]) v[k] = w; }
+      this.formen.push([g, farbe, o, v.map((w, k) => w - u[k]).sort((x, y) => y - x)]); return this;
+    }
+    stufe(s) { const b = new W.sonder.Bau(); for (const [g, farbe, o, mass] of this.formen) { const f = feinheit(g, s, mass, this.haus); if (f) b.add(f, farbe, o); } const k = b.geo(); if (this.ecken && s < 3) this.ecken.faerben(k); return k; }
+    netz(...a) { const k = super.netz(...a); k.userData.bau = this; this.p = this.n = this.c = this.a = this.i = []; return k; }   // die Zahlen stehen jetzt im Netz
+  }
+  // ---------- Weiche Verschattung der Gebäude: beim Bauen gerechnet, richtungslos, für alle Feinheiten aus demselben Feld ----------
+  // Die Schattenform wird in ein grobes Raster eingetragen (wie viel Fläche liegt in jeder Zelle). Jede Ecke tastet davor und schräg darüber ab,
+  // wie eng es ist: unter Dächern, in Nischen und am Boden wird die Farbe satter, freie Flächen werden eine Spur heller.
+  const OHNE_ECKEN = /[?&]ohnelicht=1/.test(location.search), Z = .25, NX = 36, NY = 28, NX2 = NX / 2, NY2 = NY / 2, RX = -NX * Z / 2, RY = -.25;
+  function glatt3(a, nx, ny, nz) {                        // ein Durchgang 1-2-1 je Achse, am Rand bleibt es offen
+    for (const [st, n, u, nu, v, nv] of [[1, nx, nx, ny, nx * ny, nz], [nx, ny, 1, nx, nx * ny, nz], [nx * ny, nz, 1, nx, nx, ny]]) if (n > 1)
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { let k = i * u + j * v, vor = 0, w = a[k]; for (let q = 0; q < n; q++, k += st) { const nach = q < n - 1 ? a[k + st] : 0; a[k] = (vor + 2 * w + nach) * .25; vor = w; w = nach; } }
+  }
+  function eckenFeld(geo) {
+    const P = geo.attributes.position.array, ix = geo.index.array, A = new Float32Array(NX * NY * NX), G = new Float32Array(NX2 * NY2 * NX2), fuss = [];
+    for (let i = 0; i < ix.length; i += 3) {               // Dreiecke gleichmäßig mit Punkten belegen, Zeilen entlang der längsten Kante
+      let a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; const l2 = (p, q) => (P[p] - P[q]) ** 2 + (P[p + 1] - P[q + 1]) ** 2 + (P[p + 2] - P[q + 2]) ** 2, ab = l2(a, b), bc = l2(b, c), ca = l2(c, a);
+      if (bc >= ab && bc >= ca) [a, b, c] = [b, c, a]; else if (ca > ab) [a, b, c] = [c, a, b];
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], L = hypot(ux, uy, uz); if (L < 1e-5) continue;
+      const H = hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / L, m = max(1, Math.ceil(H / .2));
+      for (let j = 0; j < m; j++) { const t = (j + .5) / m, n = max(1, Math.ceil(L * (1 - t) / .2)), w = L * (1 - t) * H / m / n;
+        for (let k = 0; k < n; k++) { const u = (k + .5) / n * (1 - t), x = P[a] + ux * u + vx * t, y = P[a + 1] + uy * u + vy * t, z = P[a + 2] + uz * u + vz * t, X = Math.floor((x - RX) / Z), Y = Math.floor((y - RY) / Z), q = Math.floor((z - RX) / Z);
+          if (y < 3) fuss.push(x, z, w * Math.exp(-max(0, y) / .9)); if (X >= 0 && Y >= 0 && q >= 0 && X < NX && Y < NY && q < NX) A[X + NX * (Y + NY * q)] += w / (Z * Z); } }
+    }
+    for (let q = 0, k = 0; q < NX; q++) for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++, k++) { const w = A[k]; if (!w) continue; A[k] = min(1, w); G[(x >> 1) + NX2 * ((y >> 1) + NY2 * (q >> 1))] += w * .25; }
+    for (let k = 0; k < G.length; k++) G[k] = min(1, G[k]); glatt3(A, NX, NY, NX); glatt3(G, NX2, NY2, NX2);
+    const lesen = (F_, nx, ny, z, x, y, q) => {            // zwischen acht Zellen mitteln
+      x = (x - RX) / z - .5; y = (y - RY) / z - .5; q = (q - RX) / z - .5; const X = Math.floor(x), Y = Math.floor(y), Q = Math.floor(q); if (X < 0 || Y < 0 || Q < 0 || X > nx - 2 || Y > ny - 2 || Q > nx - 2) return 0; x -= X; y -= Y; q -= Q;
+      const k = X + nx * (Y + ny * Q), o = nx, t = nx * ny, z0 = (F_[k] * (1 - x) + F_[k + 1] * x) * (1 - y) + (F_[k + o] * (1 - x) + F_[k + o + 1] * x) * y, z1 = (F_[k + t] * (1 - x) + F_[k + t + 1] * x) * (1 - y) + (F_[k + t + o] * (1 - x) + F_[k + t + o + 1] * x) * y; return z0 + (z1 - z0) * q;
+    };
+    return { fuss, faerben(g) {
+      const p = g.attributes.position.array, n = g.attributes.normal.array, c = g.attributes.color.array;
+      for (let i = 0; i < p.length; i += 3) {
+        const x = p[i], y = max(0, p[i + 1]), z = p[i + 2], a = n[i], b = n[i + 1], d = n[i + 2], o = 1 - .6 * max(0, b), frei = (1 - .95 * max(0, lesen(A, NX, NY, Z, x + a * .5, y + b * .5, z + d * .5) - .16)) * (1 - .85 * o * max(0, lesen(A, NX, NY, Z, x + a * .45, y + b * .45 + .5, z + d * .45) - .1))
+          * (1 - .8 * o * max(0, lesen(G, NX2, NY2, 2 * Z, x + a * .9, y + b * .9 + 1.1, z + d * .9) - .08)) * (1 - .6 * o * max(0, lesen(G, NX2, NY2, 2 * Z, x + a * 1.3, y + b * 1.3, z + d * 1.3) - .08)) * (1 - .5 * max(0, 1 - y / .8) * (1 - max(0, b)));
+        const e = min(1, (1 - frei) * ECKEN.kraft), l = c[i] * .3 + c[i + 1] * .59 + c[i + 2] * .11, s = 1 + .35 * e, h = 1 + ECKEN.hell * (1 - e); for (let k = 0; k < 3; k++) c[i + k] = max(0, l + (c[i + k] - l) * s) * (1 + (ECKEN.ton[k] - 1) * e) * h;
+      }
+      g.attributes.color.needsUpdate = true;
+    } };
+  }
+  const ECKEN = { kraft: 1.35, hell: .15, ton: [.46, .28, .38] };   // ton: worauf die Farbe in der engsten Ecke gedämpft wird (warmes Violett statt Grau)
+  // Kontaktschatten am Boden: eine kleine Karte über das ganze Dorf, die der Bodenshader mitliest (rennt/welt.js)
+  const FB = 96, FH = 304, FX = -12, FZ = 10; let eckenKarte = null, karteAlt = false;
+  function fussKarte() {
+    karteAlt = false; const a = new Float32Array(FB * FH); for (const p of plaetze) if (p.ecken) { const f = p.ecken.fuss, c = cos(p.g.ry), s = sin(p.g.ry); for (let i = 0; i < f.length; i += 3) { const x = Math.floor((p.g.x + f[i] * c + f[i + 1] * s - FX) / Z), y = Math.floor((FZ - p.g.z + f[i] * s - f[i + 1] * c) / Z); if (x > 1 && y > 1 && x < FB - 2 && y < FH - 2) a[x + y * FB] += f[i + 2]; } }
+    for (let k = 0; k < a.length; k++) a[k] = min(1, a[k] / (Z * Z)); for (let n = 0; n < 4; n++) glatt3(a, FB, FH, 1);
+    eckenKarte ||= new T.DataTexture(new Uint8Array(FB * FH), FB, FH, T.RedFormat); eckenKarte.magFilter = eckenKarte.minFilter = T.LinearFilter; const d = eckenKarte.image.data; for (let k = 0; k < a.length; k++) d[k] = 255 * (1 - Math.exp(-1.9 * a[k])); eckenKarte.needsUpdate = true;
+  }
+  // Der feine Umriss wirft den Schatten nicht selbst, das übernimmt die gröbste Form auf Ebene 1 (nur Schattenkarte)
+  function schattenGrob(gruppe) {
+    const l = []; gruppe.traverse((m) => { if (m.isMesh && m.castShadow && m.userData.bau && dreiecke(m.geometry) > 120) l.push(m); });
+    for (const m of l) { const g = m.userData.bau.grob || m.userData.bau.stufe(3); m.userData.bau.grob = null; m.castShadow = false; if (!g.index.count) continue; const k = new T.Mesh(g, schattenM); k.castShadow = true; k.name = "schatten"; k.layers.set(1); m.add(k); }
+  }
   // Dünnes bekommt einfache Formen: aus der Dorfkamera sieht man dort keine runden Kanten, am Handy zählt jedes Dreieck
-  const kiste = (b, h, t, r = .05) => min(b, h, t) < .13 ? new T.BoxGeometry(b, h, t) : rbox(b, h, t, r, 1);
-  const rzyl = (r1, r2, h, rand = .02, n = 16) => max(r1, r2) < .15 ? new T.CylinderGeometry(r2, r1, h, min(n, 7), 1) : F.rzyl(r1, r2, h, rand, min(n, 16));
+  const kiste = (b, h, t, r = .05) => min(b, h, t) < .13 ? new T.BoxGeometry(b, h, t) : merke(rbox(b, h, t, r, 1), { kiste: [b, h, t, r] });
+  const rzyl = (r1, r2, h, rand = .02, n = 16) => { if (max(r1, r2) < .15) return new T.CylinderGeometry(r2, r1, h, min(n, 7), 1); const g = W.sonder.rzyl(r1, r2, h, rand, min(n, 16)); g.userData.rand = rand; return g; };
+  const sternForm = (r, innen = .5, tief = .1) => merke(W.sonder.sternForm(r, innen, tief), { stern: [r, innen, tief] }); Object.assign(F, { Bau, sternForm });
   const kugel = (r, a = 12, b = 8) => r < .13 ? F.kugel(r, min(a, 7), min(b, 5)) : F.kugel(r, min(a, 12), min(b, 8));
   const stange = (b, a, z, r, farbe, o = {}) => {        // Rundholz von a nach z
     const v = new T.Vector3(z[0] - a[0], z[1] - a[1], z[2] - a[2]), l = v.length(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize());
@@ -386,20 +499,6 @@ export function dorf(K) {
     },
   };
 
-  // ---------- Fernfassung: Punkte auf einem Raster zusammenlegen, Farbe und Blickrichtung bleiben erhalten ----------
-  function vereinfachen(geo, raster) {
-    const namen = Object.keys(geo.attributes), A = geo.attributes, P = A.position, N = A.normal, C = A.color, I = geo.index, platz = new Map(), zelle = new Map(), nr = new Int32Array(P.count), wahlP = [], ix = [], da = new Set();
-    const q = (v) => Math.round(v / raster) + 512, f = (v) => Math.round(v * 5);
-    for (let i = 0; i < P.count; i++) {
-      const s = `${q(P.getX(i))},${q(P.getY(i))},${q(P.getZ(i))}` + (N ? `|${Math.round(N.getX(i))}${Math.round(N.getY(i))}${Math.round(N.getZ(i))}` : "") + (C ? `|${f(C.getX(i))},${f(C.getY(i))},${f(C.getZ(i))}` : "");
-      let k = platz.get(s); if (k === undefined) { k = wahlP.length; platz.set(s, k); wahlP.push(i); } nr[i] = k;
-    }
-    const lage = (k) => { const i = wahlP[k]; return (q(P.getX(i)) * 1024 + q(P.getY(i))) * 1024 + q(P.getZ(i)); }, L = wahlP.map((_, k) => lage(k)); L.forEach((q, k) => { if (!zelle.has(q)) zelle.set(q, wahlP[k]); });   // eine Zelle, ein Ort: sonst reißen Löcher auf
-   
-    for (let i = 0, n = I ? I.count : P.count; i < n; i += 3) { const a = nr[I ? I.getX(i) : i], b = nr[I ? I.getX(i + 1) : i + 1], c = nr[I ? I.getX(i + 2) : i + 2]; if (L[a] === L[b] || L[b] === L[c] || L[a] === L[c]) continue; const m = min(a, b, c), s = m === a ? `${a},${b},${c}` : m === b ? `${b},${c},${a}` : `${c},${a},${b}`; if (!da.has(s)) { da.add(s); ix.push(a, b, c); } }
-    const g = new T.BufferGeometry(); for (const n of namen) { const a = A[n], z = a.itemSize, arr = new (a.array.constructor)(wahlP.length * z); wahlP.forEach((i, k) => { for (let d = 0; d < z; d++) arr[k * z + d] = a === P ? P.getComponent(zelle.get(lage(k)), d) : a.isInterleavedBufferAttribute ? a.getComponent(i, d) : a.array[i * z + d]; }); g.setAttribute(n, new T.BufferAttribute(arr, z, a.normalized)); }
-    g.setIndex(ix); g.boundingSphere = geo.boundingSphere ? geo.boundingSphere.clone() : null; if (!g.boundingSphere) g.computeBoundingSphere(); return g;
-  }
   // Figuren verkleinern: Kanten mit dem kleinsten Fehler zusammenziehen. Die Ecken bleiben, nur die Dreiecksliste wird kürzer, darum gibt es keine Löcher.
   // Das Fell in Schichten fällt dabei weg (userData.haut = Dreiecke ohne Fell). ziele: Dreieckszahlen, absteigend
   function schlank(geo, ziele) {
@@ -437,11 +536,13 @@ export function dorf(K) {
   });
   function bauen(p) {
     for (const s of [...p.sitze, ...(p.taten || [])]) if (s.wer) aufstehen(s.wer);
-    for (const k of [...p.o.children]) { p.o.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } for (const q of p.fern || []) for (const g of [q.nah, q.weit]) if (g) g.dispose(); p.fern = null;
-    const b = new Bau(), l = new Bau(), n = stufe(p.g); let r = {};
+    for (const k of [...p.o.children]) { p.o.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } weg(p);
+    const b = new Bau(true), l = new Bau(), n = stufe(p.g); let r = {};
     if (n) r = BAUEN[p.g.id](b, l, n); else bauplatz(b);
-    p.o.add(b.netz(M.matt)); W.schattenSparen(p.o); if (l.p.length) p.o.add(l.netz(M.licht, false));
-    p.teile = r.teile || []; for (const t of p.teile) p.o.add(t.g); p.balkon = r.balkon || null;
+    const haus = b.netz(M.matt); p.o.add(haus); p.ecken = null; karteAlt = true;
+    if (n && !OHNE_ECKEN) { b.grob = b.stufe(3); p.ecken = b.ecken = eckenFeld(b.grob); b.ecken.faerben(haus.geometry); }
+    if (l.p.length) p.o.add(l.netz(M.licht, false));
+    p.teile = r.teile || []; for (const t of p.teile) p.o.add(t.g); schattenGrob(p.o); abstufen(p.o, p); p.balkon = r.balkon || null;
     p.sitze = (r.sitze || []).map((s) => ({ ...s, p, eltern: s.eltern || p.o, wer: null })); p.gebaut = n;
     if (p.g.id === "musik" && p.sitze[0]) p.sitze[0].art = "trommeln";
     p.taten = (n ? TATEN[p.g.id].filter((s) => n >= s.ab && n <= (s.bis || 9)) : [{ x: -.9, z: .5, ry: 0, art: "haemmern" }]).map((s) => ({ ...s, p, tat: true, wer: null, via: [[s.x * .8, max(3.4, s.z)]] }));
@@ -452,20 +553,21 @@ export function dorf(K) {
   const gewachsen = () => WACHSEN.filter((q) => D.herz >= q.ab).length;
   function schmuecken() {
     const n = gewachsen(); if (n === schmuckStand) return; schmuckStand = n; drehBaum = null;
-    for (const k of [...schmuck.children]) { schmuck.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } if (!n) return;
-    const b = new Bau(), l = new Bau(), y = (z) => boden(z), zwischen = [0, 1, 2, 3].map((i) => -8.8 - i * REIHE);
+    for (const k of [...schmuck.children]) { weg(k); schmuck.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } if (!n) return;
+    const reihe = [4.6, -8.8, -8.8 - REIHE, -8.8 - 2 * REIHE, -8.8 - 3 * REIHE, ENDE - 5].map((z) => ({ z, b: new Bau() })), bei = (z) => reihe.reduce((p, q) => (abs(q.z - z) < abs(p.z - z) ? q : p)).b; let b = null;   // je Abschnitt ein Netz, damit vorn fein und hinten grob sein kann
+    const l = new Bau(), y = (z) => boden(z), zwischen = [0, 1, 2, 3].map((i) => -8.8 - i * REIHE);
     for (const z of [4.6, ...zwischen]) for (const u of [-1, 1]) {
-      const x = u * 4.1, Y = y(z); b.add(rzyl(.34, .46, .5, .05, 10), u > 0 ? TUERKIS : KORALLE, { x, y: Y + .25, z, oben: CREME }).add(busch(.42, z + u, 1, .22), GRUEN, { x, y: Y + .68, z, sy: .7, oben: HELL });
+      const x = u * 4.1, Y = y(z); b = bei(z); b.add(rzyl(.34, .46, .5, .05, 10), u > 0 ? TUERKIS : KORALLE, { x, y: Y + .25, z, oben: CREME }).add(busch(.42, z + u, 1, .22), GRUEN, { x, y: Y + .68, z, sy: .7, oben: HELL });
       for (let i = 0; i < 6; i++) { const w = i * 1.05; b.add(kugel(.1, 6, 5), [KORALLE, GOLD, "#ff9ab4", CREME, LILA, GOLD][i], { x: x + cos(w) * .3, y: Y + .9 + (i % 2) * .08, z: z + sin(w) * .3, ao: 0 }); }
     }
     if (n > 1) for (const z of zwischen) for (const u of [-1, 1]) {
-      const x = u * 3.9, Z = z + 1.5, Y = y(Z); b.add(rzyl(.13, .2, .3, .03, 9), "#4a3a5a", { x, y: Y + .15, z: Z }).add(rzyl(.05, .06, 3.1, .02, 7), "#4a3a5a", { x, y: Y + 1.6, z: Z }).add(new T.ConeGeometry(.34, .26, 8), TUERKIS, { x, y: Y + 3.72, z: Z, ao: 0 }).add(rzyl(.2, .2, .07, .02, 8), GOLD, { x, y: Y + 3.15, z: Z, ao: 0 }); l.add(kugel(.22, 10, 8), "#ffe2a0", { x, y: Y + 3.4, z: Z, sy: 1.15, ao: 0 });
+      const x = u * 3.9, Z = z + 1.5, Y = y(Z); b = bei(z); b.add(rzyl(.13, .2, .3, .03, 9), "#4a3a5a", { x, y: Y + .15, z: Z }).add(rzyl(.05, .06, 3.1, .02, 7), "#4a3a5a", { x, y: Y + 1.6, z: Z }).add(new T.ConeGeometry(.34, .26, 8), TUERKIS, { x, y: Y + 3.72, z: Z, ao: 0 }).add(rzyl(.2, .2, .07, .02, 8), GOLD, { x, y: Y + 3.15, z: Z, ao: 0 }); l.add(kugel(.22, 10, 8), "#ffe2a0", { x, y: Y + 3.4, z: Z, sy: 1.15, ao: 0 });
     }
     if (n > 2) for (const [k, z] of zwischen.entries()) {
-      const Z = z + 1.5, Y = y(Z) + 3.2, tief = (t) => sin(t * PI) * .55; b.add(F.rohr(Array.from({ length: 9 }, (_, i) => [-3.9 + i * 7.8 / 8, Y - tief(i / 8), Z]), .018, 16, 4), CREME, { ao: 0 });
+      const Z = z + 1.5, Y = y(Z) + 3.2, tief = (t) => sin(t * PI) * .55; b = bei(z); b.add(F.rohr(Array.from({ length: 9 }, (_, i) => [-3.9 + i * 7.8 / 8, Y - tief(i / 8), Z]), .018, 16, 4), CREME, { ao: 0 });
       for (let i = 0; i < 13; i++) { const t = (i + .5) / 13; b.add(new T.ConeGeometry(.2, .42, 3).rotateX(PI), [KORALLE, GOLD, TUERKIS, LILA, "#7cc35a"][(i + k) % 5], { x: -3.9 + t * 7.8, y: Y - tief(t) - .23, z: Z, sz: .12, ao: 0 }); }
     }
-    if (n > 3) {                                          // goldene Giraffe mit Stern auf einem Sockel
+    b = bei(ENDE - 5); if (n > 3) {                       // goldene Giraffe mit Stern auf einem Sockel
       const m = matrix(0, y(ENDE - 5), ENDE - 5, 0), G = "#ffc13d", o = { in: m, oben: "#ffe9a0", ao: .15 };
       b.add(rzyl(1.25, 1.25, .3, .06, 16), STEIN, { in: m, y: .1, oben: "#f3e6de", art: 5 }).add(rzyl(.85, .95, .8, .06, 14), STEIN, { in: m, y: .65, oben: "#fff2ea", art: 5 }).add(sternForm(.22, .5, .05), GOLD, { in: m, y: .68, z: .93, ao: 0 });
       b.add(kugel(.42, 12, 8), G, { ...o, y: 1.75, sy: 1.25 }); for (const u of [-1, 1]) { b.add(rzyl(.14, .16, .5, .04, 8), G, { ...o, x: u * .2, y: 1.25 }); stange(b, [u * .34, 1.95, .05], u > 0 ? [.62, 2.6, .15] : [-.62, 1.6, .2], .1, G, { in: m, art: 0 }); }
@@ -473,25 +575,33 @@ export function dorf(K) {
       for (const u of [-1, 1]) b.add(kugel(.13, 8, 6), G, { ...o, x: u * .38, y: 3.2, sx: 1.4, sz: .5 }).add(rzyl(.035, .035, .26, .01, 6), G, { ...o, x: u * .12, y: 3.5, z: .05 }).add(kugel(.07, 7, 5), G, { ...o, x: u * .12, y: 3.64, z: .05 }).add(kugel(.045, 7, 5), "#7a4326", { in: m, x: u * .15, y: 3.2, z: .36, ao: 0 });
       b.add(sternForm(.34, .5, .1), "#fff0b0", { in: m, x: .66, y: 2.95, z: .18, ao: 0 });
     }
-    const bogen = new Bau(); if (n > 5) for (const [i, f] of ["#ff7a72", "#ffb35c", "#ffe07a", "#8fd68a", "#6fc4e8", "#a893ea"].entries()) bogen.add(new T.TorusGeometry(25 - i * 1.0, .52, 5, 44, PI), f, { y: y(-88) - 3, z: -88, ao: 0 });
-    schmuck.add(b.netz(M.matt)); W.schattenSparen(schmuck); if (l.p.length) schmuck.add(l.netz(M.licht, false));
+    const bogen = new Bau(); if (n > 5) for (const [i, f] of ["#ff7a72", "#ffb35c", "#ffe07a", "#8fd68a", "#6fc4e8", "#a893ea"].entries()) bogen.add(new T.TorusGeometry(25 - i * 1.0, .52, 4, 40, PI), f, { y: y(-88) - 3, z: -88, ao: 0 });
+    for (const q of reihe) if (q.b.p.length) { const k = q.b.netz(M.matt); schmuck.add(k); schattenGrob(k); abstufen(k, k, new T.Vector3(0, y(q.z) + 1, q.z)); } if (l.p.length) schmuck.add(l.netz(M.licht, false));
     himmel = null; if (n > 5) { himmel = bogen.netz(M.licht, false); schmuck.add(himmel); }
     if (n > 4) {                                          // Bänderbaum: der Kranz dreht sich mit den Bändern
       const c = new Bau(), f = [KORALLE, GOLD, TUERKIS, LILA, "#ff9ab4", "#7cc35a"], g = new T.Group(); c.add(rzyl(.1, .13, 4.4, .03, 9), CREME, { y: 2.2 }).add(rzyl(.95, .95, .22, .06, 14), STEIN, { y: .08, oben: "#f3e6de", art: 5 }).add(new T.TorusGeometry(.72, .13, 6, 18).rotateX(PI / 2), GRUEN, { y: 3.9, oben: HELL, art: 1 }).add(kugel(.2, 9, 7), GOLD, { y: 4.5, ao: 0 });
       for (let i = 0; i < 12; i++) { const w = i * PI / 6; c.add(kugel(.1, 6, 5), f[i % 6], { x: cos(w) * .78, y: 4.0, z: sin(w) * .78, ao: 0 }); if (i % 2 === 0) c.add(F.rohr([[cos(w) * .72, 3.85, sin(w) * .72], [cos(w + .5) * 1.15, 2.4, sin(w + .5) * 1.15], [cos(w + .9) * 1.9, .8, sin(w + .9) * 1.9]], .055, 9, 4), f[(i / 2) % 6], { ao: 0, art: 3 }); }
-      g.add(c.netz(M.matt)); g.position.set(-5.2, y(ENDE - 3), ENDE - 3); schmuck.add(g); drehBaum = g;
+      g.add(c.netz(M.matt)); g.position.set(-5.2, y(ENDE - 3), ENDE - 3); schmuck.add(g); drehBaum = g; schattenGrob(g); abstufen(g, g);
     }
   }
 
-  // Ab dieser Entfernung reicht die Fernfassung, noch weiter hinten entfallen die Schatten
-  const vS = new T.Vector3(), FERN = handy ? 20 : 46, OHNE = handy ? 44 : 70;
+  // Je nach Entfernung zur Kamera die passende Feinheit, noch weiter hinten entfallen die Schatten
+  const vS = new T.Vector3(), AB = handy ? [11.5, 26] : [30, 60], OHNE = handy ? 44 : 70, stufenListe = new Map(), vorn = [];
+  // o Gruppe oder Netz, k Schlüssel zum Abmelden, wo fester Ort (sonst die Lage von o). Jedes Netz aus einem Bau darin wird abgestuft.
+  function abstufen(o, k = o, wo = null) {
+    const q = { o, wo, ist: 0, schatten: true, netze: [], werfer: [] }; o.traverse((m) => { if (!m.isMesh) return; if (m.castShadow) q.werfer.push(m); if (m.userData.bau && dreiecke(m.geometry) > 60) q.netze.push({ m, form: [m.geometry] }); }); stufenListe.set(k, q);
+  }
+  function weg(k) { const q = stufenListe.get(k); if (!q) return; for (const n of q.netze) for (const g of n.form) if (g) g.dispose(); stufenListe.delete(k); }
   function sparen(kam) {
-    let gerechnet = false;
-    if (handy) for (const w of leute) for (const q of w.f.netze) { const weit = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 13; if (q.ist !== weit) { q.ist = weit; q.m.geometry = weit ? q.weit : q.nah; } }
-    for (const p of plaetze) {
-      const d = hypot(kam.position.x - p.g.x, kam.position.y - p.o.position.y, kam.position.z - p.g.z), stufe = d > OHNE ? 2 : d > FERN ? 1 : 0; if (p.fern && p.fernStufe === stufe) continue;
-      if (!p.fern) { if (!stufe) continue; if (gerechnet) continue; gerechnet = true; p.fern = []; p.o.traverse((m) => { if (m.isMesh && dreiecke(m.geometry) > 200) p.fern.push({ m, nah: m.geometry, weit: vereinfachen(m.geometry, m.name === "schatten" ? .22 : .13) }); }); p.werfer = []; p.o.traverse((m) => { if (m.isMesh && m.castShadow && !m.isSkinnedMesh) p.werfer.push(m); }); }
-      p.fernStufe = stufe; for (const q of p.fern) q.m.geometry = stufe ? q.weit : q.nah; for (const m of p.werfer) { m.castShadow = stufe < 2; if (m.name === "schatten") m.visible = stufe < 2; }
+    let gebaut = 0;
+    if (handy) { for (const w of leute) w.weit = w === ich ? 0 : kam.position.distanceTo(w.g.getWorldPosition(vS)); vorn.length = 0; vorn.push(...leute); vorn.sort((a, b) => a.weit - b.weit); }
+    if (handy) for (const [i, w] of vorn.entries()) { const d = w.weit; let n = d > 13 || i > 3 ? 2 : d > 7.5 || i > 1 ? 1 : 0;   // höchstens zwei Figuren samt der eigenen ganz fein, zwei weitere etwas gröber
+      if (n < w.f.fern && d > [7.5, 13][n] - .8) n = w.f.fern; n = max(n, i > 3 ? 2 : i > 1 ? 1 : 0); if (n !== w.f.fern) { w.f.fern = n; for (const q of [...w.f.netze, ...w.f.hut]) q.m.geometry = q.form[n]; } }
+    for (const [k, q] of stufenListe) {
+      const d = kam.position.distanceTo(q.wo || q.o.getWorldPosition(vS)), nah = offen && k === offen; let s = nah ? 0 : d > AB[1] ? 2 : d > AB[0] ? 1 : 0; if (s < q.ist && !nah && d > AB[s] - 1.2) s = q.ist;   // etwas Spiel, damit es an der Grenze nicht hin und her springt
+      const schatten = d < (X.rutscht() ? 28 : OHNE); if (schatten !== q.schatten) { q.schatten = schatten; for (const m of q.werfer) { m.castShadow = schatten; if (m.name === "schatten") m.visible = schatten; } }
+      if (s === q.ist) continue; if (q.netze.some((n) => !n.form[s])) { if (gebaut++ > 1) continue; for (const n of q.netze) n.form[s] ||= n.m.userData.bau.stufe(s); }   // höchstens zwei je Bild neu zusammensetzen
+      q.ist = s; for (const n of q.netze) n.m.geometry = n.form[s];
     }
   }
 
@@ -511,13 +621,19 @@ export function dorf(K) {
     if (fertig[id]) return fertig[id];
     const f = W.figurBauen(id), v = new T.Vector3(); f.gruppe.updateMatrixWorld(true); f.huefte = f.beine[0].oben.getWorldPosition(v).y;
     if (!handy) f.gruppe.traverse((m) => { if (m.isMesh) m.castShadow = true; }); f.fleck = W.kontaktSchatten(1.0, 1.0);
-    f.netze = []; if (handy) f.gruppe.traverse((m) => { if (m.isMesh && !Array.isArray(m.material) && dreiecke(m.geometry) > 1500) { const [nah, weit] = m.isSkinnedMesh && m.geometry.index ? schlank(m.geometry, [8000, 3600]) : [m.geometry, m.geometry]; m.geometry = nah; f.netze.push({ m, nah, weit, ist: false }); } });   // ohne Fell und mit weniger Dreiecken, weiter hinten noch einmal halbiert
+    f.netze = []; if (handy) f.gruppe.traverse((m) => { if (m.isMesh && !Array.isArray(m.material) && dreiecke(m.geometry) > 1500) { const form = m.isSkinnedMesh && m.geometry.index ? schlank(m.geometry, [8000, 5000, 2600]) : [m.geometry, m.geometry, m.geometry]; m.geometry = form[0]; f.netze.push({ m, form }); } });   // ohne Fell und mit weniger Dreiecken, nach hinten immer weniger
     return fertig[id] = f;
+  }
+  // Mützen und anderes auf dem Kopf haben bis zu 2000 Dreiecke und sind bei allen Figuren dieselbe Form
+  const hutForm = new Map();
+  function huete(f) {
+    f.fern = 0; for (const q of f.netze) q.m.geometry = q.form[0]; f.hut = [];
+    f.gruppe.traverse((m) => { const g = m.geometry; if (!m.isMesh || m.isSkinnedMesh || Array.isArray(m.material) || !g.index || g.attributes.aStoff || dreiecke(g) < 700 || f.netze.some((q) => q.m === m)) return; if (!hutForm.has(g)) { const [a, b] = schlank(g, [1000, 500]); hutForm.set(g, [a, a, b]); }; m.geometry = hutForm.get(g)[0]; f.hut.push({ m, form: hutForm.get(g) }); });
   }
   function einziehen(id) {
     const f = figurHolen(id), start = max(ENDE + 2, min(3, blick.zz - 9 + (id === K.figur() ? 1.5 : (leute.length % 2 ? 1 : -1) * (2 + random() * 5))));
     const w = { id, f, g: f.gruppe, x: (random() - .5) * 3.4, z: start + random() * 2, yaw: random() * 6.28, ziele: [], zeit: random() * 2, tun: "stehen", lauf: random() * 6, huepf: 0, dreh: 0, eil: 0, blick: random() * 9, blinzel: random() * 4, tempo: 1.15 + random() * .35, y: 0 };
-    w.g.scale.setScalar(1); wurzel.add(w.g, f.fleck); leute.push(w); W.ausstattungSetzen(f, id === K.figur() ? konto.an : []); if (handy) einfacherSchatten(f);
+    w.g.scale.setScalar(1); wurzel.add(w.g, f.fleck); leute.push(w); W.ausstattungSetzen(f, id === K.figur() ? konto.an : []); if (handy) { einfacherSchatten(f); huete(f); }
     if (id === K.figur()) { ich = w; w.tun = "held"; w.x = 0; w.z = startZ; w.yaw = 0; w.v = 0; return; }
     const bh = leute.length > 2 && plaetze.find((p) => p.balkon && !p.oben); if (bh) { bh.oben = w; w.tun = "balkon"; w.p = bh; }   // eine Figur schaut vom Baumhaus herunter
     else if (bahn && !bahn.gast && leute.length > 3 && id !== K.figur()) { bahn.gast = w; w.tun = "bahn"; bahn.wagen[1].add(w.g); w.g.position.set(0, .62 - f.huefte, .05); w.g.rotation.set(0, 0, 0); }   // eine fährt mit der Bahn
@@ -527,6 +643,7 @@ export function dorf(K) {
     }
   }
   function aufstehen(w) { if (w.tat) { w.tat.wer = null; w.tat = null; zeige(w, null); w.tun = "stehen"; w.zeit = .6; } if (w.will) { w.will.wer = null; w.will = null; w.ziele = []; w.tun = "stehen"; w.zeit = .6; } if (w.sitz) { w.sitz.wer = null; w.sitz = null; wurzel.add(w.g); w.tun = "stehen"; w.zeit = 1; } }
+  function absteigen(w) { if (w.tun === "balkon") w.p.oben = null; else if (w.tun === "bahn") { bahn.gast = null; wurzel.add(w.g); } }   // vom Balkon oder aus der Bahn, danach steht die Figur auf ihrem Platz w.x, w.z
   // Weg zum Ziel immer über Quer- und Hauptweg, damit niemand über die Wiese oder durch ein Haus läuft
   function hin(w, x, z) {
     const q = QUERWEGE.reduce((a, b) => (abs(b - w.z) < abs(a - w.z) ? b : a)), Q = QUERWEGE.reduce((a, b) => (abs(b - z) < abs(a - z) ? b : a)), m = (random() - .5) * 3;
@@ -612,7 +729,7 @@ export function dorf(K) {
     lok.add(kiste(.7, .5, .55, .05), KORALLE, { y: .55, z: .42, oben: "#ff9a86" }); for (const u of [-1, 1]) for (const v of [.2, .64]) lok.add(rzyl(.03, .03, .55, .01, 6), CREME, { x: u * .3, y: 1.02, z: v, ao: 0 }); lok.add(kiste(.86, .1, .78, .04), LILA, { y: 1.32, z: .42, ao: 0 });
     const w1 = auto(new Bau(), GOLD, 1.0); w1.add(kiste(.74, .4, 1.0, .05), GOLD, { y: .48, oben: "#ffe08a" }); for (const u of [-1, 1]) w1.add(sternForm(.13, .5, .03), CREME, { x: u * .38, y: .48, ry: PI / 2, ao: 0 }); for (let i = 0; i < 9; i++) w1.add(kugel(.15, 8, 6), [KORALLE, "#ff9ab4", LILA, CREME, TUERKIS][i % 5], { x: (i % 3 - 1) * .22, y: .74 + (i % 2) * .07, z: (Math.floor(i / 3) - 1) * .28, ao: .2 });
     const w2 = auto(new Bau(), LILA, 1.0); w2.add(kiste(.74, .16, 1.0, .05), LILA, { y: .38, oben: "#b79af0" }).add(kiste(.74, .5, .1, .04), LILA, { y: .62, z: .46, oben: "#b79af0", ao: 0 }).add(kiste(.6, .1, .5, .03), CREME, { y: .5, z: .1, ao: 0 }); for (const u of [-1, 1]) w2.add(kiste(.08, .26, .9, .03), LILA, { x: u * .35, y: .55, ao: 0 });
-    bahn = { s: 0, v: 0, puff: 0, gast: null, wagen: [lok, w2, w1].map((B) => { const g = new T.Group().add(B.netz(M.matt)); wurzel.add(g); return g; }) };
+    bahn = { s: 0, v: 0, puff: 0, gast: null, wagen: [lok, w2, w1].map((B) => { const g = new T.Group().add(B.netz(M.matt)); wurzel.add(g); schattenGrob(g); abstufen(g); return g; }) };
   }
   function bahnSchritt(dt) {
     if (erst()) { if (bahn) for (const g of bahn.wagen) g.visible = false; return; } if (!bahn) bahnBauen();
@@ -778,7 +895,7 @@ export function dorf(K) {
   $(".ld-bauen").addEventListener("click", () => {
     if (!offen || offen.pop < 1) return; const g = offen.g, s = stufe(g), preis = preisVon(g); if (s >= STUFEN || konto.sterne < preis) return;
     konto.sterne -= preis; konto.dorf.h[g.id] = s + 1; if (!s) D.e[g.id] = Date.now(); K.speichern(); ton.rekord(); if (navigator.vibrate) navigator.vibrate(40);
-    bauen(offen); offen.pop = 0; K.funken(offen.o.position.x, offen.o.position.y + 1.2, offen.o.position.z);
+    bauen(offen); fussKarte(); offen.pop = 0; K.funken(offen.o.position.x, offen.o.position.y + 1.2, offen.o.position.z);
     for (const w of leute) if (w.tun !== "sitzen") { w.huepf = 1.35; } anzeigen();
     // Karte weg, damit man sieht, was entstanden ist; die Nächsten laufen gleich hin und probieren es aus
     fest = { p: offen, t: 0, dauer: 4.2, n: 0, zu: true }; ui.classList.add("schau"); karte.hidden = true;
@@ -910,7 +1027,7 @@ export function dorf(K) {
 
   // ---------- Schnittstelle für lauf.js ----------
   let an = false;
-  X = mehr({ T, W, LK, K, D, F, M, konto, ton, handy, wurzel, leute, plaetze, stufe, boden, ui, blick, tasten, huelle, ENDE, teile: { kiste, rzyl, kugel, dach, fenster, tuer, toertchen, stange, blumenkasten }, pin, setzePin, sagen, zeichen, aufstehen, trennen, zuWem, hinlaufen, anzeigen, ziel, plus, belohnen, erst, heute, schliessen,
+  X = mehr({ schattenGrob, abstufen, weg, T, W, LK, K, D, F, M, konto, ton, handy, wurzel, leute, plaetze, stufe, boden, ui, blick, tasten, huelle, ENDE, teile: { kiste, rzyl, kugel, dach, fenster, tuer, toertchen, stange, blumenkasten }, pin, setzePin, sagen, zeichen, aufstehen, absteigen, trennen, zuWem, hinlaufen, anzeigen, ziel, plus, belohnen, erst, heute, schliessen,
     warten: () => warteschlange.length > 0 || blick.weit > .3, wer: () => ({ ich, geschenk: geschenkBei, wunsch: wunschBei, redner }) });
   const mitte = new T.Vector3();
   const strecke = [{ ax: 0, az: 60, h: 0, L: 400, t0: 60, wuchs: 1, dreh: 1 }, ...QUERWEGE.map((z) => ({ ax: -6.2, az: z, h: 1, L: 12.4, t0: -1e6, wuchs: 1, dreh: 1 }))];
@@ -919,10 +1036,10 @@ export function dorf(K) {
     strecke, sperre, mitte, dreh: () => blick.yaw,
     auf() {
       an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = null; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
-      for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; }
+      for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; } if (karteAlt) fussKarte(); K.bodenEcken?.(eckenKarte, FX, FZ, FB * Z, FH * Z);
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },
-    zu() { X.zu(); an = false; if (fest) fest.zu = false; festEnde(); buch = false; wunschBei = null; for (const w of leute) { trennen(w); aufstehen(w); zeige(w, null); w.f.koerper.rotation.x = 0; w.f.koerper.position.y = 0; if (bahn && bahn.gast === w) { bahn.gast = null; w.g.removeFromParent(); } wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of [...p.sitze, ...p.taten]) s.wer = null; warteschlange = []; for (const e of wolken) { e.t = 1; e.k.hidden = true; } geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; if (ich) ich.tut = null; ich = null; pfeil.visible = false; tasten.clear(); dreher = null; loslassen(); },
+    zu() { K.bodenEcken?.(null); X.zu(); an = false; if (fest) fest.zu = false; festEnde(); buch = false; wunschBei = null; for (const w of leute) { trennen(w); aufstehen(w); zeige(w, null); w.f.koerper.rotation.x = 0; w.f.koerper.position.y = 0; if (bahn && bahn.gast === w) { bahn.gast = null; w.g.removeFromParent(); } wurzel.remove(w.g, w.f.fleck); } leute.length = 0; for (const p of plaetze) for (const s of [...p.sitze, ...p.taten]) s.wer = null; warteschlange = []; for (const e of wolken) { e.t = 1; e.k.hidden = true; } geschenkBei = redner = null; rede.hidden = true; wurzel.visible = false; ui.hidden = true; if (ich) ich.tut = null; ich = null; pfeil.visible = false; tasten.clear(); dreher = null; loslassen(); },
     schritt(dt, t, kam) {
       bewohner(dt, t);
       if (!erst() && !geschenkBei && leute.length > 1 && !warteschlange.length && konto.dorf.tag !== heute()) {
@@ -953,6 +1070,6 @@ export function dorf(K) {
       for (const e of wolken) { if (e.t >= 1) continue; e.t += dt / 1.9; if (e.t >= 1 || !leute.includes(e.w)) { e.t = 1; e.k.hidden = true; continue; } const y = kopf(e.w); e.k.style.opacity = min(1, e.t * 6, (1 - e.t) * 3).toFixed(2); setzePin(e.k, zz.x + .25, y + .1 + e.t * .7, zz.z, kam, (!still || !!fest) && e.w !== geschenkBei && e.w !== wunschBei && e.w !== redner); }
       if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner) + .35; setzePin(rede, zz.x, y, zz.z, kam, true); } }
     },
-    pruefen: Object.assign(pruefen, { ernte, ernten, feiern, wunsch: () => wunschBei, plaetze, vereinfachen, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei, mehr: X.pruefen, X }),
+    pruefen: Object.assign(pruefen, { ernte, ernten, feiern, wunsch: () => wunschBei, plaetze, stufenListe, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei, mehr: X.pruefen, X }),
   };
 }

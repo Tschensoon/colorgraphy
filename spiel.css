@@ -188,6 +188,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* In der Kissenschlacht stehen Balken, Herzen und Buchstaben oben, Meldungen darum darunter */
 .lauf-rahmen:has(.duell:not([hidden])) .lauf-warnung { top: calc(27% + 5.6rem); }
+@media (orientation: portrait) { .lauf-rahmen:has(.folie:not([hidden])) .lauf-warnung { top: max(16%, calc(var(--so) + 8.2rem)); } }
 
 /* ---------- Pause und Weiterspielen ---------- */
 .lauf-pause, .lauf-rettung { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; padding: 1rem; text-align: center; background: rgb(var(--papier-rgb) / .9); }
@@ -487,6 +488,8 @@ body.spiel-offen .seiten-schnee { display: none; }
 .duell.bereit:not(.fehler):not(.richtig) .du-ziel { border-color: #ffc55c; box-shadow: 0 0 0 6px rgb(255 197 92 / .5); }
 .duell.richtig .du-ziel { border-color: #7df0b4; box-shadow: 0 0 0 6px rgb(125 240 180 / .5); }
 .duell.fehler .du-ziel { border-color: #ff4a66; box-shadow: 0 0 0 6px rgb(255 74 102 / .45); }
+.duell.gesperrt .du-ziel { border-style: dashed; border-color: #cfc8de; background: rgb(var(--tinte-rgb) / .4); box-shadow: none; }
+.duell.gesperrt .du-knoepfe button { filter: grayscale(.8); opacity: .55; }
 .du-buchstabe { position: absolute; top: 50%; width: 3.8rem; height: 3.8rem; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 2.1rem; line-height: 1; color: #fff; box-shadow: 0 6px 16px rgb(42 36 72 / .35), inset 0 2px 3px rgb(255 255 255 / .45); }
 .du-buchstabe.a, .du-knoepfe button[data-b="A"] { background: linear-gradient(150deg, #6d8df5, #3f55c4); }
 .du-buchstabe.b, .du-knoepfe button[data-b="B"] { background: linear-gradient(150deg, #ff7f9c, #d83a66); }
@@ -502,7 +505,13 @@ body.spiel-offen .seiten-schnee { display: none; }
 .fo-tipp { position: absolute; left: 50%; bottom: calc(var(--su) + 1.2rem); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: .7rem; margin: 0; width: max-content; max-width: calc(100% - 1.6rem); padding: .6rem 1.2rem; border-radius: 1.6rem; background: rgb(var(--papier-rgb) / .93); font-weight: 500; font-size: 1rem; line-height: 1.3; text-align: center; text-wrap: balance; transition: opacity .3s; }
 .fo-tipp b { font-weight: 500; font-size: 1.3rem; line-height: 1; }
 .folie.fertig .fo-tipp { opacity: 0; }
+.lauf-rahmen:has(.folie.flug:not([hidden])) .lauf-warnung { top: max(16%, calc(var(--so) + 8.4rem)); }   /* Meldungen unter dem Zielbalken, auch auf kleinen Handys */
 .folie.eilig .fo-zeit { color: #ff9aa8; font-weight: 600; animation: bu-puls .5s ease-in-out infinite alternate; }
+.folie.halt .fo-tipp { background: #e8455f; color: #fff; }
+.folie.halt .fo-tipp b { visibility: hidden; }
+.fo-minus { position: absolute; right: 0; top: 2.2rem; min-width: 2.6rem; text-align: center; font-weight: 700; font-size: 1.2rem; color: #ff9aa8; text-shadow: var(--hof); opacity: 0; pointer-events: none; }
+.folie.strafe .fo-minus { animation: fo-minus 1.1s ease-out; }
+@keyframes fo-minus { 0% { opacity: 1; transform: scale(1.5); } 30% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(.8rem); } }
 @keyframes bu-puls { from { transform: scale(1); } to { transform: scale(1.15); } }
 @container (min-aspect-ratio: 5 / 4) {
   .du-kopf, .fo-kopf { top: calc(var(--so) + 12px); width: 50%; }

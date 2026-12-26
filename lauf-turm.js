@@ -3,12 +3,12 @@
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
 export function turm(K) {
   const { THREE: T, W, handy, kamera, zufall } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
-  const HOCH = .36, KANTE = 1.5, GENAU = .11, WEIT = 2.1, ZIEL = 12, FUSS = 1.17;   // Maße in m, FUSS = Oberkante der Tortenplatte
+  const HOCH = .36, KANTE = 1.5, GENAU = .11, WEIT = 2.1, ZIELE = [12, 16], FUSS = 1.17;   // Maße in m, FUSS = Oberkante der Tortenplatte
   const SORTEN = [["#d98a4e", "#f6c684", "#ff7f9e", "#ffc0cc"], ["#e8b060", "#ffe0a0", "#fff0d8", "#ffffff"], ["#7a4436", "#a8664a", "#8fdcc0", "#d4f8e4"], ["#e8b060", "#ffe0a0", "#8a78e0", "#c8bcff"], ["#7a4436", "#a8664a", "#ffc24a", "#ffeaa0"], ["#d98a4e", "#f6c684", "#6cb8f0", "#bfe4ff"]];
   const BUNT = [["#f2604e", "#ffb09a"], ["#ffb93e", "#fff0b0"], ["#4a9fe0", "#b0e4fc"], ["#f07ab0", "#ffc4dc"], ["#8a74e0", "#ccc0fc"], ["#4fb79e", "#b4ecd0"]];
   const gruppe = new T.Group(), saeule = new T.Group(); saeule.rotation.y = -Math.PI / 4; saeule.position.y = FUSS;   // Ecke nach vorn: beide Laufrichtungen sind zu sehen
   gruppe.visible = false; gruppe.add(saeule);
-  const Z = { schicht: null, turm: [], stuecke: [], serie: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, deko: null };
+  const Z = { schicht: null, turm: [], stuecke: [], serie: 0, pech: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, deko: null };
   const KASTEN = new T.BoxGeometry(1, 1, 1), KLOTZ = new T.MeshBasicMaterial();
   const v = new T.Vector3(), blickAuf = new T.Vector3(), ballons = [];
 
@@ -77,7 +77,7 @@ export function turm(K) {
   function naechster() {
     const u = oben(), achse = Z.nr % 2 ? "z" : "x", plus = Z.serie ? .1 : 0, b = Math.min(KANTE, Math.max(.5, u.b + plus)), t = Math.min(KANTE, Math.max(.5, u.t + plus));
     const m = boden(b, t, Z.nr); saeule.add(m);
-    Z.schicht = { m, b, t, x: u.x, z: u.z, achse, ph: -Math.PI / 2, seite: Z.nr % 4 < 2 ? 1 : -1, tempo: Math.min(4.1, 2.2 + Z.turm.length * .085) / WEIT };
+    Z.schicht = { m, b, t, x: u.x, z: u.z, achse, ph: -Math.PI / 2, seite: Z.nr % 4 < 2 ? 1 : -1, tempo: Math.min(4.1, 2.2 + Z.turm.length * .085) / WEIT * .8 ** Math.min(2, Z.pech) };   // nach einem Fehlwurf langsamer, damit keine Pechsträhne entsteht
     Z.nr++; lage(Z.schicht);
   }
   function lage(s) { s[s.achse] = oben()[s.achse] + s.seite * Math.sin(s.ph) * WEIT; s.m.position.set(s.x, hoehe() + .3, s.z); }
@@ -92,13 +92,13 @@ export function turm(K) {
       const lo = Math.max(s[a] - s[g] / 2, u[a] - u[g] / 2), hi = Math.min(s[a] + s[g] / 2, u[a] + u[g] / 2), rest = hi - lo;
       if (rest < .1) {                                   // ganz daneben: der Boden fällt ins Gras, gleich kommt ein neuer
         weg(s.m); abfall(s.b, s.t, nr, s.x, y + .3, s.z, a === "x" ? r : 0, a === "z" ? r : 0);
-        Z.serie = 0; K.T.stolpern(); K.meldung("Platsch!", "Der nächste sitzt"); Z.pause = .55; return;
+        Z.serie = 0; Z.pech++; K.T.stolpern(); K.meldung("Platsch!", "Der nächste sitzt"); Z.pause = .55; return;
       }
       const ueber = s[g] - rest, mitte = (lo + hi) / 2, aussen = mitte + r * (rest + ueber) / 2;
       weg(s.m); s[g] = rest; s[a] = mitte; s.m = boden(s.b, s.t, nr); saeule.add(s.m);
       if (ueber > .03) abfall(a === "x" ? ueber : s.b, a === "z" ? ueber : s.t, nr, a === "x" ? aussen : s.x, y, a === "z" ? aussen : s.z, a === "x" ? r : 0, a === "z" ? r : 0);
     }
-    s.m.position.set(s.x, y + .3, s.z); s.fall = .3; s.fv = 0; s.druck = 0; s.perfekt = perfekt; Z.turm.push(s); Z.pause = .16;
+    s.m.position.set(s.x, y + .3, s.z); s.fall = .3; s.fv = 0; s.druck = 0; s.perfekt = perfekt; Z.pech = 0; Z.turm.push(s); Z.pause = .16;
     K.R.turm = Math.max(K.R.turm || 0, Z.turm.length);
     v.set(s.x, y + .5, s.z); saeule.localToWorld(v);
     if (perfekt) {
@@ -112,11 +112,13 @@ export function turm(K) {
     stimmung: { farbe: "#fff2e6", saett: 1.1, kontrast: 1.12, glanz: .45, licht: 1.8, himmel: .8 },
     ansage: "Das Gartenfest braucht eine Torte …", start: ["Tortenturm!", "Tipp, wenn der Boden genau über dem Turm ist"],
     tipp: handy ? "Tippen lässt den Boden fallen" : "Klick oder Leertaste lässt den Boden fallen",
-    anzeige: () => `🎂 ${Z.turm.length} von ${ZIEL}${Z.turm.length >= ZIEL ? " ✓" : ""}`,
+    ziele: ZIELE, wert: () => Z.turm.length, zielText: (st) => `${ZIELE[st - 1]} Böden${st > 1 ? ": Riesentorte!" : " geschafft!"}`,
+    zielOrt() { const u = oben(); v.set(u.x, hoehe() + .5, u.z); return saeule.localToWorld(v); },
+    anzeige: () => `🎂 ${Z.turm.length} von ${K.ziel}${K.stufe >= ZIELE.length ? " ✓" : ""}`,
     taste(art) { if (art === "hoch" || art === "runter") tippen(); },
     beginnen() {
       for (const s of Z.turm) weg(s.m); for (const s of Z.stuecke) weg(s.m); if (Z.schicht) weg(Z.schicht.m);
-      Object.assign(Z, { schicht: null, turm: [], stuecke: [], serie: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, pause: 0 }); Z.deko.visible = false;
+      Object.assign(Z, { schicht: null, turm: [], stuecke: [], serie: 0, pech: 0, nr: 0, kamH: 0, schlussT: -1, wippe: 0, wippeV: 0, pause: 0 }); Z.deko.visible = false;
       naechster(); K.R.turm = K.R.turm || 0;
     },
     enden() { for (const s of Z.turm) weg(s.m); for (const s of Z.stuecke) weg(s.m); if (Z.schicht) weg(Z.schicht.m); Z.turm = []; Z.stuecke = []; Z.schicht = null; },
@@ -132,14 +134,14 @@ export function turm(K) {
       Z.wippeV += (-Z.wippe * 60 - Z.wippeV * 5) * dt; Z.wippe += Z.wippeV * dt;
       if (Z.schlussT >= 0) Z.schlussT += dt;
     },
-    schluss() {
+    schluss(stufe) {
       if (Z.schicht) { weg(Z.schicht.m); Z.schicht = null; }
       const n = Z.turm.length, u = oben(); Z.schlussT = 0;
       Z.deko.visible = n > 0; Z.deko.position.set(u.x, hoehe() - .005, u.z); Z.deko.scale.setScalar(Math.min(1.3, Math.min(u.b, u.t) / .72));
-      if (n >= ZIEL) {
-        K.lohn(600, 15); K.T.rekord(); K.meldung(`${n} Böden: was für eine Torte!`, "+600 Punkte · +15 ★");
+      if (stufe) {
+        K.T.rekord(); K.meldung(`${n} Böden: was für eine Torte!`, stufe > 1 ? "Beide Ziele geschafft" : `Ab ${ZIELE[1]} gibt es noch mehr Sterne`);
         v.set(u.x, hoehe() + .5, u.z); saeule.localToWorld(v); for (const f of ["#ffd54a", "#ff7aa2", "#6ec6ff"]) K.funkeln(v, f, 8);
-      } else { K.T.booster(); K.meldung(`${n} ${n === 1 ? "Boden" : "Böden"} gestapelt`, `Ab ${ZIEL} gibt es den Bonus · weiter geht's`); }
+      } else { K.T.booster(); K.meldung(`${n} ${n === 1 ? "Boden" : "Böden"} gestapelt`, `Ab ${ZIELE[0]} gibt es den Bonus · weiter geht's`); }
       return 4;
     },
     bild(dt, t) {

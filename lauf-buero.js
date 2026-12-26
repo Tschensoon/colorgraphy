@@ -65,7 +65,8 @@ export function bueroWelt(T, W) {
       b.add(k, BUNT[f][1], { x, y, z: .1, oben: "#fff2cc", ao: .1 }).add(rzyl(.008, .008, 5, .003, 5), "#8a6a7a", { x, y: y + 2.7, z: .1, ao: 0 });
     }
     [[1.75, "#f2795c"], [1.55, "#ffd890"], [1.3, "#f59a78"], [.9, "#ffe8b8"], [.55, "#8fd0b4"]].forEach(([r, f], i) => b.add(rzyl(r, r, .02, .008, 40), f, { x: .25, y: .008 + i * .004, z: 1.5, ao: 0 }));
-    const n1 = b.netz(M.matt); n1.castShadow = false; g.add(n1, gl.netz(M.glanz));
+    const n1 = b.netz(M.matt), n2 = gl.netz(M.glanz); n1.castShadow = false; g.add(n1, n2);
+    SO.LB.raum("buero", { netze: [n1, n2], ruhig: [n2], fenster: [g.children[1]], boden: { netz: g.children[0], feld: [-5, -1.3, 10, 6] }, wand: { z: WZ, feld: [-6, 0, 12, 7] } });
     const f1 = SO.lichtfleck(3, 4.2, "#ffd9a0", .44, .3); f1.position.set(.35, .035, 1.6); const f2 = SO.lichtfleck(1.7, 3.6, "#ffd9a0", .26, .3); f2.position.set(3.4, .012, 1.4);
     g.add(f1, f2, SO.strahl([[-.6, 5.6, -1.1, .5, .3, .1, 2.6, 1], [.7, 5.4, -1.1, .4, 2, .1, 2.8, .9], [2.75, 5.2, -1.1, .6, 4.2, .1, 2.6, 1.1]], "#ffe2b0", .22), SO.schweben(34, 8, 5, 3, "#ffe6b8", .022, .55));
     return { gruppe: g, tuerAngel, zeiger: [] };

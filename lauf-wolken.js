@@ -3,7 +3,7 @@
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
 export function wolken(K) {
   const { THREE: T, W, handy, kamera, zufall } = K, SO = W.sonder, { M, Bau, rbox, kugel } = SO;
-  const G = 17, HUEPF = 10.9, WEIT_HOCH = 16.4, RAND = 2.45, ZIEL = 45, HALB = 3;   // m und m/s, HALB = halbe Bildbreite auf der Spielebene
+  const G = 17, HUEPF = 10.9, WEIT_HOCH = 16.4, RAND = 2.45, ZIELE = [45, 70], HALB = 3;   // m und m/s, HALB = halbe Bildbreite auf der Spielebene
   const gruppe = new T.Group(); gruppe.visible = false;
   const Z = { x: 0, y: 0, vy: 0, zx: 0, vx: 0, best: 0, start: 0, wolken: [], sterne: [], naechstY: 0, letztX: 0, letztTyp: "", kamY: 0, serie: 0, druck: 0, dreh: 0, blick: 0, boden: true, schluss: 0, gelandet: false, gelenkt: false };
   const v = new T.Vector3(), fern = [], ballons = []; let himmel, FORMEN, bogen, dunst;
@@ -22,14 +22,14 @@ export function wolken(K) {
   const HAUFEN = [[0, 0, 0, 1], [-1, -.2, .1, .75], [1.05, -.25, 0, .8], [-1.8, -.4, 0, .5], [1.9, -.42, .1, .5], [.4, .5, -.1, .7], [-.5, .4, 0, .62]];
 
   function bauen() {
-    FORMEN = { weiss: wolkeGeo(FLACH, "#e2e0ff", "#ffffff"), rosa: wolkeGeo(FLACH, "#ff7ab4", "#ffdcea"), grau: wolkeGeo(FLACH, "#6a6aa4", "#c4c8e4"), haufen: wolkeGeo(HAUFEN, "#cfd4ee", "#ffffff") };
+    FORMEN = { weiss: wolkeGeo(FLACH, "#e2e0ff", "#ffffff"), rosa: wolkeGeo(FLACH, "#ff7ab4", "#ffdcea"), grau: wolkeGeo(FLACH, "#6a6aa4", "#c4c8e4"), haufen: wolkeGeo(HAUFEN, "#e6e9f8", "#ffffff") };
     for (const k of ["oben", "mitte", "hor"]) FARBE[k] = [new T.Color(TAG[k]), new T.Color(HOEHER[k])];
     himmel = SO.aussicht(new T.SphereGeometry(80, 32, 20), { ...SO.AUSSICHT.morgen, ort: [.22, .3], heben: -.12 }); himmel.frustumCulled = false; gruppe.add(himmel);
     for (let i = 0; i < 14; i++) { const m = new T.Mesh(FORMEN.weiss, M.matt); m.receiveShadow = true; m.castShadow = false; m.visible = false; gruppe.add(m); Z.wolken.push({ m, an: false }); }
     for (let i = 0; i < 14; i++) { const m = W.sternFlug(); m.scale.setScalar(1.15); m.castShadow = false; m.visible = false; gruppe.add(m); Z.sterne.push({ m, an: false }); }
-    dunst = new T.MeshBasicMaterial({ vertexColors: true, fog: false });   // ferne Wolken nehmen die Himmelsfarbe an, damit sie nicht wie Trittwolken aussehen
+    dunst = new T.MeshBasicMaterial({ vertexColors: true, fog: false });   // ferne Wolken nehmen die Himmelsfarbe an, damit sie nicht wie Trittwolken aussehen. Kleiner als jede Trittwolke, aus demselben Grund
     // Hintergrund: Haufenwolken in drei Tiefen und zwei Heißluftballons, sie ziehen langsamer vorbei und kommen oben wieder
-    for (let i = 0; i < 9; i++) { const m = new T.Mesh(FORMEN.haufen, dunst), tief = [9, 15, 23][i % 3]; m.castShadow = false; m.scale.setScalar([1.3, 2.1, 3.2][i % 3] * (.85 + (i * .37 % 1) * .4)); gruppe.add(m); fern.push({ m, tief, x: (i % 2 ? 1 : -1) * (2.2 + (i * .61 % 1) * 3) * (tief / 9), y: i * 3.4, ph: i * 2.1 }); }
+    for (let i = 0; i < 9; i++) { const m = new T.Mesh(FORMEN.haufen, dunst), tief = [9, 15, 23][i % 3]; m.castShadow = false; m.scale.setScalar([.55, .8, 1.15][i % 3] * (.85 + (i * .37 % 1) * .4)); gruppe.add(m); fern.push({ m, tief, x: (i % 2 ? 1 : -1) * (2.2 + (i * .61 % 1) * 3) * (tief / 9), y: i * 3.4, ph: i * 2.1 }); }
     for (let i = 0; i < 2; i++) { const m = K.FW.heissluftballon(); m.traverse(o => { o.castShadow = false; }); m.scale.setScalar(.9); gruppe.add(m); ballons.push({ m, tief: 17 + i * 6, x: i ? 6 : -5, y: 12 + i * 22, ph: i * 3 }); }
     bogen = K.FW.regenbogen(); bogen.visible = false; bogen.scale.setScalar(.28); gruppe.add(bogen);
     const sw = SO.schweben(34, 7, 14, 5, "#fff4d0", .04, .6); sw.userData.mit = true; gruppe.add(sw); Z.staub = sw;
@@ -67,7 +67,8 @@ export function wolken(K) {
     stimmung: { farbe: "#fffaf2", saett: 1.08, kontrast: 1.08, glanz: .42, licht: 2, himmel: .95 },
     ansage: "Da oben ist noch Platz …", start: ["Wolkenhüpfen!", "Von Wolke zu Wolke, so hoch du kannst"],
     tipp: handy ? "Zieh nach links und rechts" : "Lenk mit der Maus oder mit ← und →",
-    anzeige: () => `☁️ ${meter()} von ${ZIEL} m${meter() >= ZIEL ? " ✓" : ""}`,
+    ziele: ZIELE, wert: () => Math.max(0, Z.best - Z.start), zielText: (st) => `${ZIELE[st - 1]} Meter${st > 1 ? ": Gipfelstürmer!" : " geschafft!"}`, zielOrt: () => v.set(Z.x, Z.y + 1, .3),
+    anzeige: () => `☁️ ${meter()} von ${K.ziel} m${K.stufe >= ZIELE.length ? " ✓" : ""}`,
     ziehen(px, breite) { if (!K.spielt()) return; Z.gelenkt = true; Z.zx = Math.max(-RAND - .3, Math.min(RAND + .3, Z.zx + px / breite * HALB * 2 * 1.25)); },
     beginnen() {
       for (const w of Z.wolken) { w.an = false; w.m.visible = false; } for (const s of Z.sterne) { s.an = false; s.m.visible = false; }
@@ -109,12 +110,12 @@ export function wolken(K) {
         while (Z.naechstY < Z.kamY + 9) reihe();
       }
     },
-    schluss() {
+    schluss(stufe) {
       Z.schluss = 1; const m = meter(); Z.vy = Math.max(Z.vy, 12.5);
       for (const w of Z.wolken) if (w.an && w.y > Z.y - 1) { w.an = false; w.m.visible = false; } for (const s of Z.sterne) { s.an = false; s.m.visible = false; }
       wolke(0, Z.y + 1.6, "weiss", 2.1).neu = false; bogen.visible = true; bogen.position.set(0, Z.y - 1.5, -8);
-      if (m >= ZIEL) { K.lohn(600, 15); K.T.rekord(); K.meldung(`${m} Meter hoch!`, "+600 Punkte · +15 ★"); }
-      else { K.T.booster(); K.meldung(`${m} Meter hoch`, `Ab ${ZIEL} gibt es den Bonus · weiter geht's`); }
+      if (stufe) { K.T.rekord(); K.meldung(`${m} Meter hoch!`, stufe > 1 ? "Beide Ziele geschafft" : `Ab ${ZIELE[1]} gibt es noch mehr Sterne`); }
+      else { K.T.booster(); K.meldung(`${m} Meter hoch`, `Ab ${ZIELE[0]} gibt es den Bonus · weiter geht's`); }
       return 4;
     },
     bild(dt, t) {
@@ -131,7 +132,7 @@ export function wolken(K) {
       Z.staub.position.set(0, Z.kamY - 7, 0);
       // Himmel: der Horizont sinkt, die Farben wandern vom Morgenblau ins Abendrosa, oben kommen Sterne
       const u = himmel.material.uniforms, a = Math.min(1, Math.max(0, Z.kamY / 75)), e = a * a * (3 - 2 * a);
-      for (const k of ["oben", "mitte", "hor"]) u[k].value.copy(FARBE[k][0]).lerp(FARBE[k][1], e); u.heb.value = -.15 - a * .6; dunst.color.copy(u.mitte.value).lerp(WEISS, .42); u.nacht.value = Math.max(0, a - .5) * 1.6;
+      for (const k of ["oben", "mitte", "hor"]) u[k].value.copy(FARBE[k][0]).lerp(FARBE[k][1], e); u.heb.value = -.15 - a * .6; dunst.color.copy(u.mitte.value).lerp(WEISS, .22); u.nacht.value = Math.max(0, a - .5) * 1.6;
       // Figur: schaut nach vorn, neigt sich in die Lenkrichtung, federt beim Absprung und dreht sich auf rosa Wolken
       const f = K.spieler, g = f.gruppe, seite = Math.max(-1, Math.min(1, Z.vx / 6)), q = Math.sin(Z.druck * Math.PI) * .2;
       Z.blick += (seite - Z.blick) * Math.min(1, dt * 9);

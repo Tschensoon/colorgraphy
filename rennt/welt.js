@@ -183,6 +183,7 @@ void main(){vec3 d=normalize(vd);float s=max(dot(d,uSun),0.);float f=vk/3.;
 
 // ---------- Boden ----------
 const SCHATTEN = { uSchBild: { value: null }, uSchMat: { value: new T.Matrix4() }, uSchAn: { value: 0 }, uSchPx: { value: new T.Vector2() } };
+const ECKEN = { uEcken: { value: null }, uEckenF: { value: new T.Vector4() }, uEckenAn: { value: 0 } };   // Kontaktschatten der Häuser im Fröbeldorf (lauf-dorf.js)
 function boden() {
   const xs = [], zs = [];
   for (let i = -24; i <= 24; i++) { const a = Math.abs(i); xs.push(Math.sign(i) * (a <= 15 ? a * 3 : a * 3 + 3 * Math.round((a - 15) ** 2 * .43))); }
@@ -193,6 +194,7 @@ function boden() {
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const m = new T.Mesh(g, mat(`uniform vec4 uRast;varying vec3 w,n;void main(){w=position;w.xz=uRast.xy+vec2(-uRast.w,uRast.z)*position.x-uRast.zw*position.z;w.y=hoehe(w.xz);n=normale(w.xz);${PV}}`, /* glsl */`
 varying vec3 w,n;uniform sampler2D uSchBild;uniform mat4 uSchMat;uniform float uSchAn;uniform vec2 uSchPx;
+uniform sampler2D uEcken;uniform vec4 uEckenF;uniform float uEckenAn;
 // Schlagschatten von Figur und Hindernissen aus der Schattenkarte von three.js
 float schTief(vec2 u){return dot(textureLod(uSchBild,u,0.),vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.));}
 float schlag(vec3 p){if(uSchAn<.5)return 0.;vec4 q=uSchMat*vec4(p,1.);q.xyz/=q.w;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99||q.z>1.)return 0.;
@@ -219,6 +221,7 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
   bunt=mix(bunt,himmelFarbe(vec3(R.x,abs(R.y),R.z)),pow(1.-max(dot(V,M),0.),4.)*uPfl.z*.16*da);}
  bunt+=uSonne*.22*pow(1.-max(dot(N,V),0.),4.);
  if(uFern.y>.01){vec2 kp=w.xz*.13+(f.rg-.5)*.12;float ka=1.-abs(texture2D(uRausch,kp+uUhr*.011).r-texture2D(uRausch,kp*1.17-uUhr*.009+.4).g)*5.;bunt+=uSonne*uFern.y*pow(max(ka,0.),3.)*.30*nah;}
+ if(uEckenAn>.5){vec2 q=vec2(w.x-uEckenF.x,uEckenF.y-w.z)*uEckenF.zw;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){float e=textureLod(uEcken,q,0.).r;bunt*=mix(vec3(1.),vec3(.40,.25,.42),e);}}
  bunt=mix(bunt,bunt*mix(vec3(.62,.45,.66),uDunkel,.25),schlag(w)*.8);
  float m=maskeW(w.xz),mr=m+(f.r-.5)*.34*step(.004,m)*(1.-m);
  mr=smoothstep(.12,.72,mr);
@@ -229,7 +232,7 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
  c+=rf*rand*(.4+.5*smoothstep(.55,.8,f.r));
  // nachts glimmen Adern im gefärbten Boden
  c+=uA1*L.w*(1.-amWegRand(w.xz))*m*smoothstep(.06,.0,abs(texture2D(uRausch,w.xz*.021).g-.5))*.35;
- gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector4(0, 0, 0, -1) }, ...SCHATTEN }));
+ gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector4(0, 0, 0, -1) }, ...SCHATTEN, ...ECKEN }));
   m.frustumCulled = false; m.renderOrder = 5; return m;
 }
 
@@ -655,5 +658,6 @@ export function baueWelt(szene, q = {}) {
     const k = licht.shadow && licht.shadow.map; SCHATTEN.uSchAn.value = an && k ? 1 : 0;
     if (k) { SCHATTEN.uSchBild.value = k.texture; SCHATTEN.uSchMat.value = licht.shadow.matrix; SCHATTEN.uSchPx.value.set(1 / k.width, 1 / k.height); }
   }
-  return { update, setDeko, setBoden, bodenForm: bod.geometry, schattenVon, groesse(h) { W.uBildH.value = h; }, gruppe };
+  const ecken = (t, x, z, b, l) => { ECKEN.uEcken.value = t; ECKEN.uEckenAn.value = t ? 1 : 0; if (t) ECKEN.uEckenF.value.set(x, z, 1 / b, 1 / l); };
+  return { update, setDeko, setBoden, ecken, bodenForm: bod.geometry, schattenVon, groesse(h) { W.uBildH.value = h; }, gruppe };
 }

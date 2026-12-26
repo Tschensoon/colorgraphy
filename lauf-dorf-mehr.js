@@ -130,7 +130,8 @@ export function mehr(X) {
   let spiel = null; const gaeste = [];
   const BAHN = { rutsche: () => rutscheAn(), versteck: () => versteckAn(), backen: () => backenAn() }, LAEUFT = { rutsche: (dt, t) => rutscheSchritt(dt, t), versteck: (dt, t) => versteckSchritt(dt, t), backen: (dt, t) => backenSchritt(dt, t) };
   function holen(n) {                                      // n Bewohner für ein Spiel ausleihen
-    const l = leute.filter(geht).slice(0, n); for (const w of l) { X.trennen(w); X.aufstehen(w); w.ziele = []; w.will = null; w.tun = "gast"; w.winken = 0; gaeste.push(w); } return l;
+    const q = X.wer(), rang = (w) => (geht(w) ? 0 : w.tun === "balkon" ? 1 : w.tun === "bahn" ? 4 : w === q.wunsch ? 2 : 3);   // reichen die freien nicht, kommen die vom Balkon, die mit Wunsch und Geschenk und zuletzt der Fahrgast dazu
+    const l = leute.filter((w) => w !== q.ich).sort((a, b) => rang(a) - rang(b)).slice(0, n); for (const w of l) { X.trennen(w); X.aufstehen(w); X.absteigen(w); w.ziele = []; w.will = null; w.tun = "gast"; w.winken = 0; gaeste.push(w); } return l;
   }
   function freigeben() { for (const w of gaeste) if (w.tun === "gast") { w.tun = "stehen"; w.zeit = .5 + random() * 2; w.g.visible = true; } gaeste.length = 0; }
   function start(art) {
@@ -196,7 +197,7 @@ export function mehr(X) {
       }
       s.text = `${s.sterne} ★`; if (s.s >= B.L - 3) { s.s = B.L - 3; geschafft(); K.funken(L1.p.x, L1.p.y + 2, L1.p.z, ["#ff6a8c", "#ffd24a", "#6fd3c4", "#ffffff"], 40); p.winken = 3; }
     }
-    for (const d of B.dinge) { const w = d.s - s.s; d.o.visible = !d.weg && w > -1.4 && w < 48; if (d.stern && d.o.visible) d.o.rotation.y += dt * 3; }
+    for (const d of B.dinge) { const w = d.s - s.s; d.o.visible = !d.weg && w > -1.4 && w < 35; if (d.o.visible) d.o.scale.setScalar(max(.01, min(1, (35 - w) / 6))); if (d.stern && d.o.visible) d.o.rotation.y += dt * 3; }
     lage(s.s, s.a, 0, L1); const c = cos(s.a), si = sin(s.a); v1.copy(L1.r).multiplyScalar(c).addScaledVector(L1.n, si); v2.copy(L1.n).multiplyScalar(c).addScaledVector(L1.r, -si); v3.copy(L1.v).negate(); m4.makeBasis(v1, v2, v3); p.g.quaternion.setFromRotationMatrix(m4); p.g.rotateZ(sin(t * 22) * .16 * s.wackel - (s.za - s.a) * .25);
     p.g.position.copy(L1.p).addScaledVector(v2, .14 - p.f.huefte); p.f.fleck.visible = false; p.g.visible = true;
   }
@@ -263,7 +264,7 @@ export function mehr(X) {
   const welche = (id, probe) => { if (probe && probe.id === id) return probe.i; const s = KATALOG.find((q) => q.id === id), n = D.haus.k[id]; return n >= 0 && n < s.v.length ? n : s.fest ? 0 : -1; }, gehoert = (s, i) => s.v[i][1] === 0 || D.haus.b.includes(s.id + i), farbe = (id, i) => KATALOG.find((q) => q.id === id).v[i].slice(2);
   const draussen = (x, z, y = 0) => v1.set(x, y, z).applyAxisAngle(v3.set(0, 1, 0), H.ry).add(v2.set(H.x, 0, H.z));
   function hausBauen(probe) {
-    const s = ["wand", "dach", "vor"].map((q) => welche(q, probe)), k = s.join(); if (k === hausStand) return; hausStand = k; for (const o of [...haus.children]) { haus.remove(o); o.geometry.dispose(); }
+    const s = ["wand", "dach", "vor"].map((q) => welche(q, probe)), k = s.join(); if (k === hausStand) return; hausStand = k; X.weg(haus); for (const o of [...haus.children]) { haus.remove(o); o.traverse((m) => m.geometry.dispose()); }
     const b = new Bau(), l = new Bau(), [w1, w2] = farbe("wand", s[0]), [d1, d2] = farbe("dach", s[1]);
     b.add(kiste(4.3, .5, 3.5, .08), STEIN, { y: .02, oben: "#f3e6de", art: 5 }).add(kiste(3.9, 2.3, 3.1, .08), w1, { y: 1.35, oben: w2, art: 4 }); dach(b, 4.3, 3.5, 1.5, 2.45, d1, d2, w2); for (const x of [-1.93, 1.93]) for (const z of [-1.53, 1.53]) b.add(kiste(.18, 2.3, .18), CREME, { x, y: 1.35, z, ao: 0 });
     tuer(b, 0, .26, 1.56, .95, 1.65, d1); fenster(b, l, -1.25, 1.4, 1.56, .75, .85); fenster(b, l, 1.25, 1.4, 1.56, .75, .85); teile.blumenkasten(b, -1.25, .82, 1.75, .9); teile.blumenkasten(b, 1.25, .82, 1.75, .9);
@@ -275,7 +276,7 @@ export function mehr(X) {
     if (s[2] === 1) { for (const u of [-1, 1]) for (let i = 0; i < 6; i++) { const x = u * (.95 + i * .32); b.add(kiste(.16, .7, .07, .02), f1, { x, y: .35, z: 3.3, ao: 0 }).add(new T.ConeGeometry(.11, .14, 4), f1, { x, y: .77, z: 3.3, ry: PI / 4, sz: .5, ao: 0 }); if (i < 5) b.add(kiste(.34, .07, .05), f1, { x: x + u * .16, y: .45, z: 3.28, ao: 0 }); } b.add(rzyl(.05, .05, .9, .01, 6), HOLZ, { x: 1.05, y: .45, z: 3.75 }).add(kiste(.34, .3, .5, .06), f2, { x: 1.05, y: 1.0, z: 3.75, oben: "#ff9a8a" }).add(kiste(.03, .22, .06, .01), GOLD, { x: 1.24, y: 1.15, z: 3.75, ao: 0 }); }
     if (s[2] === 2) { for (let i = 0; i < 3; i++) b.add(kiste(1.5, .07, .15, .02), f1, { x: 1.75, y: .48, z: 2.6 + i * .18, art: 2 }).add(kiste(1.5, .13, .06, .02), f1, { x: 1.75, y: .68 + i * .18, z: 2.45, rx: -.15, art: 2 }); for (const u of [-.62, .62]) b.add(kiste(.09, .5, .5, .02), f2, { x: 1.75 + u, y: .25, z: 2.75 }); b.add(kugel(.2, 9, 6), GOLD, { x: 1.4, y: .66, z: 2.7, sy: .8, ao: 0 }); }
     if (s[2] === 3) for (const [x, z, r] of [[-1.7, 2.9, .4], [1.65, 2.75, -.5], [2.15, 3.45, .3]]) { b.add(rzyl(.025, .025, .8, .01, 5), "#e8788c", { x, y: .4, z }).add(kugel(.28, 10, 7), f1, { x, y: .95, z, sx: 1.3, sz: .8, ry: r, oben: f2 }); const q = (a) => [x + cos(r) * a, z - sin(r) * a], [ax, az] = q(.3), [bx, bz] = q(.5), [cx, cz] = q(.38); b.add(F.rohr([[ax, 1.0, az], [bx, 1.25, bz], [cx, 1.5, cz], [bx, 1.62, bz]], .055, 10, 6), f1, { ao: 0 }).add(kugel(.1, 7, 5), f1, { x: bx, y: 1.62, z: bz, ao: 0 }).add(new T.ConeGeometry(.05, .16, 6).rotateX(PI), "#4a3a4a", { x: q(.6)[0], y: 1.54, z: q(.6)[1], ao: 0 }); }
-    haus.add(b.netz(M.matt), l.netz(M.licht, false));
+    haus.add(b.netz(M.matt), l.netz(M.licht, false)); X.schattenGrob(haus); X.abstufen(haus);
   }
   const RB = 2.35, RT = 2.3, RH = 2.75;                  // Zimmer: halbe Breite, halbe Tiefe, Höhe; vorn (+z) offen
   const MOEBEL = {
@@ -366,7 +367,7 @@ export function mehr(X) {
 
   const sperrt = () => !!raum || !!spiel && (spiel.art !== "versteck" || spiel.vor > 0 || !!spiel.fertig);
   return {
-    sperrt, spielt: () => !!spiel || !!raum, wohnt: () => !!raum, nah: () => !!raum, eng: () => !!raum || !!spiel && spiel.art === "backen", kamera, tippen, wartet, leisteAktiv, leisteAngebot, pfeilZiel, start, zumHaus,
+    sperrt, spielt: () => !!spiel || !!raum, rutscht: () => !!spiel && spiel.art === "rutsche", wohnt: () => !!raum, nah: () => !!raum, eng: () => !!raum || !!spiel && spiel.art === "backen", kamera, tippen, wartet, leisteAktiv, leisteAngebot, pfeilZiel, start, zumHaus,
     hausNeu: () => !D.haus.da && !X.erst(), hausNah: (w) => { draussen(0, 3.0); return hypot(v1.x - w.x, v1.z - w.z) < 2.3; }, hausBox: () => hausBox, haus: H,
     // Verdeckt die Rutsche das Bild? Nur im Spiel zeigen. Weg vom Haus: Umriss wie bei den Gebäuden
     anstossen(w) {

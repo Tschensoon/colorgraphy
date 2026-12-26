@@ -63,6 +63,9 @@ export function stil(T) {
   for (const k of ["lights_physical_pars_fragment", "lights_lambert_pars_fragment"])
     tausch(k, "float dotNL = saturate( dot( geometryNormal, directLight.direction ) );", "float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + .3 ) / 1.3 ); dotNL = mix( dotNL, dotNL * dotNL * ( 3.0 - 2.0 * dotNL ), .5 );");
 
+  // Glanz nur auf der Lichtseite: das weiche Licht oben reicht um die Rundung herum, dort liefert der Glanz an Kanten riesige Werte (weiße Pünktchen)
+  tausch("lights_physical_pars_fragment", "reflectedLight.directSpecular += irradiance * BRDF_GGX(", "reflectedLight.directSpecular += smoothstep( 0.0, .12, dot( geometryNormal, directLight.direction ) ) * irradiance * BRDF_GGX(");
+
   // Farbige Schatten und Lichtkante im Gegenlicht (nur beleuchtete Materialien)
   C.opaque_fragment = `
   #if defined( STANDARD ) || defined( LAMBERT )

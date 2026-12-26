@@ -2,7 +2,7 @@
 // Läuft die Figur in die eigene Schlange, büxen die Küken dahinter aus. Den Rahmen stellt lauf.js, Abschnitt „Zusatzlevel“.
 export function enten(K) {
   const { THREE: T, W, handy, kamera } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
-  const ZIEL = 20, MAX = 48, BX = 6.6, ZN = -7.4, ZS = 6.6, TEICH = { x: 0, z: -3.6, r: 2.35 }, UFER = TEICH.r + .95, ABSTAND = .52, LOS = 7;
+  const ZIELE = [20, 25], MAX = 48, BX = 6.6, ZN = -7.4, ZS = 6.6, TEICH = { x: 0, z: -3.6, r: 2.35 }, UFER = TEICH.r + .95, ABSTAND = .52, LOS = 4, NAH = UFER + 2;   // NAH: so weit vom Teich zählt die Schlange bei Zeitende noch
   const BUNT = ["#ff6b8a", "#ffc93c", "#7c5ce0", "#5fb8e8", "#ff9a4a"];
   const gruppe = new T.Group(); gruppe.visible = false;
   const Z = { x: 0, z: 4, dreh: 0, tempo: 0, spur: [], schlange: [], kueken: [], da: 0, bad: [], sperre: 0, hopp: 0, wurf: 0, schluss: -1, neu: 0, kx: 0, kz: 3 };
@@ -59,11 +59,18 @@ export function enten(K) {
     gruppe.updateMatrixWorld(true);
   }
   const freiHier = (x, z) => Math.abs(x) < BX - .4 && z > ZN + .5 && z < ZS - .4 && Math.hypot(x - TEICH.x, z - TEICH.z) > UFER + .9 && FEST.every(f => Math.hypot(x - f[0], z - f[1]) > f[2] + .5);
-  function schluepfen(nahe) {
+  // Küken schlüpfen dort, wo man sie sieht. Wer aus dem Bild trippelt, verschwindet nach kurzer Zeit und schlüpft wieder in der Nähe.
+  const blickX = () => Math.min(6, kamera.aspect * 5), imBild = (k, rand) => Math.abs(k.x - Z.kx) < blickX() + rand && k.z - Z.kz > -6.5 - rand && k.z - Z.kz < 3 + rand;
+  function schluepfen() {
     const k = Z.kueken.find(o => o.art === "weg"); if (!k) return;
-    for (let t = 0; t < 40; t++) { k.x = (Math.random() * 2 - 1) * BX; k.z = ZN + Math.random() * (ZS - ZN); const w = Math.hypot(k.x - Z.x, k.z - Z.z); if (freiHier(k.x, k.z) && w > (nahe ? 1.6 : 2.6) && w < (nahe ? 4 : 99)) break; }
-    Object.assign(k, { art: "frei", y: 0, vx: 0, vz: 0, t: Math.random() * 2, dreh: Math.random() * 6.28, s: 0, immun: 0 });
+    for (let t = 0; t < 60; t++) { k.x = Z.kx + (Math.random() * 2 - 1) * blickX(); k.z = Z.kz - 6.5 + Math.random() * 9.5; if (freiHier(k.x, k.z) && Math.hypot(k.x - Z.x, k.z - Z.z) > 2.4) break; if (t === 59) return; }
+    Object.assign(k, { art: "frei", y: 0, vx: 0, vz: 0, t: Math.random() * 2, dreh: Math.random() * 6.28, s: 0, immun: 0, fern: 0 });
   }
+  // eins hüpft vom Ufer in den Teich, je länger die Parade, desto mehr gibt jedes
+  function insWasser(k, n, warte = 0) {
+    Object.assign(k, { art: "huepft", h: -warte, ax: k.x, az: k.z, nr: Z.da, p: 30 + Math.min(12, n) * 5 }); Z.da++; K.R.enten = Math.max(K.R.enten || 0, Z.da); K.lohn(k.p, n % 2);
+  }
+  const zahlen = (k) => { v.set(k.x, 1.1, k.z); K.zahl(`+${k.p}`, v, "#ffd23f"); };
   const spurOrt = (d) => { const n = d / .06, i = Math.min(Z.spur.length - 1, Math.floor(n)); return Z.spur[Math.max(0, i)]; };
 
   return {
@@ -71,13 +78,14 @@ export function enten(K) {
     stimmung: { farbe: "#fffaf0", saett: 1.1, kontrast: 1.1, glanz: .35, licht: 1.9, himmel: .9 },
     ansage: "Im Park sind die Küken ausgebüxt …", start: ["Entenparade!", "Sammle Küken ein und bring sie zum Teich"],
     tipp: handy ? "Zieh dahin, wo du laufen willst" : "Pfeiltasten oder Maus ziehen", nurGedrueckt: true,
-    anzeige: () => `🐥 ${Z.da} von ${ZIEL}${Z.da >= ZIEL ? " ✓" : Z.schlange.length ? `  +${Z.schlange.length}` : ""}`,
+    ziele: ZIELE, wert: () => Z.da, zielText: (stufe) => `${ZIELE[stufe - 1]} Küken im Teich!`, zielOrt: () => v.set(TEICH.x, 1.4, TEICH.z),
+    anzeige: () => `🐥 ${Z.da} von ${K.ziel}${Z.da >= K.ziel ? " ✓" : Z.schlange.length ? `  +${Z.schlange.length}` : ""}`,
     ziehen: stock.ziehen, loslassen: stock.loslassen,
     beginnen() {
       stock.neu(0, -1); for (const k of Z.kueken) { k.art = "weg"; k.s = 0; }
       Object.assign(Z, { x: 0, z: 4.6, dreh: 0, tempo: 0, spur: [], schlange: [], da: 0, bad: [], sperre: 0, wurf: 0, schluss: -1, neu: 0, kx: 0, kz: 4, warte: 0, serie: 0 });
       for (let i = 0; i < 400; i++) Z.spur.push([Z.x, Z.z + i * .06]);
-      for (let i = 0; i < 9; i++) schluepfen(i < 3); K.R.enten = K.R.enten || 0;
+      for (let i = 0; i < LOS; i++) schluepfen(); K.R.enten = K.R.enten || 0;
     },
     enden() {},
     schritt(dt, spielt) {
@@ -95,42 +103,43 @@ export function enten(K) {
       for (const k of Z.kueken) {
         k.t += dt; if (k.art !== "weg") k.s = Math.min(1, k.s + dt * 4);
         if (k.art === "frei") {
+          if ((k.fern = imBild(k, 1) ? 0 : k.fern + dt) > .8) { k.art = "weg"; k.s = 0; continue; }
           k.immun -= dt; k.vx *= 1 - Math.min(1, dt * 2.5); k.vz *= 1 - Math.min(1, dt * 2.5);
           if (Math.sin(k.t * 1.3 + k.ph) > .2) { k.dreh += Math.sin(k.t * 2 + k.ph) * dt * 1.6; k.vx += -Math.sin(k.dreh) * dt * 2; k.vz += -Math.cos(k.dreh) * dt * 2; }
           const nx = k.x + k.vx * dt, nz = k.z + k.vz * dt; if (freiHier(nx, nz) || k.immun > 0) { k.x = Math.max(-BX, Math.min(BX, nx)); k.z = Math.max(ZN, Math.min(ZS, nz)); } else { k.dreh += 2.4; k.vx *= -.5; k.vz *= -.5; }
           if (spielt && k.immun <= 0 && Math.hypot(k.x - Z.x, k.z - Z.z) < .85) { k.art = "folgt"; Z.schlange.push(k); K.T.stern(Z.schlange.length); K.lohn(20, 0); v.set(k.x, .7, k.z); K.funkeln(v, "#ffe066", 3); }
         } else if (k.art === "huepft") {                  // Bogen vom Ufer ins Wasser
-          k.h += dt / .55; const u = Math.min(1, k.h), ort = badOrt(k); k.x = k.ax + (ort[0] - k.ax) * u; k.z = k.az + (ort[1] - k.az) * u; k.y = Math.sin(u * Math.PI) * 1.3 + .02 * u; k.dreh = Math.atan2(-(ort[0] - k.ax), -(ort[1] - k.az));
+          if (k.h < 0 && (k.h += dt) >= 0) { k.h = 0; zahlen(k); K.T.stern(k.nr % 12); } if (k.h < 0) continue;   // wartet am Ufer auf seinen Sprung
+          k.h += dt / Math.max(.55, Math.hypot(k.ax - TEICH.x, k.az - TEICH.z) * .15); const u = Math.min(1, k.h), ort = badOrt(k); k.x = k.ax + (ort[0] - k.ax) * u; k.z = k.az + (ort[1] - k.az) * u; k.y = Math.sin(u * Math.PI) * 1.3 + .02 * u; k.dreh = Math.atan2(-(ort[0] - k.ax), -(ort[1] - k.az));
           if (u >= 1) { k.art = "schwimmt"; v.set(k.x, .15, k.z); K.funkeln(v, "#c8f4ff", 4); }
         } else if (k.art === "schwimmt") { const o = badOrt(k), e = Math.min(1, dt * 5); k.dreh = o[2]; k.x += (o[0] - k.x) * e; k.z += (o[1] - k.z) * e; k.y = Math.sin(k.t * 3 + k.ph) * .02 - .06; }
       }
       if (!spielt) return;
-      // am Ufer hüpft eins nach dem anderen hinein, je länger die Parade, desto mehr gibt jedes
+      // am Ufer hüpft eins nach dem anderen hinein
       if (Math.hypot(Z.x - TEICH.x, Z.z - TEICH.z) < UFER + .25 && Z.schlange.length) {
         if ((Z.warte -= dt) <= 0) {
-          Z.warte = .085; const k = Z.schlange.shift(), n = ++Z.serie; Object.assign(k, { art: "huepft", h: 0, ax: k.x, az: k.z, nr: Z.da }); Z.da++; K.R.enten = Math.max(K.R.enten || 0, Z.da);
-          const p = 30 + Math.min(12, n) * 5; K.lohn(p, n % 2); K.T.stern(n); v.set(k.x, 1.1, k.z); K.zahl(`+${p}`, v, "#ffd23f");
-          if (Z.da === ZIEL) { K.meldung(`${ZIEL} Küken im Teich!`, "Hol noch mehr"); K.T.booster(); }
-          else if (n >= 8 && !Z.schlange.length) K.meldung(`Parade mit ${n} Küken!`, "");
+          Z.warte = .085; const k = Z.schlange.shift(), n = ++Z.serie; insWasser(k, n); zahlen(k); K.T.stern(n);
+          if (n >= 8 && !Z.schlange.length && !ZIELE.some(z => Z.da >= z && Z.da - n < z)) K.meldung(`Parade mit ${n} Küken!`, "");
         }
       } else Z.serie = 0;
       // in die eigene Schlange gelaufen: ab dort büxen sie aus
       if (Z.sperre <= 0) for (let i = 5; i < Z.schlange.length; i++) { const k = Z.schlange[i]; if (Math.hypot(k.x - Z.x, k.z - Z.z) < .4) {
         const frei = Z.schlange.splice(i); for (const f of frei) { const w2 = Math.random() * 6.28; Object.assign(f, { art: "frei", vx: Math.cos(w2) * 4.5, vz: Math.sin(w2) * 4.5, dreh: w2, immun: .8, t: Math.random() * 3 }); }
         Z.sperre = 1.2; Z.wurf = 1; K.T.stolpern(); K.meldung("Hoppla!", frei.length > 1 ? `${frei.length} Küken büxen aus` : "Ein Küken büxt aus"); break; } }
-      if ((Z.neu -= dt) <= 0) { Z.neu = .45; if (Z.kueken.filter(k => k.art === "frei").length < LOS) schluepfen(false); }
+      if ((Z.neu -= dt) <= 0) { Z.neu = 1.25; if (Z.kueken.filter(k => k.art === "frei").length < LOS) schluepfen(); }
     },
-    schluss() {
-      Z.schluss = 0; let da = Z.da; const n = da;
-      if (n >= ZIEL) { K.lohn(600, 15); K.T.rekord(); K.meldung(`${n} Küken im Teich!`, "+600 Punkte · +15 ★"); v.set(Z.x, 2, Z.z); for (const f of ["#ffd54a", "#ff7aa2", "#6ec6ff"]) K.funkeln(v, f, 8); }
-      else { K.T.booster(); K.meldung(`${n} Küken im Teich`, `Ab ${ZIEL} gibt es den Bonus · weiter geht's`); }
+    schluss() {                                           // Lohn und Fanfare für die Ziele kommen aus lauf.js, das den Wert gleich danach noch einmal prüft
+      Z.schluss = 0; const n = Z.schlange.length;
+      // Zeit um, aber nah am Teich: die Schlange zählt noch und hüpft hinein, während gejubelt wird
+      if (n && Math.hypot(Z.x - TEICH.x, Z.z - TEICH.z) < NAH) { const takt = Math.min(.085, 1.6 / n); Z.schlange.forEach((k, i) => insWasser(k, i + 1, .15 + i * takt)); Z.schlange = []; }
+      if (Z.da < ZIELE[0]) K.T.booster(); K.meldung(`${Z.da} Küken im Teich`, Z.da < ZIELE[0] ? `Ab ${ZIELE[0]} gibt es den Bonus · weiter geht's` : "Weiter geht's");
       return 3.6;
     },
     bild(dt, t) {
       for (const k of Z.kueken) {
         if (k.art === "weg" && !k.s) { m4.makeScale(0, 0, 0); netz.setMatrixAt(k.i, m4); continue; }
         const lauf = k.art === "folgt" ? 1 : k.art === "frei" ? Math.min(1, Math.hypot(k.vx, k.vz) * 1.6) : 0, y = k.art === "huepft" || k.art === "schwimmt" ? k.y : Math.abs(Math.sin(t * 11 + k.ph)) * .07 * lauf;
-        eu.set(k.art === "huepft" ? -.3 + k.h * .7 : 0, k.dreh, Math.sin(t * 11 + k.ph) * .2 * lauf); q.setFromEuler(eu); const s = 1.12 * k.s * (2 - k.s); m4.compose(v.set(k.x, y, k.z), q, sk.set(s, s * (1 + .06 * Math.sin(t * 22 + k.ph) * lauf), s)); netz.setMatrixAt(k.i, m4);
+        eu.set(k.art === "huepft" ? -.3 + Math.max(0, k.h) * .7 : 0, k.dreh, Math.sin(t * 11 + k.ph) * .2 * lauf); q.setFromEuler(eu); const s = 1.12 * k.s * (2 - k.s); m4.compose(v.set(k.x, y, k.z), q, sk.set(s, s * (1 + .06 * Math.sin(t * 22 + k.ph) * lauf), s)); netz.setMatrixAt(k.i, m4);
       }
       netz.count = schattenN.count = 1 + Z.kueken.reduce((m, k) => k.art === "weg" ? m : Math.max(m, k.i), 0); netz.instanceMatrix.needsUpdate = true;
       const mw = t * .28; mama.position.set(TEICH.x + Math.cos(mw) * 1.15, .02 + Math.sin(t * 1.7) * .02, TEICH.z + Math.sin(mw) * 1.15); mama.rotation.set(0, -mw + Math.PI, Math.sin(t * 1.3) * .03);

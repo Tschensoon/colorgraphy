@@ -73,12 +73,16 @@
       <li>das ungefähre Land bzw. die Region, abgeleitet aus der IP-Adresse.</li>
     </ul>
     <p>Laut GoatCounter wird die IP-Adresse nicht gespeichert. Um doppelte Zählungen zu vermeiden, wird für einige Stunden eine anonyme Prüfsumme gebildet. Ich sehe nur zusammengefasste Zahlen und kann niemanden persönlich erkennen. Das Zählskript liegt auf dieser Seite selbst, es wird nichts von fremden Servern nachgeladen. Es liest keine Gerätedaten wie die Bildschirmgröße aus.</p>
-    <p>Grundlage ist mein berechtigtes Interesse, die Reichweite meiner Seite anonym zu messen (Art. 6 Abs. 1 lit. f DSGVO). Du kannst jederzeit widersprechen:</p>
-    <div class="zaehl-box">
+    <p>Grundlage ist mein berechtigtes Interesse, die Reichweite meiner Seite anonym zu messen (Art. 6 Abs. 1 lit. f DSGVO). Du kannst jederzeit widersprechen. Der Schalter gilt für die Besucherstatistik und für die <a href="#spielzaehlung">Zählung im Spiel</a>:</p>
+    <div class="zaehl-box" id="zaehlschalter">
       <p id="zaehl-status">Dieser Browser wird gezählt.</p>
       <button type="button" class="pill ghost" id="zaehl-knopf">Nicht mehr zählen</button>
     </div>
-    <p class="hinweis-klein">Die Einstellung wird nur in deinem Browser gespeichert. Auch Werbeblocker verhindern die Zählung meist zuverlässig.</p>
+    <p class="hinweis-klein">Die Einstellung wird nur in deinem Browser gespeichert. Werbeblocker verhindern die Besucherstatistik meist zuverlässig, die Zählung im Spiel nicht unbedingt.</p>
+
+    <h2 id="spielzaehlung">Zählung im Spiel „Fröbelinchen rennt“</h2>
+    <p>Damit ich sehe, welche Level zu schwer sind und wo das Spiel ruckelt, zählt es anonym mit: welche Welten und Level gestartet, beendet oder abgebrochen werden, ob die Ziele geschafft werden, wie oft das Fröbeldorf besucht wird, wie flüssig das Bild läuft (in vier groben Stufen) und ob am Handy oder am PC gespielt wird. Gespeichert werden nur Summen je Tag, ohne Namen, Konto, Uhrzeit oder Kennung deines Geräts. Nach 12 Monaten werden sie gelöscht.</p>
+    <p>Die Zahlen liegen bei Supabase (siehe unten, Server in Frankfurt am Main). Beim Senden verarbeitet Supabase technisch bedingt deine IP-Adresse, sie wird nicht zu den Zahlen gespeichert. Grundlage ist mein berechtigtes Interesse, das Spiel zu verbessern (Art. 6 Abs. 1 lit. f DSGVO). Abschalten kannst du die Zählung mit dem <a href="#zaehlschalter">Schalter oben</a>.</p>
 
     <h2 id="konten">Spielerkonto bei „Fröbelinchen rennt“</h2>
     <p>Zum Spielen legst du ein Konto mit einem selbst gewählten Benutzernamen und einem Passwort an. Eine E-Mail-Adresse brauchst du nicht. Gespeichert werden der Benutzername, das Passwort (nur verschlüsselt als Prüfwert, ich kann es nicht lesen), der Zeitpunkt der Anmeldung und dein Spielstand (Fröbel-Stufe, Rekord, Sterne, Figuren, Ausstattung, Aufgaben, Fröbeldorf). So hast du deinen Spielstand auf jedem Gerät. Bitte nutze keinen vollständigen echten Namen.</p>
@@ -120,7 +124,7 @@
 
 <script>
 (() => { const a = document.getElementById("mail"), adr = ["altmannjens", "outlook.com"].join("@"); a.href = "mailto:" + adr; a.textContent = adr; })();
-// Zählung in diesem Browser ein- oder ausschalten (GoatCounter beachtet "skipgc")
+// Zählung in diesem Browser ein- oder ausschalten (GoatCounter und lauf-zaehlung.js beachten "skipgc")
 (() => {
   const status = document.getElementById("zaehl-status"), knopf = document.getElementById("zaehl-knopf");
   const aus = () => { try { return localStorage.getItem("skipgc") === "t"; } catch (e) { return false; } };

@@ -58,7 +58,7 @@ export function pulliWelt(T, W, handy) {
       for (const s of [-1, 1]) b.add(SO.vorhang(.85, h + .5, 4, .06, .4), "#b02a52", { x: x + s * (br / 2 + .36), y: y + h + .25, z: WZ + .26, sx: -s, oben: "#f2647a", ao: .2 });
       b.add(kapsel(.035, br + 1.6, 7), "#ffd48a", { x, y: y + h + .27, z: WZ + .26, rz: Math.PI / 2, ao: 0 });
     }
-    g.add(SO.aussicht(sicht.geo(), { ...SO.AUSSICHT.winter, heben: .09 }));
+    const sichtNetz = SO.aussicht(sicht.geo(), { ...SO.AUSSICHT.winter, heben: .09 }); g.add(sichtNetz);
     // Tannengirlande mit Kugeln über dem Fenster und auf dem Sockel
     const tanne = (pk, r, n) => b.add(SO.rohr(pk, r, n, 8), "#1f5f5c", { art: 1, oben: "#4f9f78", ao: .3, fn: (f, o) => f.multiplyScalar(.8 + .34 * Math.abs(Math.sin(o.x * 23 + o.y * 19) * Math.sin(o.y * 31 - o.x * 9))) });
     const bogenPkt = []; for (let i = 0; i <= 26; i++) { const w = Math.PI * (1.06 - i / 26 * 1.12); bogenPkt.push([Math.cos(w) * 1.68, 4.7 + Math.sin(w) * 1.68, WZ + .34]); } tanne(bogenPkt, .13, 90);
@@ -100,6 +100,7 @@ export function pulliWelt(T, W, handy) {
     const sb = handy ? 2.4 : 3.8;
     b.add(rbox(sb + .12, LH, 1.1, .07, 3), "#e8c0d0", { y: LH / 2 - .006, z: AZ, oben: "#fff2e4", ao: .4 }).add(rbox(sb - .06, .02, .94, .009, 1), "#ffcf7a", { y: LH - .006, z: AZ, ao: 0 }).add(rbox(sb - .16, .02, .84, .009, 1), "#d02c4c", { y: LH - .002, z: AZ, ao: 0, oben: "#e8485e" });
     const n1 = b.netz(M.zwei), n2 = gl.netz(M.glanz); n1.castShadow = false; n2.castShadow = false; li.netz && g.add(li.netz(M.licht, false)); g.add(n1, n2);
+    SO.LB.raum("pulli", { netze: [n1, n2], licht: "saal", fenster: [sichtNetz], boden: { netz: boden, feld: [-6, -6.4, 12, 10] }, wand: { z: WZ, feld: [-7, 0, 14, 8] } });
     // Schatten nur für Laufsteg und Tafel (grobe Kästen, unsichtbar gezeichnet) wären doppelt: Figuren werfen ihn auf den Teppich
     // Lichter: Kette über die Wand, Baumgirlande, Laufstegkante, Kerzen
     const kette = [], n = handy ? 30 : 46, tr = []; for (let i = 0; i <= n; i++) { const u = i / n, x = -7 + u * 14, y = 6.7 - Math.abs(Math.sin(u * Math.PI * 4)) * .7; tr.push([x, y + .05, WZ + .5]); kette.push([x, y, WZ + .52]); }
