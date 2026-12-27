@@ -715,8 +715,8 @@ if (rahmen) {
     if (dorfPlus) lohnZeilen.push(["Dorf-Bonus", `+${dorfPlus} ★`, ""]);
     ergebnis.querySelector(".le-lohn").replaceChildren(...lohnZeilen.map(([text, wert, art]) => { const li = document.createElement("li"), t = document.createElement("span"), w = document.createElement("b"); li.className = art; t.textContent = text; symbolText(w, wert); li.append(t, w); return li; }));
     ergebnis.hidden = false; ueber.classList.add("ergebnis");
-    ergebnis.querySelector(".le-sterne").textContent = sternZahl;
-    ergebnis.querySelector(".le-meter").textContent = Math.round(strecke);
+    ergebnis.querySelector(".le-sterne").textContent = sternZahl.toLocaleString("de-DE");
+    ergebnis.querySelector(".le-meter").textContent = Math.floor(strecke).toLocaleString("de-DE");
     ergebnis.querySelector(".le-welt").textContent = BU.an ? "Ankes Büro" : PF.an ? "Pfeil-Duell" : PU.an ? "Pulli-Werkstatt" : ZL.an ? ZL.an.name : FO.an ? "Einpacken" : DU.an ? "Kissenschlacht" : FL.an ? ({ wasser: "Wasserwelt", schlitten: "Schlittenfahrt" }[FL.art] || "Luftwelt") : W.zonen[Math.min(R.welt, W.zonen.length - 1)].name;
     ergebnis.querySelector(".le-rekord").hidden = !neuerRekord;
     if (!neuerRekord) T.ende();                          // die Fanfare kommt, wenn die Punkte fertig gezählt sind
@@ -726,18 +726,26 @@ if (rahmen) {
     const jubel = { rekord: neuerRekord, stufe: stufeVon(erfahrung) > stufeVorher, aufgaben: geschafft.length };
     naechstesZeigen(naechsterSchritt(p, neuerRekord));
     if (RN.an) { RN.aus = true; RN.m = Math.round(strecke); rennenUrteil(); }
-    // passt das Namensfeld nicht ganz ins Bild (kleine Handys), zu den Punkten scrollen: Punkte und Namensfeld stehen dann oben
-    requestAnimationFrame(() => {
-      const info = $(".lauf-info"); info.scrollTop = 0;
-      const feld = eintragForm.getBoundingClientRect(), ib = info.getBoundingClientRect();
-      if (!eintragForm.hidden && feld.bottom > ib.bottom) info.scrollTop += ergebnis.querySelector(".le-punkte").getBoundingClientRect().top - ib.top - 6;
-    });
     eintragenAnbieten(p, Math.ceil(R.zeit));
     losKnopf.textContent = "Nochmal";
-    ueber.hidden = false;
+    ueber.hidden = false; ergebnisPassen();
     ergebnisAuftritt(p, neuerRekord, (leise) => { stufeFuellen(leise); if (!leise) DR.ergebnis(jubel); });
     if (RN.an) zuschauenAn();
   }
+
+  // Die Ergebnisseite muss ohne Scrollen auf den Bildschirm passen, unter ✕ und Ton-Knopf: erst enger setzen, dann die Kacheln weglassen, dann Zeilen von unten (der Dorf-Bonus zuerst)
+  function ergebnisPassen() {
+    if (ueber.hidden || ergebnis.hidden) return;
+    const karte = $(".lauf-karte"), info = $(".lauf-info"), zeilen = [...ergebnis.querySelectorAll(".le-lohn li")], breit = ueber.clientWidth / ueber.clientHeight >= 5 / 4;
+    ueber.classList.remove("eng1", "eng2", "eng3"); zeilen.forEach((z) => z.classList.remove("weg")); info.scrollTop = 0;
+    const rand = ueber.getBoundingClientRect().top, knopf = zu.getBoundingClientRect(), oben = knopf.height ? knopf.bottom - rand - 4 : 52;
+    const zuHoch = () => info.scrollHeight > info.clientHeight + 1 || (breit ? karte.offsetHeight > ueber.clientHeight : karte.offsetTop + info.offsetTop < oben);
+    for (const k of ["eng1", "eng2", "eng3"]) { if (!zuHoch()) return; ueber.classList.add(k); }
+    const weg = [...zeilen.filter((z) => !z.className), ...zeilen.filter((z) => z.classList.contains("naechst")), ...zeilen.filter((z) => z.classList.contains("da")).reverse()];
+    for (const z of weg) { if (!zuHoch()) return; z.classList.add("weg"); }
+  }
+  addEventListener("resize", ergebnisPassen);
+  if ("ResizeObserver" in window) new ResizeObserver(() => ergebnisPassen()).observe($(".lauf-karte"));   // Urteil im Wettrennen, Meldung nach dem Eintragen: alles, was die Karte höher macht
 
   // eine Zeile mit Balken: was als Nächstes am weitesten gediehen ist
   function naechstesZeigen(n) {
@@ -789,7 +797,7 @@ if (rahmen) {
     { id: "enten", glueck: true, text: "Bring 20 Küken zum Teich", lohn: 60, ok: () => (R.enten || 0) >= 20 },
     { id: "burg", glueck: true, text: "Hol mit dem Katapult 4 Sterne herunter", lohn: 60, ok: () => (R.burg || 0) >= 4 },
     { id: "riff", text: "Tauch bis zum Unterwasser-Riff", lohn: 80, ok: () => R.welt >= 7 },
-    { id: "meter2500", text: "Lauf 2500 Meter", lohn: 80, ok: () => strecke >= 2500 },
+    { id: "meter2500", text: "Lauf 2.500 Meter", lohn: 80, ok: () => strecke >= 2500 },
     { id: "luftwelt", text: "Flieg in die Luftwelt", lohn: 100, ok: () => R.fluege >= 1 },
     { id: "ringe10", text: "Flieg durch 10 Ringe in einer Runde", lohn: 60, ok: () => R.ringe >= 10 },
     { id: "tore15", text: "Fahr mit dem Schlitten durch 15 Tore", lohn: 60, ok: () => R.tore >= 15 },
@@ -900,9 +908,9 @@ if (rahmen) {
     if (neuStufe > altStufe) {
       konto.sterne += 50 * (neuStufe - altStufe); schreib("froebelinchen-rennt-konto", konto);
       texte.push(`Fröbel-Stufe ${neuStufe} erreicht! +${50 * (neuStufe - altStufe)} ★`);
-      for (const f of FIGUR_LISTE) if (f.stufe > altStufe && f.stufe <= neuStufe) texte.push(`${f.name} gibt es jetzt für ${f.preis} ★!`);
+      for (const f of FIGUR_LISTE) if (f.stufe > altStufe && f.stufe <= neuStufe) texte.push(`${f.name} gibt es jetzt für ${f.preis.toLocaleString("de-DE")} ★`);
     }
-    symbolText(stufeNeu, texte.join(" ")); stufeNeu.hidden = !texte.length;
+    stufeNeu.replaceChildren(...texte.map((t) => { const s = document.createElement("span"); symbolText(s, t); return s; })); stufeNeu.hidden = !texte.length;
     figurKnoepfeZeigen();
     if (neuStufe === altStufe) { stufeZeigen(alt); return () => stufeZeigen(erfahrung); }
     stufeZeigen(alt);
