@@ -789,7 +789,7 @@ export function dorf(K) {
   const strecke = [{ ax: 0, az: 60, h: 0, L: 400, t0: 60, wuchs: 1, dreh: 1 }, ...QUERWEGE.map((z) => ({ ax: -6.2, az: z, h: 1, L: 12.4, t0: -1e6, wuchs: 1, dreh: 1 }))];
   const sperre = (w, t) => abs(w) < 14.5 && t > ENDE - 8 && t < 27 || abs(w) < 11 && t < 60 && t > ENDE - 13;   // hier stehen keine Bäume der Landschaft
   return {
-    strecke, sperre, mitte, dreh: () => blick.yaw,
+    strecke, sperre, mitte, dreh: () => blick.yaw, frei: () => ich && !ich.faehrt && !offen && !buch && !X.eng() && !X.spielt() && ich.g.visible ? ich : null,   // die eigene Figur, solange sie frei herumläuft (für den Begleiter)
     auf() {
       an = frisch = true; wurzel.visible = true; ui.hidden = false; schmuecken(); platzBauen(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = gesehen = null; hausEben = false; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; } if (karteAlt) fussKarte(); K.bodenEcken?.(eckenKarte, FX, FZ, FB * Z, FH * Z);

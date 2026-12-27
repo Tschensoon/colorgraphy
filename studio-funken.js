@@ -35,6 +35,12 @@ function maleFormen(d) {
   for (let i = 0; i < 16; i++) { const ox = (i % SP) * K, oy = Math.floor(i / SP) * K, f = FORM[i];
     for (let y = 0; y < K; y++) for (let x = 0; x < K; x++) { f((x + .5) / K * 2 - 1, 1 - (y + .5) / K * 2); const p = ((oy + y) * SP * K + ox + x) * 4; d[p] = O[0] * 255; d[p + 1] = O[1] * 255; d[p + 2] = O[2] * 255; d[p + 3] = O[3] * 255; } }
 }
+// Eine Form als kleines Bild in einer Farbe, für Kacheln im Laden
+export function kachel(art, farbe, px = 96) {
+  const c = document.createElement("canvas"); c.width = c.height = px; const x = c.getContext("2d"), b = x.createImageData(px, px), n = parseInt(farbe.slice(1), 16), f = FORM[FELD[art]], rgb = [n >> 16 & 255, n >> 8 & 255, n & 255];
+  for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { f((i + .5) / px * 2 - 1, 1 - (j + .5) / px * 2); const p = (j * px + i) * 4, l = .55 + .5 * O[0], g = O[1]; for (let k = 0; k < 3; k++) b.data[p + k] = (rgb[k] * l * (1 - g) + 255 * g) * (1 - O[2] * .55); b.data[p + 3] = O[3] * 255; }
+  x.putImageData(b, 0, 0); return c;
+}
 function maleZeichen(d) {                            // Ziffern in der Schrift des Spiels, dunkler Rand, oben hell
   const c = document.createElement("canvas"); c.width = c.height = K; const x = c.getContext("2d", { willReadFrequently: true }); x.textAlign = "center"; x.lineJoin = "round"; x.font = `800 ${K * .72}px Figtree, system-ui, sans-serif`;
   for (let i = 0; i < 16; i++) {

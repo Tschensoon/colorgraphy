@@ -4,7 +4,7 @@ import { stil } from "./stil-kern.js?v=4";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
 import { sonder } from "./stil-sonder.js?v=11";
 import { luftwerk } from "./stil-luft.js?v=2";
-import { figuren } from "./stil-figuren.js?v=8";
+import { figuren } from "./stil-figuren.js?v=9";
 import { farbregie } from "./stil-farben.js?v=5";
 import { landschaft } from "./stil-landschaft.js?v=2";
 import { saisonDeko } from "./stil-saison.js?v=2";
@@ -595,7 +595,7 @@ export function welt(T, handy) {
   const { himmel, wolken, sonnenScheibe, ferne, bodenFlaeche, wegFuer, kante, heckeFuer, blumenFuer, grasBueschel, wiesenBlumen } = LAND;
   for (const Z of ZONEN) Z.boden = LAND.rausch;
   const bodenFolgen = (x, z) => { LAND.bodenFolgen(x, z); DINGE.folgen(x, z); };
-  const { formHappen, menueFalter, FIGUREN, FIGUR_INFO, figurBauen, giraffeBauen, leoBauen, anjaBauen, frauBauen, marlenaBauen, person, AUSSTATTUNG, ausstattungSetzen } = figuren(T, { STIL, handy, weihnachten, leinwand, geteilt });   // Figuren und Shop-Teile: stil-figuren.js
+  const { formHappen, menueFalter, FIGUREN, FIGUR_INFO, figurBauen, giraffeBauen, leoBauen, anjaBauen, frauBauen, marlenaBauen, person, AUSSTATTUNG, ausstattungSetzen, begleiterBauen } = figuren(T, { STIL, handy, weihnachten, leinwand, geteilt });   // Figuren und Shop-Teile: stil-figuren.js
   const LUFT = luftwerk(T, { STIL, handy, weihnachten, leinwand }), { funke, perle, blitz, staub, dampf, kontaktSchatten, wetterArt, wetterSchritt } = LUFT;   // Wetter, Vögel, Partikel: stil-luft.js
   if (weihnachten) for (const Z of ZONEN) if (Z.rand !== "riff") Z.wetter = "schnee";
   if (weihnachten) { saison().fest(); folieFestlich(); }
@@ -699,6 +699,6 @@ export function welt(T, handy) {
     for (let i = 0; i < 8; i++) { const w = (i + .5) / 8 * Math.PI * 2; teil(X.geo.kugel, X.kugel, g, Math.cos(w) * .26, .07, Math.sin(w) * .26).scale.setScalar(.03); }
     return g;
   }
-  return { formHappen, menueFalter, dingFarbe: DINGE.farbe, dingeFolgen: DINGE.folgen, stufen: DINGE.stufen, hindernisseSpaeter: DINGE.spaeter, schattenSparen: DINGE.schattenSparen, stil: STIL, person, sonder: SO, regie: REGIE, weihnachtsbaum, geschenke, sternFlug, tageszeit, sparen, adventskranz, weihnachten, blitz, perle, wiesenBlumen, wegFuer, schneemann, stuhl, STUHL_SITZ, folienRolle, folieStoff, marlenaBauen, kissen, duellBuehne, wasserNormal: wellen, rekordFahne, figurBauen, FIGUREN, leoBauen, FIGUR_INFO, toertchen, frauBauen, sprechblase, froebelBanner, froebelHeckenTafel, froebelTafel, froebelSchild, kontaktSchatten, grasBueschel, dampf, weltHindernis, entsorgen, pfeilSchild, bodenPfeil, AUSSTATTUNG, ausstattungSetzen, zonen: ZONEN, zoneFuer, heckeFuer, blumenFuer, bodenFlaeche, bodenFolgen, verbinden, zoneWechsel, zoneSchritt,
+  return { formHappen, menueFalter, dingFarbe: DINGE.farbe, dingeFolgen: DINGE.folgen, stufen: DINGE.stufen, hindernisseSpaeter: DINGE.spaeter, schattenSparen: DINGE.schattenSparen, stil: STIL, person, sonder: SO, regie: REGIE, weihnachtsbaum, geschenke, sternFlug, tageszeit, sparen, adventskranz, weihnachten, blitz, perle, wiesenBlumen, wegFuer, schneemann, stuhl, STUHL_SITZ, folienRolle, folieStoff, marlenaBauen, kissen, duellBuehne, wasserNormal: wellen, rekordFahne, figurBauen, FIGUREN, leoBauen, FIGUR_INFO, toertchen, frauBauen, sprechblase, froebelBanner, froebelHeckenTafel, froebelTafel, froebelSchild, kontaktSchatten, grasBueschel, dampf, weltHindernis, entsorgen, pfeilSchild, bodenPfeil, AUSSTATTUNG, ausstattungSetzen, begleiterBauen, zonen: ZONEN, zoneFuer, heckeFuer, blumenFuer, bodenFlaeche, bodenFolgen, verbinden, zoneWechsel, zoneSchritt,
     animieren, wetterSchritt, voegelSchritt, luft, mat, geo, giraffeBauen, anjaBauen, land: LAND, heckenStueck: (l, h, d) => heckeFuer(l, 0, h, d), ferne, sonnenScheibe, funke, staub, kante, hindernis, stern, booster, blase, himmel, wolken, gras };
 }

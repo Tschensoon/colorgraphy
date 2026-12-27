@@ -530,9 +530,16 @@ body.spiel-offen .seiten-schnee { display: none; }
 /* Kacheln zum Auswählen: Bild auf farbigem Grund, darunter ein Wort oder der Preis */
 .lauf-figur, .ls-liste { position: relative; z-index: 1; list-style: none; margin: 0; padding: 2px; display: grid; gap: .4rem; width: 100%; box-sizing: border-box; }
 .lauf-figur { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.ls-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: min(33cqh, 17.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: .5rem; }
+.ls-liste li[hidden] { display: none; }
+/* Regale im Laden: ein Reiter je Platz */
+.ls-regale { position: relative; z-index: 1; box-sizing: border-box; display: flex; width: 100%; padding: 3px; gap: 2px; border: 2.5px solid var(--tinte); border-radius: 17px; background: rgb(var(--tinte-rgb) / .14); box-shadow: inset 0 2px 4px rgb(var(--tinte-rgb) / .25); }
+.ls-regale button { flex: 1 1 0; min-width: 0; min-height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; touch-action: manipulation; }
+.ls-regale .sy { font-size: 32px; opacity: .8; transition: transform .16s; }
+.ls-regale button[aria-selected="true"] { background: linear-gradient(#5f7fe6, #3f4fb8); box-shadow: inset 0 2px 0 rgb(255 255 255 / .45), inset 0 -3px 0 rgb(var(--tinte-rgb) / .35); }
+.ls-regale button[aria-selected="true"] .sy { opacity: 1; transform: scale(1.12); }
+.ls-liste { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: min(33cqh, 17.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: .5rem; }
 .wahl-karte { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 62px; padding: 2px 1px 3px; border: 2.5px solid var(--tinte); border-radius: 15px; background: linear-gradient(#bfe9f7, #8cc7ee); box-shadow: inset 0 2px 0 rgb(255 255 255 / .75), 0 3px 0 var(--tinte); font: inherit; color: var(--tinte); cursor: pointer; overflow: hidden; touch-action: manipulation; }
-@container (max-width: 350px) { .lauf-figur .wahl-karte .wk-text { font-size: .64rem; gap: 0; letter-spacing: -.03em; } .lauf-figur .wk-text .sy { font-size: 1.1em; } }
+@container (max-width: 350px) { .lauf-rahmen .ls-liste .wk-text { font-size: .6rem; gap: 0; letter-spacing: -.03em; } .ls-liste .wk-text .sy { font-size: 1.15em; } .lauf-figur .wahl-karte .wk-text { font-size: .64rem; gap: 0; letter-spacing: -.03em; } .lauf-figur .wk-text .sy { font-size: 1.1em; } }
 .wahl-karte:active { transform: translateY(2px); }
 .wahl-karte .wk-text { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .1rem; width: calc(100% + 2px); margin-bottom: -3px; min-height: 1.2rem; padding: 1px 0 2px; background: rgb(255 253 246 / .94); font-size: .74rem; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wk-text .sy { font-size: 1.05rem; margin: -2px 0; }
@@ -686,7 +693,7 @@ body.spiel-offen .seiten-schnee { display: none; }
   .lauf-shop.buehne { background: linear-gradient(90deg, transparent 40%, rgb(var(--tinte-rgb) / .5)); }
   .bu-oben { position: absolute; top: calc(var(--so) + 10px); left: 0; width: 50%; box-sizing: border-box; padding-left: calc(var(--sl) + 60px); padding-right: 6px; }
   .bu-unten { position: absolute; right: calc(var(--sr) + 16px); top: calc(50% + 14px); transform: translateY(-50%); width: min(48cqw, 27rem); box-sizing: border-box; }
-  .ls-liste { max-height: min(48cqh, 20rem); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ls-liste { max-height: min(54cqh, 20rem); }
   .lauf-rennen-leiste { top: calc(var(--so) + 14px); max-width: calc(100% - 26rem); }
   .lauf-rahmen:has(.lauf-rennen-leiste:not([hidden])) .lauf-warnung { top: max(16%, 4.4rem); }
 }

@@ -29,7 +29,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=80", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=8", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=19", "klang/spieler.js?v=2", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=81", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=9", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=19", "klang/spieler.js?v=2", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=3", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=2", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1", "laden-extras.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -72,7 +72,7 @@ if (rahmen) {
       UE.ladenAn();
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
       bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
-        import("./lauf-welt.js?v=80"),
+        import("./lauf-welt.js?v=81"),
         import("./lauf-ton.js?v=19"),
         import("./lauf-flug.js?v=23"),
         import("./lauf-effekte.js?v=6"),
@@ -85,14 +85,15 @@ if (rahmen) {
         import("./rennt/welt.js?v=3"),
         import("./rennt/effekte.js?v=1"),
         import("./rennt/gabelung.js?v=1"),
-        import("./rennt/spur.js?v=2"),
+        import("./rennt/spur.js?v=3"),
         import("./rennt/flug.js?v=3"),
         import("./rennt/bilder.js?v=1").then(m => m.bilderLaden()),
         import("./studio-modell.js?v=1").then(m => m.vorladen("strecke")),
-        import("./studio-funken.js?v=1").then(m => { FUM = m; }),
+        import("./studio-funken.js?v=2").then(m => { FUM = m; }),
         import("./studio-strecke.js?v=1").then(m => { FSM = m; }),
         import("./studio-dramaturgie.js?v=1").then(m => { DRM = m; }),
-        import("./stil-figuren.js?v=8").then(m => m.figurenVorab(figur, figur === "anja" ? "marlena" : "anja")).catch(() => {})])   // Reihenfolge wie im nächsten then; Neues ans Ende, alles nebeneinander laden
+        import("./laden-extras.js?v=1").then(m => { LXM = m; }),
+        import("./stil-figuren.js?v=9").then(m => m.figurenVorab(figur, figur === "anja" ? "marlena" : "anja")).catch(() => {})])   // Reihenfolge wie im nächsten then; Neues ans Ende, alles nebeneinander laden
         .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; dispatchEvent(new Event("spiel-bereit")); setTimeout(() => W.hindernisseSpaeter().then(l => WARM.start.unshift(...l, ...WARM.spaeter)), 600); }); });
       bereit.then(UE.ladenAus, UE.ladenAus).then(() => UE.walze.probe(() => zustand !== "laeuft"));
     }
@@ -237,6 +238,7 @@ if (rahmen) {
     W.ausstattungSetzen(spieler, konto.an);
     anja = verfolgerBauen(); szene.add(anja.gruppe);
     funkenAufbauen();
+    LX = LXM.extras(THREE, { W, F, szene, band: (l, bogen) => LS.spur.farben(l, bogen) }); LX.setzen(konto.an);
     blase = FSM.schild(THREE, W.stil); spieler.gruppe.add(blase); blasePassen(1);
     sternchen = [0, 1, 2].map(() => { const st = W.stern(); st.scale.setScalar(.45); st.visible = false; szene.add(st); return st; });
     flugAufbauen(flugModul);
@@ -335,6 +337,7 @@ if (rahmen) {
 
   // ---------- Landschaft (rennt/) ----------
   // LS.sp ist die Schnittstelle zu rennt/: Ort der Figur, Landschaft = Zone, Zustand
+  let LXM = null, LX = null;                                                      // Begleiter und Laufspuren aus dem Laden (laden-extras.js)
   let FUM = null, FSM = null, DRM = null, F = null, FS = null, DR = null;       // Effekte: Baukasten (studio-funken.js) und sein Einsatz auf der Strecke (studio-strecke.js)
   function funkenAufbauen() {
     F = FUM.funken(THREE, W.stil, { handy }); szene.add(F.netz);
@@ -955,7 +958,7 @@ if (rahmen) {
       const [cy, cz, cs] = spieler.cockpit;
       spieler.gruppe.position.set(0, cy, cz); spieler.gruppe.scale.setScalar(cs); spieler.beine.forEach(b => { b.oben.visible = false; });
     } else { spieler.gruppe.position.copy(alt.position); spieler.gruppe.rotation.copy(alt.rotation); }
-    W.ausstattungSetzen(spieler, konto.an);
+    anziehen(konto.an);
     if (FL.an) { FW.insCockpit(spieler, cockpitOrt()); flugSchild(); }
   }
   figurKnoepfe.forEach(k => k.addEventListener("click", async () => { await laden(); T.start(); figurAntippen(k.dataset.figur); }));
@@ -974,26 +977,38 @@ if (rahmen) {
     }
     const { r, sz, kam } = foto;
     if (!foto.figuren[figur]) { const f = W.figurBauen(figur); sz.add(f.gruppe); foto.figuren[figur] = f; }
-    for (const [k, f] of Object.entries(foto.figuren)) f.gruppe.visible = k === figur;
+    for (const [k, f] of Object.entries(foto.figuren)) f.gruppe.visible = k === figur && art !== "begleiter";
     const gir = foto.figuren[figur];
+    if (art === "begleiter") {
+      const b = W.begleiterBauen(ids[0]); sz.add(b); b.rotation.y = .1; kam.position.set(.5, .24, -1.16); kam.lookAt(0, .02, 0); r.render(sz, kam); sz.remove(b); return r.domElement.toDataURL("image/png");
+    }
     W.ausstattungSetzen(gir, ids);
     sz.updateMatrixWorld(true);
     const z = new THREE.Vector3();
     const ks = gir.kopfSkala || 1, hs = gir.halsSkala || 1;   // große Köpfe: Kamera weiter weg
     if (art === "kopf") { gir.kopf.getWorldPosition(z); z.y += .08 * ks; kam.position.set(z.x + .62 * ks, z.y + .12 * ks, z.z - .92 * ks); }
-    else if (art === "hals") { gir.hals.getWorldPosition(z); z.y += .2 * hs; z.z -= .2 * hs; kam.position.set(z.x + .75 * hs, z.y + .25 * hs, z.z - 1.05 * hs); }
-    else if (art === "ruecken") { z.set(...gir.fotoRuecken[0]); kam.position.set(...gir.fotoRuecken[1]); }
+    else if (art === "hals") { gir.hals.getWorldPosition(z); z.y += .1 * hs; z.z -= .2 * hs; kam.position.set(z.x + .56 * hs, z.y + .22 * hs, z.z - .92 * hs); }
+    else if (art === "ruecken") { z.set(...gir.fotoRuecken[0]); kam.position.set(...gir.fotoRuecken[1]).lerp(z, .2); }
     else { z.set(...gir.fotoGanz[0]); kam.position.set(...gir.fotoGanz[1]); }
     kam.lookAt(z);
     r.render(sz, kam);
     return r.domElement.toDataURL("image/png");
   }
   const fotoArt = (platz) => platz === "hals" ? "hals" : platz === "ruecken" ? "ruecken" : "kopf";
+  const anziehen = (ids) => { W.ausstattungSetzen(spieler, ids); LX.setzen(ids); };
+  // Ein Regal je Platz, höchstens zehn Teile: so passt jedes ohne Scrollen auf zwei Reihen
+  const REGALE = [["muetze", "Hüte", ["kopf"]], ["augen", "Brillen und Haarschmuck", ["gesicht", "ohr"]], ["schleife", "Für den Hals", ["hals"]], ["ballon", "Für den Rücken", ["ruecken"]], ["teddy", "Begleiter", ["begleiter"]], ["regenbogen", "Laufspuren", ["spur"]]];
+  let regal = 0;
+  const regalKnoepfe = REGALE.map(([bild, name], i) => {
+    const k = document.createElement("button"); k.type = "button"; k.setAttribute("role", "tab"); k.setAttribute("aria-label", name); k.append(symbol(bild)); shop.querySelector(".ls-regale").append(k);
+    k.addEventListener("click", () => { if (regal === i) return; regal = i; anprobe = kaufFrage = null; T.start(); shopZeigen(); shop.querySelector(".ls-liste").scrollTop = 0; }); return k;
+  });
   let anprobe = null, kaufFrage = null;                 // kaufFrage: dieses Teil steht auf „Kaufen?“
+  const platzVon = (id) => (W.AUSSTATTUNG[id] || {}).platz;   // unbekannte Kennungen (neuerer Stand von einem anderen Gerät) bleiben liegen
   function mitAnprobe() {               // getragene Teile plus das anprobierte (ersetzt das Teil am selben Platz)
     if (!anprobe) return konto.an;
     const p = W.AUSSTATTUNG[anprobe].platz;
-    return [...konto.an.filter(x => W.AUSSTATTUNG[x].platz !== p), anprobe];
+    return [...konto.an.filter(x => platzVon(x) !== p), anprobe];
   }
   const shopHaupt = $(".ls-zu");
   function shopZeigen() {
@@ -1005,15 +1020,17 @@ if (rahmen) {
       k.addEventListener("click", () => { anprobe = anprobe === id ? null : id; kaufFrage = null; shopZeigen(); }); li.append(k); return li;
     }));
     for (const [id, a] of teile) {
-      const k = ul.querySelector(`[data-teil="${id}"]`), key = figur + ":" + id, hat = konto.besitz.includes(id), an = konto.an.includes(id);
-      if (!miniBilder[key]) miniBilder[key] = fotografieren([id], fotoArt(a.platz));
+      const k = ul.querySelector(`[data-teil="${id}"]`), da = REGALE[regal][2].includes(a.platz); k.parentNode.hidden = !da; if (!da) continue;
+      const key = a.frei ? id : figur + ":" + id, hat = konto.besitz.includes(id), an = konto.an.includes(id);
+      if (!miniBilder[key]) miniBilder[key] = a.platz === "spur" ? LX.spurBild(id, FUM.kachel) : fotografieren([id], a.platz === "begleiter" ? "begleiter" : fotoArt(a.platz));
       const bild = k.querySelector("img"); if (bild.src !== miniBilder[key]) bild.src = miniBilder[key];
       k.classList.toggle("hat", hat); k.classList.toggle("traegt", an); k.setAttribute("aria-pressed", String(anprobe === id));
       k.setAttribute("aria-label", `${a.name}, ${an ? "angezogen" : hat ? "gehört dir" : a.preis + " Sterne"}`); symbolText(k.querySelector(".wk-text"), an ? "✓" : hat ? "" : `★${tausend(a.preis)}`);
     }
-    W.ausstattungSetzen(spieler, mitAnprobe());
+    anziehen(mitAnprobe());
     const a = anprobe && W.AUSSTATTUNG[anprobe], hat = a && konto.besitz.includes(anprobe), fehlt = a && !hat ? a.preis - konto.sterne : 0;
-    schildZeigen(shop, a ? a.name : "Fröbelinchens Laden", a ? "" : "Tipp etwas an und probier es aus");
+    regalKnoepfe.forEach((k, i) => k.setAttribute("aria-selected", String(i === regal)));
+    schildZeigen(shop, a ? a.name : "Fröbelinchens Laden", a ? "" : REGALE[regal][1]);
     shopHaupt.disabled = fehlt > 0;
     symbolText(shopHaupt, !a ? "Fertig" : hat ? (konto.an.includes(anprobe) ? "Ausziehen" : "Anziehen") : kaufFrage === anprobe ? `Für ${tausend(a.preis)} ★ kaufen?` : `${tausend(a.preis)} ★`);
     symbolText(shop.querySelector(".ls-anprobe"), fehlt > 0 ? `Dir fehlen noch ${tausend(fehlt)} ★.` : "");
@@ -1027,12 +1044,12 @@ if (rahmen) {
       konto.sterne -= a.preis; konto.besitz.push(id); T.booster(); GE.freude = .6;
     }
     if (konto.an.includes(id)) konto.an = konto.an.filter(x => x !== id);
-    else { konto.an = konto.an.filter(x => W.AUSSTATTUNG[x].platz !== a.platz); konto.an.push(id); }   // pro Platz nur ein Teil
+    else { konto.an = konto.an.filter(x => platzVon(x) !== a.platz); konto.an.push(id); }   // pro Platz nur ein Teil
     anprobe = kaufFrage = null;
     schreib("froebelinchen-rennt-konto", konto); shopZeigen();
   });
   function ladenZu() {
-    shop.hidden = true; anprobe = kaufFrage = null; W.ausstattungSetzen(spieler, konto.an); figurKnoepfeZeigen();
+    shop.hidden = true; anprobe = kaufFrage = null; anziehen(konto.an); figurKnoepfeZeigen();
     if (foto) { foto.r.dispose(); foto.r.forceContextLoss(); foto = null; }   // die zweite 3D-Fläche wieder freigeben
   }
   $(".lauf-shop-knopf").addEventListener("click", async () => { await laden(); T.start(); buehneFrei(); shopZeigen(); shop.querySelector(".ls-liste").scrollTop = 0; shop.hidden = false; });
@@ -1846,7 +1863,8 @@ if (rahmen) {
   // Haltungen auf der Strecke und im Menü setzt studio-bewegung.js (f.bw), andere Szenen bekommen die Figur in Ruhelage
   function ruhelage() { spieler.bw.loesen(); anja.bw.loesen(); W.menueFalter(spieler, 0, false); }
   const schrittTakt = (v) => 8 + .55 * v;               // Schrittphase je Sekunde: schneller laufen heißt vor allem weiter ausholen
-  let kamYaw = 0, kamPos = null;
+  let kamYaw = 0, kamPos = null, rueckenAn = 0;
+  const LXZ = { x: 0, y: 0, z: 0, yaw: 0, quer: 0, hoch: 0, lauft: false, v: 0, rechts: false, schild: false, ruhe: true, probe: false };   // Lage der Figur für laden-extras.js
   const bildVersatz = { x: 0, y: 0 };
   const winkel = (a, b, k) => a + (((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * k;
   // Die Uhr misst im Skript, nicht am Bildschirm: die Abstände schwanken um einige Millisekunden, obwohl die Bilder gleichmäßig kommen, und Figur und Weg zittern gegeneinander.
@@ -1872,6 +1890,7 @@ if (rahmen) {
     }
     else if (zustand === "fang") schlussSchritt(dt);
     if (messAnzeige) messAnzeige(roh);
+    LX.aus();                                            // der Begleiter ist nur auf der Strecke, im Menü und im Dorf dabei, nicht in den Bonusleveln
     if (DO.an) { ruhelage(); dorfBild(dt); return; }
     if (AB.karte) { abenteuerBild(dt); return; }
     if (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an) landschaftAn(false); else if (FL.an) landschaftAn(true);
@@ -1897,7 +1916,8 @@ if (rahmen) {
     // beim Schubser dreht sie sich kurz um (zu Anja nach hinten) und wieder zurück
     const umdrehen = B.schubs ? Math.max(0, Math.sin(Math.min(1, Math.max(0, (B.schubs.t - .45) / 1.1)) * Math.PI)) : 0;
     const kurve = umdrehen ? 0 : winkel(0, yaw - g.rotation.y, 1);
-    g.rotation.y = winkel(g.rotation.y, yaw + umdrehen * Math.PI, Math.min(1, dt * 12));
+    const zeigt = !shop.hidden && zustand !== "laeuft" && REGALE[regal][2][0] === "ruecken" ? 2.55 : 0; rueckenAn += (zeigt - rueckenAn) * Math.min(1, dt * 6);   // im Laden dreht sie sich für Rückenteile um
+    g.rotation.y = winkel(g.rotation.y, yaw + umdrehen * Math.PI + rueckenAn, Math.min(1, dt * 12));
     const vLauf = tempo * tempoFaktor() * (S.stolper > 0 ? .6 : 1) * (B.langsam > 0 ? .5 : 1);
     if (lauft) S.lauf += dt * schrittTakt(vLauf) * (A.nah ? 1.12 : 1);
     blase.userData.boden(true); blase.userData.schritt(dt, lauft ? B.schild : 0);
@@ -2048,6 +2068,7 @@ if (rahmen) {
     if (Math.abs(S.s - LS.stufe) > 1.5 || neuKam) { LS.stufe = S.s; for (const a of abschnitte) W.stufen(a.gruppe, px, pz); W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe); }   // ferne Dinge mit weniger Dreiecken
     W.dingeFolgen(px, pz);
     LS.spur.schritt(dt, g.position.x, g.position.y + .1, g.position.z, g.rotation.y - umdrehen * Math.PI, lauft && !leerlauf, B.doppelt > 0 || B.magnet > 0 ? 1 : Math.max(tempoRun, DR.glanz()));
+    if (!RN.zuschauen) { const steht = !lauft; LXZ.x = g.position.x; LXZ.y = steht ? g.position.y : py + S.y; LXZ.z = g.position.z; LXZ.yaw = g.rotation.y - umdrehen * Math.PI - rueckenAn; LXZ.quer = S.x; LXZ.hoch = S.y; LXZ.lauft = lauft; LXZ.v = vLauf; LXZ.rechts = LS.seite < 0; LXZ.schild = B.schild > 0; LXZ.ruhe = steht; LXZ.probe = leerlauf && !shop.hidden; LX.schritt(dt, LXZ); }
     LS.sp.t = ab.t0 - S.s; LS.sp.h = ab.h; LS.sp.yaw = kamYaw;
     landschaftSchritt(dt, px, S.y + py, pz, neuKam);
     himmelKugel.position.copy(kamera.position); wolkenGruppe.position.set(kamera.position.x, 0, kamera.position.z);
@@ -3959,7 +3980,7 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=11");
+        const m = await import("./lauf-dorf.js?v=12");
         DO.m = m.dorf({ THREE, W, LK, F, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, bodenEcken: LS.welt.ecken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
@@ -3998,10 +4019,13 @@ if (rahmen) {
     DO.gross ||= []; if (!WARM.offen.some(e => !e.dorf)) return;
     const alle = WARM.offen.splice(0); for (const e of alle) { if (e.dorf) { WARM.offen.push(e); continue; } for (const o of e.o) { const g = o.geometry, n = (g.index || g.attributes.position).count / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? Math.max(1, g.instanceCount) : 1); (n > 9000 ? DO.gross : WARM.offen).push({ o: [o], m: e.m, t: e.t, dorf: true }); } }
   }
+  let dorfOrt = null;
   function dorfBild(dt) {
+    dorfOrt ||= new THREE.Vector3();
     const zeit = performance.now() / 1000, m = DO.m, erst = DO.neu; DO.neu = false; landschaftAn(true);
     kamera.fov = kamera.aspect < .8 ? 68 : 58; kamera.updateProjectionMatrix();
     const echt = zeit - (DO.zeit || zeit); DO.zeit = zeit; dorfWarm(); dorfMessen(echt); m.schritt(dt, zeit, kamera); const p = m.mitte; spieler.gruppe.position.copy(p);
+    { const w = m.frei(); if (w) { w.g.getWorldPosition(dorfOrt); Object.assign(LXZ, { x: dorfOrt.x, y: dorfOrt.y, z: dorfOrt.z, yaw: w.yaw, quer: 0, hoch: 0, lauft: false, rechts: false, schild: false, ruhe: true, probe: false }); LX.schritt(dt, LXZ); } }
     W.zoneSchritt(dt); W.animieren(zeit); lichtSchritt(erst ? 9 : dt);
     sonneDrehen(0, dt, erst); LK.sonne(0); W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(p.x + Math.sin(m.dreh()) * 8, p.z + Math.cos(m.dreh()) * 8, p.y);
     LS.sp.t = 40 + p.z - kamera.position.z; LS.sp.h = 0; LS.sp.yaw = m.dreh(); LS.sp.sofort = erst;   // die Lage bleibt fest, sonst würden Bäume beim Zurückwischen umziehen
