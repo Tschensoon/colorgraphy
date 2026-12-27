@@ -1,6 +1,6 @@
 // Töne für „Fröbelinchen rennt“: Lieder und Geräusche aus dem Ordner klang/ (gebaut in werkzeug/musik: party.py, klaenge-modern.py, umgebung.py).
 // Der Ton startet erst nach einer Berührung oder einem Klick (Vorgabe der Browser, vor allem auf dem iPhone).
-import { spieler, vorladen } from "./klang/spieler.js?v=1";
+import { spieler, vorladen } from "./klang/spieler.js?v=2";
 
 export function ton() {
   let ctx = null, haupt, musikBus, effektBus, SP = null;

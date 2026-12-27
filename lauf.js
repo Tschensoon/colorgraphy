@@ -29,7 +29,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=80", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=8", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=18", "klang/spieler.js?v=1", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=80", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=8", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=19", "klang/spieler.js?v=2", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -73,7 +73,7 @@ if (rahmen) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
       bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
         import("./lauf-welt.js?v=80"),
-        import("./lauf-ton.js?v=18"),
+        import("./lauf-ton.js?v=19"),
         import("./lauf-flug.js?v=23"),
         import("./lauf-effekte.js?v=6"),
         import("./lauf-buero.js?v=5"),
@@ -907,7 +907,7 @@ if (rahmen) {
     const neuStufe = stufeVon(erfahrung), texte = [];
     if (neuStufe > altStufe) {
       konto.sterne += 50 * (neuStufe - altStufe); schreib("froebelinchen-rennt-konto", konto);
-      texte.push(`Fröbel-Stufe ${neuStufe} erreicht! +${50 * (neuStufe - altStufe)} ★`);
+      texte.push(`Fröbel-Stufe ${neuStufe} erreicht! +${(50 * (neuStufe - altStufe)).toLocaleString("de-DE")} ★`);
       for (const f of FIGUR_LISTE) if (f.stufe > altStufe && f.stufe <= neuStufe) texte.push(`${f.name} gibt es jetzt für ${f.preis.toLocaleString("de-DE")} ★`);
     }
     stufeNeu.replaceChildren(...texte.map((t) => { const s = document.createElement("span"); symbolText(s, t); return s; })); stufeNeu.hidden = !texte.length;
@@ -1572,7 +1572,7 @@ if (rahmen) {
     const ab = AB.an ? AB.m.anzeige() : null, z = ab ? ab[0] : Math.floor(punkte).toLocaleString("de-DE");
     if (HUD.stand !== z) { HUD.stand = z; symbolText(HUD.zahl, z); hud.classList.toggle("lang", z.length > 6); }
     hudChip("text", "", ab ? ab[1] : null);
-    hudChip("sterne", "stern", ab ? null : String(sternZahl));
+    hudChip("sterne", "stern", ab ? null : sternZahl.toLocaleString("de-DE"));
     hudChip("kombo", "feuer", !ab && komboFaktor() > 1 ? `×${komboFaktor()}` : null);
     hudChip("tempo", "schlitten", !ab && FL.an && FL.art === "schlitten" ? `${tempoKmh()} km/h` : null);   // die Zeit steht neben dem Zielbalken
     hudZeit("magnet", "magnet", ab ? 0 : B.magnet); hudZeit("doppelt", "doppelt", ab ? 0 : B.doppelt); hudZeit("schild", "schild", ab ? 0 : B.schild);

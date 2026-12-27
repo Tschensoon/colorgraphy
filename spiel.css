@@ -124,6 +124,10 @@ body.spiel-offen .seiten-schnee { display: none; }
   --creme: linear-gradient(#fffdf6, #fbeeda 70%, #f3dcc0); --glut: linear-gradient(#ffd057, #ff9445 46%, #ff5c82);
   --kante: inset 0 2px 0 rgb(255 255 255 / .65), inset 0 -7px 0 rgb(170 25 80 / .42), 0 6px 0 var(--tinte), 0 14px 20px rgb(var(--tinte-rgb) / .35); --kante-leise: inset 0 2px 0 #fff, inset 0 -5px 0 rgb(200 140 100 / .35), 0 4px 0 var(--tinte), 0 8px 12px rgb(var(--tinte-rgb) / .25);
   --pfeil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5L21.5 12.500H16V20a1.800 1.800 0 0 1-1.800 1.800H9.800A1.800 1.800 0 0 1 8 20V12.500H2.500Z' stroke='%23000' stroke-width='1.500' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* Schriftrand: Chrome zeichnet Schatten sauber, aber Konturen mit Zacken, Safari umgekehrt (Umschaltung unter .lauf-rahmen) */
+  --umriss-dick: 3.2px 0.0px var(--tinte), 3.0px 1.2px var(--tinte), 2.3px 2.3px var(--tinte), 1.2px 3.0px var(--tinte), 0.0px 3.2px var(--tinte), -1.2px 3.0px var(--tinte), -2.3px 2.3px var(--tinte), -3.0px 1.2px var(--tinte), -3.2px 0.0px var(--tinte), -3.0px -1.2px var(--tinte), -2.3px -2.3px var(--tinte), -1.2px -3.0px var(--tinte), -0.0px -3.2px var(--tinte), 1.2px -3.0px var(--tinte), 2.3px -2.3px var(--tinte), 3.0px -1.2px var(--tinte), 0 6px 0 var(--tinte);
+  --umriss: 1.6px 0 var(--tinte), -1.6px 0 var(--tinte), 0 1.6px var(--tinte), 0 -1.6px var(--tinte), 1.2px 1.2px var(--tinte), -1.2px 1.2px var(--tinte), 1.2px -1.2px var(--tinte), -1.2px -1.2px var(--tinte), 0 3px 0 var(--tinte);
+  --kontur-dick: 0; --kontur: 0;
   --hof: 0 1px 2px rgb(42 36 72 / .75), 0 0 6px rgb(42 36 72 / .45), 0 0 16px rgb(42 36 72 / .55);
   --so: calc(env(safe-area-inset-top) * var(--voll, 0)); --su: calc(env(safe-area-inset-bottom) * var(--voll, 0)); --sl: calc(env(safe-area-inset-left) * var(--voll, 0)); --sr: calc(env(safe-area-inset-right) * var(--voll, 0));
   --fleck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 64' preserveAspectRatio='none'%3E%3Cpath d='M0.0 32.6Q7.2 8.6 10.9 6.0Q14.5 3.4 18.1 3.5Q21.7 3.5 25.3 3.7Q28.9 3.9 32.6 3.9Q36.2 4.0 39.8 3.8Q43.4 3.6 47.0 3.5Q50.7 3.5 54.3 3.8Q57.9 4.1 61.5 4.7Q65.1 5.3 68.8 5.6Q72.4 6.0 76.0 5.8Q79.6 5.7 83.2 5.2Q86.8 4.7 90.5 4.4Q94.1 4.0 97.7 4.0Q101.3 3.9 104.9 3.9Q108.6 4.0 112.2 3.8Q115.8 3.6 119.4 3.2Q123.0 2.9 126.7 2.7Q130.3 2.5 133.9 2.7Q137.5 2.9 141.1 3.4Q144.8 3.9 148.4 4.2Q152.0 4.4 155.6 4.2Q159.2 4.0 162.8 3.6Q166.5 3.1 170.1 2.8Q173.7 2.4 177.3 2.3Q180.9 2.3 184.6 2.2Q188.2 2.2 191.8 2.0Q195.4 1.7 199.0 1.3Q202.7 0.8 206.3 0.6Q209.9 0.4 213.5 0.7Q217.1 1.0 220.7 1.5Q224.4 2.1 228.0 2.4Q231.6 2.8 235.2 2.7Q238.8 2.6 242.5 2.3Q246.1 2.0 249.7 1.8Q253.3 1.6 256.9 1.7Q260.5 1.8 264.2 1.9Q267.8 1.9 271.4 4.2Q275.0 6.5 278.6 10.1Q282.3 13.8 285.9 22.4Q289.5 31.0 289.5 31.0Q289.5 31.0 285.9 38.9Q282.3 46.8 278.6 50.5Q275.0 54.1 271.4 56.6Q267.8 59.0 264.2 58.9Q260.5 58.7 256.9 58.4Q253.3 58.1 249.7 58.0Q246.1 58.0 242.5 58.4Q238.8 58.8 235.2 59.5Q231.6 60.2 228.0 60.6Q224.4 61.0 220.7 60.8Q217.1 60.6 213.5 60.2Q209.9 59.7 206.3 59.5Q202.7 59.2 199.0 59.3Q195.4 59.4 191.8 59.6Q188.2 59.7 184.6 59.6Q180.9 59.5 177.3 59.2Q173.7 58.9 170.1 58.9Q166.5 58.9 162.8 59.4Q159.2 60.0 155.6 60.8Q152.0 61.6 148.4 62.0Q144.8 62.5 141.1 62.4Q137.5 62.4 133.9 62.0Q130.3 61.7 126.7 61.5Q123.0 61.4 119.4 61.5Q115.8 61.7 112.2 61.8Q108.6 61.9 104.9 61.6Q101.3 61.4 97.7 61.0Q94.1 60.6 90.5 60.5Q86.8 60.4 83.2 60.9Q79.6 61.4 76.0 62.1Q72.4 62.8 68.8 63.2Q65.1 63.6 61.5 63.4Q57.9 63.3 54.3 62.9Q50.7 62.6 47.0 62.4Q43.4 62.2 39.8 62.3Q36.2 62.3 32.6 62.3Q28.9 62.2 25.3 61.8Q21.7 61.3 18.1 60.8Q14.5 60.2 10.9 57.8Q7.2 55.4 3.6 44.0ZM210.0 17.9Q221.2 11.1 226.9 10.0Q232.5 9.0 238.1 8.9Q243.8 8.8 249.4 8.9Q255.0 8.9 260.6 9.6Q266.3 10.3 271.9 11.1Q277.5 11.9 283.1 12.9Q288.8 14.0 294.4 16.2Q300.0 18.4 300.0 18.4Q300.0 18.4 294.4 20.3Q288.8 22.3 283.1 23.1Q277.5 23.9 271.9 24.6Q266.3 25.3 260.6 25.9Q255.0 26.4 249.4 26.3Q243.8 26.2 238.1 26.0Q232.5 25.7 226.9 24.9Q221.2 24.1 215.6 21.0ZM216.0 45.9Q225.9 40.0 230.9 39.1Q235.9 38.2 240.8 38.1Q245.8 38.1 250.8 38.1Q255.8 38.2 260.7 38.8Q265.7 39.4 270.7 40.0Q275.6 40.7 280.6 41.6Q285.6 42.5 290.5 44.5Q295.5 46.4 295.5 46.4Q295.5 46.4 290.5 48.0Q285.6 49.7 280.6 50.4Q275.6 51.1 270.7 51.7Q265.7 52.3 260.7 52.8Q255.8 53.3 250.8 53.2Q245.8 53.1 240.8 52.9Q235.9 52.7 230.9 52.0Q225.9 51.3 221.0 48.6ZM6.0 51.6Q16.5 45.9 21.8 45.0Q27.0 44.0 32.3 43.7Q37.5 43.4 42.7 43.5Q48.0 43.6 53.2 44.2Q58.5 44.9 63.7 45.6Q69.0 46.3 74.2 47.2Q79.5 48.2 84.8 50.2Q90.0 52.3 90.0 52.3Q90.0 52.3 84.8 54.4Q79.5 56.4 74.2 57.4Q69.0 58.3 63.7 59.1Q58.5 59.8 53.2 60.4Q48.0 61.0 42.7 60.9Q37.5 60.7 32.3 60.1Q27.0 59.5 21.8 58.5Q16.5 57.4 11.2 54.5Z'/%3E%3C/svg%3E"); --leiste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 18' preserveAspectRatio='none'%3E%3Cpath d='M0.0 9.7Q4.8 4.1 7.2 3.7Q9.7 3.2 12.1 3.3Q14.5 3.3 16.9 3.5Q19.3 3.6 21.7 3.8Q24.1 4.0 26.5 4.1Q28.9 4.2 31.4 4.1Q33.8 4.1 36.2 4.0Q38.6 3.9 41.0 3.8Q43.4 3.7 45.8 3.7Q48.3 3.7 50.7 3.8Q53.1 3.8 55.5 3.8Q57.9 3.8 60.3 3.7Q62.7 3.6 65.1 3.5Q67.5 3.5 70.0 3.5Q72.4 3.5 74.8 3.5Q77.2 3.5 79.6 3.5Q82.0 3.5 84.4 3.3Q86.8 3.1 89.3 2.9Q91.7 2.7 94.1 2.5Q96.5 2.3 98.9 2.2Q101.3 2.1 103.7 2.0Q106.2 1.9 108.6 1.8Q111.0 1.7 113.4 1.5Q115.8 1.4 118.2 1.2Q120.6 1.1 123.0 1.1Q125.4 1.1 127.9 1.1Q130.3 1.2 132.7 1.2Q135.1 1.1 137.5 1.0Q139.9 0.9 142.3 0.7Q144.8 0.6 147.2 0.5Q149.6 0.3 152.0 0.3Q154.4 0.3 156.8 0.3Q159.2 0.3 161.6 0.3Q164.0 0.3 166.5 0.2Q168.9 0.2 171.3 0.2Q173.7 0.2 176.1 0.3Q178.5 0.5 180.9 1.2Q183.3 2.0 185.8 3.0Q188.2 3.9 190.6 5.9Q193.0 7.8 193.0 7.8Q193.0 7.8 190.6 9.7Q188.2 11.6 185.8 12.5Q183.3 13.4 180.9 13.9Q178.5 14.5 176.1 14.3Q173.7 14.2 171.3 14.1Q168.9 14.0 166.5 14.0Q164.0 14.0 161.6 14.0Q159.2 14.0 156.8 14.0Q154.4 13.9 152.0 13.8Q149.6 13.8 147.2 13.7Q144.8 13.7 142.3 13.9Q139.9 14.0 137.5 14.2Q135.1 14.5 132.7 14.7Q130.3 14.9 127.9 14.9Q125.4 15.0 123.0 15.0Q120.6 15.1 118.2 15.1Q115.8 15.2 113.4 15.4Q111.0 15.5 108.6 15.6Q106.2 15.7 103.7 15.8Q101.3 15.8 98.9 15.8Q96.5 15.8 94.1 15.8Q91.7 15.9 89.3 16.0Q86.8 16.2 84.4 16.5Q82.0 16.7 79.6 16.9Q77.2 17.1 74.8 17.2Q72.4 17.3 70.0 17.3Q67.5 17.3 65.1 17.4Q62.7 17.4 60.3 17.5Q57.9 17.6 55.5 17.7Q53.1 17.7 50.7 17.6Q48.3 17.6 45.8 17.4Q43.4 17.3 41.0 17.2Q38.6 17.1 36.2 17.2Q33.8 17.2 31.4 17.3Q28.9 17.4 26.5 17.5Q24.1 17.5 21.7 17.4Q19.3 17.4 16.9 17.2Q14.5 17.1 12.1 17.1Q9.7 17.0 7.2 16.4Q4.8 15.8 2.4 12.8ZM140.0 4.5Q147.5 2.7 151.3 2.4Q155.0 2.2 158.8 2.1Q162.5 2.1 166.3 2.1Q170.0 2.2 173.8 2.4Q177.5 2.7 181.3 2.9Q185.0 3.2 188.8 3.5Q192.5 3.8 196.3 4.4Q200.0 5.0 200.0 5.0Q200.0 5.0 196.3 5.4Q192.5 5.7 188.8 5.8Q185.0 5.9 181.3 6.0Q177.5 6.1 173.8 6.2Q170.0 6.3 166.3 6.3Q162.5 6.2 158.8 6.2Q155.0 6.2 151.3 6.1Q147.5 5.9 143.8 5.2ZM144.0 11.0Q150.6 9.5 153.9 9.3Q157.3 9.0 160.6 9.0Q163.9 9.0 167.2 9.0Q170.5 9.1 173.8 9.3Q177.1 9.5 180.4 9.7Q183.8 10.0 187.1 10.2Q190.4 10.5 193.7 11.0Q197.0 11.6 197.0 11.6Q197.0 11.6 193.7 11.8Q190.4 12.1 187.1 12.2Q183.8 12.3 180.4 12.4Q177.1 12.5 173.8 12.6Q170.5 12.7 167.2 12.6Q163.9 12.6 160.6 12.6Q157.3 12.6 153.9 12.4Q150.6 12.3 147.3 11.6ZM4.0 14.3Q11.0 13.2 14.5 13.1Q18.0 13.0 21.5 13.0Q25.0 13.0 28.5 13.1Q32.0 13.1 35.5 13.3Q39.0 13.6 42.5 13.7Q46.0 13.9 49.5 14.1Q53.0 14.3 56.5 14.7Q60.0 15.1 60.0 15.1Q60.0 15.1 56.5 15.6Q53.0 16.1 49.5 16.4Q46.0 16.6 42.5 16.8Q39.0 17.0 35.5 17.1Q32.0 17.3 28.5 17.2Q25.0 17.1 21.5 16.9Q18.0 16.7 14.5 16.4Q11.0 16.1 7.5 15.2Z'/%3E%3C/svg%3E"); --unter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 12' preserveAspectRatio='none'%3E%3Cpath d='M0.0 6.6Q6.3 3.4 9.4 3.2Q12.5 3.0 15.7 3.1Q18.8 3.2 22.0 3.2Q25.1 3.2 28.2 3.2Q31.4 3.1 34.5 3.2Q37.6 3.2 40.8 3.2Q43.9 3.3 47.0 3.3Q50.2 3.4 53.3 3.4Q56.5 3.3 59.6 3.3Q62.7 3.3 65.9 3.3Q69.0 3.3 72.1 3.3Q75.3 3.4 78.4 3.4Q81.5 3.4 84.7 3.4Q87.8 3.3 91.0 3.2Q94.1 3.1 97.2 2.9Q100.4 2.8 103.5 2.7Q106.6 2.6 109.8 2.5Q112.9 2.4 116.0 2.3Q119.2 2.2 122.3 2.1Q125.5 2.0 128.6 1.9Q131.7 1.7 134.9 1.6Q138.0 1.6 141.1 1.5Q144.3 1.5 147.4 1.5Q150.5 1.4 153.7 1.4Q156.8 1.3 159.9 1.1Q163.1 1.0 166.2 0.9Q169.4 0.7 172.5 0.6Q175.6 0.6 178.8 0.5Q181.9 0.5 185.0 0.4Q188.2 0.4 191.3 0.3Q194.4 0.2 197.6 0.1Q200.7 0.1 203.9 0.1Q207.0 0.1 210.1 0.2Q213.3 0.2 216.4 0.3Q219.5 0.4 222.7 0.5Q225.8 0.5 228.9 0.5Q232.1 0.5 235.2 0.8Q238.4 1.2 241.5 1.8Q244.6 2.4 247.8 3.7Q250.9 4.9 250.9 4.9Q250.9 4.9 247.8 6.0Q244.6 7.1 241.5 7.5Q238.4 7.9 235.2 8.2Q232.1 8.5 228.9 8.6Q225.8 8.6 222.7 8.7Q219.5 8.8 216.4 8.8Q213.3 8.8 210.1 8.7Q207.0 8.7 203.9 8.6Q200.7 8.6 197.6 8.6Q194.4 8.6 191.3 8.7Q188.2 8.7 185.0 8.7Q181.9 8.8 178.8 8.8Q175.6 8.8 172.5 8.8Q169.4 8.8 166.2 8.9Q163.1 9.0 159.9 9.2Q156.8 9.4 153.7 9.6Q150.5 9.8 147.4 9.9Q144.3 10.0 141.1 10.1Q138.0 10.1 134.9 10.2Q131.7 10.2 128.6 10.3Q125.5 10.4 122.3 10.5Q119.2 10.7 116.0 10.7Q112.9 10.8 109.8 10.8Q106.6 10.9 103.5 10.9Q100.4 10.9 97.2 11.0Q94.1 11.1 91.0 11.2Q87.8 11.4 84.7 11.5Q81.5 11.7 78.4 11.7Q75.3 11.8 72.1 11.8Q69.0 11.8 65.9 11.8Q62.7 11.8 59.6 11.8Q56.5 11.8 53.3 11.8Q50.2 11.8 47.0 11.8Q43.9 11.7 40.8 11.6Q37.6 11.5 34.5 11.4Q31.4 11.3 28.2 11.2Q25.1 11.2 22.0 11.2Q18.8 11.2 15.7 11.2Q12.5 11.2 9.4 10.8Q6.3 10.4 3.1 8.5ZM182.0 2.8Q191.7 1.7 196.6 1.6Q201.5 1.4 206.4 1.4Q211.3 1.4 216.1 1.4Q221.0 1.4 225.9 1.5Q230.8 1.6 235.6 1.8Q240.5 2.0 245.4 2.2Q250.3 2.5 255.1 2.9Q260.0 3.3 260.0 3.3Q260.0 3.3 255.1 3.5Q250.3 3.7 245.4 3.7Q240.5 3.7 235.6 3.7Q230.8 3.7 225.9 3.7Q221.0 3.8 216.1 3.8Q211.3 3.8 206.4 3.8Q201.5 3.8 196.6 3.7Q191.7 3.7 186.9 3.2ZM187.2 6.8Q195.8 5.8 200.1 5.7Q204.4 5.6 208.7 5.6Q213.0 5.6 217.3 5.6Q221.7 5.6 226.0 5.7Q230.3 5.8 234.6 6.0Q238.9 6.1 243.2 6.3Q247.5 6.5 251.8 6.9Q256.1 7.3 256.1 7.3Q256.1 7.3 251.8 7.4Q247.5 7.6 243.2 7.6Q238.9 7.6 234.6 7.6Q230.3 7.6 226.0 7.6Q221.7 7.7 217.3 7.7Q213.0 7.7 208.7 7.7Q204.4 7.7 200.1 7.6Q195.8 7.5 191.5 7.2ZM5.2 9.5Q14.3 8.9 18.8 8.9Q23.4 8.9 27.9 8.9Q32.5 8.9 37.0 9.0Q41.6 9.0 46.1 9.1Q50.7 9.2 55.2 9.3Q59.8 9.4 64.3 9.6Q68.9 9.7 73.4 9.9Q78.0 10.2 78.0 10.2Q78.0 10.2 73.4 10.5Q68.9 10.9 64.3 11.0Q59.8 11.1 55.2 11.2Q50.7 11.3 46.1 11.4Q41.6 11.4 37.0 11.4Q32.5 11.3 27.9 11.2Q23.4 11.1 18.8 10.9Q14.3 10.6 9.8 10.1Z'/%3E%3C/svg%3E");
@@ -139,6 +143,8 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-rahmen.touch .nur-touch { display: inline; }
 .lauf-rahmen.touch .nur-tasten { display: none; }
 
+@supports (hanging-punctuation: first) { .lauf-rahmen { --umriss-dick: none; --umriss: none; --kontur-dick: 7px; --kontur: 4px; } }
+
 /* ---------- Bausteine: Knopf, Tafel, Band, Balken, Umrissschrift (Beschreibung in studio/quellen/02-oberflaeche.md) ---------- */
 .lauf-rahmen :is(.pill, .lauf-kachel) { font-family: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .lauf-rahmen .pill { position: relative; isolation: isolate; min-height: 48px; padding: .55rem 1.3rem .75rem; border: 3px solid var(--tinte); border-radius: 20px; background: var(--creme); box-shadow: var(--kante-leise); color: var(--tinte); font-weight: 800; font-size: 1.02rem; line-height: 1.15; transition: none; }
@@ -149,8 +155,9 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-rahmen .pill:disabled, .lauf-rahmen .pill:disabled:hover { cursor: default; opacity: 1; transform: none; background: #d9cfd6; box-shadow: 0 3px 0 var(--tinte); color: var(--leise); }
 .lauf-rahmen .pill:disabled::before { display: none; }
 .lauf-rahmen .pill.small { font-size: .95rem; padding-inline: 1rem; }
-.lauf-rahmen :is(.lauf-los, .lauf-revanche, .lauf-weiter, .lw-ja, .lk-los, .lr-neu, .lr-bereit, .umriss):not(:disabled) { color: #fff; font-weight: 900; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
-.lauf-rahmen :is(.lauf-revanche, .lr-neu, .lr-bereit, .lw-ja):not(:disabled) { text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; text-wrap: balance; }
+.lauf-rahmen :is(.lauf-los, .lauf-revanche, .lauf-weiter, .lw-ja, .lk-los, .lr-neu, .lr-bereit, .umriss):not(:disabled) { color: #fff; font-weight: 900; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-rahmen :is(.lauf-revanche, .lr-neu, .lr-bereit, .lw-ja):not(:disabled) { text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; text-wrap: balance; }
+.lauf-rahmen .lw-ja { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding-inline: .5rem; font-size: clamp(.95rem, 4.6cqw, 1.15rem); }
 .tafel { position: relative; border: 3px solid var(--tinte); border-radius: 26px; background: var(--creme); box-shadow: inset 0 0 0 3px #fffdf7, inset 0 -9px 0 -1px rgb(214 160 116 / .38), 0 5px 0 rgb(var(--tinte-rgb) / .9), 0 16px 30px rgb(var(--tinte-rgb) / .35); }
 .tafel::before { content: ""; position: absolute; inset: 7px 7px 11px; border: 2px dashed rgb(226 122 92 / .34); border-radius: 17px; pointer-events: none; }   /* Steppnaht */
 .band { position: relative; z-index: 1; align-self: center; width: fit-content; max-width: calc(100% + .6rem); margin: -2.1rem auto .1rem; padding: .5rem 2.1rem .6rem; color: #fff; font-weight: 900; line-height: 1.1; text-align: center; text-wrap: balance;
@@ -235,8 +242,8 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* ---------- Meldungen: schlicht, „tipp“ (Zettel), „ziel“ (Gold mit Strahlen), „welt“ (Band), „zahl“ (Herunterzählen) ---------- */
 .lauf-warnung { position: absolute; left: 50%; top: calc(var(--so) + 6.7rem); z-index: 2; width: min(92%, 30rem); display: flex; flex-direction: column; align-items: center; gap: .3rem; transform: translate(-50%, 0); opacity: 0; pointer-events: none; text-align: center; color: #fff; text-wrap: balance; }
-.lauf-warnung strong { font-weight: 900; font-size: clamp(1.45rem, 7cqw, 2.3rem); line-height: 1.02; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
-.lauf-warnung span { font-weight: 800; font-size: clamp(.92rem, 3.9cqw, 1.15rem); line-height: 1.25; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-warnung strong { font-weight: 900; font-size: clamp(1.45rem, 7cqw, 2.3rem); line-height: 1.02; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-warnung span { font-weight: 800; font-size: clamp(.92rem, 3.9cqw, 1.15rem); line-height: 1.25; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .lauf-warnung .sy { -webkit-text-stroke: 0; vertical-align: -.16em; font-size: 1.2em; }
 .lauf-warnung.an { animation: lauf-warnung 3s linear forwards; }
 .lauf-warnung.an strong { animation: lw-kopf .55s cubic-bezier(.25, 1.6, .45, 1) both; }
@@ -289,7 +296,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-text { margin: 0; font-size: .95rem; font-weight: 600; color: var(--leise); }
 .lauf-text:empty { display: none; }
 .weihnachtsgruss { margin: 0; text-align: center; font-weight: 700; font-size: .95rem; color: #b01f38; }
-.lauf-wer { position: absolute; top: calc(var(--so) + 6px); left: 58px; right: 58px; margin: 0; font-size: .82rem; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; gap: .3rem; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; white-space: nowrap; }
+.lauf-wer { position: absolute; top: calc(var(--so) + 6px); left: 58px; right: 58px; margin: 0; font-size: .82rem; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; gap: .3rem; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; white-space: nowrap; }
 .lauf-wer .sy { flex: none; font-size: 1.7rem; -webkit-text-stroke: 0; }
 .lauf-wer b { overflow: hidden; text-overflow: ellipsis; padding: 2px; font-weight: 800; }
 .lauf-wer button { min-height: 44px; border: 0; background: none; padding: .1rem .5rem; font: inherit; color: inherit; text-shadow: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
@@ -302,13 +309,15 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* Fröbel-Stufe und Aufgaben */
 .lauf-stufe { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 .55rem; padding: .3rem .7rem .35rem .3rem; border: 2.5px solid var(--tinte); border-radius: 99px; background: rgb(var(--tinte-rgb) / .74); color: #fff; text-align: left; }
-.fs-nr { min-width: 40px; height: 40px; padding: 0 .4rem; display: grid; place-items: center; border-radius: 99px; border: 2.5px solid var(--tinte); background: linear-gradient(#7fd4ff, #3b7fe0); box-shadow: inset 0 2px 0 rgb(255 255 255 / .6); font-weight: 900; font-size: 1.12rem; font-variant-numeric: tabular-nums; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.fs-nr { box-sizing: border-box; min-width: 40px; width: max-content; height: 40px; padding: 0 .5rem; display: flex; align-items: center; justify-content: center; white-space: nowrap; border-radius: 99px; border: 2.5px solid var(--tinte); background: linear-gradient(#7fd4ff, #3b7fe0); box-shadow: inset 0 2px 0 rgb(255 255 255 / .6); font-weight: 900; font-size: 1.12rem; font-variant-numeric: tabular-nums; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .fs-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-bottom: 2px; font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fs-zeile { flex-wrap: wrap; height: 1.3em; line-height: 1.3; overflow: hidden; }
 .fs-zeile > * { white-space: nowrap; }
 .fs-zeile b { font-weight: 800; }
 .fs-balken { height: 14px; }
 .fs-balken i { transition: transform 1.1s cubic-bezier(.3, .7, .3, 1); }
-.lauf-stufe .fig-sterne { display: flex; align-items: center; gap: .15rem; color: #ffe07a; font-size: 1rem; }
+.lauf-stufe .fig-sterne { display: flex; align-items: center; gap: .15rem; padding-right: .25rem; color: #ffe07a; font-size: 1rem; white-space: nowrap; }
+.lauf-stufe > :not(.fs-nr, .fig-sterne, .fs-neu) { min-width: 0; }
 .lauf-stufe .fig-sterne .sy { font-size: 1.7rem; margin: -4px 0; }
 .fs-neu { grid-column: 1 / -1; margin: .1rem .4rem .2rem .6rem; font-weight: 800; font-size: .9rem; line-height: 1.2; color: #ffe07a; text-align: center; text-wrap: balance; }
 .lauf-stufe:has(.fs-neu:not([hidden])) { border-radius: 24px; }
@@ -338,15 +347,15 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-kachel:not(.gross)::before { content: ""; position: absolute; top: 0; left: 50%; width: 52px; height: 52px; margin-left: -26px; box-sizing: border-box; border: 3px solid var(--tinte); border-radius: 19px; background: var(--creme); box-shadow: var(--kante-leise); }
 .lauf-kachel:not(.gross) > .sy { position: absolute; top: 1px; left: 50%; margin-left: -23px; }
 .lauf-kachel:not(.gross) > span { position: relative; }
-.lauf-kachel > span { color: #fff; font-weight: 800; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-kachel > span { color: #fff; font-weight: 800; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .lauf-kachel:active { transform: translateY(3px) scale(.97); }
 .lauf-kachel.gross { isolation: isolate; flex-direction: row; justify-content: center; gap: .3rem; min-height: 60px; padding: .2rem .5rem .4rem 3.5rem; border: 3px solid var(--tinte); border-radius: 22px; background: linear-gradient(#7fdcf5, #3f9fe0 55%, #3a78d0); box-shadow: inset 0 2px 0 rgb(255 255 255 / .6), inset 0 -6px 0 rgb(30 50 140 / .35), 0 5px 0 var(--tinte), 0 10px 16px rgb(var(--tinte-rgb) / .3); font-size: 1.12rem; }
 .lauf-kachel.gross.gruen { background: linear-gradient(#c3e86a, #6cbf4e 55%, #3f9d58); box-shadow: inset 0 2px 0 rgb(255 255 255 / .6), inset 0 -6px 0 rgb(20 90 60 / .35), 0 5px 0 var(--tinte), 0 10px 16px rgb(var(--tinte-rgb) / .3); }
 .lauf-kachel.gross > .sy { position: absolute; left: 2px; bottom: 5px; font-size: 60px; }
 .lauf-kachel.gross:active { box-shadow: 0 2px 0 var(--tinte); }
 .lauf-knoepfe:has(.lauf-dorf-knopf[hidden]) .lauf-abenteuer-knopf { grid-column: 1 / -1; }
-.lauf-leiste { position: absolute; bottom: calc(100% + 8px); left: 4px; display: flex; flex-direction: column; gap: 8px; }
-.lauf-leiste.rechts { left: auto; right: 4px; }
+.lauf-leiste { position: absolute; bottom: calc(100% + 8px); left: 7px; display: flex; flex-direction: column; gap: 8px; }
+.lauf-leiste.rechts { left: auto; right: 7px; }
 .lauf-rahmen .lauf-chat-knopf.neu::after { content: ""; position: absolute; top: -5px; right: 5px; width: 18px; height: 18px; border: 2.5px solid var(--tinte); border-radius: 50%; background: #ff4a66; }
 @media (prefers-reduced-motion: no-preference) {
   .lauf-overlay:not(.ergebnis) .lauf-leiste { animation: leiste-rein .5s .35s cubic-bezier(.3, 1.4, .5, 1) backwards; }
@@ -425,7 +434,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ergebnis.eng1 .lauf-eintragen label { display: none; }
 .ergebnis.eng1 .lauf-info { padding-block: .6rem .9rem; } .ergebnis.eng1 :is(.lauf-karte, .lauf-wahl) { gap: .45rem; }
 .ergebnis.eng2 .le-werte { display: none; }
-.ergebnis.eng3 .le-punkte span, .ergebnis.eng3 .le-lohn li.weg { display: none; }
+.ergebnis.eng3 .lauf-titel { font-size: 1rem; } .ergebnis.eng3 .le-bisher, .ergebnis.eng3 .le-punkte span, .ergebnis.eng3 .le-lohn li.weg { display: none; }
 
 /* Eingabefelder im Spiel */
 .lauf-rahmen input { padding: .55rem .8rem; border: 2.5px solid var(--tinte); border-radius: 14px; background: #fffdf8; box-shadow: inset 0 3px 3px rgb(var(--tinte-rgb) / .14); color: var(--tinte); font: inherit; font-size: 16px; font-weight: 600; user-select: text; -webkit-user-select: text; }
@@ -509,11 +518,12 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-rahmen .buehne > .panel-x { position: absolute; top: calc(var(--so) + 4px); left: calc(var(--sl) + 6px); }
 .bu-oben { position: relative; width: 100%; min-height: 48px; padding-inline: 50px; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; }
 .bu-oben .band { margin: 0 auto; padding-inline: 2.3rem; font-size: 1.55rem; }
-.bu-spruch { margin: 0; color: #fff; font-weight: 800; font-size: 1rem; line-height: 1.2; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; text-wrap: balance; }
+.bu-spruch { margin: 0; color: #fff; font-weight: 800; font-size: 1rem; line-height: 1.2; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; text-wrap: balance; }
 .lauf-rahmen .bu-unten > .bu-sterne { position: absolute; z-index: 2; top: -21px; right: 16px; margin: 0; display: flex; align-items: center; gap: .15rem; min-height: 32px; padding: 0 .6rem 0 .2rem; border-radius: 99px; border: 2.5px solid var(--tinte); background: rgb(var(--tinte-rgb) / .82); color: #ffe07a; font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums; }
 .bu-sterne .sy { font-size: 1.6rem; margin: -4px 0; }
 .bu-unten { width: min(100%, 27rem); display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .8rem .8rem 1.1rem; }
 .lauf-rahmen .bu-unten > .pill { position: relative; z-index: 1; width: calc(100% - .4rem); min-height: 56px; font-size: 1.2rem; }
+.lauf-rahmen .pill > .sy-stern { margin-left: .12em; }
 .bu-unten > .pill .sy { font-size: 1.5em; margin: -.3em 0; }
 .bu-unten > p { position: relative; margin: 0; font-size: .88rem; font-weight: 700; line-height: 1.25; color: var(--leise); text-wrap: balance; }
 .bu-unten > p:empty, .wk-text:empty { display: none !important; }
@@ -522,6 +532,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-figur { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ls-liste { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: min(33cqh, 17.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: .5rem; }
 .wahl-karte { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; min-height: 62px; padding: 2px 1px 3px; border: 2.5px solid var(--tinte); border-radius: 15px; background: linear-gradient(#bfe9f7, #8cc7ee); box-shadow: inset 0 2px 0 rgb(255 255 255 / .75), 0 3px 0 var(--tinte); font: inherit; color: var(--tinte); cursor: pointer; overflow: hidden; touch-action: manipulation; }
+@container (max-width: 350px) { .lauf-figur .wahl-karte .wk-text { font-size: .64rem; gap: 0; letter-spacing: -.03em; } .lauf-figur .wk-text .sy { font-size: 1.1em; } }
 .wahl-karte:active { transform: translateY(2px); }
 .wahl-karte .wk-text { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .1rem; width: calc(100% + 2px); margin-bottom: -3px; min-height: 1.2rem; padding: 1px 0 2px; background: rgb(255 253 246 / .94); font-size: .74rem; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wk-text .sy { font-size: 1.05rem; margin: -2px 0; }
@@ -559,7 +570,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-top-liste li[class*="platz"] .bl-name { overflow-wrap: anywhere; hyphens: auto; flex: none; display: grid; place-items: center; min-height: 2.3em; max-width: 100%; padding: 0 .25rem; box-sizing: border-box; font-weight: 800; font-size: .92rem; line-height: 1.1; }
 .lauf-top-liste li.eigen[class*="platz"] .bl-name { padding: .1rem .45rem; border-radius: 9px; background: linear-gradient(90deg, #ffe9a6, #ffd062); }
 .lauf-top-liste li[class*="platz"] .bl-punkte { margin: .1rem 0 .3rem; font-size: .95rem; color: var(--stern); }
-.lauf-top-liste li[class*="platz"] .bl-rang { order: 3; box-sizing: border-box; width: 100%; height: 4.6rem; display: grid; place-items: center; border: 3px solid var(--tinte); border-radius: 13px 13px 5px 5px; color: #fff; font-weight: 900; font-size: 2.3rem; line-height: 1; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; background: linear-gradient(#ffe88a, #f5a92e); box-shadow: inset 0 3px 0 rgb(255 255 255 / .75), inset 0 -8px 0 rgb(150 70 10 / .28); }
+.lauf-top-liste li[class*="platz"] .bl-rang { order: 3; box-sizing: border-box; width: 100%; height: 4.6rem; display: grid; place-items: center; border: 3px solid var(--tinte); border-radius: 13px 13px 5px 5px; color: #fff; font-weight: 900; font-size: 2.3rem; line-height: 1; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; background: linear-gradient(#ffe88a, #f5a92e); box-shadow: inset 0 3px 0 rgb(255 255 255 / .75), inset 0 -8px 0 rgb(150 70 10 / .28); }
 .lauf-top-liste li.platz2 .bl-rang { height: 3.5rem; margin-right: -3px; width: calc(100% + 3px); font-size: 1.9rem; border-top-right-radius: 0; border-bottom-right-radius: 0; background: linear-gradient(#eef3fb, #a9b6d4); }
 .lauf-top-liste li.platz3 .bl-rang { height: 2.8rem; margin-left: -3px; width: calc(100% + 3px); font-size: 1.6rem; border-top-left-radius: 0; border-bottom-left-radius: 0; background: linear-gradient(#f7bd8c, #c9743f); }
 .lauf-top-liste .bl-krone { order: -1; font-size: 3rem; margin-bottom: -.15rem; }
@@ -601,7 +612,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lr-spieler::after { content: "gegen"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); padding: .1rem .5rem .2rem; border: 2.5px solid var(--tinte); border-radius: 99px; background: linear-gradient(#ffe88a, #f5a92e); font-size: .78rem; font-weight: 900; }
 .lr-spieler li { min-width: 0; min-height: 74px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; padding: .4rem .5rem .55rem; border: 3px solid var(--tinte); border-radius: 17px; background: linear-gradient(#7fb4f5, #4a6fd6); box-shadow: inset 0 2px 0 rgb(255 255 255 / .55), inset 0 -5px 0 rgb(var(--tinte-rgb) / .22); }
 .lr-spieler li.lr-er { background: linear-gradient(#ff9db1, #dd4b78); }
-.lr-spieler .lr-sn { max-width: 100%; color: #fff; font-weight: 900; line-height: 1.1; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; overflow-wrap: anywhere; }
+.lr-spieler .lr-sn { max-width: 100%; color: #fff; font-weight: 900; line-height: 1.1; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; overflow-wrap: anywhere; }
 .lr-spieler .lr-sb { padding: .1rem .55rem .15rem; border-radius: 99px; background: rgb(255 253 246 / .85); font-size: .76rem; font-weight: 800; color: var(--leise); white-space: nowrap; }
 .lr-spieler li.bereit .lr-sb { background: linear-gradient(#d9f7a4, #93d96b); color: #174d2e; }
 .lr-chat { height: 7rem; font-size: .92rem; }
@@ -611,7 +622,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lr-form { display: flex; gap: .4rem; justify-content: center; }
 .lauf-rahmen .lr-code { width: 7.4rem; font-size: 1.3rem; font-weight: 900; letter-spacing: .2em; text-align: center; text-transform: uppercase; }
 .lr-zeigen { display: flex; justify-content: center; gap: .4rem; user-select: text; -webkit-user-select: text; }
-.lr-zeigen span { min-width: 3.6rem; padding: .35rem 0 .6rem; border: 3px solid var(--tinte); border-radius: 16px; background: linear-gradient(#ffe88a, #f5a92e); box-shadow: inset 0 3px 0 rgb(255 255 255 / .7), inset 0 -6px 0 rgb(150 70 10 / .28), 0 4px 0 var(--tinte); color: #fff; font-weight: 900; font-size: 2.5rem; line-height: 1; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lr-zeigen span { min-width: 3.6rem; padding: .35rem 0 .6rem; border: 3px solid var(--tinte); border-radius: 16px; background: linear-gradient(#ffe88a, #f5a92e); box-shadow: inset 0 3px 0 rgb(255 255 255 / .7), inset 0 -6px 0 rgb(150 70 10 / .28), 0 4px 0 var(--tinte); color: #fff; font-weight: 900; font-size: 2.5rem; line-height: 1; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .lr-gegen { font-weight: 800; font-size: 1.15rem; }
 .lr-zahl { color: #ffd23c; font-weight: 900; font-size: 9rem; line-height: 1; text-shadow: none; -webkit-text-stroke: 9px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 6px 0 var(--tinte)); }
 .lr-status { position: relative; color: var(--leise); font-size: .9rem; font-weight: 600; }
@@ -621,7 +632,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 /* Wettrennen im Lauf: Stand des Gegners, Attacken, Zuschauen */
 .lauf-rennen-leiste { position: absolute; top: calc(var(--so) + 7.1rem); left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; box-sizing: border-box; max-width: calc(100% - 16px); color: #fff; font-size: .86rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .lauf-rahmen:has(.lauf-rennen-leiste:not([hidden])) .lauf-warnung { top: max(21%, calc(var(--so) + 10rem)); }
-.rl-ich, .rl-er { min-height: 28px; display: flex; align-items: center; gap: .15rem; padding: 0 1rem 0 .75rem; border: 2.5px solid var(--tinte); border-radius: 99px 0 0 99px; margin-right: -.6rem; background: linear-gradient(#7fb4f5, #4a6fd6); text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.rl-ich, .rl-er { min-height: 28px; display: flex; align-items: center; gap: .15rem; padding: 0 1rem 0 .75rem; border: 2.5px solid var(--tinte); border-radius: 99px 0 0 99px; margin-right: -.6rem; background: linear-gradient(#7fb4f5, #4a6fd6); text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .rl-er { min-width: 0; padding: 0 .75rem 0 1rem; border-radius: 0 99px 99px 0; margin: 0 0 0 -.6rem; background: linear-gradient(#ff9db1, #dd4b78); }
 .rl-er > span { overflow: hidden; text-overflow: ellipsis; padding: 3px 0; }
 .rl-abstand { position: relative; z-index: 1; flex: none; padding: .35rem .7rem .4rem; border: 2.5px solid var(--tinte); border-radius: 99px; background: var(--creme); color: var(--tinte); font-weight: 900; line-height: 1; }
@@ -631,9 +642,9 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-angriffe button { position: relative; width: 64px; height: 64px; padding: 0; border: 3px solid var(--tinte); border-radius: 50%; background: linear-gradient(#ffb25a, #e0662f); box-shadow: inset 0 3px 0 rgb(255 255 255 / .55), inset 0 -6px 0 rgb(var(--tinte-rgb) / .25), 0 5px 0 var(--tinte), 0 9px 12px rgb(var(--tinte-rgb) / .35); color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; animation: angriff-neu .5s ease-out; }
 .lauf-angriffe button[data-typ="halb"] { background: linear-gradient(#cf8bf0, #8a45bd); }
 .lauf-angriffe button[data-typ="eis"] { background: linear-gradient(#8fdcff, #3f86dc); }
-.lauf-angriffe button > span { height: 38px; display: grid; place-items: center; font-size: 2rem; line-height: 1; font-weight: 900; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-angriffe button > span { height: 38px; display: grid; place-items: center; font-size: 2rem; line-height: 1; font-weight: 900; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .lauf-angriffe span .sy { font-size: 40px; }
-.lauf-angriffe small { margin-top: -4px; font-size: .7rem; font-weight: 800; line-height: 1.1; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-angriffe small { margin-top: -4px; font-size: .7rem; font-weight: 800; line-height: 1.1; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .lauf-angriffe button:active { transform: translateY(3px) scale(.96); }
 /* Konter: immer da, grau mit Ladefüllung, farbig sobald nutzbar, leuchtend solange er wartet */
 .lauf-angriffe .lauf-konter { --l: 0; animation: none; cursor: default; background: conic-gradient(#e79a35 calc(var(--l) * 1turn), #75709a 0); }
@@ -711,7 +722,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .fo-balken { margin-left: .8rem; }
 .du-balken > i, .fo-balken > i { position: absolute; inset: 0; border-radius: 99px; transform-origin: left; transition: transform .25s; background: linear-gradient(transparent 10%, rgb(255 255 255 / .42) 10% 38%, transparent 38%), linear-gradient(#ffe07a, #ffa53d 45%, #ff5f7f); }
 .du-balken > i { background: linear-gradient(transparent 10%, rgb(255 255 255 / .42) 10% 38%, transparent 38%), linear-gradient(#c9f27e, #63cf72 50%, #2fa36c); }
-.du-balken > span, .fo-balken > span { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .25rem; padding: 0 .8rem; font-weight: 800; font-size: .95rem; line-height: 1; color: #fff; white-space: pre; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.du-balken > span, .fo-balken > span { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .25rem; padding: 0 .8rem; font-weight: 800; font-size: .95rem; line-height: 1; color: #fff; white-space: pre; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .fo-balken > span { padding-left: 2rem; }
 .fo-balken > span .sy { position: absolute; left: -1rem; top: 50%; margin-top: -.5em; font-size: 2.9rem; }
 .du-balken > span { justify-content: flex-start; }
@@ -720,7 +731,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .du-balken.rechts > span { justify-content: flex-end; }
 .du-balken.rechts > i { background: linear-gradient(#ffb0c4, #f2608a 50%, #b04bb0); }
 .du-zeit, .fo-zeit { box-sizing: border-box; min-width: 50px; height: 50px; padding: 0 .3rem; display: grid; place-items: center; border: 3px solid var(--tinte); border-radius: 99px; background: var(--creme); box-shadow: inset 0 0 0 2.5px #fff, inset 0 -5px 0 2px rgb(214 160 116 / .4), 0 4px 0 rgb(var(--tinte-rgb) / .9); font-weight: 900; font-size: 1.4rem; line-height: 1; color: var(--tinte); font-variant-numeric: tabular-nums; }
-.du-herzen { position: absolute; top: calc(var(--so) + 9.6rem); left: 50%; transform: translateX(-50%); display: flex; align-items: center; font-size: 1.05rem; white-space: pre; font-weight: 800; color: #fff; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.du-herzen { position: absolute; top: calc(var(--so) + 9.6rem); left: 50%; transform: translateX(-50%); display: flex; align-items: center; font-size: 1.05rem; white-space: pre; font-weight: 800; color: #fff; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .du-herzen .sy { font-size: 1.9rem; }
 .du-bahn { position: absolute; left: 0; right: 0; top: 27%; height: 5rem; pointer-events: auto; touch-action: none; cursor: pointer; }
 .du-ziel { position: absolute; left: 22%; top: 50%; width: 4.8rem; height: 4.8rem; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #fff; background: rgb(255 255 255 / .16); box-shadow: 0 0 0 3px rgb(var(--tinte-rgb) / .3), 0 0 22px rgb(255 255 255 / .5); transition: border-color .15s, box-shadow .15s; }
@@ -729,7 +740,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .duell.fehler .du-ziel { border-color: #ff4a66; box-shadow: 0 0 0 6px rgb(255 74 102 / .45); }
 .duell.gesperrt .du-ziel { border-style: dashed; border-color: #cfc8de; background: rgb(var(--tinte-rgb) / .4); box-shadow: none; }
 .duell.gesperrt .du-knoepfe button { filter: grayscale(.8); opacity: .55; }
-.du-buchstabe { position: absolute; top: 50%; width: 3.8rem; height: 3.8rem; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--tinte); box-sizing: border-box; font-weight: 900; font-size: 2.1rem; line-height: 1; color: #fff; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; box-shadow: inset 0 3px 0 rgb(255 255 255 / .55), inset 0 -6px 0 rgb(var(--tinte-rgb) / .3), 0 4px 0 var(--tinte); }
+.du-buchstabe { position: absolute; top: 50%; width: 3.8rem; height: 3.8rem; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--tinte); box-sizing: border-box; font-weight: 900; font-size: 2.1rem; line-height: 1; color: #fff; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; box-shadow: inset 0 3px 0 rgb(255 255 255 / .55), inset 0 -6px 0 rgb(var(--tinte-rgb) / .3), 0 4px 0 var(--tinte); }
 .du-buchstabe.a, .du-knoepfe button[data-b="A"] { background: linear-gradient(150deg, #6d8df5, #3f55c4); }
 .du-buchstabe.b, .du-knoepfe button[data-b="B"] { background: linear-gradient(150deg, #ff7f9c, #d83a66); }
 .du-buchstabe.weg { animation: du-pop .3s ease-out forwards; }
@@ -737,7 +748,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 @keyframes du-pop { to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
 @keyframes du-weg { to { transform: translate(-50%, 30%) scale(.6); opacity: 0; } }
 .du-knoepfe { position: absolute; bottom: calc(var(--su) + 1rem); left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 6%; }
-.du-knoepfe button { pointer-events: auto; width: 5.6rem; height: 5.6rem; border-radius: 50%; border: 3.5px solid var(--tinte); font: inherit; font-weight: 900; font-size: 2.7rem; line-height: 1; color: #fff; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; box-shadow: inset 0 4px 0 rgb(255 255 255 / .55), inset 0 -10px 0 rgb(var(--tinte-rgb) / .3), 0 7px 0 var(--tinte), 0 16px 22px rgb(var(--tinte-rgb) / .35); cursor: pointer; touch-action: manipulation; }
+.du-knoepfe button { pointer-events: auto; width: 5.6rem; height: 5.6rem; border-radius: 50%; border: 3.5px solid var(--tinte); font: inherit; font-weight: 900; font-size: 2.7rem; line-height: 1; color: #fff; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; box-shadow: inset 0 4px 0 rgb(255 255 255 / .55), inset 0 -10px 0 rgb(var(--tinte-rgb) / .3), 0 7px 0 var(--tinte), 0 16px 22px rgb(var(--tinte-rgb) / .35); cursor: pointer; touch-action: manipulation; }
 .du-knoepfe button:active { transform: scale(.92); }
 .du-knoepfe small { display: block; font-size: .7rem; font-weight: 600; }
 .lauf-rahmen.touch .du-knoepfe small { display: none; }
@@ -926,7 +937,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 @media (hover: hover) { .ld-pin:not(.hoch, .ld-geschenk, .ld-herz, .ld-auftrag):hover { background: var(--papier); } }
 
 /* Dorf im Kleid der Bausteine: Tafel, Band, Plaketten mit Tintenrand */
-.ld-titel { font-weight: 900; font-size: 1.55rem; letter-spacing: 0; color: #fff; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.ld-titel { font-weight: 900; font-size: 1.55rem; letter-spacing: 0; color: #fff; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .ld-werte { gap: .45rem; margin-top: .3rem !important; font-weight: 900; }
 .ld-werte :is(.ld-sterne, .ld-herzen) { display: inline-flex; align-items: center; gap: .3rem; min-height: 30px; padding: 0 .7rem 0 .4rem; border: 2.5px solid var(--tinte); border-radius: 99px; background: var(--creme); color: var(--tinte); font-weight: 900; font-size: .98rem; line-height: 1; -webkit-text-stroke: 0; text-shadow: none; box-shadow: 0 3px 0 var(--tinte); }
 .ld-werte .sy { font-size: 1.35rem; }
@@ -940,7 +951,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-stufe i { font-size: 1.75rem; } .ld-stufe i:not(.da) .sy { filter: grayscale(1) brightness(.75); opacity: .3; }
 .ld-karte:not(.wege) .ld-weg li { font-weight: 700; text-wrap: balance; } .ld-weg li > i { font-weight: 900; }
 .ld-nutzen { font-weight: 800; }
-.lauf-rahmen .ld-karte :is(.ld-bauen, .ld-los) { color: #fff; font-weight: 900; font-size: 1.25rem; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.lauf-rahmen .ld-karte :is(.ld-bauen, .ld-los) { color: #fff; font-weight: 900; font-size: 1.25rem; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .ld-ziel { padding: .55rem .6rem .7rem .9rem; border: 3px solid var(--tinte); background: var(--creme); box-shadow: var(--kante-leise); }
 .ld-ziel:active { transform: translateY(3px); }
 .ld-ziel > i { font-size: 2.3rem; } .ld-ziel b { font-weight: 800; } .ld-ziel small { font-weight: 600; }
@@ -957,8 +968,8 @@ body.spiel-offen .seiten-schnee { display: none; }
 .ld-rede.klein { max-width: none; padding: .22rem .6rem; border-width: 2px; border-radius: 12px; font-size: .76rem; white-space: nowrap; box-shadow: 0 2px 0 var(--tinte); }
 .ld-rede.klein::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -5px; background: inherit; border: solid var(--tinte); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .ld-emo { font-size: 1.75rem; }
-.ld-zeit b { font-weight: 900; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: 0; } .ld-zeit small { font-weight: 800; text-shadow: none; -webkit-text-stroke: 4px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
-.ld-mehr .ld-start { font-weight: 900; color: #ffe07a; text-shadow: none; -webkit-text-stroke: 7px var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.ld-zeit b { font-weight: 900; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: 0; } .ld-zeit small { font-weight: 800; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.ld-mehr .ld-start { font-weight: 900; color: #ffe07a; text-shadow: var(--umriss-dick); -webkit-text-stroke: var(--kontur-dick) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .ld-fertig.tafel { background: var(--creme); padding: 1.2rem 1.2rem 1.5rem; } .ld-ergebnis { font-weight: 900; } .ld-best { font-weight: 800; }
 .ld-bestellung { border: 3px solid var(--tinte); background: var(--creme); box-shadow: 0 4px 0 var(--tinte); }
 .ld-zutaten button { border: 3px solid var(--tinte); background: var(--creme); box-shadow: var(--kante-leise); }
