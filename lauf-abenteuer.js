@@ -3,6 +3,13 @@
 // Gespeichert wird in konto.abenteuer: k { Kennung der Strecke: Bits 1 im Ziel, 2 Aufgabe, 4 alle Ballons }, film (1 = Anfang gesehen, 2 = Schluss gesehen). Kennungen nie ändern.
 
 import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=2";
+import { modelle } from "./studio-modell.js?v=1";
+import { sy, setze as symbolText } from "./symbole/symbole.js?v=1";
+import { insel, ORTE, START, BAD } from "./abenteuer-insel.js?v=1";
+let MO = {}; export async function vorbereiten(T) {
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = new URL("./abenteuer.css?v=1", import.meta.url); const da = new Promise((ok) => { css.onload = css.onerror = ok; }); document.head.append(css);
+  [MO] = await Promise.all([modelle(T, "abenteuer"), da]);
+}   // vor abenteuer(K) abwarten
 
 // laenge = Nummer des Abschnitts mit dem Ziel, typen = Hindernisse, seed = feste Strecke, lang = Länge jedes Abschnitts, luft = Meter zusätzlich zwischen zwei Hindernissen (sonst 5)
 export const STRECKEN = [
@@ -32,19 +39,10 @@ export function abenteuer(K) {
     b.add(SO.rohr(p, .02 * gr, 16, 4), "#fff0d4", { ao: 0 }); const ry = -Math.atan2(z[2] - a[2], z[0] - a[0]);
     for (let i = 0; i < n; i++) { const t = (i + .5) / n; b.add(wimpelForm(.17 * gr, .38 * gr), BUNT[i % 5], { x: a[0] + (z[0] - a[0]) * t, y: a[1] + (z[1] - a[1]) * t - 4 * durch * t * (1 - t), z: a[2] + (z[2] - a[2]) * t, ry, ao: 0, art: 3 }); }
   }
-  // Festtorte: drei Böden mit Guss, Kirschen und Kerzen, steht auf y = 0
-  function torteBauen(b, gr = 1, o = {}) {                // o.fern: gröber, für die Torte auf dem fahrenden Auto
-    const F = o.fern, KU = F ? [5, 4] : [7, 5], seg = F ? 14 : 20, m = matrix(o.x || 0, o.y || 0, o.z || 0, 0, gr); b.add(rzyl(.78, .78, .06, .03, 20), "#fff4e0", { in: m, y: .03, ao: .1 });
-    [[.66, .34, "#ff9ab4", .06], [.48, .3, "#fff1d6", .4], [.3, .26, "#ff9ab4", .7]].forEach(([r, h, f, y], k) => {
-      b.add(rzyl(r, r, h, .05, seg), f, { in: m, y: y + h / 2, oben: f, ao: .2 }).add(rzyl(r + .02, r + .02, .09, .04, seg), k === 1 ? "#ff7a9c" : "#ffffff", { in: m, y: y + h - .02, ao: 0 });
-      const n = 12 - k * 3; for (let i = 0; i < n; i++) { const w = i / n * PI * 2; b.add(kugel(.055, ...KU), k === 1 ? "#ff7a9c" : "#ffffff", { in: m, x: cos(w) * (r + .01), z: sin(w) * (r + .01), y: y + h - .08 - (i % 2) * .05, sy: 1.5, ao: 0 }); if (k < 2 && i % 2) b.add(kugel(.06, ...(F ? [6, 4] : [8, 6])), "#e0304a", { in: m, x: cos(w) * (r - .08), z: sin(w) * (r - .08), y: y + h + .06, oben: "#ff7a7a", ao: 0 }); }
-    });
-    for (let i = 0; i < 5; i++) { const w = i / 5 * PI * 2; b.add(rzyl(.022, .022, .2, .005, F ? 5 : 7), BUNT[i], { in: m, x: cos(w) * .17, z: sin(w) * .17, y: 1.06, ao: 0 }).add(kugel(.032, ...(F ? [5, 4] : [7, 6])), "#ffd23f", { in: m, x: cos(w) * .17, z: sin(w) * .17, y: 1.2, sy: 1.6, oben: "#fff6c0", ao: 0 }); }
-    return b;
-  }
+  const torteNetz = (gr, fern) => { const m = new T.Mesh(fern ? MO["festtorte~fern"] || MO.festtorte : MO.festtorte, W.dingFarbe); m.scale.setScalar(gr); m.castShadow = m.receiveShadow = true; return m; };
   // Anja (oder Marlena) sitzt auf dem Auto, die Torte steht hinten drauf
   function gespann(fern = false) {
-    const w = rutschauto(T, SO, false, fern), f = K.verfolgerBauen(), t = torteBauen(new Bau(), .72, { fern }).netz(M.glanz); f.gruppe.position.set(0, .1, .18); w.k.add(f.gruppe); t.position.set(0, .95, 1.12); w.k.add(t);
+    const w = rutschauto(T, SO, false, fern), f = K.verfolgerBauen(), t = torteNetz(.78, fern); f.gruppe.position.set(0, .1, .18); w.k.add(f.gruppe); t.position.set(0, .95, 1.12); w.k.add(t);
     if (handy) { t.castShadow = false; f.gruppe.traverse((o) => { o.castShadow = false; }); }   // der Schatten des Autos reicht
     return { ...w, fahrer: f, torte: t, wer: f.wer };
   }
@@ -58,6 +56,8 @@ export function abenteuer(K) {
     else if (art === "klatschen") { k.rotation.z = sin(t * 3) * .04; const w = abs(sin(t * 8)); A.forEach((a, i) => { a.oben.rotation.set(1.15, 0, (i ? -1 : 1) * (.32 - w * .3)); a.unten.rotation.x = .7; }); }
     else if (art === "schreck") { k.rotation.x = .12; k.position.y = max(0, sin(min(1, staerke) * PI)) * .3; A.forEach((a, i) => { a.oben.rotation.z = (i ? 1 : -1) * 2.1; a.unten.rotation.x = 1; }); }
     else if (art === "sitz") { k.rotation.x = -.08 + sin(t * 9) * .015; B.forEach((b, i) => { b.oben.rotation.set(1.42, 0, (i ? 1 : -1) * .34); b.unten.rotation.x = -.35; }); A.forEach((a, i) => { a.oben.rotation.set(1.12, 0, (i ? -1 : 1) * .12); a.unten.rotation.x = .35; }); }
+    else if (art === "hoppt") { const h = staerke; k.rotation.x = -.12 * h; A.forEach((a, i) => { a.oben.rotation.set(.3, 0, (i ? 1 : -1) * (.3 + 1.7 * h)); a.unten.rotation.x = .3; }); B.forEach((b, i) => { b.oben.rotation.x = (i % 2 ? .75 : .35) * h; b.unten.rotation.x = -1.1 * h; }); }
+    else if (art === "winkt") { k.rotation.z = sin(t * 4) * .03; const a = A[1]; if (a) { a.oben.rotation.set(.2, 0, 2.5 + sin(t * 11) * .3); a.unten.rotation.x = .3; } }
     else if (art === "hebt") { A.forEach((a, i) => { a.oben.rotation.set(2.55, 0, (i ? 1 : -1) * .1); a.unten.rotation.x = .25; }); B.forEach((b, i) => { b.oben.rotation.x = i ? -.12 : .12; }); k.rotation.z = sin(t * 5) * .04; }
     else if (art === "fliegt") { A.forEach((a, i) => { a.oben.rotation.set(sin(t * 20 + i * 2) * .5, 0, (i ? 1 : -1) * 2); }); B.forEach((b, i) => { b.oben.rotation.x = .8 + (i ? s : -s) * .4; b.unten.rotation.x = -.5; }); }
     else { k.rotation.z = sin(t * 1.8) * .025; }
@@ -106,14 +106,18 @@ export function abenteuer(K) {
     for (const b of ballons) b.visible = true;
     if (an.typen.includes("wasser") && !wasserNetz) { wasserNetz = new T.InstancedMesh(kugel(1, 7, 5), new T.MeshBasicMaterial({ color: "#c8f0ff", transparent: true, opacity: .85, fog: false }), TROPFEN); wasserNetz.frustumCulled = false; L.add(wasserNetz); }
     if (wasserNetz) wasserNetz.count = 0;
-    if (an.wagen) { if (!wagen || wagen.wer !== jagd()) { if (wagen) L.remove(wagen.g); wagen = gespann(handy); L.add(wagen.g); K.waermen(wagen.g); } Object.assign(G, { abst: an.wagen - 9, soll: an.wagen, quer: 0, zq: 0, neu: true, warte: 2.4, runde: 0, welle: 0, ball: null, luecke: 0, treffer: 0, kreisel: 0, sieg: 0, hupe: 0, fehl: false }); wagen.torte.visible = true; wagen.k.rotation.set(0, 0, 0); wagen.k.position.set(0, 0, 0); }
-    if (wagen) wagen.g.visible = !!an.wagen;
+    if (an.wagen) { if (!wagen || wagen.wer !== jagd()) { if (wagen) L.remove(wagen.g); wagen = gespann(true); L.add(wagen.g); K.waermen(wagen.g); } Object.assign(G, { abst: an.wagen - 9, soll: an.wagen, quer: 0, zq: 0, neu: true, warte: 2.4, runde: 0, welle: 0, ball: null, luecke: 0, treffer: 0, kreisel: 0, sieg: 0, hupe: 0, fehl: false }); wagen.torte.visible = true; wagen.k.rotation.set(0, 0, 0); wagen.k.position.set(0, 0, 0); }
+    if (wagen) wagen.g.visible = !!an.wagen; if (an.wagen) { klotzBauen(); G.wackel = 0; } if (an.kampf) K.deko(.55);   // Bühne statt Dickicht: die Tribünen brauchen die Dreiecke
   }
   const HUEPF = ["balken", "pfuetze", "ball"];
   function verteilen(ab, setze) {
     if (!an || ab.nr > an.laenge) return;
     if (ab.nr === an.laenge) { const m = new T.Mesh(torBauen(), M.matt); m.castShadow = true; setze(m, 22, 0); dinge.push({ art: "ziel", nr: ab.nr, s: 22, mesh: m }); for (let i = 0; i < 6; i++) K.stern(ab, 10 + i * 1.6, 0); return; }
-    if (an.kampf) return;
+    if (an.kampf) {                                       // Festbogen und Strohbanden mit Wimpeln an beiden Seiten
+      if (MO.bogen) { const g = new T.Group(), m = new T.Mesh(MO.bogen, W.dingFarbe); m.scale.set(1.12, 1.18, 1.12); g.add(m); setze(g, 27, 0); }
+      if (MO.bande) for (let s = 14; s < ab.L - 14; s += 9.5) for (const q of [-1, 1]) { const g = new T.Group(), m = new T.Mesh(MO.bande, W.dingFarbe), [, z0] = K.punkt(ab, s - 2, 0), [, z1] = K.punkt(ab, s + 2, 0); m.rotation.x = Math.atan((LK.wegHoehe(z1) - LK.wegHoehe(z0)) / 4); g.add(m); setze(g, s + (q > 0 ? 3 : 0), q * (H + 1.05)); }
+      return;
+    }
     const mindest = min(18, 9 + ab.nr * .5) * .95 + (an.luft || (an.wagen ? 13 : 5)); let s = ab.erster ? 30 : 14, erst = true;   // am Anfang Zeit, die Aufgabe zu lesen
     if (ab.erster && an.id === "w1-tor") for (let i = 0; i < 6; i++) K.stern(ab, 12 + i * 1.5 + (i > 2 ? 2 : 0), i > 2 ? 1 : 0);
     while (s < ab.L - 12) {
@@ -140,10 +144,21 @@ export function abenteuer(K) {
   // ---------- Rutschauto auf der Strecke ----------
   // Ein Wurf braucht eine Landestelle weit genug vor und hinter der Ecke, sonst wartet Anja damit
   function landeplatz(abst) { const o = wo(abst, 0); return o.ab && o.s > (an.kampf ? 14 : 9) && o.s < o.ab.L - 13 && !K.hindernisse.some(h => h.nr === o.ab.nr && abs(h.s - o.s) < 7.5) && !(o.ab.nr >= an.laenge) ? o : null; }
+  // Warnstreifen auf der Spur, in die geworfen wird: Pfeile laufen auf die Figur zu, solange der Turm fliegt und kurz danach
+  let streifenBild = null, streifen = [], klotz = null;
+  function streifenLegen(o, sp) {
+    if (!streifenBild) {
+      const c = document.createElement("canvas"); c.width = 64; c.height = 128; const g = c.getContext("2d"); g.fillStyle = "rgba(255,70,60,.42)"; g.fillRect(3, 0, 58, 128); g.fillStyle = "#fff2c8"; for (const y of [0, 64]) { g.beginPath(); g.moveTo(10, y + 14); g.lineTo(32, y + 38); g.lineTo(54, y + 14); g.lineTo(54, y + 30); g.lineTo(32, y + 54); g.lineTo(10, y + 30); g.fill(); }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapT = T.RepeatWrapping; t.repeat.set(1, 2.6);
+      streifenBild = { t, g: new T.PlaneGeometry(1.35, 8, 1, 1).rotateX(-PI / 2), m: new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, opacity: .9 }) };
+    }
+    const g = new T.Group(), m = new T.Mesh(streifenBild.g, streifenBild.m), [, z0] = K.punkt(o.ab, o.s - 8, 0), [, z1] = K.punkt(o.ab, o.s, 0); m.renderOrder = 2; m.rotation.x = Math.atan((LK.wegHoehe(z1) - LK.wegHoehe(z0)) / 8); g.add(m); K.setze(o.ab, g, o.s - 4.3, sp * SPUR, .1); streifen.push({ g, m, t: 1.7 });
+  }
+  function klotzBauen() { if (klotz && klotz.parent === wagen.k) return; klotz = W.hindernis("kloetze"); klotz.scale.setScalar(.5); klotz.visible = false; klotz.traverse((o) => { o.castShadow = false; }); wagen.k.add(klotz); }
   function werfen(spuren, o) {
     for (const sp of spuren) {
       const m = W.hindernis("kloetze"), r = marke(RING_ROT, FL_ROT); W.schattenSparen(m); K.setze(o.ab, r, o.s, sp * SPUR, .07); K.setze(o.ab, m, o.s, sp * SPUR); const nach = m.position.clone(), von = wagen.torte.getWorldPosition(V()); von.y += .2; m.position.copy(von);
-      fluege.push({ m, von, nach, t: 0, dauer: .6, hoch: 2.2, ring: r });
+      fluege.push({ m, von, nach, t: 0, dauer: .6, hoch: 2.2, ring: r }); streifenLegen(o, sp);
     }
     K.hindernisse.push({ nr: o.ab.nr, ab: o.ab, s: o.s, typ: "kloetze", art: "block", hoehe: 0, tiefe: .55, spuren, mesh: null, bew: null, getroffen: false }); ton.spur(); G.wurf = .45;
   }
@@ -172,11 +187,11 @@ export function abenteuer(K) {
     if (!G.sagte) { G.sagte = true; K.meldung("Der gelbe Ball!", "Lauf hinein, dann fliegt er nach vorn"); } ton.ring();
   }
   function schuss(d) {
-    d.weg = true; d.ring.visible = false; fluege = fluege.filter(f => f.m !== d.mesh); const m = d.mesh; L.attach(m); fluege.push({ m, von: m.position.clone(), nachWagen: true, t: 0, dauer: .5, hoch: 1.5, rollt: true, dann: treffer }); G.ball = null; G.warte = 3; ton.schubs(); K.wackeln(.18); K.freude(.6); K.funkeln(m.position, "#ffe05a", 10);
+    d.weg = true; d.ring.visible = false; fluege = fluege.filter(f => f.m !== d.mesh); const m = d.mesh; L.attach(m); fluege.push({ m, von: m.position.clone(), nachWagen: true, t: 0, dauer: .5, hoch: 1.5, rollt: true, dann: treffer }); G.ball = null; G.warte = 3; ton.schubs(); K.wackeln(.18); K.freude(.6); K.F.stoss("schwung", m.position, { farbe: "#fff0a8", zahl: 3 }); K.F.stoss("stern", m.position, { farbe: ["#ffd23c", "#fff6c0"], zahl: 10, kraft: 1.3 }); K.F.stups(.5);
   }
   function treffer() {
-    G.treffer = ++Z.wert; G.fehl = false; G.kreisel = 1; G.runde++; G.welle = 0; G.warte = 2.1; G.abst = max(8.5, G.abst - 4); ton.knall(); K.wackeln(.35); wagen.g.getWorldPosition(v2); v2.y += 1.2; for (const f of ["#ffe05a", "#ff7a5c", "#ffffff"]) K.funkeln(v2, f, 10); if (navigator.vibrate) navigator.vibrate(60);
-    if (Z.wert >= an.ziel) { G.sieg = .001; K.schutz(20); K.jubel(1.5); ton.rekord(); G.soll = 11; }
+    G.treffer = ++Z.wert; G.fehl = false; G.kreisel = 1; G.runde++; G.welle = 0; G.warte = 2.1; G.abst = max(8.5, G.abst - 4); ton.knall(); K.wackeln(.35); wagen.g.getWorldPosition(v2); v2.y += 1.2; K.F.stoss("strahl", v2, { farbe: ["#fff0a8", "#ffffff"], zahl: 10, kraft: 1.4 }); K.F.stoss("krume", v2, { farbe: ["#ee4f42", "#ffb52e", "#fff4e0"], zahl: 16, kraft: 1.6, gross: 1.4 }); K.F.stoss("stern", v2, { farbe: ["#ffd23c", "#ffffff"], zahl: 12, kraft: 1.3, gross: 1.3 }); K.F.ring({ x: v2.x, y: v2.y - .9, z: v2.z }, { farbe: "#ffe08a", von: .6, bis: 4.5, dauer: .6 }); K.F.ruck(Z.wert >= an.ziel ? .75 : .5); K.F.zeitlupe(.35, .3); G.wackel = 1; if (navigator.vibrate) navigator.vibrate(60);
+    if (Z.wert >= an.ziel) { G.sieg = .001; K.schutz(20); K.jubel(1.5); ton.rekord(); G.soll = 9.5; G.zq = 0; K.meldung("Torte gerettet!", "", "ziel"); }
     else { K.meldung(Z.wert === 1 ? "Treffer!" : "Noch einer!", Z.wert === 1 ? `„Na warte!“` : `${jagd()} wird wild`); ton.anja(); }
   }
   function wagenBild(dt, t) {
@@ -184,6 +199,11 @@ export function abenteuer(K) {
     if (G.neu) { g.position.copy(v1); g.rotation.y = yaw; G.neu = false; } else { v2.copy(g.position); g.position.lerp(v1, e(dt, 11)); drehen(g, yaw, e(dt, 6)); }
     G.kreisel = max(0, G.kreisel - dt / (G.sieg ? 2.4 : 1.1)); const kr = G.kreisel; wagen.k.rotation.set(sin(t * 17) * .012, (1 - weich(1 - kr)) * PI * (G.sieg ? 6 : 2), sin(t * 11) * .02 - lenk * .05 + sin(kr * PI) * .16); wagen.k.position.y = abs(sin(t * 13)) * .03 + sin(kr * PI) * .35;
     wagen.rollen(K.tempo * dt, max(-.45, min(.45, -lenk * .3))); haltung(wagen.fahrer, kr > .3 ? "fliegt" : "sitz", t); G.wurf = max(0, (G.wurf || 0) - dt);
+    // Ausholen: kurz vor dem Wurf hebt Anja den Turm über den Kopf
+    const holt = !G.sieg && !fertigZeit && kr < .3 && !G.ball && !(an.kampf && G.welle >= RUNDEN[min(2, G.runde)].wellen.length) && G.wurf <= 0 ? weich(1 - max(0, G.warte) / .55) : 0; if (klotz) { klotz.visible = holt > .05; klotz.position.set(0, 1.5 + .75 * holt, .3 + .35 * holt); klotz.rotation.set(-.25 * holt, .4, sin(t * 16) * .06); klotz.scale.setScalar(.2 + .3 * holt); } if (holt > .05) { wagen.fahrer.arme.forEach((q, i) => { q.oben.rotation.set(1.1 + 1.7 * holt, 0, (i ? 1 : -1) * .16); }); wagen.k.rotation.x -= .05 * holt; }
+    // Mit jedem Treffer fährt das Auto wackliger und qualmt mehr
+    const matt = an.kampf ? min(3, Z.wert) : 0; G.wackel = max(0, (G.wackel || 0) - dt * .7); if (matt) { wagen.k.rotation.z += sin(t * 9.5) * (.018 * matt + .07 * G.wackel); wagen.k.position.y += abs(sin(t * 12)) * .035 * matt; v3.set(.25, 1, -1.2).applyQuaternion(g.quaternion).add(g.position); K.F.spur("qualm", "rauch", v3, dt, 5 * matt, { farbe: ["#8a84b0", "#c8c0dc"], gross: .8 + .25 * matt, richtung: { x: 0, y: 1.6, z: 0 } }); if (G.wackel > .02 || G.sieg) { const w = t * 7; v3.set(cos(w) * .45, 2.35, .2 + sin(w) * .45).applyQuaternion(g.quaternion).add(g.position); K.F.spur("dusel", "stern", v3, dt, 16, { farbe: "#ffe05a", tempo: [0, .2], gross: .7 }); } }
+    if (G.sieg) { G.knall = (G.knall || 0) - dt; if (G.knall < 0) { G.knall = .3; const s = Math.random() < .5 ? -1 : 1; v3.set(s * (2 + Math.random() * 2.5), 3.4 + Math.random() * 2.4, -4 - Math.random() * 5).applyQuaternion(g.quaternion).add(g.position); const f = BUNT[floor(Math.random() * 5)]; K.F.stoss("strahl", v3, { farbe: [f, "#ffffff"], zahl: 9, kraft: 1.5 }); K.F.stoss("stern", v3, { farbe: [f, "#fff4c0"], zahl: 14, kraft: 1.7, gross: 1.2 }); v3.set(s * 2.6, .6, 3).applyQuaternion(g.quaternion).add(g.position); K.F.konfetti(v3, { zahl: 14, kraft: 1.3 }); } }
     if (kr > .3) wagen.fahrer.beine.forEach((b) => { b.oben.rotation.x = 1.4; }); else if (G.wurf > 0) { const a = wagen.fahrer.arme[1]; a.oben.rotation.set(2.9 * sin(G.wurf / .45 * PI), 0, .2); }
     if (!G.sieg && (G.rauch = (G.rauch || 0) - dt) < 0) { G.rauch = .16; v3.set(0, .3, 1.7).applyQuaternion(g.quaternion).add(g.position); K.dampf(v3.x, v3.y, v3.z); }
   }
@@ -203,7 +223,7 @@ export function abenteuer(K) {
     if (an && SAMMELN.includes(an.id) && !Z.erfuellt && !fertigZeit && (an.id === "w1-tor" ? K.sterne : Z.wert) >= an.ziel) erfuellt();
     if (an.wagen) gegner(dt);
     if (G.sieg && an && an.kampf) { const hier = K.abschnitte.find(a => a.nr === S.idx); if (hier && hier.L - S.s < 10) S.abbiegen = hier.dreh; G.sieg += dt;   // nach dem letzten Treffer biegt sie selbst ab, sonst bliebe sie an der Ecke hängen
-      if (G.sieg > 1.7) K.blende(min(1, (G.sieg - 1.7) / .5)); if (G.sieg > 2.3) { G.sieg = 0; Z.ergebnis = 1; const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: 1, gewonnen: true }); } }
+      if (G.sieg > 2.7) K.blende(min(1, (G.sieg - 2.7) / .45)); if (G.sieg > 3.2) { G.sieg = 0; Z.ergebnis = 1; const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: 1, gewonnen: true }); } }
   }
   // Strecken 1 bis 3: Aufgabe geschafft, das wird sofort gefeiert, und das Ziel rückt hinter die nächste Ecke
   const SAMMELN = ["w1-tor", "w1-wimpel", "w1-kueken"];
@@ -220,7 +240,7 @@ export function abenteuer(K) {
     K.meldung("Im Ziel!", ok ? "Aufgabe geschafft" : an.id === "w1-wasser" ? "Leider nass geworden" : an.id === "w1-gas" ? `${Z.stolper}-mal gestolpert` : `${w} von ${an.ziel} ${{ Sterne: "Sternen", Wimpel: "Wimpeln" }[sachen()] || sachen()}`);
   }
   const fertig = () => fertigZeit > 0 || G.sieg > 0;
-  function aufraeumen() { an = null; L.visible = false; for (const f of fluege) if (f.m.parent) f.m.parent.remove(f.m); for (const h of herden) L.remove(h.m); fluege = []; herden = []; dinge = []; G.sieg = 0; G.ball = null; fertigZeit = 0; }
+  function aufraeumen() { if (an && an.kampf) K.deko(1); for (const q of streifen) if (q.g.parent) q.g.parent.remove(q.g); streifen = []; if (klotz) klotz.visible = false; an = null; L.visible = false; for (const f of fluege) if (f.m.parent) f.m.parent.remove(f.m); for (const h of herden) L.remove(h.m); fluege = []; herden = []; dinge = []; G.sieg = 0; G.ball = null; fertigZeit = 0; }
 
   // Bauklötze oder Gebüsch: ein Ballon platzt, sie läuft weiter. Ohne Ballon ist die Strecke vorbei.
   function absturz(art) {
@@ -250,12 +270,13 @@ export function abenteuer(K) {
   function laufBild(dt, laeuft) {
     if (!an) return; const t = performance.now() / 1000, p = K.spieler.gruppe.position, yaw = K.spieler.gruppe.rotation.y;
     ballonGruppe.position.copy(p); ballonGruppe.rotation.y = yaw; ballons.forEach((b, i) => { b.position.set(.42 + i * .2, .95 + (i % 2) * .16, .12 + i * .12); b.rotation.set(-.35 - S.vy * .02 + sin(t * 3 + i * 2) * .09, 0, -.22 - i * .14 + sin(t * 2.3 + i) * .1); });
+    if (streifen.length) { streifenBild.t.offset.y += dt * 1.6; streifenBild.m.opacity = .72 + .22 * sin(t * 18); streifen = streifen.filter((q) => { q.t -= dt; q.m.scale.x = min(1, q.t * 5, (1.7 - q.t) * 9); if (q.t > 0) return true; if (q.g.parent) q.g.parent.remove(q.g); return false; }); }
     tropfenNr = 0;
     for (const d of dinge) {
       if (d.weg || d.nr < S.idx || d.nr > S.idx + 1) continue;
       if (d.art === "wimpel") { d.mesh.rotation.y = K.wegYaw(K.abschnitte.find(a => a.nr === d.nr) || { h: 0 }) + sin(t * 2.4 + d.s) * .35; d.mesh.children[0].position.y = sin(t * 3 + d.s) * .08; }
       else if (d.art === "kueken") { d.mesh.children.length; d.mesh.position.y = LK.wegHoehe(d.mesh.position.z) + abs(sin(t * 7 + d.s)) * .14; }
-      else if (d.art === "ball") { d.ring.scale.setScalar(1.45 + sin(t * 9) * .16); if (!fluege.some(f => f.m === d.mesh)) d.mesh.rotation.y += dt * 2; }
+      else if (d.art === "ball") { d.ring.scale.setScalar(1.45 + sin(t * 9) * .16); K.F.spur("ball", "glitzer", { x: d.ring.position.x, y: d.ring.position.y + .4 + Math.random() * 1.6, z: d.ring.position.z }, dt, 22, { farbe: ["#fff0a0", "#ffd23c"], gross: 1.5, weite: .7, richtung: { x: 0, y: 1.4, z: 0 } }); if (!fluege.some(f => f.m === d.mesh)) d.mesh.rotation.y += dt * 2; }
       else if (d.art === "wasser") {
         const weit = d.nr === S.idx ? d.s - S.s : 40; if (weit < -3 || weit > 34) { for (const q of d.teile) q.ring.visible = weit > 0; continue; }
         for (const q of d.teile) {
@@ -272,65 +293,41 @@ export function abenteuer(K) {
     }
     fluege = fluege.filter((f) => {
       f.t = min(1, f.t + dt / f.dauer); const n = f.nachWagen ? wagen.g.getWorldPosition(v2).setY(wagen.g.position.y + 1) : f.nach; f.m.position.lerpVectors(f.von, n, f.t); f.m.position.y += (f.huepft ? abs(sin(f.t * PI * 4)) * .4 : 4 * f.hoch * f.t * (1 - f.t)); if (f.rollt) { f.m.rotation.x -= dt * 12; } else if (!f.huepft) f.m.rotation.y += dt * 6 * (1 - f.t);
-      if (f.t < 1) return true; if (f.ring) f.ring.visible = false; if (f.nachWagen || f.ende) L.remove(f.m); else if (!f.rollt) { K.dampf(n.x, n.y + .2, n.z); if (n.distanceTo(p) < 22) ton.schritt(.8); } if (f.dann) f.dann(); return false;
+      if (f.t < 1) return true; if (f.ring) f.ring.visible = false; if (f.nachWagen || f.ende) L.remove(f.m); else if (!f.rollt) { K.dampf(n.x, n.y + .2, n.z); K.F.stoss("krume", { x: n.x, y: n.y + .15, z: n.z }, { farbe: ["#e8c890", "#c89a6a"], zahl: 7, kraft: 1.1 }); K.F.ring({ x: n.x, y: n.y + .08, z: n.z }, { farbe: "#ffd0a0", von: .5, bis: 1.7, dauer: .35 }); if (!K.F.ruhig()) K.F.ruck(.14); if (n.distanceTo(p) < 22) ton.schritt(.8); } if (f.dann) f.dann(); return false;
     });
     if (an.wagen && wagen) wagenBild(dt, t);
   }
 
   // ---------- Bühne: der Garten von oben, zugleich Schauplatz der Filmszenen ----------
-  const B = new T.Group(); B.visible = false; K.szene.add(B); let gebaut = false, wasser = null, gaeste = [], buehneAuto = null, buehneTorte = null, scheiben = [], tischTorte = null;
-  const ORTE = [[-1.6, 8.2], [2.5, 5], [-2.6, 1.6], [2.4, -1.9], [-2.2, -5.4], [1.5, -9.2]], START = [0, 12.4], BAD = [3.1, -11.6], WEG = (() => { const k = new T.CatmullRomCurve3([START, ...ORTE].map(([x, z]) => V(x, 0, z)), false, "catmullrom", .5); return k.getPoints(140); })();
-  const wegAn = (x, z) => { let d = 9; for (let i = 0; i < WEG.length; i += 2) d = min(d, hypot(WEG[i].x - x, WEG[i].z - z)); return min(d - .62, hypot(x - START[0], (z - 14.4) * .9) - 3.6, hypot(x - BAD[0], z - BAD[1]) - 2.1); };
+  const B = new T.Group(); B.visible = false; K.szene.add(B); let gebaut = false, himmel = null, festplatz = null, gaeste = [], buehneAuto = null, buehneTorte = null, tischTorte = null;
+  let I = null, WEG = null;
   function bauen() {
-    gebaut = true; const b = new Bau(), gl = new Bau(), zw = new Bau(), fest = W.weihnachten;
-    { const h = SO.aussicht(new T.CylinderGeometry(80, 80, 170, 40, 1, true).translate(0, 40, 0), { ...SO.AUSSICHT.tag, ort: [.2, .24] }); B.add(h); }   // Naht des Himmels liegt genau bei +z, Filmkameras schauen nie gerade dorthin
-    B.add(new Bau().add(new T.PlaneGeometry(90, 90, handy ? 96 : 130, handy ? 96 : 130).rotateX(-PI / 2), fest ? "#e4eef8" : "#62b45e", { ao: 0, fn: (f, o) => { f.lerp(C.set(fest ? "#ffffff" : "#c4e070"), (.5 + .5 * sin(o.x * .9 + sin(o.z * .7) * 1.6)) * .5); if (abs(o.x) > 14 || abs(o.z) > 24) return; const w = wegAn(o.x, o.z) + sin(o.x * 5 + o.z * 3) * .05; if (w < .25) f.lerp(C.set("#f2dcae"), min(1, (.25 - w) / .3)); } }).netz(M.matt, false));
-    // Kita-Haus mit rundem Tor, Fenstern und bunten Dachziegeln
-    const haus = matrix(-5.6, 0, -13.6, .35); b.add(rbox(6, 3, 3.6, .12, 2), "#ffe2b0", { in: haus, y: 1.5, oben: "#fff2d8", art: 4 });
-    b.add(new T.CylinderGeometry(.05, 3.6, 2.1, 4, 1).rotateY(PI / 4), "#e0604c", { in: haus, y: 4, sx: 1.28, sz: .82, oben: "#ff9a78", ao: .3 }).add(rbox(.5, 1.2, .5, .06, 1), "#fff1d6", { in: haus, x: 1.5, y: 4.4, z: -.3 });
-    gl.add(SO.bogen(1.1, 1.9), "#4fa0c8", { in: haus, y: 0, z: 1.82, ao: 0 }); b.add(SO.bogenRahmen(1.1, 1.9, .14, .1), "#ffffff", { in: haus, z: 1.8, ao: 0 });
-    for (const x of [-1.9, 1.9]) { gl.add(rbox(1.1, 1, .06, .03, 1), "#8fd4ee", { in: haus, x, y: 1.65, z: 1.82, oben: "#d8f6ff", ao: 0 }); b.add(rbox(1.34, .12, .24, .04, 1), "#ffffff", { in: haus, x, y: 1.08, z: 1.88, ao: 0 }).add(rbox(.07, 1, .1, .02, 1), "#ffffff", { in: haus, x, y: 1.65, z: 1.86, ao: 0 }); for (let i = 0; i < 4; i++) gl.add(kugel(.12, 8, 6), BUNT[i], { in: haus, x: x - .42 + i * .28, y: 1.24, z: 1.96, ao: 0 }); }
-    // Gartentor bei der ersten Strecke
-    const tor = matrix(ORTE[0][0] - .1, 0, ORTE[0][1] - 1.35, .55); for (const s of [-1, 1]) b.add(rzyl(.12, .1, 1.7, .04, 12), "#fff4e0", { in: tor, x: s * .95, y: .85, art: 2 }).add(kugel(.16, 10, 8), "#ffb93e", { in: tor, x: s * .95, y: 1.75, ao: 0 }); b.add(SO.rohr([[-.95, 1.6, 0], [-.6, 2.15, 0], [0, 2.35, 0], [.6, 2.15, 0], [.95, 1.6, 0]], .07, 20, 7), "#4f9f5a", { in: tor, art: 1, ao: 0 }); for (let i = 0; i < 7; i++) { const w = PI * (i + .5) / 7; gl.add(kugel(.11, 8, 6), BUNT[i % 5], { in: tor, x: -cos(w) * .92, y: 1.62 + sin(w) * .72, z: .06, ao: 0 }); }
-    // Wimpelpfosten, Kükenstall, Rasensprenger, Reifenspur, Planschbecken
-    { const [x, z] = ORTE[1]; for (const s of [-1, 1]) b.add(rzyl(.07, .06, 2, .02, 9), "#fff4e0", { x: x + .4 + s * 1.5, y: 1, z: z - 1.1 + s * .3, art: 2 }); kette(zw, [x - 1.1, 1.95, z - 1.4], [x + 1.9, 1.95, z - .8], .3, 8, 1.1); }
-    { const m = matrix(ORTE[2][0] - 1.9, 0, ORTE[2][1] - .7, .7); b.add(rbox(1.5, 1, 1.1, .06, 1), "#e8a860", { in: m, y: .7, oben: "#ffd49a", art: 2 }).add(rbox(1.9, .1, .9, .04, 1), "#d9584c", { in: m, y: 1.44, z: .36, rx: .55, ao: 0 }).add(rbox(1.9, .1, .9, .04, 1), "#d9584c", { in: m, y: 1.44, z: -.36, rx: -.55, ao: 0 }); gl.add(new T.CircleGeometry(.27, 18), "#5a3a3a", { in: m, y: .62, z: .565, ao: 0 }); for (const [a, c] of [[.9, 1], [.3, 1.35], [1.3, .5]]) { const k = matrix(ORTE[2][0] - 1.9 + a, 0, ORTE[2][1] - .7 + c, a * 3); b.add(kugel(.2, 10, 8), "#ffc22e", { in: k, y: .2, sz: 1.2, oben: "#fff08a" }).add(kugel(.14, 9, 7), "#ffd04a", { in: k, y: .43, z: -.13, ao: 0 }).add(kugel(.05, 6, 5), "#ff7a2e", { in: k, y: .42, z: -.28, ao: 0 }); } }
-    { const [x, z] = ORTE[3]; gl.add(rzyl(.24, .2, .14, .04, 14), "#e8392f", { x: x + 1.6, y: .07, z: z - .5 }).add(rzyl(.06, .05, .6, .02, 9), "#ffd23f", { x: x + 1.6, y: .4, z: z - .5, ao: 0 }).add(kugel(.14, 12, 9), "#2f9fd8", { x: x + 1.6, y: .74, z: z - .5, ao: 0 }); }
-    { const [x, z] = ORTE[4]; for (let i = 0; i < 3; i++) b.add(new T.TorusGeometry(.42, .17, 9, 20), i % 2 ? "#5a5478" : "#3a3560", { x: x - 1.75, y: .17 + i * .3, z: z - .4 + sin(i * 2) * .06, rx: PI / 2, ao: .1 }); for (let i = 0; i < 4; i++) gl.add(rbox(.34, .34, .34, .06, 1), BUNT[i], { x: x - 1 + (i % 2) * .4, y: .17 + (i > 2 ? .34 : 0), z: z - 1.35 + floor(i / 2) * .1, ry: i * .7 }); }
-    gl.add(new T.TorusGeometry(1.85, .24, 12, 44), "#4fb0e8", { x: BAD[0], y: .3, z: BAD[1], rx: PI / 2, oben: "#a8e4ff", ao: .15, fn: (f, o) => { if (sin(Math.atan2(o.x - BAD[0], o.z - BAD[1]) * 9) > .1) f.lerp(C.set("#fff8ee"), .85); } }).add(new T.TorusGeometry(1.8, .2, 10, 44), "#ff8a5c", { x: BAD[0], y: .62, z: BAD[1], rx: PI / 2, ao: 0 });
-    wasser = new T.Mesh(new T.CircleGeometry(1.75, 40).rotateX(-PI / 2), new T.ShaderMaterial({ uniforms: { zeit: W.stil.U.sZeit }, vertexShader: "varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 p; uniform float zeit; void main() { float a = sin(p.x * 4.1 + zeit + sin(p.y * 3.3 - zeit * .7) * 1.4) * sin(p.y * 4.7 - zeit * .8 + sin(p.x * 2.9 + zeit * .5)); vec3 f = mix(vec3(.12, .56, .8), vec3(.5, .9, .95), .45 + .3 * a) + smoothstep(.7, .95, a) * .4; gl_FragColor = vec4(f, 1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` })); wasser.position.set(BAD[0], .55, BAD[1]); B.add(wasser);
-    // Festplatz: Tisch mit Decke, Teller, Wimpelketten zwischen vier Pfosten
-    gl.add(rbox(2.5, .12, 1.3, .05, 2), "#fff8ee", { y: .82, z: 14.2, ao: 0 }).add(rbox(2.54, .34, 1.34, .05, 2), "#ff9ab4", { y: .7, z: 14.2, oben: "#ffd0dc", ao: .1 }); for (const x of [-1, 1]) for (const z of [-.45, .45]) b.add(rzyl(.06, .06, .6, .02, 8), "#d98a5a", { x, y: .3, z: 14.2 + z, art: 2 });
-    for (const x of [-.92, .92]) gl.add(rzyl(.2, .16, .03, .01, 16), BUNT[x > 0 ? 2 : 3], { x, y: .9, z: 14.4, ao: 0 }).add(rzyl(.07, .06, .16, .02, 12), "#ffb93e", { x: x * .72, y: .96, z: 14.45, ao: 0 });
-    for (const [x, z] of [[-3.3, 12.2], [3.3, 12.2], [-3.5, 16.2], [3.5, 16.2]]) b.add(rzyl(.08, .07, 2.7, .03, 10), "#fff4e0", { x, y: 1.35, z, art: 2 }).add(kugel(.13, 10, 8), "#ffb93e", { x, y: 2.75, z, ao: 0 });
-    kette(zw, [-3.3, 2.6, 12.2], [3.3, 2.6, 12.2], .45, 15, 1.1); kette(zw, [-3.5, 2.6, 16.2], [-3.3, 2.6, 12.2], .35, 9, 1.1); kette(zw, [3.5, 2.6, 16.2], [3.3, 2.6, 12.2], .35, 9, 1.1);
-    // Bäume und Hecke rundum
-    for (const [x, z, s, u, o] of [[-6.4, 9.6, 1.2, "#2f9a6a", "#d0ee7c"], [6.2, 8.6, 1.35, "#e0608a", "#ffd0dc"], [-6.8, 4.2, 1.35, "#3f9a70", "#c8e87c"], [6.6, 1.4, 1.3, "#2f9a6a", "#d8ec84"], [-6.6, -2.6, 1.2, "#e0608a", "#ffc4d4"], [6.9, -5.6, 1.45, "#e8864a", "#ffe08a"], [-10, -8, 1.9, "#3f9a70", "#d0ee7c"], [9.6, -12.6, 1.9, "#2f9a6a", "#d8ec84"], [-1.4, -17.6, 1.8, "#e8864a", "#ffe08a"], [4.6, -18.2, 1.9, "#3f9a70", "#c8e87c"], [-10.6, 13, 1.8, "#2f9a6a", "#d0ee7c"], [10.4, 14, 1.8, "#3f9a70", "#d8ec84"]]) SO.baum(b, x, z, s, fest ? "#4a8a8a" : u, fest ? "#f4faff" : o, "#8a5a5a", x + z);
-    for (let i = 0; i < 26; i++) { const w = i / 26 * PI * 2, x = sin(w) * 9.4, z = -1 + cos(w) * 19; if (z > 15 && abs(x) < 6) continue; b.add(SO.busch(.95, i * 1.7, 2, .15), fest ? "#4a8a8a" : "#2f8a5c", { x, y: .5, z, oben: fest ? "#f4faff" : i % 2 ? "#c4e070" : "#98d070", ao: .45 }); }
-    B.add(b.netz(M.matt), gl.netz(M.glanz), zw.netz(M.zwei, false));
-    const frei = (x, z) => wegAn(x, z) < .3; if (!fest) { B.add(SO.gras(handy ? 700 : 1500, [-8.4, 8.4, -14, 16], { unten: "#3f9a58", oben: "#d4ec70", hoch: .2, halme: handy ? 5 : 7, frei })); B.add(SO.blumen(handy ? 150 : 340, [-8, 8, -13, 15.6], undefined, { hoch: .22, gross: .08, frei })); }
-    // Haltepunkte: runde Trittsteine, die nach und nach golden werden
-    const platte = new Bau().add(rzyl(.82, .78, .16, .06, 30), "#ffffff", { y: .08, oben: "#ffffff", ao: .15 }).geo();
-    ORTE.forEach(([x, z]) => { const mat = new T.MeshStandardMaterial({ color: "#cfc6d8", roughness: .5 }), m = new T.Mesh(platte, mat); m.position.set(x, .02, z); m.receiveShadow = true; B.add(m); scheiben.push(m); });
-    tischTorte = torteBauen(new Bau(), .8).netz(M.glanz); tischTorte.position.set(0, .88, 14.2); B.add(tischTorte);
-    buehneTorte = torteBauen(new Bau(), .8).netz(M.glanz); buehneTorte.visible = false; B.add(buehneTorte);
-    B.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.matrixAutoUpdate = true; }); K.waermen(B);
+    gebaut = true; I = insel(T, W, MO, { handy, F: K.F }); WEG = I.WEG; B.add(I.gruppe);
+    himmel = SO.aussicht(new T.CylinderGeometry(80, 80, 170, 40, 1, true).translate(0, 40, 0), { ...SO.AUSSICHT.tag, nah: "#9fb2ea", fern: "#e8dcea", ort: [.2, .24] }); himmel.material.fragmentShader = himmel.material.fragmentShader.replace("float a = atan(d.x, -d.z), e", "float a = atan(d.x, -d.z); a += step(a, -2.356) * 6.28319; float e"); B.add(himmel);   // Naht im Südwesten statt genau bei +z, dorthin schaut keine Einstellung
+    const zw = new Bau(), b = new Bau();                  // Festplatz: Wimpelketten zwischen vier Pfosten
+    for (const [x, z] of [[-3.3, 12.2], [3.3, 12.2], [-3.5, 16.2], [3.5, 16.2]]) b.add(rzyl(.09, .07, 2.7, .03, 10), "#f0d4b0", { x, y: 1.35, z, oben: "#fff4e0", art: 2 }).add(kugel(.14, 10, 8), "#ffb93e", { x, y: 2.76, z, oben: "#fff0a8", ao: 0 });
+    kette(zw, [-3.3, 2.6, 12.2], [3.3, 2.6, 12.2], .45, 15, 1.1); kette(zw, [-3.5, 2.6, 16.2], [-3.3, 2.6, 12.2], .35, 9, 1.1); kette(zw, [3.5, 2.6, 16.2], [3.3, 2.6, 12.2], .35, 9, 1.1); festplatz = new T.Group(); festplatz.add(b.netz(M.matt), zw.netz(M.zwei, false)); B.add(festplatz);
+    tischTorte = torteNetz(.86); tischTorte.position.set(0, .87, 14.2); B.add(tischTorte);
+    buehneTorte = torteNetz(.86); buehneTorte.visible = false; B.add(buehneTorte);
+    B.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.matrixAutoUpdate = true; }); for (const g of [himmel, festplatz, buehneTorte, I.gras]) if (g) K.waermen(g);   // nur was erst im Film erscheint: das Aufwärmen zeichnet jedes Ding ein zweites Mal
+  }
+  // Weicher Bodenfleck unter den Gästen, am Handy statt eines gerechneten Schattens
+  let fleckBild = null; function fleck() {
+    if (!fleckBild) { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), v = g.createRadialGradient(32, 32, 4, 32, 32, 32); v.addColorStop(0, "rgba(74,44,96,.62)"); v.addColorStop(.55, "rgba(74,44,96,.4)"); v.addColorStop(1, "rgba(74,44,96,0)"); g.fillStyle = v; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; fleckBild = [new T.PlaneGeometry(1.7, 1.3).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })]; }
+    const m = new T.Mesh(...fleckBild); m.visible = false; m.renderOrder = 1; return m;
   }
   function leute() {                                      // Gäste und Anja mit Auto erst bauen, wenn ein Film läuft
-    if (!gaeste.length) for (const id of ["hase", "igel", "leo", "giraffe"]) if (id !== K.figur() && gaeste.length < 3) { const f = W.figurBauen(id); f.gruppe.visible = false; B.add(f.gruppe); gaeste.push(f); }
+    if (!gaeste.length) for (const id of ["hase", "igel", "leo", "giraffe"]) if (id !== K.figur() && gaeste.length < 3) { const f = W.figurBauen(id); f.gruppe.visible = false; if (handy) { f.gruppe.traverse((o) => { o.castShadow = false; }); f.fleck = fleck(); B.add(f.fleck); } B.add(f.gruppe); gaeste.push(f); }
     if (!buehneAuto || buehneAuto.wer !== jagd()) { if (buehneAuto) B.remove(buehneAuto.g); buehneAuto = gespann(); buehneAuto.g.visible = false; B.add(buehneAuto.g); }
   }
 
   // ---------- Karte ----------
   const ui = document.createElement("div"); ui.className = "ab-ui"; ui.hidden = true;
-  const KERZE = '<svg viewBox="0 0 24 34" aria-hidden="true"><path class="fl" d="M12 1.5c3.6 4.2 4.6 6.3 4.6 8.4a4.6 4.6 0 0 1-9.2 0C7.4 7.8 8.4 5.700 12 1.500Z"/><rect class="st" x="7.500" y="16" width="9" height="17" rx="2.500"/><path class="do" d="M12 13v4"/></svg>';
-  ui.innerHTML = `<button type="button" class="panel-x ab-x" aria-label="Karte schließen"></button><p class="ab-stand">${KERZE}<b></b><small></small></p><div class="ab-pins"></div>
-    <div class="ab-karte"><p class="ab-grund" role="status"></p><h3 class="ab-name"></h3><ul class="ab-kerzen"></ul><div class="ab-tun"><button type="button" class="pill ghost ab-film">Film</button><button type="button" class="pill ghost ab-dorf">Ins Dorf</button><button type="button" class="pill ghost ab-wieder">Nochmal</button><button type="button" class="pill ab-los">Los</button></div></div>
+  ui.innerHTML = `<div class="ab-blick"></div><button type="button" class="panel-x ab-x" aria-label="Karte schließen"><i class="sy sy-zu" aria-hidden="true"></i></button><p class="ab-stand">${sy("kerze")}<b></b><small></small></p><div class="ab-pins"></div>
+    <div class="ab-karte tafel"><h3 class="ab-name band"></h3><p class="ab-grund" role="status"></p><ul class="ab-kerzen"></ul><div class="ab-tun"><button type="button" class="pill ghost ab-film">Film</button><button type="button" class="pill ghost ab-dorf">Ins Dorf</button><button type="button" class="pill ghost ab-wieder">Nochmal</button><button type="button" class="pill ab-los">Los</button></div></div>
     <button type="button" class="ab-weiter" hidden>Überspringen</button>`;
   K.rahmen.append(ui); const $ = (s) => ui.querySelector(s), pins = ORTE.map((_, i) => { const p = document.createElement("button"); p.type = "button"; p.className = "ab-pin"; p.addEventListener("click", () => waehle(i)); $(".ab-pins").append(p); return p; });
+  const KAM = { fov: 44, y: 25, z: -2, d: 28 }, feder = K.F.feder(230, 13); let basis = .35, letzterSatz = -1, blickX = 0;
   let gewaehlt = 0, held = 0, film = null, ergebnis = null, hell = 0, neuKamera = true; const kPos = V(), kZiel = V(), licht = { weit: 16, ort: [0, -1] };
   const naechste = () => { for (let i = 0; i < STRECKEN.length; i++) if (offen(i) && !(kerzen(i) & 1)) return i; for (let i = 0; i < BOSS; i++) if (zahlVon(kerzen(i)) < 3) return i; return BOSS; };
   const wegStelle = (i) => { let b = 0, d = 1e9; WEG.forEach((p, k) => { const q = hypot(p.x - ORTE[i][0], p.z - ORTE[i][1]); if (q < d) { d = q; b = k; } }); return b; };
@@ -340,13 +337,12 @@ export function abenteuer(K) {
   function zeigen() {
     const s = STRECKEN[gewaehlt], k = kerzen(gewaehlt), nochmal = ergebnis && !ergebnis.gewonnen && ergebnis.grund;
     $(".ab-stand b").textContent = `${alleKerzen()}/${BOSS * 3}`; $(".ab-name").textContent = s.name; const auto = wagenStand(konto), weiter = danach() !== gewaehlt; $(".ab-stand small").textContent = auto && auto.gold ? "" : alleKerzen() < BOSS * 3 ? `Alle ${BOSS * 3}: goldenes Rutschauto` : "Jetzt noch die Festtorte";
-    $(".ab-grund").textContent = ergebnis ? (ergebnis.gewonnen ? `${ergebnis.frisch && auto && auto.gold ? "Dein Rutschauto ist jetzt golden!" : "Geschafft!"} +${ergebnis.sterne + ergebnis.lohn} ★` : ergebnis.grund) : ""; $(".ab-grund").hidden = !$(".ab-grund").textContent;
+    symbolText($(".ab-grund"), ergebnis ? (ergebnis.gewonnen ? `${ergebnis.frisch && auto && auto.gold ? "Dein Rutschauto ist jetzt golden!" : "Geschafft!"} +${ergebnis.sterne + ergebnis.lohn} ★` : ergebnis.grund) : ""); $(".ab-grund").hidden = !$(".ab-grund").textContent;
     const zeilen = s.kampf ? [[1, s.aufgabe]] : [[1, "Komm ins Ziel"], [2, s.aufgabe], [4, "Behalte alle drei Ballons"]];
-    $(".ab-kerzen").innerHTML = zeilen.map(([b, t]) => `<li class="${k & b ? "an" : ""}${ergebnis && ergebnis.frisch & b ? " neu" : ""}">${KERZE}<span>${t}</span>${!(k & b) || ergebnis && ergebnis.frisch & b ? `<em>+${s.kampf ? LOHN * 5 : LOHN} ★</em>` : ""}</li>`).join("")
-      + (s.kampf ? `<li class="ab-preis"><b>🎁</b><span>${!auto ? "Rutschauto für dein Dorf" : auto.gold ? "Goldenes Rutschauto im Dorf" : "Rutschauto steht im Dorf"}</span></li>` : "");
+    $(".ab-kerzen").innerHTML = zeilen.map(([b, t]) => `<li class="${k & b ? "an" : "aus"}${ergebnis && ergebnis.frisch & b ? " neu" : ""}"><i class="ab-licht">${sy(k & b ? "kerze" : "kerzeaus")}</i><span>${t}</span>${!(k & b) || ergebnis && ergebnis.frisch & b ? `<em>+${s.kampf ? LOHN * 5 : LOHN} ${sy("stern")}</em>` : ""}</li>`).join("")
+      + (s.kampf ? `<li class="ab-preis">${sy("geschenk")}<span>${!auto ? "Rutschauto für dein Dorf" : auto.gold ? "Goldenes Rutschauto im Dorf" : "Rutschauto steht im Dorf"}</span></li>` : "");
     $(".ab-wieder").hidden = !weiter; $(".ab-dorf").hidden = !(s.kampf && auto); $(".ab-los").textContent = weiter ? "Weiter" : nochmal || k & 1 ? "Nochmal" : "Los"; $(".ab-film").hidden = weiter || !((gewaehlt === 0 && stand().film) || (s.kampf && stand().film > 1));
-    pins.forEach((p, i) => { const z = kerzen(i), frei = offen(i); p.className = `ab-pin${frei ? "" : " zu"}${i === gewaehlt ? " da" : ""}${z & 1 ? " fertig" : ""}`; p.setAttribute("aria-label", `${STRECKEN[i].name}${frei ? "" : ", noch zu"}`); p.innerHTML = `<b>${i === BOSS ? "🎂" : frei ? i + 1 : "🔒"}</b><span>${i === BOSS || !frei ? "" : [1, 2, 4].map(b => `<i class="${z & b ? "an" : ""}"></i>`).join("")}</span>`; });
-    if (gebaut) scheiben.forEach((m, i) => m.material.color.set(kerzen(i) & 1 ? "#ffc93c" : offen(i) ? "#fff4e0" : "#a89fb8"));
+    pins.forEach((p, i) => { const z = kerzen(i), frei = offen(i) && !(feier && feier.neu === i); p.className = `ab-pin${frei ? "" : " zu"}${i === gewaehlt ? " da" : ""}${z & 1 ? " fertig" : ""}`; p.setAttribute("aria-label", `${STRECKEN[i].name}${frei ? "" : ", noch zu"}`); p.innerHTML = `<b>${i === BOSS ? sy("turm") : frei ? i + 1 : sy("schloss")}</b>`; });
   }
   $(".ab-los").addEventListener("click", () => { if (!film) losGehts(danach()); }); $(".ab-wieder").addEventListener("click", () => { if (!film) losGehts(gewaehlt); }); $(".ab-dorf").addEventListener("click", () => { if (!film) K.dorf(); }); $(".ab-x").addEventListener("click", () => K.zu()); $(".ab-film").addEventListener("click", () => filmAn(gewaehlt === BOSS ? "schluss" : "anfang")); $(".ab-weiter").addEventListener("click", () => film && filmAus());
   function losGehts(i) { zu(); K.blende(1); hell = 1; const s = STRECKEN[i]; K.los(s); K.meldung(s.name, s.kampf ? "Weich aus und warte auf den gelben Ball" : s.aufgabe); aufhellen(); }
@@ -357,86 +353,142 @@ export function abenteuer(K) {
   function auf(erg) {
     if (!gebaut) bauen(); B.visible = true; ui.hidden = false; neuKamera = true; ergebnis = erg && (erg.gewonnen || erg.grund) ? erg : null; hell = 1; K.blende(1);
     if (erg) { held = wegStelle(erg.i); gewaehlt = erg.gewonnen && !erg.strecke.kampf && erg.frisch & 1 ? erg.i : erg.i; } else { gewaehlt = naechste(); held = wegStelle(gewaehlt); }
-    zeigen();
+    auftritt = 0; inselStand(erg && erg.frisch ? erg : null); zeigen();
     if (erg && erg.gewonnen && erg.strecke.kampf && !(stand().film > 1)) filmAn("schluss"); else if (!stand().film) filmAn("anfang");
     else if (erg && erg.gewonnen) { if (erg.frisch) ton.rekord(); else ton.ende(); weiterTakt = .001; } else if (ergebnis) ton.ende();
+  }
+  // Was die Insel zeigt: erst der Stand von vorher, dann gehen die neuen Kerzen einzeln an, das Fähnchen steigt und die Wolken über der nächsten Station lösen sich auf
+  let feier = null, auftritt = 1; const bitsVon = () => STRECKEN.map((_, i) => kerzen(i)), offenVon = (b) => STRECKEN.map((_, i) => i === 0 || (b[i - 1] & 1) > 0);
+  function inselStand(erg) {
+    const b = bitsVon(); feier = null; if (!erg) { I.stand(b, offenVon(b), true); return; }
+    const alt = [...b], i = erg.i; alt[i] &= ~erg.frisch; I.stand(alt, offenVon(alt), true); if (!erg.strecke.kampf) feier = { t: 0, i, bits: alt, offen: offenVon(alt), rest: BITS.filter((q) => erg.frisch & q), neu: erg.frisch & 1 ? i + 1 : 0, n: 0 };
+  }
+  function feiern(dt) {
+    const f = feier; f.t += dt; if (film) return;
+    if (f.rest.length) { if (f.t < 1.15 + f.n * .38) return; const q = f.rest.shift(); f.bits[f.i] |= q; f.n++; I.stand(f.bits, f.offen, false); const o = I.kerze(f.i, BITS.indexOf(q)); o.y += .85; K.F.stoss("stern", o, { farbe: ["#ffd23c", "#fff0a8"], zahl: 7, gross: 1.5 }); K.F.stoss("schein", o, { farbe: "#ffc24a", zahl: 1, gross: 1.6 }); ton.stern(f.n * 2); f.t2 = f.t; if (!f.rest.length) { const [x, z] = ORTE[f.i]; K.F.konfetti({ x, y: 1.4, z }, { zahl: 34, kraft: 1.1 }); K.F.ring({ x, y: .4, z }, { farbe: "#ffe08a", von: .6, bis: 2.6, dauer: .7 }); ton.ring(); } return; }
+    if (f.neu && f.neu < STRECKEN.length && f.t > f.t2 + .75) { f.offen = offenVon(f.bits); I.stand(f.bits, f.offen, false); const [x, z] = ORTE[f.neu]; K.F.stoss("rauch", { x, y: .9, z }, { farbe: ["#ffffff", "#e6dcff"], zahl: 14, gross: 2.6, weite: 1.6 }); K.F.stoss("glitzer", { x, y: 1.4, z }, { farbe: ["#fff4b0", "#ffffff"], zahl: 18, gross: 1.8, weite: 1.5 }); ton.spur(); const p = pins[f.neu]; p.classList.remove("auf"); void p.offsetWidth; p.classList.add("auf"); f.neu = 0; zeigen(); p.classList.add("auf"); }
+    if (!f.neu && f.t > (f.t2 || 0) + 3) feier = null;
   }
   let weiterTakt = 0;                                     // sind alle Kerzen einer Strecke an, wandert die Figur von selbst zur nächsten
   function zu() { B.visible = false; ui.hidden = true; if (film) { film = null; ui.classList.remove("film"); } for (const g of gaeste) g.gruppe.visible = false; if (buehneAuto) buehneAuto.g.visible = false; weiterTakt = 0; ergebnis = null; }
 
   // ---------- Filmszenen ----------
   function filmAn(art) {
-    leute(); film = { art, t: 0, dauer: art === "anfang" ? 14.6 : 11.6, da: new Set() }; ui.classList.add("film"); $(".ab-weiter").hidden = false; neuKamera = true; hell = 1; ergebnis = art === "schluss" ? ergebnis : null;
-    gaeste.forEach((g) => { g.gruppe.visible = true; }); buehneAuto.g.visible = true; buehneTorte.visible = false; buehneTorte.rotation.set(0, 0, 0); tischTorte.visible = true;
+    leute(); film = { art, t: 0, dauer: art === "anfang" ? 14.8 : 12, da: new Set() }; ui.classList.add("film"); $(".ab-weiter").hidden = false; neuKamera = true; hell = 1; ergebnis = art === "schluss" ? ergebnis : null;
+    gaeste.forEach((g) => { g.gruppe.visible = true; }); buehneAuto.g.visible = true; K.spieler.gruppe.scale.setScalar(1); K.F.leeren(); buehneTorte.visible = false; buehneTorte.rotation.set(0, 0, 0); tischTorte.visible = true;
     buehneAuto.fahrer.gruppe.position.set(0, .1, .18); buehneAuto.fahrer.gruppe.rotation.y = 0; buehneAuto.k.rotation.set(0, 0, 0); buehneAuto.k.position.set(0, 0, 0);
   }
   function filmAus() {
-    const a = stand(), n = film.art === "anfang" ? 1 : 2, erst = !((a.film | 0) >= n); a.film = max(a.film | 0, n); if (erst) K.speichern(); film = null; ui.classList.remove("film"); $(".ab-weiter").hidden = true; gaeste.forEach((g) => { g.gruppe.visible = false; }); buehneAuto.g.visible = false; buehneTorte.visible = false; tischTorte.visible = true; neuKamera = true; hell = 1; const s = K.spieler; haltung(s, "steht", 0); zeigen();
+    const a = stand(), n = film.art === "anfang" ? 1 : 2, erst = !((a.film | 0) >= n); a.film = max(a.film | 0, n); if (erst) K.speichern(); film = null; ui.classList.remove("film"); $(".ab-weiter").hidden = true; gaeste.forEach((g) => { g.gruppe.visible = false; }); buehneAuto.g.visible = false; buehneTorte.visible = false; tischTorte.visible = true; neuKamera = true; hell = 1; auftritt = 0; const s = K.spieler; haltung(s, "steht", 0); s.gruppe.scale.setScalar(1); inselStand(null); zeigen();
   }
   const einmal = (n, t, f) => { if (film.t >= t && !film.da.has(n)) { film.da.add(n); f(); } };
   const schau = (g, x, z, k = 1) => drehen(g, Math.atan2(g.position.x - x, g.position.z - z), k);
   const kameraAuf = (p, z, u = 1) => { if (u >= 1) { kPos.set(...p); kZiel.set(...z); } else { kPos.lerp(v1.set(...p), u); kZiel.lerp(v1.set(...z), u); } };
   const mix3 = (a, b, u) => a.map((q, i) => q + (b[i] - q) * u);
   const PLATZ = [[-1.5, 14.75], [1.5, 14.75], [1.55, 13.5]];
-  function anfang(dt, t) {
-    const f = film.t, s = K.spieler, g = s.gruppe, A = buehneAuto, a = A.g, hoch = K.kamera.aspect < .8, w = hoch ? 1.35 : 1;
-    // Gäste klatschen, erschrecken, schauen hinterher
-    gaeste.forEach((q, i) => { const [x, z] = PLATZ[i]; q.gruppe.position.set(x, 0, z); if (f < 6.4) { schau(q.gruppe, 0, 13.6); haltung(q, "klatschen", t + i * .4); } else { schau(q.gruppe, a.position.x, a.position.z, e(dt, 5)); haltung(q, f < 8.4 ? "schreck" : "steht", t + i, teil(f, 6.4 + i * .1, 6.9 + i * .1)); } });
-    // Auto: braust von rechts heran, bremst vor dem Tisch, fährt auf dem Weg davon
-    if (f < 3) a.position.set(14, 0, 11.8); else if (f < 4.7) { const u = 1 - (1 - teil(f, 3, 4.7)) ** 2.2; a.position.set(13 - 11.8 * u, 0, 11.8); a.rotation.y = PI / 2; A.rollen(dt * 14 * (1 - u)); }
-    else if (f < 7.2) { a.position.set(1.2, 0, 11.8); a.rotation.y = PI / 2; }
-    else { const u = (1 - (1 - teil(f, 7.2, 14.8)) ** 2) * .97, k = min(WEG.length - 2, floor(u * (WEG.length - 1))), p = WEG[k], n = WEG[k + 1], fr = u * (WEG.length - 1) - k; v2.set(p.x + (n.x - p.x) * fr, 0, p.z + (n.z - p.z) * fr); if (f < 7.7) a.position.lerp(v2, e(dt, 6)); else a.position.copy(v2); drehen(a, Math.atan2(p.x - n.x, p.z - n.z), e(dt, 7)); A.rollen(dt * 7); if ((film.rauch = (film.rauch || 0) - dt) < 0) { film.rauch = .1; K.dampf(a.position.x, .3, a.position.z + 1); } }
-    A.k.position.y = abs(sin(t * 13)) * .02; A.k.rotation.z = f > 3 && f < 4.9 ? -.05 : 0; haltung(A.fahrer, "sitz", t); if (f > 5 && f < 6.6) { A.fahrer.gruppe.rotation.y = -PI / 2 * weich(teil(f, 5, 5.3)) * (1 - weich(teil(f, 6.2, 6.6))); A.fahrer.arme.forEach((q) => { q.oben.rotation.x = 1.5 + sin(teil(f, 5.1, 6.4) * PI) * .9; }); } else A.fahrer.gruppe.rotation.y = 0;
-    // Torte: vom Tisch im Bogen auf die Ladefläche
-    A.torte.visible = f > 6.3; tischTorte.visible = f < 5.4; buehneTorte.visible = f >= 5.4 && f <= 6.3; if (buehneTorte.visible) { const u = weich(teil(f, 5.4, 6.3)); A.torte.getWorldPosition(v2); buehneTorte.position.set(0, .88, 14.2).lerp(v2, u); buehneTorte.position.y += sin(u * PI) * 1.1; }
-    // eigene Figur: klatscht, erschrickt, stampft auf, läuft los
-    if (f < 11) { g.position.set(-.85, 0, 13.05); if (f < 6.4) { schau(g, -.2, 15.5); haltung(s, "klatschen", t); } else { schau(g, a.position.x, a.position.z, e(dt, 6)); haltung(s, f < 8 ? "schreck" : "steht", t, teil(f, 6.4, 6.9)); } }
-    else { const u = teil(f, 11.7, 14.6); if (f < 11.7) { haltung(s, "jubel", t, .7); } else { g.position.z = 13.05 - 6 * u * (1 + u * .4); g.position.x = -.85 - .5 * u; haltung(s, "lauf", t); schau(g, g.position.x + .15, g.position.z - 1, e(dt, 9)); } }
-    einmal("hupe", 2.9, () => ton.anja()); einmal("brems", 4.2, () => { ton.schubs(); K.wackeln(.2); }); einmal("klau", 5.4, () => ton.ducken()); einmal("schreck", 6.4, () => ton.stolpern()); einmal("weg", 7.2, () => ton.abflug()); einmal("mut", 11, () => ton.booster());
-    if (f < 3) { const u = weich(f / 3); kameraAuf(mix3([-1.8, 2.9, 22 + w], [0, 2.4, 20.2 + w], u), [0, .95, 14]); }
-    else if (f < 5) kameraAuf([-.9, 2.5, 19.8 + w], [.3, 1, 13]);
-    else if (f < 7.2) { const u = weich(teil(f, 5, 7.2)); kameraAuf(mix3([-3.7, 2, 7.6], [-3.1, 1.8, 8], u), [.75, 1.05, 12.2]); }   // vor dem Gartentor, sonst verdeckt der Bogen das Auto
-    else if (f < 10.8) { const u = weich(teil(f, 7.2, 10.8)); kameraAuf(mix3([.6, 2.6, 19.4 + w], [.4, 4.6, 18.4 + w], u), [a.position.x * .7, .9, max(2, a.position.z - .5)]); }
-    else if (f < 11.9) kameraAuf([-3.5 - w * .35, 1.3, 10.3 - w * .35], [-.85, .95, 13.05]);
-    else { const u = weich(teil(f, 11.9, 14.6)); kameraAuf(mix3([-.3, 2.9, 17 + w], [-.4, 8, 21], u), mix3([-.8, .8, 11], [-.4, 0, 4], u)); }
+  // Einstellungen eines Films: [Ende in s, Kamera von, nach, Blick von, nach, Bildwinkel von, nach]. Innerhalb fährt die Kamera weich, dazwischen wird hart geschnitten.
+  function einstellung(liste, t) {
+    let ab = 0; for (const [bis, a, b, c, d, f0, f1 = f0] of liste) { if (film.t < bis || bis === liste[liste.length - 1][0]) { film.nr = bis; const u = weich((film.t - ab) / (bis - ab)), n = .012; kPos.set(...mix3(a, b, u)); kZiel.set(...mix3(c, d, u)); kPos.x += sin(t * 1.3) * n + sin(t * 2.9) * n * .4; kPos.y += sin(t * 1.7 + 1) * n; film.fov = f0 + (f1 - f0) * u; return; } ab = bis; }
   }
+  const staub = (x, y, z, dt, je = 26) => K.F.spur("staub", "rauch", { x, y, z }, dt, je, { farbe: ["#f6deb0", "#fff4dc"], gross: 1.5, weite: .7 });
+  function anfang(dt, t) {
+    const f = film.t, s = K.spieler, g = s.gruppe, A = buehneAuto, a = A.g, hoch = K.kamera.aspect < .8, w = hoch ? 1 : 0;
+    // Gäste klatschen, erschrecken, schauen hinterher
+    gaeste.forEach((q, i) => { const [x, z] = PLATZ[i]; q.gruppe.position.set(x, 0, z); q.gruppe.visible = f < 12.15 && !(i === 0 && f > 4.25); if (f < 3.3) { schau(q.gruppe, 0, 13.6); haltung(q, i === 1 ? "jubel" : "klatschen", t + i * .4, .5); } else if (f < 6.3) { schau(q.gruppe, a.position.x, a.position.z, e(dt, 6)); haltung(q, "steht", t + i); } else { schau(q.gruppe, a.position.x, a.position.z, e(dt, 5)); haltung(q, f < 8.4 ? "schreck" : "steht", t + i, teil(f, 6.3 + i * .1, 6.8 + i * .1)); } });
+    // Auto: braust von rechts heran, bremst vor dem Tisch, fährt auf dem Weg davon
+    a.visible = f > 3.2; if (f < 4.7) { const u = 1 - (1 - teil(f, 3.2, 4.6)) ** 2.1; a.position.set(8 - 6.8 * u, abs(sin(f * 16)) * .1 * (1 - u), 11.8); a.rotation.y = PI / 2; A.rollen(dt * 12 * (1 - u)); if (f > 3.2 && f < 4.6) staub(a.position.x + 1.5, .25, 11.8, dt, 40); }
+    else if (f < 7.2) { a.position.set(1.2, 0, 11.8); a.rotation.y = PI / 2; }
+    else { const u = (1 - (1 - teil(f, 7.2, 14.8)) ** 2) * .97, k = min(WEG.length - 2, floor(u * (WEG.length - 1))), p = WEG[k], n = WEG[k + 1], fr = u * (WEG.length - 1) - k; v2.set(p.x + (n.x - p.x) * fr, 0, p.z + (n.z - p.z) * fr); v2.y = I.gehen(v2.x, v2.z); if (f < 7.7) a.position.lerp(v2, e(dt, 6)); else a.position.copy(v2); drehen(a, Math.atan2(p.x - n.x, p.z - n.z), e(dt, 7)); A.rollen(dt * 7); v3.set(0, .25, 1.7).applyQuaternion(a.quaternion).add(a.position); staub(v3.x, v3.y, v3.z, dt, f < 9 ? 46 : 18); }
+    // Vollbremsung: das Auto taucht vorn ein und federt zurück
+    const br = f > 4.3 && f < 5.4 ? sin((f - 4.3) * 13) * Math.exp(-(f - 4.3) * 4.5) : 0; A.k.position.y = abs(sin(t * 13)) * .02; A.k.rotation.set(-br * .16 + (f > 7.2 && f < 7.8 ? .14 * sin(teil(f, 7.2, 7.8) * PI) : 0), 0, f > 7.6 ? sin(t * 9) * .02 : 0); haltung(A.fahrer, "sitz", t);
+    if (f > 5 && f < 6.6) { A.fahrer.gruppe.rotation.y = PI / 2 * weich(teil(f, 5, 5.3)) * (1 - weich(teil(f, 6.2, 6.6))); A.fahrer.gruppe.position.y = .1 + .12 * sin(teil(f, 5.1, 6.4) * PI); A.fahrer.arme.forEach((q) => { q.oben.rotation.x = 1.5 + sin(teil(f, 5.1, 6.4) * PI) * .9; }); } else { A.fahrer.gruppe.rotation.y = 0; if (f > 7.2 && f < 9.6) { const q = A.fahrer.arme[1]; q.oben.rotation.set(.2, 0, 2.5 + sin(t * 13) * .3); } }   // winkt frech zurück
+    // Torte: vom Tisch im Bogen auf die Ladefläche
+    A.torte.visible = f > 6.3; tischTorte.visible = f < 5.4; buehneTorte.visible = f >= 5.4 && f <= 6.3; if (buehneTorte.visible) { const u = weich(teil(f, 5.4, 6.3)); A.torte.getWorldPosition(v2); buehneTorte.position.set(0, .87, 14.2).lerp(v2, u); buehneTorte.position.y += sin(u * PI) * 1.15; buehneTorte.rotation.set(sin(u * PI * 2) * .12, u * 2.4, sin(u * PI * 3) * .1); K.F.spur("beute", "glitzer", buehneTorte.position, dt, 30, { farbe: ["#ffe08a", "#ffffff"], weite: .6, gross: 1.2 }); }
+    // eigene Figur: klatscht, erschrickt, stampft auf, läuft los
+    if (f < 11) { g.position.set(-.85, 0, 13.05); if (f < 3.3) { schau(g, -.2, 15.5); haltung(s, "klatschen", t); } else if (f < 6.3) { schau(g, a.position.x, a.position.z + .6, e(dt, 7)); haltung(s, "steht", t); } else { schau(g, a.position.x, a.position.z, e(dt, 6)); haltung(s, f < 7.9 ? "schreck" : "steht", t, teil(f, 6.3, 6.8)); if (f > 9.8) { const v = abs(sin((f - 9.8) * 9)); g.position.y = v * .12; } } }
+    else { const u = teil(f, 12.1, 14.8); if (f < 12.1) { haltung(s, "jubel", t, .7); } else { g.position.z = 13.05 - 6 * u * (1 + u * .4); g.position.x = -.85 - .5 * u; haltung(s, "lauf", t); schau(g, g.position.x + .15, g.position.z - 1, e(dt, 9)); staub(g.position.x, .1, g.position.z + .3, dt, 10); } }
+    einmal("hupe", 2.7, () => ton.anja()); einmal("brems", 4.25, () => { ton.schubs(); K.F.ruck(.45); }); einmal("klau", 5.4, () => ton.ducken()); einmal("schreck", 6.35, () => ton.stolpern()); einmal("weg", 7.2, () => { ton.abflug(); K.F.ruck(.25); }); einmal("mut", 11, () => { ton.booster(); K.F.stoss("strahl", { x: -.85, y: 1.6, z: 13.1 }, { farbe: "#fff0a8", zahl: 9 }); });
+    const ax = a.position.x, az = a.position.z;
+    einstellung([
+      [3.1, [-3.8, 9.5, 28], [-1.2, 2.1, 18.8 + w], [0, 1.2, 8], [-.1, 1.15, 14], 50, 46],            // Totale: Insel, dann zum Tisch
+      [4.25, [-2.7, .6, 10.7], [-3.1, .7, 10.6], [max(ax, 0), .9, 11.7], [max(ax, 0), .9, 11.7], 54, 50],   // Auto kommt auf die Kamera zu
+      [5, [-.6, 2.1, 18.4 + w], [-.5, 2, 18.1 + w], [.3, 1.05, 13], [.3, 1.05, 13], 48],                 // alle zusammen
+      [6.35, [-2.5, 2.3, 15.9 + w * .5], [-2.2, 2.2, 15.5 + w * .5], [.75, 1.45, 12.2], [.8, 1.5, 12.2], 44, 39],                // Nah: Anja greift zu
+      [7.25, [-1.5, 1.5, 9.5], [-1.4, 1.5, 10.1], [-.85, 1.4, 13.05], [-.85, 1.55, 13.05], 46, 38],          // Nah: Schreck
+      [9.1, [2.9, .55, 13.1], [2.6, .8, 13.3], [ax, .85, az], [ax, .85, az], 52, 44],                        // flach über den Boden hinterher
+      [11, [-1.2, 2.2, 16.8 + w], [-.9, 4.6, 17.2 + w], [ax * .6, 1, max(2, az)], [ax * .7, .4, max(-1, az)], 50],       // Kran über die Schulter
+      [12.15, [-2.1, .5, 8.9], [-1.7, .7, 9.7], [-.85, 1.3, 13.05], [-.85, 1.5, 13.05], 46, 40],           // Held von unten
+      [14.8, [-.5, 2, 16.6 + w], hoch ? [0, KAM.y * .8, KAM.z + KAM.d * .85] : [0, 17, 24], [g.position.x, 1, g.position.z], [0, 0, 2], 50, 46],   // los, und der Weg liegt vor ihr
+    ], t);
+  }
+  function feuerwerk(dt, je) { if ((film.funke = (film.funke || 0) - dt) > 0) return; film.funke = je; const x = (Math.random() - .5) * 7, y = 4.4 + Math.random() * 2.4, f = BUNT[floor(Math.random() * 5)]; K.F.stoss("strahl", { x, y, z: 9.5 }, { farbe: [f, "#ffffff"], zahl: 10, kraft: 1.6, gross: 1.3 }); K.F.stoss("stern", { x, y, z: 9.5 }, { farbe: [f, "#fff4c0"], zahl: 14, kraft: 1.7, gross: 1.5 }); K.F.konfetti({ x: x * .5, y: 3.2, z: 13 }, { zahl: 12, kraft: .8 }); }
   function schluss(dt, t) {
-    const f = film.t, s = K.spieler, g = s.gruppe, A = buehneAuto, a = A.g, w = K.kamera.aspect < .8 ? 1.35 : 1, F = A.fahrer.gruppe, [bx, bz] = BAD;
+    const f = film.t, s = K.spieler, g = s.gruppe, A = buehneAuto, a = A.g, w = K.kamera.aspect < .8 ? 1 : 0, F = A.fahrer.gruppe, [bx, bz] = BAD;
     if (f < 5.4) {                                        // am Planschbecken
-      const u = teil(f, 0, 1.25); gaeste.forEach((q) => { q.gruppe.visible = false; }); tischTorte.visible = false; a.visible = true;
-      a.position.set(bx - .2, 0, bz + 7.6 - 4.6 * (1 - (1 - u) ** 1.6)); a.rotation.y = 0; A.k.rotation.y = sin(u * PI * 2) * .5 * (1 - u); A.k.rotation.x = u >= 1 ? .22 * max(0, 1 - teil(f, 1.25, 1.8)) * -1 : 0; A.rollen(dt * 5 * (1 - u));
-      if (f < 1.25) { haltung(A.fahrer, "sitz", t); F.position.set(0, .1, .18); F.rotation.y = 0; } else { const q = teil(f, 1.25, 2.15); haltung(A.fahrer, q < 1 ? "fliegt" : "sitz", t); F.position.set(.2 * q, .1 + sin(q * PI) * 1.9 + .02 * q, .18 - 3.05 * q); F.rotation.y = q * PI; if (q >= 1) A.fahrer.arme.forEach((x, i) => { x.oben.rotation.set(sin(t * 6 + i) * .2, 0, (i ? 1 : -1) * 1); }); }
-      A.torte.visible = f < 1.25; buehneTorte.visible = f >= 1.25; const zx = bx - 2.7, zz = bz + 3.1;
-      if (f >= 1.25) { const q = teil(f, 1.25, 3.3); buehneTorte.position.set(a.position.x + (zx - a.position.x) * q, 1 + (q < 1 ? 4 * 2.2 * q * (1 - q) : 0) + .92 * q, a.position.z + 1.1 + (zz - .25 - a.position.z - 1.1) * q); buehneTorte.rotation.set(0, q * 7, sin(q * PI) * .25); }
-      const lauf = teil(f, .7, 2.9); g.visible = true; g.position.set(zx - .3 * (1 - lauf), 0, zz + 5 * (1 - lauf)); if (lauf < 1) { haltung(s, "lauf", t); g.rotation.y = 0; if (lauf > .55) s.arme && s.arme.forEach((x) => { x.oben.rotation.set(2.4, 0, 0); }); } else { drehen(g, PI * .92, e(dt, 6)); haltung(s, "hebt", t); }
-      einmal("rutsch", .1, () => ton.schubs()); einmal("hui", 1.25, () => ton.sprung()); einmal("platsch", 2.12, () => { ton.knall(); K.wackeln(.3); for (let i = 0; i < 3; i++) K.konfetti(bx, .8, bz, ["#ffffff", "#8fdcff", "#5fb8f0"], 22, 1.1 + i * .25); }); einmal("fang", 3.3, () => { ton.rekord(); K.konfetti(zx, 2.8, zz, BUNT, 20, .8); });
-      if (f < 2.7) kameraAuf([bx - 2.4, 3.1, bz + 8 * w], [bx - 1.1, 1 + .7 * weich(teil(f, 1.2, 1.9)), bz + 1.2]); else { const q = weich(teil(f, 2.7, 5.4)); kameraAuf(mix3([zx + .7, 1.9, zz + 5.2 * w], [zx + .3, 1.6, zz + 4.3 * w], q), [zx, 1.35, zz]); }
+      const u = teil(f, 0, 1.25), zx = bx - 2.7, zz = bz + 3.1; gaeste.forEach((q) => { q.gruppe.visible = false; }); tischTorte.visible = false; a.visible = true;
+      a.position.set(bx - .2, 0, bz + 7.6 - 4.6 * (1 - (1 - u) ** 1.6)); a.rotation.y = 0; A.k.rotation.y = sin(u * PI * 2) * .5 * (1 - u); A.k.rotation.x = u >= 1 ? -.24 * sin(min(1, (f - 1.25) / .6) * PI) : 0; A.rollen(dt * 5 * (1 - u)); if (u < 1) staub(a.position.x, .2, a.position.z + 1.4, dt, 44);
+      const flug = teil(f, 1.25, 2.15); if (f < 1.25) { haltung(A.fahrer, "sitz", t); F.position.set(0, .1, .18); F.rotation.set(0, 0, 0); } else { haltung(A.fahrer, flug < 1 ? "fliegt" : "sitz", t); F.position.set(.2 * flug, .1 + sin(flug * PI) * 1.9 + .02 * flug + (flug < 1 ? 0 : sin(t * 3) * .03), .18 - 3.05 * flug); F.rotation.set(flug < 1 ? sin(flug * PI) * .5 : 0, flug * PI, 0); if (flug >= 1) A.fahrer.arme.forEach((x, i) => { x.oben.rotation.set(sin(t * 6 + i) * .2, 0, (i ? 1 : -1) * 1); }); }
+      A.torte.visible = f < 1.25; buehneTorte.visible = f >= 1.25;
+      if (f >= 1.25) { const q = teil(f, 1.25, 3.5); buehneTorte.position.set(a.position.x + (zx - a.position.x) * q, 1 + (q < 1 ? 4 * 2.6 * q * (1 - q) : 0) + .92 * q, a.position.z + 1.1 + (zz - .25 - a.position.z - 1.1) * q); buehneTorte.rotation.set(0, q * 7, sin(q * PI) * .25); if (q < 1) K.F.spur("torte", "glitzer", buehneTorte.position, dt, 34, { farbe: ["#ffe08a", "#ffffff"], weite: .6, gross: 1.4 }); }
+      const lauf = teil(f, .7, 2.9); g.visible = true; g.position.set(zx - .3 * (1 - lauf), 0, zz + 5 * (1 - lauf)); if (lauf < 1) { haltung(s, "lauf", t); g.rotation.y = 0; if (lauf > .55) s.arme && s.arme.forEach((x) => { x.oben.rotation.set(2.4, 0, 0); }); } else { drehen(g, PI * .92, e(dt, 7)); haltung(s, "hebt", t); const q = f - 3.5; if (q > 0) s.koerper.position.y = -.14 * Math.exp(-q * 5) * cos(q * 12); }
+      einmal("rutsch", .1, () => ton.schubs()); einmal("hui", 1.25, () => { ton.sprung(); K.F.ruck(.35); });
+      einmal("platsch", 2.12, () => { ton.knall(); K.F.ruck(.6); const o = { x: bx, y: .8, z: bz + .1 }; K.F.stoss("tropfen", o, { farbe: ["#ffffff", "#a8ecff", "#5fc4f4"], zahl: 40, kraft: 1.9, gross: 1.8, weite: .7 }); K.F.stoss("rauch", o, { farbe: "#e8faff", zahl: 4, gross: 1, weite: .9 }); K.F.ring({ x: bx, y: .6, z: bz }, { farbe: "#ffffff", von: .4, bis: 1.8, dauer: .7 }); });
+      einmal("fang", 3.5, () => { ton.rekord(); K.F.ruck(.2); K.F.stoss("strahl", { x: zx, y: 2.4, z: zz - .4 }, { farbe: ["#fff0a8", "#ffffff"], zahl: 12, kraft: 1.4 }); K.F.stoss("stern", { x: zx, y: 2.6, z: zz - .6 }, { farbe: BUNT, zahl: 22, kraft: 1.4, gross: 1.3 }); });
+      const fz = a.position.z + F.position.z, ty = 1.1 + 1.6 * sin(flug * PI), kt = buehneTorte.position.y;
+      einstellung([
+        [1.25, [bx - 2.9, .75, bz + 1.2], [bx - 2.6, .85, bz + 1.5], [bx - .3, .95, a.position.z - .4], [bx - .3, 1, a.position.z - .4], 56, 50],   // vom Beckenrand: das Auto rutscht heran
+        [2.12, [bx + 4.7, 1.3, bz + 3.4], [bx + 4.4, 1.5, bz + 2.4], [bx - .1, ty, fz], [bx - .1, ty, fz], 48 + 6 * w],           // von der Seite mitgeschwenkt
+        [3, [bx - 2.6, 1.9, bz + 4.1], [bx - 2.4, 1.75, bz + 3.7], [bx, 1, bz + .2], [bx, 1.05, bz + .2], 46, 41],            // Platsch
+        [5.4, [zx - 1.1, .8, zz + 3.5 + w * .4], [zx - .8, 1.15, zz + 3.7 + w * .4], [zx, max(1.6, kt - .3), zz], [zx, 1.75, zz], 50, 46],   // gefangen
+      ], t);
     } else {                                              // das Fest
-      a.visible = true; if (!film.da.has("fest")) { film.da.add("fest"); hell = 1; ton.rekord(); a.position.set(-5.2, 0, 13.4); a.rotation.y = -.6; A.k.rotation.set(0, 0, 0); A.torte.visible = false; buehneTorte.visible = false; tischTorte.visible = true; F.position.set(0, 0, 0); } A.rollen(0);
+      a.visible = true; if (!film.da.has("fest")) { film.da.add("fest"); film.nr = 99; hell = 1; ton.rekord(); a.position.set(-5.2, 0, 13.4); a.rotation.y = -.6; A.k.rotation.set(0, 0, 0); A.torte.visible = false; buehneTorte.visible = false; tischTorte.visible = true; F.position.set(0, 0, 0); F.rotation.set(0, 0, 0); s.koerper.position.y = 0; } A.rollen(0);
       gaeste.forEach((q, i) => { const [x, z] = PLATZ[i]; q.gruppe.visible = true; q.gruppe.position.set(i === 2 ? 2.7 : x, 0, i === 2 ? 14.3 : 12.75); schau(q.gruppe, x * .7, 20); haltung(q, "jubel", t + i * .5, .8); });
       a.updateMatrixWorld(); v2.set(-.72, 0, 12.6); a.worldToLocal(v2); F.position.copy(v2); F.rotation.y = PI - a.rotation.y; haltung(A.fahrer, "klatschen", t); g.position.set(.62, 0, 12.6); g.rotation.y = PI; haltung(s, "jubel", t);
-      if ((film.funke = (film.funke || 0) - dt) < 0) { film.funke = .55; K.konfetti((Math.random() - .5) * 5, 2.4 + Math.random(), 12.5, BUNT, 14, .8); v1.set(-.72, 1.1, 12.7); K.funkeln(v1, "#8fdcff", 3); }
-      const q = weich(teil(f, 5.4, 11.2)); kameraAuf(mix3([.8, 1.9, 19 + w * .4], [0, 3.6, 21.5 + w * 1.6], q), mix3([0, 1.1, 13.4], [0, 1.3, 13], q));
+      feuerwerk(dt, .42); K.F.spur("kerzen", "funke", { x: 0, y: 2.05, z: 14.2 }, dt, 9, { farbe: "#ffe08a", weite: .25, richtung: { x: 0, y: .8, z: 0 } });
+      const v = f - 5.4; if (v < 3) { const q = weich(v / 3); kPos.set(...mix3([1.5, 1.6, 18.6 + w], [-.4, 1.9, 18.9 + w], q)); kZiel.set(...mix3([.2, 1.4, 13.6], [0, 1.4, 13.4], q)); film.fov = 50 - 3 * q; } else { const q = weich((v - 3) / 3.6); kPos.set(...mix3([-.4, 1.9, 18.9 + w], [0, 11, 33], q)); kZiel.set(...mix3([0, 1.4, 13.4], [0, 1.5, 8], q)); film.fov = 47; }
     }
   }
 
+  // Im Film zeichnen nur Darsteller, die in der Einstellung zu sehen sind. Der Rand ist großzügig, damit Schatten nicht aufspringen.
+  const sicht = new T.Frustum(), sichtM = new T.Matrix4(), huelle = new T.Sphere(); let versteckt = [];
+  // Am Handy je Einstellung sparen, nur beim Schnitt umschalten: hintere Inselstreifen grob, Gäste mit weniger Fell
+  let schnittNr = -1; function sparsam(kam) {
+    const nr = film ? film.nr || 0 : -1; if (nr === schnittNr) return; schnittNr = nr; const c = new T.Vector3();
+    const [, oz] = licht.ort; for (const m of I.streifen) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); m.castShadow = !film || !handy || oz + 6 > m.userData.von && oz - 6 < m.userData.bis; m.userData.fern = !!film && handy && c.copy(m.geometry.boundingSphere.center).distanceTo(kam.position) > 16.5; }
+    for (const q of [...gaeste, buehneAuto.fahrer, K.spieler]) q.gruppe.traverse((m) => { if (!m.isSkinnedMesh || m.userData.film || !handy) return; m.userData.film = true; const vor = m.onBeforeRender, nach = m.onAfterRender; m.onBeforeRender = (a, b, k, ...x) => { vor.call(m, a, b, k, ...x); const U = m.geometry.userData, r = m.geometry.drawRange; if (film && U.halb && r.start === 0) m.geometry.setDrawRange(0, Math.min(r.count, c.setFromMatrixPosition(m.matrixWorld).distanceTo(k.position) > 4.5 ? U.haut : U.halb)); }; m.onAfterRender = (...x) => nach.apply(m, x); });
+  }
+  function alleZeigen() { for (const m of versteckt) m.visible = true; versteckt = []; }
+  function nurImBild(kam) {
+    alleZeigen(); if (!film) return; sicht.setFromProjectionMatrix(sichtM.multiplyMatrices(kam.projectionMatrix, sichtM.copy(kam.matrixWorld).invert()));
+    for (const [o, r, h] of [[K.spieler.gruppe, 1.05, 1], ...gaeste.map((q) => [q.gruppe, 1, .9]), [buehneAuto.fahrer.gruppe, 1.3, 1], [buehneAuto.g, 2.1, .7], [tischTorte, .9, .5], [buehneTorte, .9, .5]]) {
+      if (!o || !o.visible) continue; o.updateWorldMatrix(true, false); huelle.center.setFromMatrixPosition(o.matrixWorld); huelle.center.y += h; huelle.radius = r; if (sicht.intersectsSphere(huelle)) continue;
+      const fahrer = buehneAuto.fahrer.gruppe; (function rein(k) { if (o !== fahrer && k === fahrer) return; if (k.isMesh && k.visible) { versteckt.push(k); k.visible = false; return; } k.children.forEach(rein); })(o);
+    }
+  }
   // ---------- Bild der Bühne ----------
   function bild(dt, t, kam) {
     const s = K.spieler, g = s.gruppe, hoch = kam.aspect < .8, b = K.huelle.clientWidth || 1, h = K.huelle.clientHeight || 1; let fov = 46, vx = 0, vy = 0;
     if (hell > 0) { hell = max(0, hell - dt / .45); K.blende(hell); }
     if (film) {
-      film.t += dt; (film.art === "anfang" ? anfang : schluss)(dt, t); fov = hoch ? 52 : 40; const ort = film.art === "schluss" && film.t < 5.4 ? [BAD[0] - 1, BAD[1] + 3] : [kZiel.x, kZiel.z]; licht.weit = 9; licht.ort = ort;
+      film.t += min(dt, .05); (film.art === "anfang" ? anfang : schluss)(dt, t); fov = film.fov * (hoch ? 1 : .8); const ort = film.art === "schluss" && film.t < 5.4 ? [BAD[0] - 1, BAD[1] + 3] : [kZiel.x, kZiel.z]; licht.weit = 9; licht.ort = ort;
       if (film.t > film.dauer - .4) K.blende(min(1, (film.t - film.dauer + .4) / .4)); if (film.t >= film.dauer) filmAus();
     } else {
-      const ziel = wegStelle(gewaehlt), d = ziel - held, geht = abs(d) > .5; held += sign(d) * min(abs(d), dt * 26); const k = max(0, min(WEG.length - 2, floor(held))), p = WEG[k], n = WEG[k + 1], fr = held - k; g.position.set(p.x + (n.x - p.x) * fr, .17, p.z + (n.z - p.z) * fr);
-      if (geht) { const q = d > 0 ? 1 : -1; drehen(g, Math.atan2((p.x - n.x) * q, (p.z - n.z) * q), e(dt, 10)); haltung(s, "lauf", t); } else { drehen(g, PI, e(dt, 6)); haltung(s, ergebnis && ergebnis.gewonnen ? "jubel" : "steht", t, .8); }
-      g.scale.setScalar(1.25); if (weiterTakt && (weiterTakt += dt) > 2.6) { weiterTakt = 0; const i = naechste(); if (ergebnis && ergebnis.frisch & 1 && zahlVon(kerzen(gewaehlt)) === 3 && i !== gewaehlt) { gewaehlt = i; ergebnis = null; zeigen(); ton.spur(); } }
-      licht.weit = 17; licht.ort = [0, -1]; if (hoch) { fov = 44; kPos.set(sin(t * .14) * .5, 25.5, 24.5); kZiel.set(0, 0, -1.2); vy = h < 620 ? .19 : .145; } else { fov = 38; kPos.set(sin(t * .14) * .5, 24, 27); kZiel.set(0, 0, -.6); vx = .2; }
+      // Die Figur hüpft in drei Sätzen von Station zu Station
+      const ziel = wegStelle(gewaehlt), d = ziel - held, geht = abs(d) > .01, SATZ = 7.6; if (geht) held += sign(d) * min(abs(d), dt * 19); const k = max(0, min(WEG.length - 2, floor(held))), p = WEG[k], n = WEG[k + 1], fr = held - k, x = p.x + (n.x - p.x) * fr, z = p.z + (n.z - p.z) * fr;
+      const rest = abs(ziel - held) / SATZ, u = geht ? 1 - (rest % 1) : 1, boden = ORTE.some((o) => hypot(o[0] - x, o[1] - z) < .8) ? .35 : I.gehen(x, z), satz = Math.ceil(rest); basis += (boden - basis) * e(dt, 16); g.position.set(x, basis + (geht ? 4 * .85 * u * (1 - u) : 0), z);
+      if (satz !== letzterSatz) { if (letzterSatz >= 0 && satz < letzterSatz) { feder.v -= 4.6; ton.schritt(.9); K.F.stoss("rauch", { x, y: basis + .1, z }, { farbe: "#fff0d8", zahl: 5, gross: .9 }); } letzterSatz = satz; } feder.schritt(dt); const q = feder.x + (geht ? .07 * sin(u * PI) : 0); g.scale.set(1.3 * (1 - q * .5), 1.3 * (1 + q), 1.3 * (1 - q * .5));
+      if (geht) { const v = d > 0 ? 1 : -1; drehen(g, Math.atan2((p.x - n.x) * v, (p.z - n.z) * v), e(dt, 10)); haltung(s, "hoppt", t, sin(u * PI)); } else { drehen(g, PI + .25 * sin(t * .5), e(dt, 6)); const w = t % 7; haltung(s, feier || ergebnis && ergebnis.gewonnen ? "jubel" : w < 1.7 ? "winkt" : "steht", t, .8); }
+      if (weiterTakt && (weiterTakt += dt) > 4.2) { weiterTakt = 0; const i = naechste(); if (ergebnis && ergebnis.frisch & 1 && zahlVon(kerzen(gewaehlt)) === 3 && i !== gewaehlt) { gewaehlt = i; ergebnis = null; zeigen(); ton.spur(); } }
+      auftritt = min(1, auftritt + dt / 1.5); const a = 1 - (1 - auftritt) ** 3, nah = .62 + .38 * a, mx = ORTE[gewaehlt][0] * .1; blickX += (mx - blickX) * e(dt, 2.5);   // beim Öffnen fährt die Kamera von der Figur zurück
+      licht.weit = 17; licht.ort = [0, -1]; if (hoch) { fov = KAM.fov; kZiel.set(blickX, 0, KAM.z); kPos.set(blickX * 2 + sin(t * .17) * .7, KAM.y, KAM.z + KAM.d); vy = h < 620 ? .225 : .175; } else { fov = 38; kPos.set(blickX + sin(t * .17) * .7, 22, 26); kZiel.set(blickX, 0, -1.6); vx = .2; }
+      if (a < 1) { v1.set(x, .6, z + 1); kZiel.lerp(v1, (1 - a) * .8); kPos.sub(kZiel).multiplyScalar(nah).add(kZiel); }
     }
+    if (gebaut) { I.schritt(dt, t, !!film); if (feier) feiern(dt); himmel.visible = festplatz.visible = !!film; if (!film) tischTorte.visible = false; }
     if (film) g.scale.setScalar(1);
-    kam.position.copy(kPos); kam.fov = fov; if (vx || vy) kam.setViewOffset(b, h, vx * b, vy * h, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateProjectionMatrix(); kam.lookAt(kZiel); kam.updateMatrixWorld(); neuKamera = false;
+    kam.position.copy(kPos); kam.fov = fov; if (vx || vy) kam.setViewOffset(b, h, vx * b, vy * h, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateProjectionMatrix(); kam.lookAt(kZiel); kam.updateMatrixWorld(); neuKamera = false; sparsam(kam); for (const q of gaeste) if (q.fleck) { q.fleck.visible = !!film && q.gruppe.visible; q.fleck.position.set(q.gruppe.position.x, .03, q.gruppe.position.z); } if (film) nurImBild(kam); else if (versteckt.length) alleZeigen();
     if (!film) pins.forEach((p, i) => { v1.set(ORTE[i][0], .2, ORTE[i][1] + 1.05).project(kam); p.style.transform = `translate(${((v1.x * .5 + .5) * b).toFixed(1)}px, ${((.5 - v1.y * .5) * h).toFixed(1)}px) translate(-50%, -30%)`; });
   }
 
-  return { STRECKEN, beginnen, verteilen, schritt, laufBild, absturz, gestolpert, anzeige, fertig, werten, auf, zu, zeigen, bild, licht, stand: () => ({ Z, G, gewaehlt, film, dinge, an, fertigZeit, B, L }) };
+  return { STRECKEN, beginnen, verteilen, schritt, laufBild, absturz, gestolpert, anzeige, fertig, werten, auf, zu, zeigen, bild, licht, stand: () => ({ Z, G, gewaehlt, film, dinge, an, fertigZeit, B, L, I, KAM, licht }) };
 }

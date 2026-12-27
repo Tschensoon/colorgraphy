@@ -1,7 +1,8 @@
 // Hindernisse, Törtchen, Booster, Schutzblase, Schilder, Bodenpfeile und Tafeln im Farbenwind-Look.
 // Jedes Ding ist ein einziges Netz mit Farben je Punkt (ein Zeichenaufruf), jede Form wird einmal gebaut und geteilt.
 // Törtchen aller Wegabschnitte zeichnet ein gemeinsamer Vorrat: drei Zeichenaufrufe für alle zusammen.
-import { U as LU } from "./rennt/kern.js";
+import { U as LU } from "./rennt/kern.js?v=1";
+import { sofort, vorladen } from "./studio-modell.js?v=1";
 export function stilHindernisse(T, H) {
   const { STIL, F, formNetz, weihnachten, handy } = H;
   const PI = Math.PI, { sin, cos, abs, min, max, hypot, pow, sqrt } = Math;
@@ -16,15 +17,26 @@ export function stilHindernisse(T, H) {
   const farbe = new T.MeshStandardMaterial({ vertexColors: true, roughness: .72 });
   farbe.onBeforeCompile = (sh) => {
     STIL.haken(sh); sh.uniforms.uBau = LU.uBau;
-    sh.vertexShader = "attribute vec4 art; varying vec2 vArt; varying vec3 vOrt, vLage; uniform float sZeit;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-      vArt = art.xy; vOrt = position; vLage = normal; transformed.z += art.z * sin( sZeit * 2.0 + art.w );`);
-    sh.fragmentShader = "varying vec2 vArt; varying vec3 vOrt, vLage; uniform sampler2D uBau;\n" + sh.fragmentShader
+    sh.vertexShader = "attribute vec4 art; varying vec3 vArt; varying vec3 vOrt, vLage; uniform float sZeit;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vArt = vec3( art.xy, art.z == 0.0 ? max( - art.w, 0.0 ) : 0.0 ); vOrt = position; vLage = normal; transformed.z += art.z * sin( sZeit * 2.0 + art.w );`);
+    sh.fragmentShader = "varying vec3 vArt; varying vec3 vOrt, vLage; uniform sampler2D uBau;\n" + sh.fragmentShader
       // Oberfläche aus den Fotokacheln: Brauntöne sind Holz, alles andere Stein, Lack oder Putz
       .replace("#include <color_fragment>", `#include <color_fragment>
         vec3 bL = abs( vLage ); vec2 bQ = bL.y > max( bL.x, bL.z ) ? vOrt.xz : bL.x > bL.z ? vec2( vOrt.z, -vOrt.y ) : vec2( vOrt.x, -vOrt.y );
         float bH = smoothstep( .10, .24, ( diffuseColor.r - diffuseColor.b ) * step( diffuseColor.g, diffuseColor.r * .72 ) * step( diffuseColor.b, diffuseColor.g ) ), bS = texture2D( uBau, bQ * .45 ).b, bR = texture2D( uBau, ( bL.y > .8 ? bQ : bQ.yx * vec2( 1.0, 1.0 ) ) * vec2( .5, 1.1 ) ).r;
-        float bF = mix( mix( .62 + .74 * bS, .35 + 1.25 * bR, bH ), 1.0, max( vArt.x, vArt.y * .8 ) ); diffuseColor.rgb *= bF;`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, .16, vArt.y );")
+        float bF = mix( mix( .62 + .74 * bS, .35 + 1.25 * bR, bH ), 1.0, max( vArt.x, vArt.y * .8 ) ); 
+        // Modelle aus Blender nennen ihre Oberfläche selbst (siehe studio/quellen/modell/werkstatt.py):
+        // 1 glatt, 2 Holz (Maserung längs x), 3 Stoff, 4 Zuckerguss, 5 Stein, 6 Stroh, 7 Holz (Maserung längs y)
+        float bM = floor( vArt.z + .5 ), bG = 1.0 - smoothstep( .004, .016, fwidth( bQ.x ) + fwidth( bQ.y ) );
+        if ( bM > 6.5 ) bF = .52 + .92 * texture2D( uBau, vec2( bQ.y * .35, bQ.x * 1.5 ) ).r;
+        else if ( bM > 5.5 ) bF = .60 + .80 * texture2D( uBau, vec2( bQ.x * .5, bQ.y * 3.0 ) ).r;
+        else if ( bM > 4.5 ) bF = .58 + .84 * texture2D( uBau, bQ * .6 ).b;
+        else if ( bM > 3.5 ) bF = 1.0 + bG * .10 * sin( bQ.x * 61.0 + sin( bQ.y * 47.0 ) * 2.0 ) * sin( bQ.y * 53.0 );
+        else if ( bM > 2.5 ) bF = 1.0 + bG * .16 * sin( bQ.x * 190.0 ) * sin( bQ.y * 190.0 );
+        else if ( bM > 1.5 ) bF = .52 + .92 * texture2D( uBau, vec2( bQ.x * .35, bQ.y * 1.5 ) ).r;
+        else if ( bM > .5 ) bF = 1.0;
+        diffuseColor.rgb *= bF;`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix( bM > 4.5 || bM < .5 ? roughnessFactor : bM > 3.5 ? .38 : bM > 2.5 ? .95 : bM > 1.5 ? .8 : .6, .16, vArt.y );")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ( vArt.x * .8 + .02 + .16 * sNacht );");
   };
   farbe.customProgramCacheKey = () => "stil-dinge";
@@ -97,7 +109,7 @@ export function stilHindernisse(T, H) {
       c += sLicht * ( pow( max( dot( sp, sSonne ), 0.0 ), 90.0 ) * .9 );
       ${eis ? `c = mix( c, vec3( .93, .99, 1.0 ) * hell, ( 1.0 - smoothstep( .0, .035, riss ) ) * .75 * ( 1.0 - saum ) ); c += .10 * smoothstep( .4, 0.0, abs( fract( ( p.x + p.y ) * .45 ) - .5 ) );
       c = mix( c, vec3( .97, .99, 1.0 ) * hell, saum * .92 ); float a = .95 * ( 1.0 - smoothstep( .95, 1.0, r ) );`
-      : `c = mix( c, vec3( .95, .99, 1.0 ) * hell, saum * .85 ); float a = .96 * ( 1.0 - smoothstep( .95, 1.0, r ) );`}
+      : `c = mix( c, vec3( .95, .99, 1.0 ) * hell, saum * .5 ); float a = .96 * ( 1.0 - smoothstep( .95, 1.0, r ) );`}
       gl_FragColor = vec4( c, a );${ENDE}}`, { ...DECKEND, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const matPfuetze = wasser(false), matEis = wasser(true);
 
@@ -112,7 +124,7 @@ export function stilHindernisse(T, H) {
     }`, `varying vec3 vN, vF, vP; varying float vA;
     void main() { vec3 n = normalize( vN ), v = normalize( - vP ); if ( dot( n, v ) < 0.0 ) n = - n;
       float k = 1.0 - max( dot( n, v ), 0.0 ), l = .75 + .35 * dot( n, sHoch );
-      float tag = 1.0 - sNacht; l *= 1.0 - .3 * tag; vec3 f = mix( vF, vF * vF, .6 * tag );
+      float tag = 1.0 - sNacht; l *= 1.0 - .3 * tag; vec3 f = mix( vF, vF * vF, .25 * tag );
       vec3 c = f * l + ( mix( vF, vec3( 1.0, .86, .95 ), .7 ) ) * pow( k, 2.2 ) * ( 1.1 - .75 * tag ) + sLicht * pow( k, 3.0 ) * max( dot( n, sSonne ) + .4, 0.0 ) * .7;
       gl_FragColor = vec4( c, mix( .72 + .22 * tag + .28 * k * ( 1.0 - tag ), 1.0, vA ) );${ENDE}}`, { transparent: true, side: T.DoubleSide });
 
@@ -559,9 +571,49 @@ export function stilHindernisse(T, H) {
   }
 
   // ================= Hindernisse =================
+  // Modelle aus Blender (Quelle: studio/quellen/05/strecke.py). Fehlt das Paket oder ist Weihnachten, gelten die gerechneten Formen darunter
+  // strecke: Klötze, Törtchen, Booster und was in jeder Welt vorkommt. strecke2: Hindernisse der späteren Welten, kommt nach dem Menü (spaeter)
+  const MO = weihnachten ? {} : { ...sofort(T, "strecke") };
+  function spaeter() {
+    // → kleine Bauschritte, die lauf.js nach und nach ausführt
+    return vorladen("strecke2").then(() => weihnachten ? [] : [() => { Object.assign(MO, sofort(T, "strecke2")); for (const n in lager) if (/^(qualle|eis|laternen|laub|affe|banane)/.test(n)) delete lager[n]; }, ...restSchritte(5.8)]);
+  }
+  // Drei Quallen aus dem Paket in einem Netz (ein durchscheinender Aufruf): Mitte und Takt je Tier stehen in art.z und art.w
+  function quallenModell(breite) {
+    const bau = (fern) => {
+      const g = new T.BufferGeometry(), teile = [0, 1, 2].map(i => { const q = MO["qualle" + i]; return fern ? q.userData.fern : q; }), n = teile.reduce((s, q) => s + q.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), A = new Float32Array(n * 4), I = []; let o = 0;
+      teile.forEach((q, i) => {
+        const x = (i - 1) * breite / 3, z = [.1, -.08, .05][i], a = q.attributes; P.set(a.position.array, o * 3); N.set(a.normal.array, o * 3); C.set(a.color.array, o * 3);
+        for (let k = 0; k < a.position.count; k++) { P[(o + k) * 3] += x; P[(o + k) * 3 + 1] += 1.76; P[(o + k) * 3 + 2] += z; A[(o + k) * 4] = Math.min(1, a.art.getX(k)); A[(o + k) * 4 + 1] = a.art.getY(k) * weichstufe(-.02, -.3, a.position.getY(k)); A[(o + k) * 4 + 2] = x; A[(o + k) * 4 + 3] = i * 2; }
+        for (const k of q.index.array) I.push(o + k); o += a.position.count;
+      });
+      for (const [k, d, s] of [["position", P, 3], ["normal", N, 3], ["color", C, 3], ["art", A, 4]]) g.setAttribute(k, new T.BufferAttribute(d, s)); g.setIndex(I); g.computeBoundingSphere(); g.userData.geteilt = true; return g;
+    };
+    const nah = bau(false), fern = bau(true); nah.userData.fern = fern; fern.userData.fern = fern; fern.userData.nah = nah; return nah;
+  }
+  // Affe und Banane für den Bananenwurf (auch zu Weihnachten aus dem Paket). Fehlt es, stehen runde Notformen da
+  function affe() {
+    const MO = sofort(T, "strecke2"); if (!MO.affeK) { const b = bau(), g = new T.Group(), arm = new T.Group(); b.dazu(kugel(14, 10), ["#5a3218", "#a8683a"], { y: .32, s: [.24, .32, .2] }); b.dazu(kugel(14, 10), ["#7a4826", "#c98a56"], { y: .82, s: .24 }); g.add(netz(b.fertig()), arm); arm.position.set(.17, .46, 0); return { gruppe: g, arm, kopf: new T.Group(), sitz: null }; }
+    const g = new T.Group(), k = new T.Group(), kopf = new T.Group(), arm = new T.Group(); g.add(k); k.add(netz(MO.affeK), kopf, arm); kopf.position.set(0, .68, -.02); arm.position.set(.17, .46, 0); arm.rotation.x = -.6; kopf.add(netz(MO.affeF)); arm.add(netz(MO.affeA)); return { gruppe: g, arm, kopf, sitz: MO.stumpf ? netz(MO.stumpf) : null };
+  }
+  function banane() { const g = new T.Group(); g.add(netz(sofort(T, "strecke2").banane || einmal("bananeNot", () => { const b = bau(); b.dazu(kugel(12, 8), ["#d9a800", "#ffe04a"], { y: .05, s: [.18, .05, .06] }); return b.fertig(); }))); g.scale.setScalar(2.6); return g; }
+  const ufer = (g, name, mass) => { if (MO[name]) { const k = netz(MO[name]); k.castShadow = false; k.scale.x = mass; g.add(k); } return g; };   // Rand um Pfütze und Eis
+  const TURM = [["klotzA", "klotzB"], ["kisten"], ["fass"], ["kuerbis"], ["steinlaterne"], ["eisturm"], ["totem"], ["riff"]];   // zum Ausweichen: je Welt ein eigener Turm
+  const modell = (name, mass = 1, gier = 0) => { const g = new T.Group(), k = netz(MO[name]); k.scale.x = mass; k.rotation.y = gier; g.add(k); return g; };
   const setzNetz = (name, f, m) => { const g = new T.Group(); g.add(netz(einmal(name, f), m)); return g; };
-  function hindernis(typ, breite) {
+  function hindernis(typ, breite, zone = 0) {
     const nr = Math.floor(Math.random() * 6);
+    if (typ === "kloetze") {
+      const n = wahl(TURM[zone] || TURM[0]);
+      if (MO[n]) {
+        const g = modell(n, 1, (Math.random() - .5) * .5);
+        if (n === "steinlaterne") { const s = new T.Mesh(einmal("steinlicht", () => scheinForm([[0, 1.0, .3, .95, "#ff9a3a"]])), schein); s.renderOrder = 3; g.add(s); }
+        return g;
+      }
+    }
+    if (typ === "ball" && MO.ball) return modell("ball", 1, Math.random() * 6);
+    if (typ === "balken" && MO.balken) return modell("balken", breite / 5.5);
+    if (typ === "stange" && MO.stange) return modell("stange", breite / 5.6);
     if (typ === "kloetze") return setzNetz("kloetze" + nr, () => weihnachten ? geschenke(nr + 1) : kloetze(nr + 1));
     if (typ === "ball") {
       if (weihnachten) { const f = wahl(["#e6283c", "#2a78e8", "#ffb41f", "#c9308c", "#22a566"]); return setzNetz("ball" + f, () => christbaumkugel(f)); }
@@ -569,32 +621,34 @@ export function stilHindernisse(T, H) {
     }
     if (typ === "balken") return setzNetz("balken" + breite.toFixed(2), () => balken(breite));
     if (typ === "stange") return setzNetz("stange" + breite.toFixed(2), () => stange(breite));
-    if (typ === "pfuetze") { const g = setzNetz("pfuetze" + breite.toFixed(2), () => flaeche(breite / 2 - .06, .98), matPfuetze); g.children[0].position.y = .05; g.children[0].renderOrder = 2; return g; }
+    if (typ === "pfuetze") { const g = setzNetz("pfuetze" + breite.toFixed(2), () => flaeche(breite / 2 - .06, .98), matPfuetze); g.children[0].position.y = .05; g.children[0].renderOrder = 2; return ufer(g, "pfuetze", (breite / 2 - .06) / 2.78); }
     return new T.Group();
   }
   function weltHindernis(typ, breite) {
     if (typ === "heuballen" || typ === "schneeball") {
       const g = new T.Group(), r = typ === "heuballen" ? .7 : .5, rolle = new T.Group(); rolle.position.y = r;
-      rolle.add(netz(einmal(typ, typ === "heuballen" ? heuballen : schneeball))); g.add(rolle); g.userData.rolle = rolle; g.userData.radius = r; return g;
+      rolle.add(netz(MO[typ] || einmal(typ, typ === "heuballen" ? heuballen : schneeball))); g.add(rolle); g.userData.rolle = rolle; g.userData.radius = r; return g;
     }
     if (typ === "huhn" || typ === "gans" || typ === "krabbe") {
-      const g = new T.Group(), k = new T.Group(); k.add(netz(einmal(typ, { huhn, gans, krabbe }[typ]))); if (typ === "krabbe") k.scale.setScalar(1.15);
+      const g = new T.Group(), k = new T.Group(); k.add(netz(MO[typ] || einmal(typ, { huhn, gans, krabbe }[typ]))); if (typ === "krabbe") k.scale.setScalar(1.15);
       g.add(k); g.userData.huepf = k; return g;
     }
     if (typ === "enten") {                                 // Mama Ente mit zwei Küken hintereinander
       const g = new T.Group(); g.userData.huepf = [];
-      for (const [z, f] of [[0, 1.02], [.55, .66], [1, .62]]) { const k = new T.Group(); k.position.z = z; k.add(netz(einmal("ente", ente))); k.scale.setScalar(f); g.add(k); g.userData.huepf.push(k); }
+      for (const [z, f] of [[0, 1.02], [.55, .66], [1, .62]]) { const k = new T.Group(); k.position.z = z; k.add(netz(MO.ente || einmal("ente", ente))); k.scale.setScalar(f); g.add(k); g.userData.huepf.push(k); }
       return g;
     }
+    if (typ === "laub" && MO.laub) return modell("laub", breite / 5.8, 0);
     if (typ === "laub") { const nr = Math.floor(Math.random() * 3); return setzNetz(`laub${nr},${breite.toFixed(2)}`, () => laub(breite, nr + 1)); }
     if (typ === "laternen") {
-      const g = setzNetz("laternen" + breite.toFixed(2), () => laternen(breite));
+      const g = MO.laternen ? modell("laternen", breite / 5.6) : setzNetz("laternen" + breite.toFixed(2), () => laternen(breite));
       const s = new T.Mesh(einmal("laternenschein" + breite.toFixed(2), () => scheinForm(PAPIER.map(([f], i) => { const x = -breite / 2 + .5 + i * (breite - 1) / 5; return [x, seilY(x, breite) - .26, 0, .62, f]; }))), schein); s.renderOrder = 3; g.add(s); return g;
     }
+    if (typ === "liane" && MO.liane) return modell("liane", breite / 5.6);
     if (typ === "liane") return setzNetz("liane" + breite.toFixed(2), () => liane(breite));
-    if (typ === "eis") { const g = setzNetz("eis" + breite.toFixed(2), () => flaeche(breite / 2, 1.5), matEis); g.children[0].position.y = .06; g.children[0].renderOrder = 2; return g; }
+    if (typ === "eis") { const g = setzNetz("eis" + breite.toFixed(2), () => flaeche(breite / 2, 1.5), matEis); g.children[0].position.y = .06; g.children[0].renderOrder = 2; return ufer(g, "eis", breite / 2 / 2.84); }
     if (typ === "qualle") {
-      const g = setzNetz("qualle" + breite.toFixed(2), () => quallen(breite), matQualle);
+      const g = setzNetz("qualle" + breite.toFixed(2), () => MO.qualle0 ? quallenModell(breite) : quallen(breite), matQualle);
       const s = new T.Mesh(einmal("quallenschein" + breite.toFixed(2), () => scheinForm([0, 1, 2].map(i => [(i - 1) * breite / 3, 1.85, 0, .85, ["#ff5fb0", "#b86aff", "#ff7a8a"][i]]))), schein); s.renderOrder = 3; g.add(s); return g;
     }
     return new T.Group();
@@ -621,8 +675,8 @@ export function stilHindernisse(T, H) {
   }
   const VORRAT = 120, WEIT = 42, NAH = 7, sammel = [];
   const vForm = weihnachten ? plaetzchenForm : toertchenForm;
-  const vNetz = new T.InstancedMesh(vForm(false), farbe, VORRAT), vFern = new T.InstancedMesh(fernForm(vForm(true), .02, 1), farbe, VORRAT), vSchein = new T.InstancedMesh(scheinForm([[0, .05, 0, .66, "#b8300c"]]), schein, VORRAT);
-  const vSchatten = new T.InstancedMesh(schattenForm(vForm(true), .04), matSchatten, VORRAT); vSchatten.instanceMatrix = vNetz.instanceMatrix; vSchatten.castShadow = true; vSchatten.layers.set(1); vSchein.renderOrder = 3;   // Schatten nur von den nahen, mit der groben Form
+  const vNetz = new T.InstancedMesh(MO.toertchen || vForm(false), farbe, VORRAT), vFern = new T.InstancedMesh(MO.toertchenFern || fernForm(vForm(true), .02, 1), farbe, VORRAT), vSchein = new T.InstancedMesh(scheinForm([[0, .05, 0, .66, "#b8300c"]]), schein, VORRAT);
+  const vSchatten = new T.InstancedMesh(schattenForm(MO.toertchenFern || vForm(true), .04), matSchatten, VORRAT); vSchatten.instanceMatrix = vNetz.instanceMatrix; vSchatten.castShadow = true; vSchatten.layers.set(1); vSchein.renderOrder = 3;   // Schatten nur von den nahen, mit der groben Form
   for (const k of [vNetz, vFern, vSchein, vSchatten]) { k.frustumCulled = false; k.count = 0; k.instanceMatrix.setUsage(T.DynamicDrawUsage); k.name = "toertchen-vorrat"; }
   function toertchen() { const o = new T.Object3D(); o.userData.neu = true; sammel.push(o); return o; }   // Platzhalter: lauf.js bewegt ihn, gezeichnet wird der Vorrat
   let szene = null;
@@ -672,7 +726,7 @@ export function stilHindernisse(T, H) {
     return b.fertig();
   }
   function booster(typ) {
-    const g = new T.Group(), innen = new T.Group(); g.add(innen); innen.add(netz(einmal("booster" + typ, () => boosterForm(typ))));
+    const g = new T.Group(), innen = new T.Group(); g.add(innen); innen.add(netz(MO["booster_" + typ] || einmal("booster" + typ, () => boosterForm(typ))));
     const s = new T.Mesh(einmal("boosterschein" + typ, () => scheinForm([[0, 0, 0, .95, (BF[typ] || BF.schild)[1]]])), schein); s.renderOrder = 3; g.add(s);
     g.userData.innen = innen; return g;
   }
@@ -744,15 +798,16 @@ export function stilHindernisse(T, H) {
 
   // alle Formen in der echten Wegbreite (2 × 2,9 m) beim Laden bauen, damit mitten im Lauf nichts mehr gerechnet wird
   function vorbauen(b = 5.8) {
-    if (weihnachten) for (const f of ["#e6283c", "#2a78e8", "#ffb41f", "#c9308c", "#22a566"]) einmal("ball" + f, () => christbaumkugel(f)); else einmal("ball", ball);
-    for (let i = 0; i < 6; i++) einmal("kloetze" + i, () => weihnachten ? geschenke(i + 1) : kloetze(i + 1));
-    for (let i = 0; i < 3; i++) einmal(`laub${i},${b.toFixed(2)}`, () => laub(b, i + 1));
+    if (weihnachten) for (const f of ["#e6283c", "#2a78e8", "#ffb41f", "#c9308c", "#22a566"]) einmal("ball" + f, () => christbaumkugel(f)); else if (!MO.ball) einmal("ball", ball);
+    if (!MO.klotzA) for (let i = 0; i < 6; i++) einmal("kloetze" + i, () => weihnachten ? geschenke(i + 1) : kloetze(i + 1));
     hindernis("balken", b - .3); hindernis("pfuetze", b); hindernis("stange", b - .2);
-    for (const t of ["heuballen", "schneeball", "huhn", "enten", "gans", "krabbe", "eis"]) weltHindernis(t, b);
-    for (const t of ["laternen", "liane", "qualle"]) weltHindernis(t, b - .2);
     for (const t in BF) booster(t);
-    for (const n in lager) if (lager[n].isBufferGeometry) fernForm(lager[n]);
+    if (weihnachten) vorbauenRest(b); else for (const n in lager) if (lager[n].isBufferGeometry) fernForm(lager[n]);
   }
+  const fernSchritt = () => { for (const n in lager) if (lager[n].isBufferGeometry && lager[n].userData.fern === undefined) { fernForm(lager[n]); return false; } };   // false: noch nicht fertig, nochmal rufen
+  const restSchritte = (b) => [() => { if (!MO.laub) for (let i = 0; i < 3; i++) einmal(`laub${i},${b.toFixed(2)}`, () => laub(b, i + 1)); },
+    ...["heuballen", "schneeball", "huhn", "enten", "gans", "krabbe", "eis"].map(t => () => { weltHindernis(t, b); }), ...["laternen", "liane", "qualle"].map(t => () => { weltHindernis(t, b - .2); }), fernSchritt];
+  function vorbauenRest(b) { for (const s of restSchritte(b)) while (s() === false); }
 
-  return { stufen, schattenSparen, vorbauen, hindernis, weltHindernis, toertchen, stern, booster, blase, pfeilSchild, bodenPfeil, heckenTafel, werbeTafel, kleinesSchild, banner, wehen, fahne, verbinden, schritt, folgen, farbe, schein, lager };
+  return { stufen, schattenSparen, vorbauen, spaeter, hindernis, affe, banane, weltHindernis, toertchen, stern, booster, blase, pfeilSchild, bodenPfeil, heckenTafel, werbeTafel, kleinesSchild, banner, wehen, fahne, verbinden, schritt, folgen, farbe, schein, lager };
 }

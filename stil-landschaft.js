@@ -1,7 +1,16 @@
 // Landschaft von „Fröbelinchen rennt“ im Farbenwind-Look: Himmel mit gemalten Wolken, Bergketten, Boden, Weg,
 // Hecken, Gras und Wiesenblumen. Leitfarben kommen aus der Farbregie (stil-farben.js), hier stehen nur Hecken- und Blütenfarben
 // und die Form der Ferne. Zufall nur über Math.random oder eigene Folge.
-import { KAUSTIK } from "./stil-wildnis.js?v=1";
+// Lichtnetz auf dem Meeresgrund (p in Metern, t in Sekunden), 0 bis etwa 1. Auch für andere Oberflächen im Riff nutzbar.
+const KAUSTIK = `
+  float kaustik( vec2 p, float t ) {
+    vec2 q = p * 1.15;
+    q += vec2( sin( q.y * 1.3 + t * .8 ), cos( q.x * 1.1 - t * .7 ) ) * .75;
+    q += vec2( sin( q.y * 2.1 - t * .6 ), cos( q.x * 1.9 + t * .9 ) ) * .4;
+    float a = 1.0 - abs( sin( q.x * 1.5 ) ), b = 1.0 - abs( sin( q.y * 1.5 + q.x * .4 ) );
+    return pow( max( a, b ), 7.0 );
+  }`;
+
 export function landschaft(T, H) {
   const { STIL, handy, geteilt, weihnachten } = H, PI = Math.PI, ZONEN = H.zonen;   // ZONEN: Funktion, die Liste steht erst später fest
   let samen = 7; const zf = () => { samen = (samen * 16807) % 2147483647; return samen / 2147483647; };

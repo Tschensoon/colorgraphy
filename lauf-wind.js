@@ -1,19 +1,20 @@
 // Sonderphase „Farbenwind“: Fröbelinchen gleitet mit dem Segel durchs Tal und malt es bunt, der Daumen lenkt.
 // Landschaft, Figur und Regeln kommen aus dem Ordner farbenwind/ (früher ein eigenes Spiel). Sie haben ihre eigene Szene und werden mit
 // demselben Renderer gezeichnet. Den Rahmen (Zeit, Blende, Anzeige) stellt lauf.js, Abschnitt „Zusatzlevel“.
-import { T, U, bus, klemme, mitte, hoehe, setzeLandschaft, Farbmaske, LANDSCHAFTEN } from "./farbenwind/kern.js";
-import { Ablauf, Daumen, steigung } from "./farbenwind/ablauf.js";
-import { baueWelt } from "./farbenwind/welt.js";
-import { baueFigur } from "./farbenwind/figur.js";
-import { baueDinge } from "./farbenwind/dinge.js";
-import { baueEffekte } from "./farbenwind/effekte.js";
+import { T, U, bus, klemme, mitte, hoehe, setzeLandschaft, Farbmaske, LANDSCHAFTEN } from "./farbenwind/kern.js?v=1";
+import { Ablauf, Daumen, steigung } from "./farbenwind/ablauf.js?v=1";
+import { baueWelt } from "./farbenwind/welt.js?v=1";
+import { baueFigur } from "./farbenwind/figur.js?v=1";
+import { baueDinge } from "./farbenwind/dinge.js?v=1";
+import { baueEffekte } from "./farbenwind/effekte.js?v=1";
 
 export function wind(K) {
   const { handy, renderer } = K, ZIELE = [40, 60], FAKTOR = .25, LENKUNG = .032, VORLAUF = 14;   // VORLAUF: die gemächlichen ersten Sekunden des alten Spiels überspringen
   const gruppe = new T.Group(), szene = new T.Scene(), kamera = new T.PerspectiveCamera(62, 1, .3, 700); gruppe.visible = false; szene.add(kamera);
   let maske, ablauf, sp, welt, figur, dinge, effekte, laeuft = false, bB = 0, bH = 0, guete = -1;
   const daumen = new Daumen(), blick = new T.Vector3(), v = new T.Vector3();
-  const Z = { rest: 0, tasten: 0, punkte: 0, kraft: 1, land: 0, a: 0, b: 0, t: -1, schluss: 0 }, q = { deko: 1, handy };
+  const tinten = [];   // Farbkleckse, die gerade auslaufen: { x, z, r, t, dauer }
+  const Z = { tinte: 0, rest: 0, tasten: 0, punkte: 0, kraft: 1, land: 0, a: 0, b: 0, t: -1, schluss: 0 }, q = { deko: 1, handy };
   const kam = { phi: 0, phiV: 0, u: 0, y: 0, yv: 0, blickY: 0, fov: 68, rolle: 0, wackel: 0, uhr: 0, steil: 0, quer: 0 };
 
   // Der alte Renderer lief ohne Tonkurve: die Farben sind schon fertige Ausgabewerte
@@ -33,8 +34,8 @@ export function wind(K) {
     maske = new Farbmaske(); ablauf = new Ablauf(maske); sp = ablauf.sp; setzeLandschaft(0); maske.leeren(0);
     welt = baueWelt(szene, q); figur = baueFigur(szene, q); dinge = baueDinge(szene, q); effekte = baueEffekte(renderer, szene, kamera);
     const hoere = (n, f) => bus.hoere(n, (e) => { if (laeuft && !Z.schluss) f(e || {}); });
-    hoere("tropfen", (e) => { K.T.stern(e.nr || 0); K.R.wind = Math.max(K.R.wind || 0, sp.tropfen); });
-    hoere("kette", () => K.lohn(0, 1)); hoere("ring", () => { K.lohn(0, 2); K.T.ring(); }); hoere("bonus", (e) => { K.T.booster(); K.meldung(e.name + "!", ""); });
+    hoere("tropfen", (e) => { klecks(e.x, e.z, 8 + 9 * Math.min(1, sp.tropfen / ZIELE[0]), .8); K.T.stern(e.nr || 0); K.R.wind = Math.max(K.R.wind || 0, sp.tropfen); });
+    hoere("kette", () => K.lohn(0, 1)); hoere("ring", (e) => { klecks(e.x, e.z - 8, 24, 1.1); K.lohn(0, 2); K.T.ring(); }); hoere("bonus", (e) => { K.T.booster(); K.meldung(e.name + "!", ""); });
     hoere("absprung", () => K.T.sprung()); hoere("landung", () => K.T.schritt(1)); hoere("fels", () => K.T.stolpern()); hoere("blaseweg", () => K.T.folie());
     bus.hoere("landschaft", (e) => { if (laeuft) { Z.a = Z.b; Z.b = (e.index + Z.land) % LANDSCHAFTEN.length; } });
     // Alles einmal zeigen, damit im Flug kein Shader mehr übersetzt wird
@@ -43,9 +44,18 @@ export function wind(K) {
     welt.update(.016, sp, kamera); figur.update(.016, sp); dinge.update(.016, sp); ohneKurve(() => renderer.compile(szene, kamera));
     for (const a in probe) { probe[a].an = false; probe[a].y = -999; } dinge.update(0, sp);
   }
+  // Ein Klecks läuft rund aus und schickt ungleiche Finger voraus. Nur fürs Auge: gemalt wird in maske.zier, Punkte gibt weiter nur die Spur
+  function klecks(x, z, r, dauer) { const w = Math.random() * 6; tinten.push({ x, z, r, dauer, t: 0, finger: Array.from({ length: 7 }, (_, i) => [w + i * .9 + Math.random() * .5, .75 + Math.random() * .65, .16 + Math.random() * .16]) }); if (tinten.length > 14) tinten.shift(); }
+  function auslaufen(dt) {
+    for (const k of tinten) { k.t += dt / k.dauer; const u = 1 - (1 - Math.min(1, k.t)) ** 3, r = k.r * u; maske.male(k.x, k.z, r * .8, 1, maske.zier); for (const [w, l, d] of k.finger) maske.male(k.x + Math.sin(w) * r * l, k.z + Math.cos(w) * r * l, r * d + 1, 1, maske.zier); }
+    for (let i = tinten.length; i--;) if (tinten[i].t >= 1) tinten.splice(i, 1);
+    // je mehr Tropfen, desto breiter wird das Tal hinter dem Segel bunt
+    const b = 7 + 39 * Math.min(1, sp.tropfen / ZIELE[0]); maske.male(mitte(sp.pos.z - 14) + ablauf.o.u * .5, sp.pos.z - 14, b, 1, maske.zier); maske.male(mitte(sp.pos.z - 46), sp.pos.z - 46, b * .9, 1, maske.zier); if (b > 12) maske.male(mitte(sp.pos.z - 80), sp.pos.z - 80, b * .8, 1, maske.zier);
+  }
   function anfang() {
+    tinten.length = 0; U.uTinte.value = 0;
     ablauf.eingang(); ablauf.start(); sp.zeit = VORLAUF; ablauf.bonusUhr = VORLAUF + 9;
-    Object.assign(Z, { rest: 0, tasten: 0, punkte: 0, kraft: .6, a: Z.land, b: Z.land, t: -1, schluss: 0 }); daumen.weg();
+    Object.assign(Z, { rest: 0, tasten: 0, punkte: 0, kraft: 1, tinte: 0, a: Z.land, b: Z.land, t: -1, schluss: 0 }); daumen.weg();
     setzeLandschaft(Z.land); Object.assign(kam, { phi: 0, phiV: 0, u: ablauf.o.u, y: sp.pos.y, yv: 0, blickY: sp.pos.y, rolle: 0, wackel: 0, quer: 0 }); kameraFuehren(.016);
   }
 
@@ -86,12 +96,14 @@ export function wind(K) {
       if (!Z.schluss) sp.kraft = Math.max(sp.kraft, 60); else { sp.kraft = 100; sp.schutz = 1; }   // im Bonuslevel verblasst nichts, das Tal wird nur blasser
       ablauf.schritt(dt, Z.schluss ? 0 : teil + Z.tasten * dt);
       if (!Z.schluss && sp.punkte > Z.punkte) { K.lohn((sp.punkte - Z.punkte) * FAKTOR, 0); Z.punkte = sp.punkte; }
-      U.uZeit.value += dt; Z.kraft += ((sp.rausch > 0 || Z.schluss ? 1 : .15 + .85 * Math.min(1, sp.kraft / 75)) - Z.kraft) * (1 - Math.exp(-dt * 1.8)); U.uKraft.value = Z.kraft;
+      U.uZeit.value += dt; Z.kraft += ((sp.rausch > 0 || Z.schluss ? 1 : .8 + .2 * Math.min(1, sp.kraft / 75)) - Z.kraft) * (1 - Math.exp(-dt * 1.8)); U.uKraft.value = Z.kraft;
+      // Der erste Moment: das Tal liegt als helle Skizze da, dann läuft die Farbe wie Tinte von der Figur aus in Wiese, Berge und Himmel
+      { const v0 = Z.tinte; Z.tinte += dt; if (v0 < .75 && Z.tinte >= .75) { klecks(sp.pos.x, sp.pos.z - 16, 74, 2.6); bus.sende("tinte"); K.T.ring(); } const q = Math.max(0, Math.min(1, (Z.tinte - .75) / 2.6)); U.uTinte.value = q < 1 ? q * (1.6 - .6 * q) : 1; auslaufen(dt); }
       const t = ablauf.mischung(), g = t * t * (3 - 2 * t); if (g !== Z.t || t < 1) { Z.t = g; setzeLandschaft(Z.a, Z.b, g); }
       maske.update(dt, sp.pos.z); kameraFuehren(dt); welt.update(dt, sp, kamera); figur.update(dt, sp); dinge.update(dt, sp); Z.dt = (Z.dt || 0) + dt;
     },
     schluss(stufe) {
-      Z.schluss = 1; const n = sp.tropfen; bus.sende("rausch", { an: true });
+      Z.schluss = 1; const n = sp.tropfen; klecks(sp.pos.x, sp.pos.z - 20, 80, 1.8); bus.sende("rausch", { an: true });
       if (stufe) { K.T.rekord(); K.meldung(`${n} Farbtropfen!`, stufe > 1 ? "Beide Ziele geschafft" : `Ab ${ZIELE[1]} gibt es noch mehr Sterne`); }
       else { K.T.booster(); K.meldung(`${n} Farbtropfen`, `Ab ${ZIELE[0]} gibt es den Bonus · weiter geht's`); }
       return 3.6;

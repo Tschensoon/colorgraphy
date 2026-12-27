@@ -1,7 +1,7 @@
 // Farbenwind – Fröbelinchen mit Segel.
 // Der Körper entsteht beim Laden aus weichen Abstandsformen (ein Netz, ein Zeichenaufruf) und wird über
 // eigene Gelenkmatrizen bewegt. Modellraum: Blick nach +z, Füße bei y = 0. Im Spiel zeigt sie nach -z.
-import { T, U, GLSL, farbe, hoehe, normale, bus, klemme } from "./kern.js";
+import { T, U, GLSL, farbe, hoehe, normale, bus, klemme } from "./kern.js?v=1";
 
 export const SEGEL = [
   { name: "Sonnenaufgang", preis: 0, farben: ["#FF5F6D", "#FFA63D", "#FFE27A", "#8E5BE0"] },

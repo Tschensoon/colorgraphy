@@ -1,7 +1,7 @@
 // Fröbelinchen aus Farbenwind für „Fröbelinchen rennt“: dieselben Formen, Farben und dasselbe Licht (farbenwind/figur.js),
 // aber an den Gelenk-Gruppen des Laufspiels. Quelle ist im Farbenwind-Modellraum gebaut (Blick +z, Arme zur Seite), MASS und Drehung unten.
-import { pelz, pelzSchatten, PELZ_V, PELZ_VERSATZ, PELZ_F, PELZ_SIEB } from "./stil-pelz.js";
-import { T as T3, U, farbe, klemme } from "./rennt/kern.js";
+import { pelz, pelzSchatten, PELZ_V, PELZ_VERSATZ, PELZ_F, PELZ_SIEB } from "./stil-pelz.js?v=1";
+import { T as T3, U, farbe, klemme } from "./rennt/kern.js?v=1";
 const T = T3, { sin, cos, abs, min, max, sqrt, exp, hypot, PI } = Math;
 
 export const ell = (cx, cy, cz, rx, ry, rz) => (x, y, z) => {
@@ -78,11 +78,14 @@ const auge = ell(.142, 2.145, .27, .14, .155, .125);
 const alles = (x, y, z) => min(koerperForm(x, y, z), pulli(x, y, z), maul(x, y, z), schal(x, y, z), auge(abs(x), y, z));
 
 // ---------- Netz aus Abstandsfunktion (Surface Nets), Punkte danach auf die Fläche gezogen ----------
-export function netz(f, lo, hi, h) {
+export function netz(...a) { const s = netzSchritte(...a); let r; while (!(r = s.next()).done); return r.value; }
+// Dasselbe in Portionen: gibt nach gut 3 ms kurz ab
+export function* netzSchritte(f, lo, hi, h) {
+  let zeit = performance.now(); const satt = () => performance.now() - zeit > 3;
   const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1;
   const w = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), P = [], I = [], N = [];
   const K = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) w[K(i, j, k)] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { if (satt()) { yield; zeit = performance.now(); } for (let i = 0; i < nx; i++) w[K(i, j, k)] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h); }
   let sx, sy, sz, n;
   const kante = (i, j, k, a, b, c, d, e, g) => {
     const u = w[K(i + a, j + b, k + c)], v = w[K(i + d, j + e, k + g)];
@@ -90,6 +93,7 @@ export function netz(f, lo, hi, h) {
     const t = u / (u - v); sx += a + (d - a) * t; sy += b + (e - b) * t; sz += c + (g - c) * t; n++;
   };
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    if (!i && satt()) { yield; zeit = performance.now(); }
     sx = sy = sz = n = 0;
     for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { kante(i, j, k, 0, a, b, 1, a, b); kante(i, j, k, a, 0, b, a, 1, b); kante(i, j, k, a, b, 0, a, b, 1); }
     if (!n) continue;
@@ -180,12 +184,12 @@ vec3 licht(vec3 alb,vec3 N,vec3 V,float ao,float flaum){
  vec3 c=alb*l;float r=1.-max(dot(N,V),0.);
  float gegen=smoothstep(-.7,.3,s);
  c+=(alb*.6+.06)*pow(r,1.7)*flaum*.42*ao;
- c+=fSonne*gegen*(pow(r,2.8)*.75+pow(r,1.3)*.10)*mix(.75,1.,flaum)*(.35+.65*ao);
+ c+=fSonne*gegen*(pow(r,2.8)*.95+pow(r,1.3)*.14)*mix(.75,1.,flaum)*(.35+.65*ao);
  return c;}
 `;
 const KOERPER = LICHT + /* glsl */`
-uniform highp sampler3D uFell;uniform float uLid,uFroh,fSchal,sAusgabe;uniform vec2 uBlick;uniform vec3 uSchal,uSchal2;
-varying vec3 vR,vN,vV,vRN;varying vec2 vS;
+uniform highp sampler3D uFell;uniform float uLid,uFroh,fSchal,sAusgabe;uniform float uSchiel,uMund;uniform vec2 uBlick;uniform vec3 uSchal,uSchal2;
+varying vec3 vR,vN,vV,vRN,vVR;varying vec2 vS;
 float kante(float a,float x){float w=fwidth(x)*.8+1e-4;return smoothstep(a-w,a+w,x);}
 // Maschen: kleine V-Formen, verschwinden in der Ferne
 float maschen(vec2 p){float w=max(fwidth(p.x),fwidth(p.y));float x=fract(p.x)-.5;float y=fract(p.y+abs(x)*1.1);
@@ -195,7 +199,8 @@ vec3 figurFarbe(){
  vec3 N=normalize(vN),V=normalize(vV),R=vR,c;float ao=vS.y,fl=1.,st=vS.x+.5,ax=abs(R.x),glanz=0.;
  float fein=texture(uFell,R*vec3(3.1,2.2,3.1)).g*.6+texture(uFell,R.zxy*6.3).g*.4;
 ${PELZ_SIEB} const vec3 BRAUN=vec3(.60,.27,.105),DUNKEL=vec3(.44,.17,.06),CREME=vec3(.985,.92,.80),SAND=vec3(.87,.63,.33);
- if(st<1.){ // Fell
+ if(st<1.){ // Fell; dunkler, wo es im Schal verschwindet
+  ao*=mix(.62,1.,smoothstep(1.36,1.56,R.y)+step(R.y,1.2)+step(.3,ax));
   float d=texture(uFell,(R+vec3(.03,.11,.07))*vec3(.9,.86,.9)).r*.5;
   float f=smoothstep(.052,.088,d+(fein-.5)*.012);
   c=mix(CREME,mix(BRAUN*1.12,DUNKEL,smoothstep(.1,.42,d)),f);
@@ -221,25 +226,34 @@ ${PELZ_SIEB} const vec3 BRAUN=vec3(.60,.27,.105),DUNKEL=vec3(.44,.17,.06),CREME=
    c=mix(c,r2,kante(1.178,h)*(1.-kante(1.206,h)));
   }
   float rip=(!arm&&h<.712)||(arm&&h>.497)?.5+.5*sin(m.x*6.283):k*1.2;
-  c*=.80+.25*rip+.05*fein;fl=.75;
+  c*=.70+.38*rip+.07*fein;fl=.75;
  }else if(st<3.){ // Schnauze
   c=vec3(.99,.955,.90);float o=R.y+.16*ax*ax+(fein-.5)*.006;
   c=mix(c,vec3(.90,.68,.40),smoothstep(1.945,1.965,o));
   float l=length(vec3(ax-.088,(R.y-2.)*.9,R.z-.635));c=mix(vec3(.36,.15,.07),c,smoothstep(.030,.042,l));
   c=mix(c,vec3(1.,.60,.55),.55*(1.-smoothstep(.02,.1,length(vec3(ax-.262,R.y-1.875,(R.z-.53)*.6)))));
-  c*=.93+.13*fein;
+  c*=.93+.13*fein;float mo=R.y-1.05*R.x*R.x;c=mix(c,vec3(.30,.05,.09),smoothstep(.05,.3,uMund)*smoothstep(1.66,1.685,mo)*smoothstep(1.745,1.72,mo)*step(R.z,.63)*step(.2,R.z));
  }else if(st<4.){ // Augen; q ist auf beiden Seiten gespiegelt gleich (x nach außen)
   vec3 q=normalize(vec3((ax-.142)/.14,(R.y-2.145)/.155,(R.z-.27)/.125));
-  float sx=sign(R.x);vec3 g=normalize(vec3(uBlick.x*sx-.13,uBlick.y-.02,1.));
-  float a=acos(clamp(dot(q,g),-1.,1.)),w=fwidth(a);
-  c=mix(vec3(.80,.80,.88),vec3(1.),1.-smoothstep(.9,2.,a));
-  vec3 iris=mix(vec3(.78,.42,.14),vec3(.36,.14,.05),smoothstep(.45,.70,a));iris=mix(iris,vec3(.93,.60,.24),smoothstep(-.05,-.5,q.y-g.y)*.7);
-  c=mix(iris,c,smoothstep(.70-w,.70+w,a));c=mix(vec3(.05,.03,.05),c,smoothstep(.46-w,.46+w,a));
-  vec3 e=q-g;e.x*=sx;float g1=length(e.xy-vec2(-.17,.24)),g2=length(e.xy-vec2(.19,-.19));
-  c=mix(vec3(1.),c,smoothstep(.135-w,.135+w,g1));c=mix(vec3(1.),c,.25+.75*smoothstep(.065-w,.065+w,g2));
+  float sx=sign(R.x);vec3 g=normalize(vec3(uBlick.x*sx-.13-uSchiel,uBlick.y-.02,1.)),vr=normalize(vVR);vr.x*=sx;
+  float a0=acos(clamp(dot(q,g),-1.,1.)),w=fwidth(a0)*1.1;
+  // Hornhaut: der Blickstrahl bricht und trifft die Iris erst dahinter, dadurch liegt sie in der Tiefe
+  vec3 d=refract(-vr,q,.72);float tief=max(dot(q,g)-.70,0.)/max(-dot(d,g),.25);vec3 h=q+d*tief,hq=h-g*dot(h,g);float a=mix(a0,length(hq)*1.12,1.-smoothstep(.62,.78,a0));
   float lid=mix(1.25,-.55,uLid),o=q.y+.22*q.z*(1.-uLid),u=mix(-1.3,-.35,uFroh)-.25*q.x*q.x;
-  vec3 haut=mix(BRAUN,SAND,.45)*(.9+.2*fein);
+  float schatten=smoothstep(.62,-.05,lid-.12-o);   // Schatten unter Lid und Wimpern
+  c=mix(vec3(.74,.74,.86),vec3(1.,.995,.98),1.-smoothstep(.75,1.7,a0));c=mix(c,vec3(1.,.80,.76),.45*smoothstep(-.35,-.95,q.x));
+  float wi=atan(hq.y,hq.x),faser=texture(uFell,vec3(cos(wi)*1.9,sin(wi)*1.9,a*.55)).g*.65+texture(uFell,vec3(cos(wi)*4.3,sin(wi)*4.3,a*.8+.4)).g*.35;
+  vec3 iris=mix(vec3(.90,.52,.17),vec3(.42,.17,.06),smoothstep(.46,.70,a));iris*=.62+.78*smoothstep(.25,.75,faser);
+  iris+=vec3(.95,.58,.20)*smoothstep(-.02,-.42,hq.y)*smoothstep(.72,.58,a)*(.35+.5*faser);   // Licht sammelt sich unten in der Iris
+  iris*=mix(1.,.30,smoothstep(.60,.70,a));
+  c*=1.-.35*smoothstep(.84,.70,a0);c=mix(iris,c,smoothstep(.70-w,.70+w,a));c=mix(vec3(.035,.02,.045),c,smoothstep(.43-w,.47+w,a));
+  c*=mix(vec3(1.),vec3(.50,.42,.56),schatten*.85);
+  vec3 e=q-g;e.x*=sx;vec2 e1=e.xy-vec2(-.17,.25);e1=vec2(e1.x*.94+e1.y*.34,-e1.x*.34+e1.y*.94)*vec2(1.,.84);float g1=length(e1),g2=length(e.xy-vec2(.20,-.20));
+  c=mix(vec3(1.),c,smoothstep(.135-w,.135+w,g1));c=mix(vec3(1.,.97,.92),c,.35+.65*smoothstep(.05-w,.075+w,g2));
+  c+=vec3(.55,.62,.75)*.35*smoothstep(.30,.0,abs(length(e.xy)-.50))*smoothstep(.1,.45,e.y)*(1.-smoothstep(.62,.72,a0));   // Himmel spiegelt sich als weicher Bogen
+  vec3 haut=mix(BRAUN,SAND,.45)*(.9+.2*fein);haut*=mix(1.12,.72,smoothstep(.0,.5,o-lid)*(1.-uLid));
   float zu=max(kante(lid,o),1.-kante(u,q.y));
+  c=mix(c,vec3(1.),.55*smoothstep(.07,.03,abs(q.y-u-.05))*step(.05,uFroh)*(1.-smoothstep(.5,.8,abs(q.x))));   // feuchter Rand am Unterlid
   c=mix(c,vec3(.10,.05,.05),kante(lid-.09,o)*smoothstep(0.,.1,uLid));c=mix(c,haut,zu);glanz=1.-zu;fl=zu;ao=mix(ao,1.,.65);
  }else if(st<5.){ // Ohren
   vec2 p=vec2(ax-.45,R.y-2.13);p=vec2(p.x*.955+p.y*.296,-p.x*.296+p.y*.955)-vec2(.015,0.);
@@ -247,7 +261,7 @@ ${PELZ_SIEB} const vec3 BRAUN=vec3(.60,.27,.105),DUNKEL=vec3(.44,.17,.06),CREME=
   if(vRN.z>.0)c=mix(mix(vec3(1.,.80,.74),vec3(.99,.93,.86),smoothstep(.2,.85,d)),c,smoothstep(.90,1.0,d));c*=.88+.24*fein;
  }else if(st<6.){c=mix(SAND,mix(DUNKEL,BRAUN,.6),smoothstep(2.385,2.40,R.y))*(.86+.28*fein);
  }else if(st<7.){ // Schal am Hals
-  float a=atan(R.x,R.z);float k=maschen(vec2(R.y*26.,a*9.));c=mix(uSchal,uSchal2,smoothstep(.42,.46,abs(fract(a*1.6)-.5)))*(.78+.34*k);fl=.8;
+  float a=atan(R.x,R.z);float k=maschen(vec2(R.y*26.,a*9.));c=mix(uSchal,uSchal2,smoothstep(.42,.46,abs(fract(a*1.6)-.5)))*(.68+.48*k+.05*fein);fl=.8;
  }else if(st<8.){c=mix(vec3(.86,.36,.44),vec3(1.,.62,.66),smoothstep(1.70,1.77,R.y));fl=.2;glanz=.15;ao=mix(ao,1.,.6);
  }else{c=vec3(.09,.05,.06);fl=.1;}
  if(st<1.||(st>2.&&st<3.)||(st>4.&&st<6.)){c*=mix(.93,1.04,vPelz)*(.70+.56*haar);fl*=.5;}
@@ -279,7 +293,7 @@ vec3 licht(vec3 alb,vec3 N,vec3 V,float ao,float flaum){
  vec3 c=alb*l;float r=1.-max(dot(N,V),0.);
  float gegen=smoothstep(-.7,.3,s);
  c+=(alb*.6+.06)*pow(r,1.7)*flaum*.42*ao;
- c+=fSonne*gegen*(pow(r,2.8)*.75+pow(r,1.3)*.10)*mix(.75,1.,flaum)*(.35+.65*ao);
+ c+=fSonne*gegen*(pow(r,2.8)*.95+pow(r,1.3)*.14)*mix(.75,1.,flaum)*(.35+.65*ao);
  return c;}
 uniform vec3 uSchal,uSchal2;varying vec2 vP;varying vec3 vN,vV;
 void main(){float s=vP.x;if(s>.92&&abs(fract(vP.y*3.5)-.5)>.34)discard;
@@ -324,12 +338,16 @@ function vorbereiten() {
   g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.6); g.boundingBox = new T.Box3(new T.Vector3(-.5, 0, -.65), new T.Vector3(.5, 2.12, .5));
   NETZ = { g: pelz(g, (s) => s < .5 || s === 2 || (s > 3.5 && s < 5.5)), inv };
 }
+// Unterkiefer klappt um die Mundwinkel nach unten, die Zunge folgt halb
+const MUND_V = `
+ if(aStoff.x>1.5&&aStoff.x<2.5||aStoff.x>6.5&&aStoff.x<7.5){float zg=aStoff.x>6.5?1.:0.,kl=smoothstep(.12,.50,aOrt.z)*(zg>.5?.55:smoothstep(1.735,1.665,aOrt.y-1.05*aOrt.x*aOrt.x)*step(aOrt.z,.60))*uMund;transformed.y-=kl*.125*${.82};transformed.z+=kl*.035;}`;
 function stoff(STIL, fell) {
-  const eigen = { uLid: { value: .13 }, uFroh: { value: .2 }, uBlick: { value: new T.Vector2() }, fSchal: { value: 1 } }, m = new T.MeshBasicMaterial(), ur = m.clone;
+  const eigen = { uLid: { value: .13 }, uFroh: { value: .2 }, uBlick: { value: new T.Vector2() }, uSchiel: { value: 0 }, uMund: { value: 0 }, fSchal: { value: 1 } }, m = new T.MeshBasicMaterial(), ur = m.clone;
   m.onBeforeCompile = (sh) => {
     STIL.haken(sh); Object.assign(sh.uniforms, LICHTWERTE, FARBEN, eigen, { uFell: fell });
-    sh.vertexShader = PELZ_V + "attribute vec3 aOrt,aRuhe;attribute vec2 aStoff;varying vec3 vR,vN,vV,vRN;varying vec2 vS;\n" + sh.vertexShader.replace("#include <begin_vertex>", PELZ_VERSATZ).replace("#include <fog_vertex>", `#include <fog_vertex>
-      vR=aOrt;vRN=aRuhe;vS=aStoff;vN=inverseTransformDirection(transformedNormal,viewMatrix);vV=cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz;`);
+    sh.vertexShader = PELZ_V + "uniform float uMund;attribute vec3 aOrt,aRuhe;attribute vec2 aStoff;varying vec3 vR,vN,vV,vRN,vVR;varying vec2 vS;\n" + sh.vertexShader.replace("#include <begin_vertex>", PELZ_VERSATZ + MUND_V).replace("#include <fog_vertex>", `#include <fog_vertex>
+      vR=aOrt;vRN=aRuhe;vS=aStoff;vN=inverseTransformDirection(transformedNormal,viewMatrix);vV=cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz;
+      vVR=(transpose(mat3(modelMatrix*skinMatrix))*vV)*vec3(-1.,1.,-1.);`);
     sh.fragmentShader = sh.fragmentShader.replace("void main() {", PELZ_F + KOERPER.replace(",sAusgabe;", ";") + "\nvoid main() {\nvec3 fC=figurFarbe()*.95;{vec3 h=max(fC-.72,0.);fC=min(fC,vec3(.72))+.25*(1.-exp(-h/.25));}")
       .replace("#include <opaque_fragment>", "outgoingLight=pow(max(fC,0.),vec3(2.2))*1.25;\n#include <opaque_fragment>")
       .replace("#include <colorspace_fragment>", "#include <colorspace_fragment>\nif(sAusgabe>.5)gl_FragColor.rgb=fC;");
@@ -338,6 +356,7 @@ function stoff(STIL, fell) {
   m.clone = function () { const n = ur.call(this); n.onBeforeCompile = this.onBeforeCompile; n.customProgramCacheKey = this.customProgramCacheKey; n.clone = this.clone; return n; };
   return { m, eigen };
 }
+export const netzVorab = () => { if (!NETZ) vorbereiten(); };
 export function froebelinchen(_, STIL, fell) {
   if (!NETZ) vorbereiten();
   const G = { gruppe: new T.Group() };
@@ -373,6 +392,7 @@ export function froebelinchen(_, STIL, fell) {
   };
   G.schal = (an) => { eigen.fSchal.value = an ? 1 : 0; band.visible = an; };
   G.schal.enden = (an) => { if (an) band.layers.enable(0); else band.layers.disable(0); };   // beim Einpacken stecken die Enden unter dem Papier
+  G.blick = (x, y, schiel = 0) => { eigen.uBlick.value.set(-x, y); eigen.uSchiel.value = schiel; }; G.froh = (v) => { eigen.uFroh.value = v; }; G.mund = (v) => { eigen.uMund.value = v; };
   // lauf.js blinzelt über scale.y (1 offen, .12 zu, 1.25 erschrocken)
   let wert = 1; G.augen = [{ userData: { y: 1 }, scale: { get y() { return wert; }, set y(v) { wert = v; eigen.uLid.value = v > 1 ? 0 : klemme(.13 + (1 - v) / .88 * .87, 0, 1); } } }];
   return G;

@@ -2,44 +2,30 @@
 // Die Klötze sind starre Kästen mit eigener kleiner Physik: Ecken gegen Boden und Kästen, dazu eine Stützprüfung für alles, was noch steht.
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
 export function burg(K) {
-  const { THREE: T, W, handy, kamera } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
+  const { THREE: T, W, handy, kamera } = K, SO = W.sonder, { M } = SO, HA = SO.HA(), F = K.F;   // wird erst aufgerufen, wenn halle.bin da ist (halleHolen in lauf.js)
   const SCHUSS = 4, G = 13, MATTE = .125, SZ = 8.2, SH = 1.32, FLUG = .72, KR = .42;   // MATTE = Oberkante der Matte, SZ/SH = Ort der Schleuder, KR = Kissenradius
-  const HOLZ = ["#f6b05e", "#ff7a6a", "#58b8e8", "#6fc88a", "#ffcf4a", "#a88af0", "#ff9ac0"], KISSEN = ["#ff6b7f", "#5fb8e8", "#ffc93c", "#7cc65a"];   // ein Kissen je Schuss
+  const HOLZ = ["#ffa840", "#ff5e56", "#3fa4f4", "#4cc688", "#ffb91c", "#9a78f6", "#ff84b8"];
   // Halbe Maße je Klotzart
   const ART = { saeule: [.24, .55, .28], balken: [.76, .15, .36], wuerfel: [.3, .3, .3], ziegel: [.5, .25, .24], dach: [.76, .36, .34], spitze: [.36, .42, .36], stern: [.23, .23, .1] };
   const PLATZ = { stern: 8, ziegel: 26 };   // Klötze je Netz, sonst 16; mehr darf keine Burg brauchen
   const gruppe = new T.Group(); gruppe.visible = false;
   const Z = { k: [], schuss: 0, sterne: 0, alle: 0, zug: { x: 0, y: 0 }, zieht: false, flug: null, lade: 0, ruhe: 0, schluss: -1, wach: 0, vorbei: false, kissenNr: 0, jubel: 0, kx: 0, burg: Math.floor(Math.random() * 5) };   // burg: Nummer in BURGEN, nie zweimal hintereinander dieselbe
   const v = new T.Vector3(), a = new T.Vector3(), b3 = new T.Vector3(), n = new T.Vector3(), r1 = new T.Vector3(), r2 = new T.Vector3(), rel = new T.Vector3(), tan = new T.Vector3(), q = new T.Quaternion(), qi = new T.Quaternion(), m4 = new T.Matrix4(), sk = new T.Vector3(1, 1, 1), dq = new T.Quaternion();
-  const netze = {}; let kissenN = [], gummi = [], punkte = null, treffer = null, sack = null;
+  const netze = {}; let halle = null, federn = null, kissenN = [], gummi = [], punkte = null, treffer = null, sack = null;
 
   function bauen() {
-    gruppe.add(SO.halle(W));
-    const formen = {
-      saeule: (b) => b.add(rbox(.48, 1.1, .56, .05, 1), "#ffffff", { art: 2, ao: .2 }), balken: (b) => b.add(rbox(1.52, .3, .72, .05, 1), "#ffffff", { art: 2, ao: .15 }),
-      wuerfel: (b) => { b.add(rbox(.6, .6, .6, .05, 1), "#ffffff", { art: 2, ao: .15 }); for (const s of [0, 1]) b.add(kugel(.15, 12, 8), "#fff6e0", { z: s ? .29 : -.29, sz: .15, ao: 0 }); },
-      ziegel: (b) => b.add(rbox(1, .5, .48, .045, 1), "#ffffff", { art: 2, ao: .15 }),
-      dach: (b) => { const s = new T.Shape(); s.moveTo(-.72, 0); s.lineTo(.72, 0); s.quadraticCurveTo(.76, .03, .72, .07); s.lineTo(.06, .69); s.quadraticCurveTo(0, .73, -.06, .69); s.lineTo(-.72, .07); s.quadraticCurveTo(-.76, .03, -.72, 0); b.add(new T.ExtrudeGeometry(s, { depth: .6, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 1, curveSegments: 3 }), "#ffffff", { y: -.36, z: -.3, art: 2, ao: .15 }); },
-      spitze: (b) => b.add(rzyl(.37, .37, .1, .03, 18), "#fff2d8", { y: -.37, ao: 0 }).add(new T.ConeGeometry(.36, .74, 18), "#ffffff", { y: .04, art: 2, ao: .2 }).add(kugel(.07, 9, 7), "#fff2d8", { y: .4, ao: 0 }),
-      stern: (b) => b.add(SO.sternForm(.24, .55, .13), "#ffc21e", { oben: "#fff07a", ao: 0 }),
-    };
-    for (const id in formen) { const b = new Bau(); formen[id](b); const m = new T.InstancedMesh(b.geo(), M.glanz, PLATZ[id] || 16); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; const c = new T.Color("#ffffff"); for (let i = 0; i < m.count; i++) { m.setColorAt(i, c); m.setMatrixAt(i, m4.makeScale(0, 0, 0)); } netze[id] = m; gruppe.add(m); }
+    halle = W.duellBuehne("burg"); gruppe.add(halle); federn = HA.federn(60, .14); gruppe.add(federn.netz);
+    for (const id in ART) { const m = new T.InstancedMesh(HA.klotz(id), M.glanz, PLATZ[id] || 16); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; const c = new T.Color("#ffffff"); for (let i = 0; i < m.count; i++) { m.setColorAt(i, c); m.setMatrixAt(i, m4.makeScale(0, 0, 0)); } netze[id] = m; gruppe.add(m); }
     // Schleuder: gegabelter Ast mit Gummibändern
-    const s = new Bau(); s.add(SO.rohr([[0, 0, 0], [0, .45, 0], [0, .78, 0]], .1, 10, 10), "#a8623e", { art: 2, oben: "#d8935c" }).add(rzyl(.34, .26, .12, .04, 20), "#8a78e0", { y: .06, oben: "#c0b0ff" });
-    for (const o of [-1, 1]) s.add(SO.rohr([[0, .7, 0], [o * .2, .86, 0], [o * .42, 1.1, 0], [o * .46, 1.42, 0]], .075, 16, 9), "#a8623e", { art: 2, oben: "#eab078" }).add(rzyl(.1, .1, .12, .03, 12), "#ff6b7f", { x: o * .46, y: 1.34, oben: "#ffa49a", ao: 0 });
-    const sn = s.netz(M.glanz); sn.position.set(0, 0, SZ); gruppe.add(sn);
+    const sn = HA.netz("schleuder"); sn.position.set(0, 0, SZ); gruppe.add(sn);
     const band = new T.CylinderGeometry(.03, .03, 1, 7).rotateX(Math.PI / 2), bm = new T.MeshStandardMaterial({ color: "#ff5a6e", roughness: .6 });
     gummi = [0, 1].map(() => { const g = new T.Mesh(band, bm); g.castShadow = true; gruppe.add(g); return g; });
-    kissenN = KISSEN.map((f, i) => {
-      const o = new T.SphereGeometry(1, 26, 16), p = o.attributes.position, e = (c) => Math.sign(c) * Math.pow(Math.abs(c), .42), bk = new Bau();
-      for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), l = Math.hypot(x, z) || 1, ex = e(x / l), ez = e(z / l), r = Math.pow(l, .8), ec = Math.abs(ex * ez); p.setXYZ(j, ex * r * (.25 + .05 * ec * r), Math.sign(y) * Math.pow(Math.abs(y), .75) * .13 * (1 - .35 * r * r), ez * r * (.22 + .05 * ec * r)); }
-      o.computeVertexNormals(); bk.add(o, f, { ao: .12, art: 3, oben: new T.Color(f).lerp(new T.Color("#ffffff"), .25) }); for (const s of [-1, 1]) bk.add(SO.sternForm(.085, .55, .02), "#fff6dc", { y: s * .128, rx: s * -Math.PI / 2, ao: 0 });
-      const g = new T.Group().add(bk.netz(M.matt)); g.scale.setScalar(1.62); gruppe.add(g); return g; });
+    kissenN = [["kissenB"], ["kissenA"], ["kissenC", "#ffbe2a"], ["kissenC", "#7cd66a"]].map(([n, farbe]) => { const g = new T.Group().add(HA.netz(n, M.matt, { rx: Math.PI / 2, s: .7, farbe })); g.scale.setScalar(1.62); gruppe.add(g); return g; });
     // Flugbahn: helle Punkte
     punkte = new T.InstancedMesh(new T.SphereGeometry(.075, 10, 8), new T.MeshBasicMaterial({ color: "#fff6d0", transparent: true, opacity: .92 }), 12); punkte.frustumCulled = false; gruppe.add(punkte);
     treffer = new T.Mesh(new T.RingGeometry(.2, .29, 28), new T.MeshBasicMaterial({ color: "#ff3f6a", transparent: true, depthTest: false })); treffer.renderOrder = 5; treffer.visible = false; gruppe.add(treffer);   // hier schlägt das Kissen ein
     // Körbchen für die wartenden Kissen
-    const k = new Bau(); k.add(rzyl(.5, .6, .42, .05, 24), "#e8a45c", { y: .22, oben: "#ffd8a0", art: 2, ao: .3 }).add(new T.TorusGeometry(.59, .05, 8, 28).rotateX(Math.PI / 2), "#ffd8a0", { y: .43, ao: 0 }); sack = k.netz(M.matt); sack.position.set(1.15, 0, SZ - .9); sack.scale.setScalar(.8); gruppe.add(sack);
+    sack = HA.netz("korb", M.matt); sack.position.set(1.15, 0, SZ - .9); sack.scale.setScalar(.8); gruppe.add(sack);
     gruppe.updateMatrixWorld(true);
   }
 
@@ -59,9 +45,10 @@ export function burg(K) {
   const seiten = (s, F, f1, f2) => { const tief = Math.random() < .5 ? -1 : 1; for (const o of [-1, 1]) { s("saeule", o * 2.25, 0, 0, F[1]); s("saeule", o * 1.25, 0, 0, F[4]); s("balken", o * 1.75, 1.1, 0, F[2]); s("wuerfel", o * 1.75, 1.4, 0, f1); s("wuerfel", o * 1.75, 2, 0, f2); s("spitze", o * 1.75, 2.6, 0, F[1]); if (o === tief) s("stern", o * 1.75, 0, .45); else s("stern", o * 2.27, 1.4, 0); s("saeule", o * .46, 0, 0, F[3]); } s("balken", 0, 1.1, 0, F[0]); };
   const mauer = (s, F) => { for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) s("ziegel", (i - 2) * 1.02 + (r % 2 ? .12 : -.12), r * .5, -.95, F[[0, 4, 0, 6, 3][(i + r * 2) % 5]]); for (const o of [-1, 1]) s("stern", o * 1.02, 2, -.95); };   // zwei Sterne auf den Zinnen
   function plan(nr) { const p = []; BURGEN[nr]((art, x, y, z, f) => p.push([art, x, y, z, f]), HOLZ); return p; }
+  const jubeln = (s) => halle.userData.halle.jubel(s);
   function wecken(k, vx = 0, vy = 0, vz = 0) {
     if (!k.steht && !k.ruht) return; const war = k.steht; k.steht = k.ruht = false; k.still = 0; k.v.set(vx, vy, vz); Z.wach = .02;
-    if (k.stern && war) { k.holen = .001; Z.sterne++; Z.jubel = 1; K.lohn(120, 1); K.R.burg = Math.max(K.R.burg || 0, Z.sterne); K.T.stern(Z.sterne); K.zahl("+120", k.p, "#ffd23f"); K.funkeln(k.p, "#ffd23f", 7); }
+    if (k.stern && war) { k.holen = .001; Z.sterne++; Z.jubel = 1; K.lohn(120, 1); K.R.burg = Math.max(K.R.burg || 0, Z.sterne); K.T.stern(Z.sterne); K.zahl("+120", k.p, "#ffd23f"); K.funkeln(k.p, "#ffd23f", 7); F.ring(k.p, { farbe: "#fff0a8", von: .1, bis: 1.1, dauer: .4, stehend: true }); jubeln(Z.sterne >= Z.alle ? 2.6 : .9); if (Z.sterne >= Z.alle) { F.konfetti({ x: 0, y: 3, z: 1 }, { zahl: 46, kraft: 1.4 }); F.stups(.5); } }
   }
   // Stoß an einem Punkt (r = Hebel): j entlang n, danach Reibung
   function stoss(k, r, nn, tiefe, e, mu, o, ro) {
@@ -82,6 +69,8 @@ export function burg(K) {
     if (dx <= 0 || dy <= 0 || dz <= 0) return 0; const d = Math.min(dx, dy, dz); n.set(0, 0, 0);
     if (d === dy) n.y = Math.sign(r2.y) || 1; else if (d === dx) n.x = Math.sign(r2.x) || 1; else n.z = Math.sign(r2.z) || 1; if (!k.steht) n.applyQuaternion(k.q); return d;
   }
+  // Klotz schlägt auf: Staubwolke am Boden, ab und zu Holzkrümel, ein kleiner Kamerastoß
+  function staub(o, w) { const ort = { x: o.x, y: Math.max(.15, o.y), z: o.z + .25 }; F.stoss("rauch", ort, { farbe: ["#fff2dc", "#ffe2bc"], zahl: 2 + Math.round(w * 3), gross: .8 + w * .9, deck: .55 }); if (w > .5) F.stoss("krume", ort, { farbe: HOLZ, zahl: 3, gross: .9 }); F.ruck(.06 + w * .16); }
   const ecke = new T.Vector3(), nk = new T.Vector3();
   function physik(h) {
     for (const k of Z.k) {
@@ -91,7 +80,7 @@ export function burg(K) {
       if (k.p.z < -4.3) { k.p.z = -4.3; k.v.z = Math.abs(k.v.z) * .3; }
       for (let i = 0; i < 8; i++) {
         ecke.set(i & 1 ? k.h[0] : -k.h[0], i & 2 ? k.h[1] : -k.h[1], i & 4 ? k.h[2] : -k.h[2]).multiplyScalar(k.stern ? .8 : 1).applyQuaternion(k.q); r1.copy(ecke); ecke.add(k.p);
-        const bo = grund(ecke.x, ecke.z); if (ecke.y < bo) { nk.set(0, 1, 0); const vn = stoss(k, r1, nk, bo - ecke.y, .22, .55); if (vn < -3.5 && Z.klang <= 0) { Z.klang = .07; K.T.ducken(); } }
+        const bo = grund(ecke.x, ecke.z); if (ecke.y < bo) { nk.set(0, 1, 0); const vn = stoss(k, r1, nk, bo - ecke.y, .22, .55); if (vn < -2.4 && Z.klang <= 0) { Z.klang = .07; if (vn < -3.5) K.T.ducken(); staub(ecke, Math.min(1, -vn / 8)); } }
         for (const o of Z.k) {
           if (o === k || o.weg || o.holen || k.holen) continue; const rr = o.rad; if (Math.abs(ecke.x - o.p.x) > rr || Math.abs(ecke.y - o.p.y) > rr || Math.abs(ecke.z - o.p.z) > rr) continue;
           const t = innen(ecke, o); if (!t) continue; nk.copy(n);
@@ -109,7 +98,7 @@ export function burg(K) {
       a.set(Math.max(-o.h[0], Math.min(o.h[0], r2.x)), Math.max(-o.h[1], Math.min(o.h[1], r2.y)), Math.max(-o.h[2], Math.min(o.h[2], r2.z))); r1.copy(a); b3.subVectors(r2, a); const w = b3.length(); if (w > KR) continue;
       if (w < 1e-4) b3.set(0, 0, 1); else b3.multiplyScalar(1 / w); if (!fest) { b3.applyQuaternion(o.q); r1.applyQuaternion(o.q); } nk.copy(b3);
       const vn = f.v.dot(nk) - o.v.dot(nk); if (vn >= 0) continue; const wucht = -vn;
-      if (!f.traf && wucht > 3) { f.traf = true; K.T.schubs(); K.stossen(.35); v.copy(f.p); K.funkeln(v, "#fff0d0", 8);      // Wucht des ersten Treffers erfasst auch die Nachbarn
+      if (!f.traf && wucht > 3) { f.traf = true; K.T.schubs(); F.ruck(.55); F.stups(.5); jubeln(1); v.copy(f.p); federn.stoss(v, 18, 0, "#fffaf0"); F.stoss("schein", v, { farbe: "#fff2c4", zahl: 1, gross: 1.1 }); F.ring(v, { farbe: "#fff0c8", von: .15, bis: .95, dauer: .28, stehend: true }); F.stoss("rauch", v, { farbe: "#fff4e0", zahl: 6, gross: 1.3, deck: .5 }); K.funkeln(v, "#fff0d0", 8);      // Wucht des ersten Treffers erfasst auch die Nachbarn
         for (const u of Z.k) if ((u.steht || u.ruht) && u !== o) { const e = v.subVectors(u.p, f.p).length(); if (e < .6) { const s = (.6 - e) * 3.6; wecken(u, v.x * s * .6 + f.v.x * .1, .6, f.v.z * .14 * (1.2 - e)); u.w.set(-1.5 * Math.random(), Math.random() - .5, (Math.random() - .5) * 2); } } }
       wecken(o); nk.copy(b3); const mk = 1.6, j = 1.15 * wucht / (1 / mk + o.im); f.v.addScaledVector(nk, j / mk); schub(o, r1, nk, -j);
       f.p.addScaledVector(nk, KR - w);
@@ -139,7 +128,7 @@ export function burg(K) {
   }
 
   return {
-    id: "burg", name: "Burgen-Katapult", zeichen: "🏰", dauer: 35, lied: 1, licht: "halle", gruppe, bauen,
+    id: "burg", name: "Burgen-Katapult", zeichen: "🏰", dauer: 35, lied: 1, licht: "halleBurg", gruppe, bauen,
     stimmung: { farbe: "#fff6ec", saett: 1.12, kontrast: 1.15, glanz: .35, licht: 1.6, himmel: .85 },
     ansage: "In der Turnhalle steht eine Klötzchenburg …", get ziele() { return [Z.alle, Z.alle + 1]; }, wert: () => Z.sterne + (Z.schluss >= 0 && Z.sterne >= Z.alle ? SCHUSS - Z.schuss : 0),   // übrige Kissen zählen erst am Schluss, dann fällt das zweite Ziel
     zielText: (stufe) => stufe < 2 ? "Alle Sterne unten!" : SCHUSS - Z.schuss > 1 ? `${SCHUSS - Z.schuss} Kissen übrig!` : "Ein Kissen übrig!", zielOrt: () => v.set(0, 3, 2),
@@ -151,6 +140,7 @@ export function burg(K) {
     taste(art) { if (art === "hoch" && Z.zieht) schiessen(); },
     get vorbei() { return Z.vorbei; },
     beginnen() {
+      federn.leeren();
       const nr = Z.burg = (Z.burg + 1 + Math.floor(Math.random() * (BURGEN.length - 1))) % BURGEN.length, zahl = {}; Object.assign(Z, { k: [], schuss: 0, sterne: 0, alle: 0, zug: { x: 0, y: 0 }, zieht: false, flug: null, lade: 0, ruhe: 0, schluss: -1, wach: 0, vorbei: false, klang: 0, jubel: 0, schnapp: 0, serie: 0 });
       const c = new T.Color(); for (const id in netze) { zahl[id] = 0; }
       for (const [art, x, y, z, f] of plan(nr)) { const h = ART[art], m = 1 + h[0] * h[1] * h[2] * 8 * 3.2, i = zahl[art]++; if (f) netze[art].setColorAt(i, c.set(f)); const ii = 1 / (m * (h[0] ** 2 + h[1] ** 2 + h[2] ** 2) * .24);
@@ -173,6 +163,7 @@ export function burg(K) {
       return 3.4;
     },
     bild(dt, t) {
+      federn.schritt(dt); halle.userData.halle.schritt(dt, t); if (Z.flug && !Z.flug.traf) F.spur("burgFlug", "glitzer", Z.flug.p, dt, 26, { farbe: ["#fff6d8", "#ffd86a"], gross: 1.3 });
       for (const k of Z.k) { if (k.weg && k.aus) continue; let s = 1; v.copy(k.p); if (k.holen) { const u = Math.min(1, k.holen / .75); v.y += u * 1.6; v.z += u * 2.5; s = k.weg ? 0 : 1 + Math.sin(u * Math.PI) * .7 - u * .4; q.setFromAxisAngle(a.set(0, 1, 0), t * 12); } else if (k.stern && k.steht) { q.setFromAxisAngle(a.set(0, 1, 0), Math.sin(t * 2.4 + k.i) * .5); s = 1.1 + Math.sin(t * 3 + k.i) * .05; } else q.copy(k.q); m4.compose(v, q, sk.setScalar(s)); netze[k.art].setMatrixAt(k.i, m4); if (k.weg) k.aus = true; }
       for (const id in netze) netze[id].instanceMatrix.needsUpdate = true;
       // Kissen: eins fliegt, eins liegt in der Schleuder, die übrigen warten im Korb

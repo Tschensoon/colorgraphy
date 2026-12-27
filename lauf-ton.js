@@ -34,11 +34,18 @@ export function ton() {
   const k = (name, laut, mehr) => { if (SP && an) SP.klang(name, effektBus, { laut, ...mehr }); };
   const etwa = (breite) => 1 + (Math.random() - .5) * breite;     // nie zweimal genau gleich
   let fuss = 0;
+  const STERNTON = [84, 86, 88, 91], TONLEITER = [76, 79, 81, 84, 86, 88, 91, 93, 96, 98], LAUF = [0, 1, 2, 3, 2, 3, 4, 3, 4, 5];   // MIDI-Töne; LAUF: Melodie über zehn Törtchen
   const sfx = {
     sprung() { k("sprung", .7, { tempo: etwa(.08) }); },
     ducken() { k("ducken", .6, { tempo: etwa(.08) }); },
     spur() { k("spur", .4, { tempo: etwa(.2) }); },
-    stern(n = 0) { k("stern" + (n % 4), .42); },
+    stern(n = 0, serie) { if (serie === undefined) k("stern" + (n % 4), .42); else sfx.leiter(LAUF[(serie + 9) % 10] + Math.min(4, Math.floor(serie / 10)), .42); },
+    // Tonleiter aus den vier eingespielten Sternklängen, Stufe 0 bis 9 (fünf Töne je Oktave)
+    leiter(stufe, laut = .42, wann = 0) { const m = TONLEITER[Math.max(0, Math.min(9, stufe))], i = m <= 84 ? 0 : m <= 86 ? 1 : m <= 89 ? 2 : 3; k("stern" + i, laut * (m > 93 ? .75 : 1), { tempo: 2 ** ((m - STERNTON[i]) / 12), wann: wann && ctx ? ctx.currentTime + wann : 0 }); },
+    serie(faktor) { for (let i = 0; i < 3; i++) sfx.leiter(faktor + i * 2 - 1, .4, .06 + i * .075); },     // neue Serienstufe: drei Töne aufwärts
+    serieWeg() { sfx.leiter(2, .28, .12); sfx.leiter(0, .28, .24); },
+    meile() { k("ring", .5); sfx.leiter(5, .34, .1); sfx.leiter(7, .34, .2); },
+    stufe() { k("rekord", .7); for (let i = 0; i < 5; i++) sfx.leiter(3 + i, .3, .25 + i * .08); },
     booster() { k("booster", .6); },
     stolpern() { k("stolpern", .9); },
     anja() { k("anja", .6); },

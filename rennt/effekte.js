@@ -1,6 +1,6 @@
 // „Fröbelinchen rennt“ (Kopie aus farbenwind/effekte.js) – Nachbearbeitung: günstiges Leuchten, Endabstufung, Farbwelle, Verblassen.
 // Farben sind schon Ausgabewerte; hier wird nichts umgerechnet.
-import { T, U, bus } from "./kern.js";
+import { T, U, bus } from "./kern.js?v=1";
 
 // Ohne Bloom wird direkt auf die Leinwand gezeichnet, dann glättet nur sie die Kanten.
 export const BRAUCHT_AA = true;
@@ -38,7 +38,7 @@ export function baueEffekte(renderer, szene, kamera) {
 
   // erste Verkleinerung mit Schwelle; Gewichtung gegen flimmernde Einzelpunkte
   const mHell = mat(`uniform float uNacht;float fr=0.;vec3 h(vec2 o){vec4 q=texture2D(tBild,uv0+o*uPixel);fr+=q.a*.25;vec3 c=min(q.rgb,vec3(2.));float l=mix(dot(c,vec3(.299,.587,.114)),max(c.r,max(c.g,c.b)),.45);
-   float s=mix(1.12,.94,uNacht);float k=clamp(l-s+.06,0.,.12);k=k*k/.48;c*=max(k,l-s)/max(l,.01);return c/(1.+max(c.r,max(c.g,c.b)));}
+   float s=mix(1.06,.90,uNacht);float k=clamp(l-s+.12,0.,.24);k=k*k/.96;c*=max(k,l-s)/max(l,.01);return c/(1.+max(c.r,max(c.g,c.b)));}
    void main(){vec3 c=(h(vec2(-1.,-1.))+h(vec2(1.,-1.))+h(vec2(-1.,1.))+h(vec2(1.,1.)))*.25;gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),.1),fr);}`, { uNacht: U.uNacht });   // Alpha: 0 nur Himmel, 1 verdeckt
   // Sonnenstrahlen: vom Bildpunkt zur Sonne zählen, wie viel freier Himmel dazwischen liegt
   const mStrahl = mat(`uniform vec3 uOrt;uniform float uSeite;void main(){vec2 d=(uOrt.xy-uv0)*.058;float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,a=1.,n=0.;vec2 u=uv0+d*g;
@@ -49,9 +49,9 @@ export function baueEffekte(renderer, szene, kamera) {
    c+=(texture2D(tBild,uv0+vec2(p.x,0.)).rgb+texture2D(tBild,uv0-vec2(p.x,0.)).rgb+texture2D(tBild,uv0+vec2(0.,p.y)).rgb+texture2D(tBild,uv0-vec2(0.,p.y)).rgb)*.166667;
    c+=(texture2D(tBild,uv0+p*.6).rgb+texture2D(tBild,uv0-p*.6).rgb+texture2D(tBild,uv0+vec2(p.x,-p.y)*.6).rgb+texture2D(tBild,uv0+vec2(-p.x,p.y)*.6).rgb)*.083333;
    gl_FragColor=vec4(c*uStaerke,1.);}`, { uStaerke: { value: .8 } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
-  const mEnde = mat(WELLE + `uniform sampler2D tGlanz,tStrahl;uniform vec3 uSonne;uniform float uGrau,uNacht;uniform vec2 uFleck;
+  const mEnde = mat(WELLE + `uniform sampler2D tGlanz,tStrahl;uniform vec3 uSonne,uTonT,uTonL;uniform float uGrau,uNacht;uniform vec2 uFleck;
    void main(){vec4 w=welle(uv0);vec2 u=uv0;if(w.a>.001)u-=normalize(uv0-uMitte+1e-4)*w.a*.018;
-   vec4 b0=texture2D(tBild,u);vec3 c=b0.rgb+texture2D(tGlanz,u).rgb*mix(.42,.52,uNacht);
+   vec4 b0=texture2D(tBild,u);vec3 c=b0.rgb;c+=texture2D(tGlanz,u).rgb*mix(.50,.62,uNacht)*(1.-.65*min(c,1.));
    float str=texture2D(tStrahl,u).r;str*=smoothstep(.0,.13,str);c+=uSonne*str*(1.-.6*min(c,1.))*mix(.15,1.,min(b0.a,1.));
    // Überstrahltes läuft weich ins Weiße statt hart abzuschneiden
    float m=max(c.r,max(c.g,c.b));c+=max(m-1.,0.)*.35*(1.-min(c,1.));
@@ -61,10 +61,12 @@ export function baueEffekte(renderer, szene, kamera) {
    if(uFleck.y>.001){vec2 d=(uv0-uMitte)*vec2(uSeite,1.);float wi=atan(d.y,d.x),k=length(d)*(1.+.10*sin(wi*3.+1.)+.05*sin(wi*7.+uFleck.x*5.)+.025*sin(wi*17.))-uFleck.x;
     float g=dot(c,vec3(.299,.587,.114));vec3 blass=mix(vec3(.42,.42,.52),vec3(.98,.95,.90),smoothstep(.05,.9,g));c=mix(c,blass,smoothstep(-.02,.05,k)*uFleck.y*.76);
     float r=smoothstep(-.16,-.03,k)*smoothstep(.045,-.005,k)*uFleck.y*smoothstep(.10,.34,uFleck.x);vec3 f=mix(uA3,uA2,smoothstep(-.16,-.08,k));f=mix(f,uA1,smoothstep(-.08,.0,k));c=mix(c,f*(.55+.6*g),r*.75);}
-   c=clamp(c,0.,1.);{float g=dot(c,vec3(.299,.587,.114));c=clamp(mix(vec3(g),c,1.02),0.,1.);}c=pow(c,vec3(1.10));c=mix(c,c*c*(3.-2.*c),.26);
-   float v=smoothstep(.34,0.,uv0.y+.10*(1.-abs(uv0.x-.5)*2.)-.08);c*=1.-.20*v;
+   c=clamp(c,0.,1.);{float g=dot(c,vec3(.299,.587,.114));c=clamp(mix(vec3(g),c,mix(1.13,.94,uNacht)),0.,1.);
+    // Filmkurve: satter Fuß, weiche Schulter; Tiefen ziehen zur Schattenfarbe, Lichter zur Sonne (uTonT, uTonL je Welt)
+    c=pow(c,vec3(1.10));c=mix(c,c*c*(3.-2.*c),.34);c*=mix(vec3(1.),mix(mix(uTonT,uTonL,smoothstep(.05,.62,g))*2.,vec3(1.),.7*smoothstep(.68,.95,g)),mix(.3,1.,min(b0.a,1.)));c+=(uTonT-.44)*.10*(1.-g)*(1.-g);}   // Himmel (Alpha 0) bleibt klar
+   {vec2 q=(uv0-vec2(.5,.50))*vec2(1.05,uv0.y>.5?.55:.98);float v=smoothstep(.32,.76,length(q));c*=mix(vec3(1.),uTonT*vec3(1.18,1.18,1.3),v*.40*mix(.35,1.,min(b0.a,1.)));c=clamp(c,0.,1.);}
    float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c+(n-.5)/200.,1.);}`,
-    { ...wellenWerte, tGlanz: { value: null }, tStrahl: { value: null }, uSonne: U.uSonne, uGrau: { value: 0 }, uNacht: U.uNacht, uFleck: { value: new T.Vector2(0, 0) } });
+    { ...wellenWerte, tGlanz: { value: null }, tStrahl: { value: null }, uSonne: U.uSonne, uTonT: U.uTonT, uTonL: U.uTonL, uGrau: { value: 0 }, uNacht: U.uNacht, uFleck: { value: new T.Vector2(0, 0) } });
   // ohne Bloom: die Welle als kurze Lage obenauf, nur solange sie läuft
   const mNur = mat(WELLE + `void main(){vec4 w=welle(uv0);gl_FragColor=vec4(w.rgb,w.a*.55);}`, wellenWerte, { transparent: true });
 

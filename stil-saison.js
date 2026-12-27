@@ -167,14 +167,14 @@ export function saisonDeko(T, H) {
   satz("winterbusch", (() => { const f = new Form(), s = (p, n, l) => misch(misch(...TANNE[1], l), misch(...F.schnee, l), klemm((n[1] - .05) * 3)); f.ballen([[0, .4, 0, .62], [.8, .3, .3, .44], [-.7, .28, -.2, .42]], 4, s, { wind: .1 }); return [f]; })());
   const ringel = (n, r, y, z = 0, kipp = 0) => Array.from({ length: n + 1 }, (_, i) => { const w = i / n * 2 * PI; return [Math.cos(w) * r, y + kipp * Math.sin(w), z + Math.sin(w) * r]; });
   const streif = (n) => (u) => Math.sin(u * n) > 0 ? F.rot[1] : F.weiss[1];
-  const muetze = (f, x, y, z, s) => f.bei(x, y, z, 0, s, () => { f.rohr([[0, 0, 0], [.03, .2, 0], [.16, .38, 0], [.36, .36, 0]], .25, .05, 10, 7, F.rot).rohr(ringel(10, .23, .02), .07, .07, 6, 14, F.weiss); ei(f, .4, .34, 0, .095, F.weiss, { S: 8 }); });
+  const muetze = (f, x, y, z, s, stoff = F.rot) => f.bei(x, y, z, 0, s, () => { f.rohr([[0, 0, 0], [.03, .2, 0], [.16, .38, 0], [.36, .36, 0]], .25, .05, 10, 7, stoff).rohr(ringel(10, .23, .02), .07, .07, 6, 14, F.weiss); ei(f, .4, .34, 0, .095, F.weiss, { S: 8 }); });
   satz("schneemann", ...[0, 1].map(i => {
     const f = new Form(), S = F.schnee; huegel(f, 1.05); ei(f, 0, .55, 0, [.7, .63, .68], S, { S: 18 }); ei(f, 0, 1.36, 0, [.5, .47, .48], S, { S: 16 }); ei(f, 0, 2, 0, [.37, .35, .36], S, { S: 16 });
     f.rohr([[0, 1.98, -.3], [.01, 1.97, -.52], [0, 1.94, -.76]], .07, .012, 7, 4, paar("#e8541c", "#ffb04a"));
     for (const s of [-1, 1]) { ei(f, s * .13, 2.09, -.32, [.045, .058, .03], F.dunkel, { S: 7 }); ei(f, s * .225, 1.95, -.28, [.065, .038, .025], paar("#ff8a9c", "#ffb0b8"), { S: 6 }); f.rohr([[s * .4, 1.44, 0], [s * .75, 1.62, -.08], [s, 1.97, -.1]], .036, .02, 5, 5, F.rinde).rohr([[s * .82, 1.7, -.09], [s * .95, 1.72, -.2], [s * 1.06, 1.8, -.25]], .02, .012, 4, 3, F.rinde); }
     for (let k = -2; k <= 2; k++) ei(f, k * .055, 1.85 + k * k * .012, -.335 + Math.abs(k) * .008, .02, F.dunkel, { S: 5 }); for (const y of [1.2, 1.44]) ei(f, 0, y, -.47, [.045, .045, .03], F.dunkel, { S: 6 });
     f.rohr(ringel(14, .32, 1.7), .09, .09, 7, 30, streif(38)).rohr([[.14, 1.7, -.32], [.2, 1.5, -.46], [.25, 1.16, -.52]], .075, .085, 6, 9, streif(22));
-    if (i) muetze(f, 0, 2.22, 0, 1.2); else f.bei(.02, 2.24, 0, 0, 1, () => f.dreh([[.01, -.01], [.45, 0], [.47, .035], [.31, .06], [.28, .1]], 16, F.dunkel).dreh([[.285, .1], [.28, .19]], 16, F.rot).dreh([[.27, .19], [.265, .42], [.24, .48], [.01, .5]], 16, F.dunkel), 0, -.1); return [f];
+    if (i) muetze(f, 0, 2.22, 0, 1.2, paar("#1f7fb0", "#5fd0dc")); else f.bei(.02, 2.24, 0, 0, 1, () => f.dreh([[.01, -.01], [.45, 0], [.47, .035], [.31, .06], [.28, .1]], 16, F.dunkel).dreh([[.285, .1], [.28, .19]], 16, F.rot).dreh([[.27, .19], [.265, .42], [.24, .48], [.01, .5]], 16, F.dunkel), 0, -.1); return [f];
   }));
 
   // ---------- Weihnachten (nur gebaut, solange der Look gilt) ----------

@@ -1,9 +1,13 @@
 // Sonderphase „Riesen-Wollknäuel“: Fröbelinchen balanciert auf einem Wollknäuel durchs Kita-Zimmer. Was klein genug ist, bleibt kleben,
 // und das Knäuel wächst: erst Knöpfe und Stifte, dann Bücher und Teddys, am Ende Tische und Anke samt Kaffee.
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
+import { vorladen, sofort } from "./studio-modell.js?v=1";
+import { sonderForm } from "./studio-baukasten.js?v=1";
+import { zimmer, garnKugel, faden, schein } from "./lauf-knaeuel-zimmer.js?v=1";
+export const bereit = vorladen("spielzimmer");   // lauf.js wartet darauf, bevor die Walze das Level anbietet
 export function knaeuel(K) {
-  const { THREE: T, W, handy, kamera } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel } = SO;
-  const START = .3, ZIELE = [200, 300], BX = 7.4, ZN = -7.6, ZS = 7.6, WAND = -9;   // START = Radius in m, ZIELE = Durchmesser in cm, Laufbereich
+  const { THREE: T, W, handy, kamera, F } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel } = SO;
+  const START = .3, ZIELE = [200, 300], BX = 7.4, ZN = -7.6, ZS = 7.6;   // START = Radius in m, ZIELE = Durchmesser in cm, Laufbereich
   const ROT = ["#ff6b7f", "#ffb63e", "#4fb8a8", "#6f8cf0", "#b07ae8", "#ff8f5a", "#7cc65a"], PASTELL = ["#ffb0a8", "#ffd98a", "#a4e0c8", "#a8c4f8", "#d8b8f4", "#ffc4a0"], W0 = "#ffffff";
   // Schlanke Teile, damit das Zimmer am Handy im Dreieckbudget bleibt: runde Scheibe nach oben, Bein, Stern nur von vorn, Kapsel mit wenigen Ringen
   const scheibe = (r, n) => new T.CircleGeometry(r, n).rotateX(-Math.PI / 2), bein = (r1, r2, h, n) => new T.CylinderGeometry(r2, r1, h, n), stab = (r, l, n) => new T.CapsuleGeometry(r, l, 2, n);
@@ -30,54 +34,18 @@ export function knaeuel(K) {
   const stock = K.knueppel(), v = new T.Vector3(), v2 = new T.Vector3(), achse = new T.Vector3(), q = new T.Quaternion(), qi = new T.Quaternion(), m4 = new T.Matrix4(), eins = new T.Vector3(1, 1, 1), eu = new T.Euler();
   const KLOTZ = new T.MeshBasicMaterial(), schattenForm = (m) => { m.castShadow = true; m.layers.set(1); return m; };   // Ebene 1 zeichnet nur die Schattenkarte
   const FARBE = new T.Color(), blick = new T.Frustum(), rund = new T.Sphere();
-  let wolle = null, anke = null, deko = null, ankeDing = null;
+  let raum = null, garn = null, fad = null, kranz = null, wolle = null, anke = null, deko = null, ankeDing = null;
   let saat = 1; const zz = () => { saat = (saat * 16807) % 2147483647; return saat / 2147483647; };
-  const cm = () => Math.round(Z.r * 200), DUNKEL = [.3, .27, .44];   // DUNKEL: Farbe von allem, was noch zu groß ist
+  const cm = () => Math.round(Z.r * 200), DUNKEL = [.5, .47, .68], BAND = ["#ffb42e", "#2fb8a4", "#8a6cf0", "#4f9cf4", "#ff8a3c"];   // DUNKEL: Farbe von allem, was noch zu groß ist
 
   function bauen() {
-    const b = new Bau(), gl = new Bau(), zw = new Bau(), fest = W.weihnachten;
-    // Boden, Teppiche mit Straßen, Kreisen und Punkten
-    const bo = SO.dielenBoden(40, 44); bo.position.z = 6; gruppe.add(bo);
-    gl.add(rzyl(3.3, 3.3, .02, .008, 48), "#6f7ce0", { x: -1.2, y: .01, z: 2.4, art: 3, ao: 0, fn: (f, o) => { const r = Math.hypot(o.x + 1.2, o.z - 2.4); f.set(r > 3 ? "#ffcf6a" : r > 2.2 ? "#7f8cf0" : r > 1.3 ? "#ffa49a" : "#ffe6b8"); } });
-    { const g = new T.RingGeometry(0, 3.28, 48, 14).rotateX(-Math.PI / 2); gl.add(g, "#ffffff", { x: -1.2, y: .023, z: 2.4, art: 3, ao: 0, fn: (f, o) => { const r = Math.hypot(o.x + 1.2, o.z - 2.4); f.set(r > 2.95 ? "#ffcf6a" : r > 2.1 ? "#7f8cf0" : r > 1.2 ? "#ffa49a" : "#ffe6b8"); } }); }
-    gl.add(rbox(4.6, .024, 3, .01, 1), "#4fae98", { x: 4, y: .012, z: -4.4, art: 3, oben: "#7fd4b4", ao: 0 }).add(rbox(4.2, .026, 2.6, .01, 1), "#a8e4c4", { x: 4, y: .013, z: -4.4, art: 3, ao: 0 });
-    gl.add(rbox(3.4, .024, 2.6, .01, 1), "#f08a78", { x: -5, y: .012, z: -5, art: 3, oben: "#ffb49a", ao: 0 });
-    // Wände: hinten drei Bogenfenster, seitlich Bilder und Garderobe
-    SO.wand(b, 26, 15, "#ffd6a4", "#fff0d2", { z: WAND });
-    for (const s of [-1, 1]) SO.wand(b, 36, 15, "#f8b8a4", "#ffe2c8", { x: s * 9, z: 7, ry: -s * Math.PI / 2 });
-    b.add(rbox(18, 1.15, .1, .04, 1), "#6fc0b0", { y: .57, z: WAND + .05, oben: "#a4e0c8", art: 2, ao: .3 }).add(rbox(18, .1, .2, .04, 1), "#fff4e0", { y: 1.18, z: WAND + .08, ao: .1 });
-    for (const s of [-1, 1]) b.add(rbox(.1, 1.15, 34, .04, 1), "#6fc0b0", { x: s * 8.95, y: .57, z: 7, oben: "#a4e0c8", art: 2, ao: .3 }).add(rbox(.2, .1, 34, .04, 1), "#fff4e0", { x: s * 8.92, y: 1.18, z: 7, ao: .1 });
-    const fenster = [[0, 3.4, 3.7], [-5.2, 2.8, 3.3], [5.2, 2.8, 3.3]], glas = new Bau();
-    for (const [x, br, h] of fenster) {
-      b.add(SO.bogenRahmen(br, h, .2, .24), "#fff0d8", { x, y: 1.7, z: WAND, oben: "#ffffff", ao: .15 }); glas.add(SO.bogen(br, h), "#ffffff", { x, y: 1.7, z: WAND + .02, ao: 0 });
-      b.add(rbox(.08, h - .2, .1, .03, 1), "#fff4e2", { x, y: 1.7 + h / 2 - .1, z: WAND + .08, ao: 0 }).add(rbox(br, .08, .1, .03, 1), "#fff4e2", { x, y: 1.7 + h * .5, z: WAND + .08, ao: 0 }).add(rbox(br + .6, .13, .42, .05, 1), "#fff4e2", { x, y: 1.6, z: WAND + .2 });
-      for (const s of [-1, 1]) zw.add(SO.vorhang(.8, h + .5, 3, .1, .35), "#ff8f8a", { x: x + s * (br / 2 + .1), y: 1.95 + h, z: WAND + .26, sx: -s, oben: "#ffc4a8", ao: .1 });
-      SO.pflanze(b, x + br * .3, 1.66, WAND + .24, .9, "#7a6cd0", "#2f9f7a", "#b4dc7a", x + 2);
-    }
-    const aus = SO.aussicht(glas.geo(), { ...SO.AUSSICHT[fest ? "schneetag" : "tag"], heben: .1 }); gruppe.add(aus);
-    bo.spiegel(WAND, fenster.map(([x, br, h]) => [x, 1.7, br, h]), "#ffe2b8");
-    // Kinderbilder an den Seitenwänden, Wimpel quer durchs Zimmer
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -6.6 + i * 2.5, y = 2.5 + Math.sin(i * 2.1) * .25; b.add(new T.BoxGeometry(.05, 1.05, 1.35), "#fffaf0", { x: s * 8.95, y, z, rx: Math.sin(i * 3) * .05, ao: 0 }).add(new T.CircleGeometry(.26, 16), ROT[(i + (s > 0 ? 3 : 0)) % 7], { x: s * 8.915, y: y + .05, z: z - .25, ry: -s * Math.PI / 2, ao: 0 }).add(new T.CircleGeometry(.18, 14), ROT[(i + 2) % 7], { x: s * 8.91, y: y - .12, z: z + .3, ry: -s * Math.PI / 2, sx: 1.3, ao: 0 }); }
-    const bogenY = (x) => 5.9 - .5 * Math.cos(x / 9 * Math.PI * 1.5) ** 2, kp = []; for (let i = 0; i <= 36; i++) { const x = -9 + i * .5; kp.push([x, bogenY(x), WAND + .7]); }
-    zw.add(SO.rohr(kp, .015, 70, 4), "#fff0d4", { ao: 0 }); for (let i = 0; i < 30; i++) { const x = -8.7 + i * .6, s = new T.Shape(); s.moveTo(-.2, 0); s.lineTo(.2, 0); s.quadraticCurveTo(.12, -.26, 0, -.42); s.quadraticCurveTo(-.12, -.26, -.2, 0); zw.add(new T.ShapeGeometry(s, 4), ROT[i % 7], { x, y: bogenY(x), z: WAND + .71, ao: 0 }); }
-    // Regal links und Bauecke rechts, fest an der Wand
-    for (const [x, z, r] of [[-8.55, -3.4, Math.PI / 2], [8.55, 1.6, -Math.PI / 2]]) { const m = SO.matrix(x, 0, z, r); gl.add(rbox(3, 1.3, .1, .03, 1), "#e89a5a", { in: m, y: .65, z: -.2, art: 2, oben: "#ffcf98" }); for (const y of [.05, .66, 1.3]) gl.add(rbox(3.1, .08, .6, .03, 1), "#f4b070", { in: m, y, oben: "#ffdcaa", art: 2, ao: .1 }); for (const q of [-1.5, -.5, .5, 1.5]) gl.add(rbox(.08, 1.3, .58, .03, 1), "#f4b070", { in: m, x: q, y: .66, oben: "#ffdcaa", art: 2, ao: .2 });
-      for (let i = 0; i < 14; i++) { const h = .3 + (i * 7 % 5) * .035; gl.add(rbox(.13, h, .34, .015, 1), ROT[i % 7], { in: m, x: -1.35 + i * .2 + (i > 4 ? .06 : 0), y: .7 + h / 2, ao: .1 }); } for (let i = 0; i < 3; i++) gl.add(rbox(.7, .4, .46, .06, 1), PASTELL[i + 1], { in: m, x: -1 + i, y: .3, ao: .2 }); gl.add(kugel(.22, 16, 12), "#4fa8e0", { in: m, x: 1, y: 1.6, oben: "#b0ecc8", ao: .1 }).add(rzyl(.12, .04, .1, .02, 12), "#ffcf6a", { in: m, x: 1, y: 1.38, ao: 0 }); }
-    const n1 = b.netz(M.matt), n2 = gl.netz(M.glanz); n1.castShadow = n2.castShadow = false; gruppe.add(n1, n2, zw.netz(M.zwei, false));
-    { const s = new Bau(); for (const x of [-8.55, 8.55]) s.add(new T.BoxGeometry(.6, 1.34, 3.1), W0, { x, y: .67, z: x < 0 ? -3.4 : 1.6 }); gruppe.add(schattenForm(new T.Mesh(s.geo(), KLOTZ))); }
-    SO.LB.raum("kita", { netze: [n1, n2], ruhig: [n2], fenster: [aus], boden: { netz: bo, feld: [-9, WAND, 18, 20] }, wand: { z: WAND, feld: [-9, 0, 18, 8] } });
-    for (const [x] of fenster) { const f = SO.lichtfleck(2.8, 5, "#ffd9a0", .3, .2); f.position.set(x + .5, .03, WAND + 3); gruppe.add(f); }
-    gruppe.add(SO.schweben(26, 12, 5, 12, "#ffe6b8", .035, .5));
-    if (fest) { const t = W.weihnachtsbaum(); t.position.set(-7.4, 0, -7.7); gruppe.add(t); const li = []; for (let i = 0; i < 44; i++) { const x = -8.8 + i * .41; li.push([x, 5.25 - .22 * Math.abs(Math.sin(i * .5)), WAND + .4]); } gruppe.add(SO.lichter(li, undefined, .07)); }
-    // Wollknäuel: Kern und gewickelte Fäden in drei Lagen
-    const w = new Bau(); w.add(kugel(.972, 26, 18), "#e84a6e", { ao: 0 });
-    for (let i = 0; i < 44; i++) { const g = new T.TorusGeometry(.985 - (i % 3) * .012, .052, 4, 30), y = i * 2.39996, lage = i % 6 / 6 * Math.PI; q.setFromEuler(eu.set(lage + Math.sin(i * 5.1) * .22, y * .31, Math.floor(i / 6) * .09)); g.applyQuaternion(q); w.add(g, ["#ff5f80", "#ff7d92", "#f04a72"][i % 3], { ao: 0 }); }
-    w.i = w.i.filter((e, k) => { for (let j = k - k % 3, m = j + 3; j < m; j++) { const o = w.i[j] * 3; if (Math.hypot(w.p[o], w.p[o + 1], w.p[o + 2]) < .945) return false; } return true; });   // die Hälfte der Fäden, die im Kern steckt, sieht niemand
-    wolle = w.netz(SO.klon(M.matt), false); wolle.add(schattenForm(new T.Mesh(kugel(1, 16, 12), KLOTZ))); ball.add(wolle);
+    Object.assign(SO.LICHT.kita, { seite: [.78, .84, .34], sonne: ["#ffdca4", 1.75], himmel: ["#cfdcff", "#e8a07c", .95] });   // Nachmittagssonne vom rechten Fenster
+    raum = zimmer(K, gruppe); garn = garnKugel(K); wolle = garn.netz; wolle.add(schattenForm(new T.Mesh(kugel(1, 16, 12), KLOTZ))); ball.add(wolle); fad = faden(K); gruppe.add(fad.netz);
+    kranz = schein(K, SACHEN.reduce((n, a) => n + a.n, 1)); gruppe.add(kranz); const MO = sofort(T, "spielzimmer");
     // Sachen: je Art ein Instanznetz, packen() füllt es in jedem Bild nur mit dem, was zu sehen ist. Schatten werfen einfache Formen.
     for (const a of SACHEN) {
-      const bb = new Bau(); a.bau(bb); const geo = bb.geo(), m = a.m = new T.InstancedMesh(geo, a.id === "topf" ? M.zwei : a.id === "buch" || a.id === "teddy" ? M.matt : M.glanz, a.n);
-      m.receiveShadow = true; m.frustumCulled = false; for (let i = 0; i < a.n; i++) m.setColorAt(i, FARBE.set(a.f[i % a.f.length])); a.voll = m.instanceColor.array.slice(); a.farben = a.voll.slice(); gruppe.add(m);
+      let geo = sonderForm(T, MO[a.id]); if (!geo) { const bb = new Bau(); a.bau(bb); geo = bb.geo(); } const m = a.m = new T.InstancedMesh(geo, a.id === "topf" ? M.zwei : a.id === "teddy" || a.id === "hocker" ? M.matt : M.glanz, a.n);
+      m.receiveShadow = true; m.frustumCulled = false; for (let i = 0; i < a.n; i++) m.setColorAt(i, FARBE.set(a.f[i % a.f.length])); a.nah = geo; a.fern = MO[a.id] && MO[a.id].userData.fern ? sonderForm(T, MO[a.id].userData.fern) : geo; a.voll = m.instanceColor.array.slice(); a.farben = a.voll.slice(); gruppe.add(m);
       geo.computeBoundingSphere(); a.huelle = geo.boundingSphere.center.length() + geo.boundingSphere.radius; a.folge = new Int16Array(a.n).fill(-1); a.alt = new Int16Array(a.n).fill(-1);
       if (a.r > .12) {
         geo.computeBoundingBox(); const k = geo.boundingBox, g = k.getSize(v); let f;
@@ -91,12 +59,21 @@ export function knaeuel(K) {
     stellen(); gruppe.updateMatrixWorld(true);
   }
 
+  const REIHE = { knopf: 3, stift: 2, klotz: 3, becher: 2, buch: 2, ente: 2 }, GESICHT = ["ente", "teddy", "kommode", "stuhl", "tisch", "topf"];   // so viele liegen in einer Reihe, diese schauen nach vorn
+  const ding = (a, i, x, z, dreh) => ({ a, i, x, z, y: a.y, dreh, q: new T.Quaternion(), m: new T.Matrix4(), los: null, stoss: 0, hopp: 0, sx: 0, sz: 0 });
   // Sachen verteilen: Kleines um den Start, Großes am Rand. Immer dieselbe Aufteilung ist langweilig, darum je Runde neu gewürfelt.
   function stellen() {
     saat = 1 + Math.floor(Math.random() * 2e9); Z.dinge = [];
     const frei = (x, z, r) => { for (const d of Z.dinge) if (Math.hypot(d.x - x, d.z - z) < (d.a.r + r) * 1.05 + .06) return false; return Math.hypot(x, z - 2) > .9 + r; };
-    const platz = (a, i, rmin, rmax) => { let x = 0, z = 0; for (let t = 0; t < 60; t++) { x = (zz() * 2 - 1) * (BX - a.r * .4); z = ZN + .4 + zz() * (ZS - ZN - .8); const d = Math.hypot(x / BX, (z - 1) / 8); if ((d >= rmin && d <= rmax || t > 40) && frei(x, z, a.r)) break; } Z.dinge.push({ a, i, x, z, y: a.y, dreh: zz() * 6.28, q: new T.Quaternion(), m: new T.Matrix4(),  los: null, stoss: 0, sx: 0, sz: 0 }); };
-    for (const a of [...SACHEN].reverse()) for (let i = 0; i < a.n; i++) platz(a, i, a.ab > 1.1 ? .72 : a.ab > .8 ? .45 : a.ab > .5 ? .3 : 0, a.ab < .3 ? .75 : 1.3);
+    const platz = (a, i, rmin, rmax) => { let x = 0, z = 0; for (let t = 0; t < 60; t++) { x = (zz() * 2 - 1) * (BX - a.r * .4); z = ZN + .4 + zz() * (ZS - ZN - .8); const d = Math.hypot(x / BX, (z - 1) / 8); if ((d >= rmin && d <= rmax || t > 40) && frei(x, z, a.r)) break; } Z.dinge.push(ding(a, i, x, z, GESICHT.includes(a.id) ? (zz() - .5) * 1.5 - x * .05 : zz() * 6.28)); };
+    const neben = (a, i, x, z, dreh) => { if (Math.abs(x) > BX - a.r * .4 || z < ZN + .4 || z > ZS - .4 || !frei(x, z, a.r)) return false; Z.dinge.push(ding(a, i, x, z, dreh)); return true; };
+    let tisch = 0, zug = [0, 0, 0];
+    for (const a of [...SACHEN].reverse()) for (let i = 0; i < a.n; i++) {
+      // Stühle rücken an die Tische, Kleines liegt in geschwungenen Reihen, als hätte ein Kind es ausgelegt
+      if (a.id === "stuhl" && i < 8) { const t = Z.dinge.filter(d => d.a.id === "tisch")[i >> 1], w = i % 2 * 2.3 + (i >> 1) * 1.3 + zz(); if (t && neben(a, i, t.x + Math.sin(w) * 1.5, t.z + Math.cos(w) * 1.5, w + Math.PI)) continue; }
+      const l = Z.dinge[Z.dinge.length - 1]; if (REIHE[a.id] && i % REIHE[a.id] && l && l.a === a) { if (i % REIHE[a.id] === 1) zug = [zz() * 6.28, (zz() - .5) * .9, 0]; zug[0] += zug[1]; const w = a.r * 2.1 + .16; if (neben(a, i, l.x + Math.sin(zug[0]) * w, l.z + Math.cos(zug[0]) * w, zug[0] + (a.id === "stift" ? 0 : (zz() - .5) * .5))) continue; }
+      platz(a, i, a.ab > 1.1 ? .72 : a.ab > .8 ? .45 : a.ab > .5 ? .3 : 0, a.ab < .3 ? .75 : 1.3);
+    }
     ankeDing = { a: { id: "anke", ab: 1.12, v: .5, r: .55, y: .75, p: 300 }, x: 3.2, z: -5.6, y: .75, dreh: -.3, q: new T.Quaternion(), los: null, stoss: 0, sx: 0, sz: 0, person: true };
     for (let i = Z.dinge.length - 1; i >= 0; i--) { const d = Z.dinge[i]; if (Math.hypot(d.x - ankeDing.x, d.z - ankeDing.z) < d.a.r + .75) { d.x += d.x > ankeDing.x ? 1.3 : -1.3; d.x = Math.max(-BX, Math.min(BX, d.x)); } }
     Z.dinge.push(ankeDing); for (const a of SACHEN) a.dinge = Z.dinge.filter(d => d.a === a); for (const d of Z.dinge) { d.q.setFromEuler(eu.set(0, d.dreh, 0)); setzen(d); } faerben(true);
@@ -104,10 +81,10 @@ export function knaeuel(K) {
   // Was klebt, leuchtet in voller Farbe, was noch zu groß ist, bleibt dunkel. Sobald eine Art klein genug ist, hüpft sie einmal.
   function faerben(neu) {
     for (const a of SACHEN) { const hell = Z.r >= a.ab; if (!neu && hell === a.hell) continue; const hopp = !neu && hell; a.hell = hell; for (let i = 0; i < a.farben.length; i++) a.farben[i] = a.voll[i] * (hell ? 1 : DUNKEL[i % 3]); a.alt.fill(-1); a.neu = true;
-      if (hopp) for (const d of a.dinge) if (!d.los) { d.stoss = 1; d.sx = d.sz = 0; } }
+      if (hopp) for (const d of a.dinge) if (!d.los) d.hopp = .05 + Math.hypot(d.x - Z.x, d.z - Z.z) * .07; }
   }
   function setzen(d) {                                // Lage in der Welt, bei Festgeklebtem aus der Drehung des Knäuels
-    if (d.los) { v.copy(d.los.o).applyQuaternion(ball.quaternion).add(ball.position); q.copy(ball.quaternion).multiply(d.los.q); } else { v.set(d.x, d.y + (d.stoss > 0 ? Math.sin(d.stoss * Math.PI) * .1 : 0), d.z); q.copy(d.q); if (d.stoss > 0) { q.multiply(qi.setFromEuler(eu.set(0, 0, Math.sin(d.stoss * 14) * d.stoss * .2))); } }
+    if (d.los) { v.copy(d.los.o).applyQuaternion(ball.quaternion).add(ball.position); q.copy(ball.quaternion).multiply(d.los.q); } else { v.set(d.x, d.y + (d.stoss > 0 ? Math.sin(d.stoss * Math.PI) * (Z.r >= d.a.ab ? .2 + d.a.r * .5 : .1) : 0), d.z); q.copy(d.q); if (d.stoss > 0) { q.multiply(qi.setFromEuler(eu.set(0, 0, Math.sin(d.stoss * 14) * d.stoss * .2))); } }
     if (d.person) { v2.set(0, -d.a.y, 0).applyQuaternion(q); deko.position.copy(v).add(v2); deko.quaternion.copy(q); return; }
     d.m.compose(v, q, eins); d.a.neu = true;
   }
@@ -116,6 +93,7 @@ export function knaeuel(K) {
   function packen() {
     kamera.updateMatrixWorld(); blick.setFromProjectionMatrix(m4.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse)); achse.copy(kamera.position).sub(ball.position).normalize();
     for (const a of SACHEN) {
+      a.m.geometry = Z.sr > 1.15 || kamera.aspect > 1.2 ? a.fern : a.nah;   // dann stehen viele oder ferne Sachen im Bild
       const R = a.huelle, folge = a.folge; let n = 0, k = 0;
       for (const d of a.dinge) {
         d.sicht = 0; if (d.los && d.los.weg) continue; rund.center.setFromMatrixPosition(d.m); rund.radius = R;
@@ -130,24 +108,37 @@ export function knaeuel(K) {
       a.neu = false; const mt = a.m.instanceMatrix, fa = a.m.instanceColor; for (let i = 0; i < g; i++) a.dinge[folge[i]].m.toArray(mt.array, i * 16); mt.needsUpdate = true;
       if (anders) { for (let i = 0; i < n; i++) for (let j = 0, o = folge[i] * 3; j < 3; j++) fa.array[i * 3 + j] = a.farben[o + j]; fa.needsUpdate = true; }
     }
+    let kr = 0; for (const a of SACHEN) if (Z.r >= a.ab) for (const d of a.dinge) if (!d.los && d.sicht === 2) { const w = a.r * 1.12 + .11; m4.makeScale(w, 1, w).setPosition(d.x, .056, d.z); kranz.setMatrixAt(kr++, m4); }
+    if (!ankeDing.los && Z.r >= ankeDing.a.ab) { m4.makeScale(.8, 1, .8).setPosition(ankeDing.x, .056, ankeDing.z); kranz.setMatrixAt(kr++, m4); }
+    kranz.count = kr; kranz.instanceMatrix.needsUpdate = true;
     rund.center.set(0, .85, 0).applyQuaternion(deko.quaternion).add(deko.position); rund.radius = 1.3; anke.gruppe.visible = blick.intersectsSphere(rund);
+  }
+  // Wachstumsschub: neue Garnfarbe wickelt sich auf, eine Welle läuft durchs Zimmer, die Kamera geht einen Schritt zurück
+  function wachsen(ziel) {
+    garn.faerben(BAND.slice(Z.schub % 5, Z.schub % 5 + 1), Z.schub % 5 * 2 + 1, 5); Z.schub++; Z.feder.v += 2.6; F.stups(-.7); F.ruck(ziel ? .4 : .22);
+    for (const [k, f] of [[0, "#fff2b8"], [1, "#ffb84a"], [2, "#ff8aa4"]]) F.ring({ x: Z.x, y: .08, z: Z.z }, { farbe: f, von: Z.r, bis: Z.r + 2.6 + k * 1.5, dauer: .7 + k * .2 });
+    if (ziel) F.konfetti({ x: Z.x, y: Z.y + Z.r, z: Z.z }, { zahl: 40, kraft: 1.2 + Z.r * .3 }); else F.stoss("stern", { x: Z.x, y: Z.y + Z.r * .5, z: Z.z }, { farbe: ["#ffd23c", "#fff0a8", "#ff9ab4"], zahl: 14, kraft: 1.5 + Z.r, weite: Z.r });
   }
   function kleben(d) {
     ball.position.set(Z.x, Z.y, Z.z); qi.copy(ball.quaternion).invert();
     v.set(d.x - Z.x, Math.max(-.5, (d.y - Z.y) / Z.r) * Z.r, d.z - Z.z).normalize().multiplyScalar(Z.r * .94 + d.a.r * (d.person ? .15 : .22));
     d.los = { o: v.clone().applyQuaternion(qi), q: qi.clone().multiply(d.q), weg: false };
-    const alt = cm(); Z.vol += d.a.v; Z.stueck++; Z.r = Math.cbrt(Z.vol); Z.rest--; faerben(); Z.puff = 1; Z.serie = Z.serieT > 0 ? Z.serie + 1 : 1; Z.serieT = .9;
+    const alt = cm(); Z.vol += d.a.v; Z.stueck++; Z.r = Math.cbrt(Z.vol); Z.rest--; faerben(); Z.feder.v += .5 + Math.min(1.5, d.a.v * 6 / (Z.r * Z.r)); Z.serie = Z.serieT > 0 ? Z.serie + 1 : 1; Z.serieT = .9;
     K.lohn(d.a.p, d.a.p >= 40 ? 1 : 0); K.R.knaeuel = Math.max(K.R.knaeuel || 0, cm());
+    const ort = { x: d.x, y: d.y, z: d.z }, bunt = d.person ? "#ffd23f" : d.a.f.length > 1 ? d.a.f[d.i % d.a.f.length] : "#ffc890", dick = d.a.p >= 40;
+    F.stoss("krume", ort, { farbe: [bunt, "#fff4d8"], zahl: dick ? 9 : 4, kraft: .8 + Z.r * .5, gross: .8 + d.a.r * 2 });
+    if (dick) { F.stoss("stern", ort, { farbe: ["#ffd23c", "#fff0a8"], zahl: 5, kraft: 1 + d.a.r }); F.ring({ x: d.x, y: .07, z: d.z }, { farbe: "#ffe28a", von: d.a.r, bis: d.a.r * 3 + .6, dauer: .45 }); if (d.a.ab > .8) { F.ruck(.12 + d.a.v * .5); F.stups(-.25); } }
     v.set(d.x, Z.y + Z.r * .8 + .3, d.z);
     if (d.person) { K.T.kichern(); K.T.rekord(); K.meldung("Anke klebt fest!", "Samt Kaffee · +300 Punkte"); K.funkeln(v, "#ffd23f", 8); }
     else { if (d.a.p >= 40) { K.zahl(`+${d.a.p}`, v, "#ffd23f"); K.funkeln(v, "#ffd23f", 2); K.T.stern(Z.serie); } else K.T.folie(); }
-    for (const [s, t] of [[84, "Jetzt kleben auch Bücher"], [136, "Jetzt kleben auch Teddys"], [180, "Jetzt kleben sogar Stühle"]]) if (alt < s && cm() >= s) { K.meldung(t + "!", ""); K.T.booster(); }
+    for (const [s, t] of [[84, "Jetzt kleben auch Bücher"], [136, "Jetzt kleben auch Teddys"], [180, "Jetzt kleben sogar Stühle"]]) if (alt < s && cm() >= s) { K.meldung(t + "!", ""); K.T.booster(); wachsen(); }
+    for (const s of ZIELE) if (alt < s && cm() >= s) wachsen(true);
   }
 
   return {
     id: "knaeuel", name: "Riesen-Wollknäuel", zeichen: "🧶", dauer: 40, lied: 1, licht: "kita", gruppe, bauen,
     stimmung: { farbe: "#fff6ea", saett: 1.1, kontrast: 1.12, glanz: .35, licht: 1.7, himmel: .85 },
-    ansage: "Im Kita-Zimmer liegt ein Wollknäuel …", start: ["Riesen-Wollknäuel!", "Helle Sachen kleben, dunkle erst später"],
+    ansage: "Im Kita-Zimmer liegt ein Wollknäuel …", start: ["Riesen-Wollknäuel!", "Was leuchtet, klebt fest"],
     tipp: handy ? "Zieh dahin, wo es rollen soll" : "Pfeiltasten oder Maus ziehen", nurGedrueckt: true,
     ziele: ZIELE, wert: cm, zielText: (stufe) => stufe > 1 ? "3 Meter, riesig!" : "2 Meter groß!", zielOrt: () => v.set(Z.x, Z.y + Z.r + 1, Z.z),
     anzeige: () => K.stufe < ZIELE.length ? `🧶 ${cm()} von ${K.ziel} cm` : `🧶 ${cm()} cm ✓  ·  ${Z.rest ? `noch ${Z.rest} ${Z.rest === 1 ? "Sache" : "Sachen"}` : "alles weg"}`,
@@ -155,14 +146,14 @@ export function knaeuel(K) {
     ziehen: stock.ziehen, loslassen: stock.loslassen,
     beginnen() {
       stock.neu(0, -1); Object.assign(Z, { r: START, vol: START ** 3, sr: START, x: 0, z: 2, y: START, vx: 0, vz: 0, hebt: 0, stueck: 0, serie: 0, serieT: 0, schluss: -1, puff: 0, blick: 0, kx: 0, kz: 2, prall: 0, leer: 0 });
-      ball.quaternion.identity(); ball.position.set(0, START, 2); stellen(); Z.rest = Z.dinge.length; K.R.knaeuel = K.R.knaeuel || 0;
+      ball.quaternion.identity(); ball.position.set(0, START, 2); Z.schub = 0; Z.feder = F.feder(190, 11); garn.neu(); fad.neu(0, 2); raum.neu(); stellen(); Z.rest = Z.dinge.length; K.R.knaeuel = K.R.knaeuel || 0;
     },
     enden() {},
     schritt(dt, spielt) {
       const [rx, rz] = stock.richtung(), tempo = spielt ? 2.5 + Z.r * 1.35 : 0, zieh = Math.min(1, dt * (spielt ? 4.6 : 2.4));
       if (Z.schluss >= 0) Z.schluss += dt;
       Z.vx += (rx * tempo - Z.vx) * zieh; Z.vz += (rz * tempo - Z.vz) * zieh;
-      Z.sr += (Z.r - Z.sr) * Math.min(1, dt * 7); Z.puff = Math.max(0, Z.puff - dt * 4); Z.serieT -= dt; Z.prall -= dt; if (!Z.rest) Z.leer += dt;
+      Z.sr += (Z.r - Z.sr) * Math.min(1, dt * 7); Z.feder.schritt(dt); Z.serieT -= dt; Z.prall -= dt; if (!Z.rest) Z.leer += dt;
       let x = Z.x + Z.vx * dt, z = Z.z + Z.vz * dt; const rand = Z.sr * .55;
       if (Math.abs(x) > BX + .9 - rand - .3) { x = Math.sign(x) * (BX + .6 - rand); Z.vx *= -.35; } if (z < ZN - .7 + rand) { z = ZN - .7 + rand; Z.vz *= -.35; } if (z > ZS) { z = ZS; Z.vz *= -.35; }
       const dx = x - Z.x, dz = z - Z.z, weit = Math.hypot(dx, dz); Z.x = x; Z.z = z;
@@ -172,6 +163,7 @@ export function knaeuel(K) {
       for (const d of Z.dinge) {
         if (d.los) { if (d.los.weg) continue; const l = d.los.o.length(), soll = Z.sr * .94 + d.a.r * -.12; if (l < soll) { if (soll - l > d.a.r * 1.5 && !d.person) { d.los.weg = true; continue; } if (d.a.p >= 40) d.los.o.setLength(Math.min(soll, l + dt * .5)); }
           v.copy(d.los.o).applyQuaternion(ball.quaternion); hub = Math.max(hub, -v.y + d.a.r * .45 - Z.sr); continue; }
+        if (d.hopp > 0 && (d.hopp -= dt) <= 0) { d.stoss = 1; d.sx = d.sz = 0; }
         if (d.stoss > 0) { d.stoss = Math.max(0, d.stoss - dt * 2); d.x = Math.max(-BX - .3, Math.min(BX + .3, d.x + d.sx * d.stoss * dt)); d.z = Math.max(ZN, Math.min(ZS + .4, d.z + d.sz * d.stoss * dt)); }
         if (!spielt) continue;
         const ax = d.x - Z.x, az = d.z - Z.z, w = Math.hypot(ax, az) || .001, nah = Z.sr * (d.a.r < Z.sr * .6 ? .82 : .9) + d.a.r * .62;
@@ -191,7 +183,8 @@ export function knaeuel(K) {
       return 3.6;
     },
     bild(dt, t) {
-      const pf = Math.sin(Z.puff * Math.PI) * .06, s = Z.sr * (1 + pf); ball.position.set(Z.x, Z.y, Z.z); wolle.scale.setScalar(s);
+      const s = Z.sr * (1 + Math.max(-.12, Math.min(.16, Z.feder.x))); ball.position.set(Z.x, Z.y, Z.z); wolle.scale.setScalar(s); garn.schritt(dt); raum.zug(dt, t);
+      { const w = Math.hypot(Z.vx, Z.vz) || 1; fad.schritt(Z.x - Z.vx / w * Z.sr * .3, Z.z - Z.vz / w * Z.sr * .3, Z.sr); if (Z.sr > .9 && w > 1.5) F.spur("rollstaub", "rauch", { x: Z.x - Z.vx / w * Z.sr * .5 + (Math.random() - .5) * Z.sr, y: .1, z: Z.z - Z.vz / w * Z.sr * .5 }, dt, 9, { farbe: "#ffe6c4", gr: [.08, .26], deck: .3, dauer: [.4, .7], tempo: [.2, .5] }); }
       for (const d of Z.dinge) if (d.los ? !d.los.weg : d.stoss > 0 || d.person) setzen(d);
       const zappelt = !!ankeDing.los; if (anke.arme) anke.arme.forEach((a, i) => { const w = i ? 1 : -1; if (zappelt) { a.oben.rotation.set(0, 0, w * (2.2 + Math.sin(t * 15 + i) * .5)); a.unten.rotation.set(0, 0, w * .3); } else { a.oben.rotation.set(i ? 0 : -.75, 0, i ? .1 : 0); a.unten.rotation.set(i ? 0 : -1.15, 0, 0); } });
       if (anke.beine && zappelt) anke.beine.forEach((c, i) => { c.oben.rotation.x = Math.sin(t * 14 + i * Math.PI) * .5; });

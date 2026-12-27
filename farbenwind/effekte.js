@@ -1,6 +1,6 @@
 // Farbenwind – Nachbearbeitung: günstiges Leuchten, Endabstufung, Farbwelle, Verblassen.
 // Farben sind schon Ausgabewerte; hier wird nichts umgerechnet.
-import { T, U, bus } from "./kern.js";
+import { T, U, bus } from "./kern.js?v=1";
 
 // Ohne Bloom wird direkt auf die Leinwand gezeichnet, dann glättet nur sie die Kanten.
 export const BRAUCHT_AA = true;
@@ -52,7 +52,7 @@ export function baueEffekte(renderer, szene, kamera) {
    float m=max(c.r,max(c.g,c.b));c+=max(m-1.,0.)*.35*(1.-min(c,1.));
    float l=dot(c,vec3(.299,.587,.114));c=mix(c,mix(vec3(.12,.13,.20),vec3(1.,.97,.92),clamp(l,0.,1.)),uGrau);
    c=mix(c,mix(c,w.rgb,.5)+w.rgb*.22,w.a);
-   c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.10);
+   c=clamp(c,0.,1.);c=pow(c,vec3(1.12));c=mix(c,c*c*(3.-2.*c),.40);c=clamp(mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.20),0.,1.);
    float v=smoothstep(.34,0.,uv0.y+.10*(1.-abs(uv0.x-.5)*2.)-.08);c*=1.-.20*v;
    float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));gl_FragColor=vec4(c+(n-.5)/200.,1.);}`,
     { ...wellenWerte, tGlanz: { value: null }, uGrau: { value: 0 }, uNacht: U.uNacht });
@@ -63,6 +63,7 @@ export function baueEffekte(renderer, szene, kamera) {
   let bild = null; const kette = [];
 
   bus.hoere("rausch", (e) => { if (e.an) welle = .001; });
+  bus.hoere("tinte", () => { welle = .001; });
   bus.hoere("graunebel", (e) => { imNebel = !!e.an; });
   bus.hoere("start", () => { imNebel = false; welle = 0; grau = nebelgrau = 0; });
 

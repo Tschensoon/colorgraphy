@@ -43,18 +43,21 @@ export function effekte(T, renderer, handy) {
       gl_FragColor = vec4(s / 12. + texture2D(tDazu, vUv).rgb, 1.);
     }`, { tBild: { value: null }, tDazu: { value: null }, px: { value: new T.Vector2() } });
   // Zusammensetzen: Bild + Schein. Farbton, Sättigung und Tonkurve stecken in der gemeinsamen Tonkurve (stil-kern.js),
-  // danach zarte Abdunklung nur am unteren Rand und ein feines Raster gegen Streifen im Himmel.
+  // danach Farbstich je Szene (Tiefen zur Schattenfarbe sSchatten, Lichter zur Lichtfarbe sLicht), farbige ovale Abdunklung am Rand und ein feines Raster gegen Streifen im Himmel.
   const werte = T.Material.prototype.stilWerte;
-  const schluss = shader(`uniform sampler2D tBild; uniform sampler2D tSchein; uniform float staerke; uniform float kontrast; uniform float vignette; varying vec2 vUv;
+  const schluss = shader(`uniform sampler2D tBild; uniform sampler2D tSchein; uniform float staerke; uniform float kontrast; uniform float vignette; uniform vec3 sSchatten, sLicht; varying vec2 vUv;
     void main() {
-      gl_FragColor = vec4(texture2D(tBild, vUv).rgb + texture2D(tSchein, vUv).rgb * staerke, 1.);
+      vec3 b = texture2D(tBild, vUv).rgb; gl_FragColor = vec4(b + texture2D(tSchein, vUv).rgb * staerke * (1.25 - .6 * min(b, 1.)), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       vec3 c = clamp(gl_FragColor.rgb, 0., 1.);
       c = mix(c, c * c * (3. - 2. * c), kontrast);
-      c *= 1. - vignette * smoothstep(.3, 0., vUv.y + .1 * (1. - abs(vUv.x - .5) * 2.) - .08);
+      const vec3 L = vec3(.299, .587, .114); float g = dot(c, L); vec3 tief = sSchatten / max(dot(sSchatten, L), .05), licht = sLicht / max(dot(sLicht, L), .05);
+      c *= mix(vec3(1.), mix(tief, licht, smoothstep(.1, .7, g)), mix(.13, .12, g) * (1. - smoothstep(.82, 1., g)));
+      vec2 q = (vUv - vec2(.5, .5)) * vec2(1.05, vUv.y > .5 ? .7 : .95);
+      c *= mix(vec3(1.), mix(vec3(.62), tief * .62, .35), vignette * 2.4 * smoothstep(.34, .76, length(q)));
       gl_FragColor.rgb = c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 200.;
-    }`, { tBild: { value: null }, tSchein: { value: null }, staerke: { value: .4 }, kontrast: { value: .1 }, vignette: { value: .16 } });
+    }`, { tBild: { value: null }, tSchein: { value: null }, staerke: { value: .4 }, kontrast: { value: .1 }, vignette: { value: .16 }, sSchatten: werte.sSchatten, sLicht: werte.sLicht });
 
   const pass = (m, ziel) => { flaeche.material = m; renderer.setRenderTarget(ziel); renderer.render(sz, kam); };
   const v = new T.Vector2();
@@ -92,7 +95,13 @@ export function effekte(T, renderer, handy) {
     werte.sTon.value.lerp(ziel.farbe, k); werte.sSatt.value += (ziel.saett - werte.sSatt.value) * k;
     u.kontrast.value += (ziel.kontrast - u.kontrast.value) * k; u.staerke.value += (ziel.staerke - u.staerke.value) * k;
   }
-  return { groesse, zeichnen, stimmung, schritt, bild, schwelle: hell.uniforms.schwelle };
+  // Shader der Nachbearbeitung übersetzen lassen: sonst hielte das erste Bild jedes Bonuslevels dafür an
+  function vorwaermen() {
+    const z = renderer.getRenderTarget();
+    for (const [m, ziel] of [[hell, runter[0]], [klein, runter[0]], [gross, runter[0]], [schluss, null]]) { flaeche.material = m; renderer.setRenderTarget(ziel); renderer.compile(sz, kam); }
+    renderer.setRenderTarget(z);
+  }
+  return { groesse, zeichnen, vorwaermen, stimmung, schritt, bild, schwelle: hell.uniforms.schwelle };
 }
 
 // Fahrtwindlinien am Bildrand: schmale Streifen, die nach außen ziehen; je schneller, desto länger und deutlicher

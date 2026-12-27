@@ -25,7 +25,9 @@ export function gebacken(T) {
     const d = lesen(k.d, k.w * k.h, 1), p = new Uint8Array(k.w * k.h * 4); for (let i = 0; i < k.w * k.h; i++) { p[i * 4] = d[i * 3]; p[i * 4 + 1] = d[i * 3 + 1]; p[i * 4 + 2] = d[i * 3 + 2]; p[i * 4 + 3] = 255; }
     const t = new T.DataTexture(p, k.w, k.h); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t;
   }
-  const holen = (datei) => dateien[datei] ||= AUS ? Promise.resolve({}) : fetch(new URL(`licht/${datei}.json?v=1`, import.meta.url), { priority: "low" }).then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((d) => DATEN[datei] = d);
+  // Die Räume der Bonuslevel braucht erst die Walze: ihre Karten (rund 680 KB) laden nach dem Menü, damit sie den Start nicht bremsen
+  const nachher = new Promise((ok) => { addEventListener("spiel-bereit", ok, { once: true }); setTimeout(ok, 20000); });
+  const holen = (datei) => dateien[datei] ||= AUS ? Promise.resolve({}) : nachher.then(() => fetch(new URL(`licht/${datei}.json?v=2`, import.meta.url), { priority: "low" })).then((r) => r.ok ? r.json() : {}).catch(() => ({})).then((d) => DATEN[datei] = d);
   function anlegen(r, liste) {
     if (r.fertig || !liste) return !!r.fertig;
     const sum = r.netze.map((m) => summe(m.geometry)), e = liste.find((e) => e.netze.length === sum.length && e.netze.every((n, i) => passt(n.p, sum[i]))); if (!e) return false;
@@ -51,6 +53,8 @@ export function gebacken(T) {
     // Weitere Kopien derselben Netze (clone teilt sich die Geometrie): Echtzeitschatten ebenfalls abschalten
     ruhig(name, m) { const r = RAEUME[name]; if (r.fertig) m.castShadow = false; else r.ruhig.push(m); },
     laden: holen,
+    // Gemalte Rückwandkarte statt einer gerechneten: name wie in LICHT, z = Ebene der Wand, f = [x0, y0, Breite, Höhe]
+    male(name, t, z, f) { WAENDE[name] = { t, z, f }; },
     wand(name) { const w = WAENDE[name]; WAND.uWand.value = w ? w.t : WEISS; WAND.uWandZ.value = w ? w.z : -999; if (w) WAND.uWandO.value.set(w.f[0], w.f[1], 1 / w.f[2], 1 / w.f[3]); },
     WEISS,
   };

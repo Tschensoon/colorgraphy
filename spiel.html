@@ -65,7 +65,7 @@
 </script>
 <link rel="stylesheet" href="style.css?v=17">
 <link rel="stylesheet" href="tools.css?v=9">
-<link rel="stylesheet" href="spiel.css?v=63">
+<link rel="stylesheet" href="spiel.css?v=64">
 </head>
 <body>
 <a class="skip-link" href="#top">Zum Inhalt springen</a>
@@ -101,42 +101,46 @@
     <div class="wrap">
       <div class="lauf-bereich">
         <button type="button" class="pill lauf-handy-start">▶ Jetzt spielen</button>
+        <link rel="stylesheet" href="symbole/symbole.css?v=1">
         <div class="lauf-rahmen" id="lauf-rahmen">
           <div class="lauf-buehne"></div>
           <div class="lauf-hud" aria-live="off"></div>
           <div class="lauf-rennen-leiste" hidden><span class="rl-ich"></span><b class="rl-abstand"></b><span class="rl-er"></span></div>
           <div class="lauf-warnung" aria-hidden="true"><strong>Achtung, Anja kommt!</strong><span>Lauf schneller!</span></div>
-          <button type="button" class="spiel-zu lauf-zu" aria-label="Vollbild beenden">✕</button>
+          <button type="button" class="spiel-zu lauf-zu" aria-label="Vollbild beenden"><i class="sy sy-zu" aria-hidden="true"></i></button>
           <div class="lauf-steuer">
-            <button type="button" class="lauf-rund lauf-pause-knopf" aria-label="Pause">⏸</button>
-            <button type="button" class="lauf-rund lauf-ton-knopf" aria-label="Ton aus">🔊</button>
+            <button type="button" class="lauf-rund lauf-pause-knopf" aria-label="Pause"><i class="sy sy-pause" aria-hidden="true"></i></button>
+            <button type="button" class="lauf-rund lauf-ton-knopf" aria-label="Ton aus"><i class="sy sy-ton" aria-hidden="true"></i></button>
           </div>
           <div class="lauf-rettung" hidden role="dialog" aria-label="Weiterspielen für Sterne">
-            <p class="lw-titel">Weiterspielen?</p>
+            <div class="tafel"><p class="lw-titel band">Weiterspielen?</p>
             <p class="lw-grund"></p>
             <p class="lw-konto"></p>
-            <div class="lw-zeit"><i></i></div>
-            <button type="button" class="pill lw-ja" disabled>Weiterspielen · 5.000 ★</button>
+            <div class="lw-zeit balken"><i></i></div>
+            <button type="button" class="pill lw-ja" disabled>Weiterspielen · 5.000 <i class="sy sy-stern" role="img" aria-label="Sterne"></i></button>
             <button type="button" class="pill ghost lw-nein" disabled>Nein, Runde beenden</button>
-            <p class="lw-hinweis">Einmal pro Runde möglich</p>
+            <p class="lw-hinweis">Einmal pro Runde möglich</p></div>
           </div>
           <div class="lauf-pause" hidden>
-            <p class="lauf-titel">Pause</p>
-            <button type="button" class="pill lauf-weiter">Weiter</button>
+            <div class="tafel"><p class="lauf-titel band">Pause</p>
+            <button type="button" class="pill lauf-weiter">Weiter</button></div>
           </div>
           <div class="lauf-overlay">
+           <div class="lauf-logo"><svg class="logo" viewBox="8 26 816 240" role="img" aria-label="Fröbelinchen rennt"><defs><linearGradient id="lgf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="104"><stop offset="0" stop-color="#fff0a6"/><stop offset=".38" stop-color="#ffb93f"/><stop offset=".72" stop-color="#ff7d52"/><stop offset="1" stop-color="#f5507f"/></linearGradient><linearGradient id="lgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2546a"/><stop offset="1" stop-color="#c02350"/></linearGradient><linearGradient id="lgl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="104"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".6"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient><g id="lga"><path transform="translate(60.0 143.6) rotate(-6.1) scale(1.200) translate(-26 -96)" d="M12 100V14H52M12 56H44"/><path transform="translate(130.0 142.0) rotate(-0.5) scale(1.000) translate(-18 -100)" d="M4 100V46M4 68Q6 46 32 48"/><path transform="translate(192.0 135.8) rotate(-2.0) scale(1.000) translate(-31 -100)" d="M30 46A27 27 0 1 0 30.1 46Z"/><path transform="translate(267.0 135.9) rotate(0.7) scale(1.000) translate(-31 -100)" d="M4 8V96M4 73A26 27 0 1 0 4 72"/><path transform="translate(342.0 131.2) rotate(-2.7) scale(1.000) translate(-31 -100)" d="M5 74H55C56 56 44 46 30 46C14 46 4 58 4 73C4 90 15 100 31 100C41 100 49 96 53 90"/><path transform="translate(400.0 133.6) rotate(1.3) scale(1.000) translate(-14 -100)" d="M4 8V84Q4 100 18 99"/><path transform="translate(438.0 130.5) rotate(-0.9) scale(1.000) translate(-11 -100)" d="M4 48V100"/><path transform="translate(492.0 134.0) rotate(2.1) scale(1.000) translate(-30 -100)" d="M4 48V100M4 72Q5 46 29 46Q51 46 51 72V100"/><path transform="translate(563.0 132.4) rotate(-0.8) scale(1.000) translate(-28 -100)" d="M50 56C45 49 38 46 30 46C14 46 4 58 4 73C4 88 14 100 30 100C39 100 46 97 51 90"/><path transform="translate(634.0 137.9) rotate(2.8) scale(1.000) translate(-30 -100)" d="M4 8V100M4 72Q5 46 29 46Q51 46 51 72V100"/><path transform="translate(708.0 138.6) rotate(4.4) scale(1.000) translate(-31 -100)" d="M5 74H55C56 56 44 46 30 46C14 46 4 58 4 73C4 90 15 100 31 100C41 100 49 96 53 90"/><path transform="translate(782.0 146.3) rotate(2.0) scale(1.000) translate(-30 -100)" d="M4 48V100M4 72Q5 46 29 46Q51 46 51 72V100"/><circle transform="translate(438.0 130.5) rotate(-0.9) scale(1.000) translate(-11 -100)" cx="4" cy="19" r="5"/></g><g id="lgh"><g transform="translate(192.0 135.8) rotate(-2.0) scale(1.000) translate(-31 -100)"><g class="lg-horn"><path d="M20 47Q16 33 12 20"/><circle cx="12" cy="17" r="4"/></g><g class="lg-horn zwei"><path d="M41 47Q45 33 49 20"/><circle cx="49" cy="17" r="4"/></g></g></g><g id="lgr"><path transform="translate(13.3 -1.5) rotate(-3.0) scale(0.740) translate(-18 -100)" d="M4 100V46M4 68Q6 46 32 48"/><path transform="translate(59.2 1.5) rotate(2.0) scale(0.740) translate(-31 -100)" d="M5 74H55C56 56 44 46 30 46C14 46 4 58 4 73C4 90 15 100 31 100C41 100 49 96 53 90"/><path transform="translate(114.0 -1.5) rotate(0.0) scale(0.740) translate(-30 -100)" d="M4 48V100M4 72Q5 46 29 46Q51 46 51 72V100"/><path transform="translate(168.0 1.5) rotate(2.0) scale(0.740) translate(-30 -100)" d="M4 48V100M4 72Q5 46 29 46Q51 46 51 72V100"/><path transform="translate(216.1 -1.5) rotate(-2.0) scale(0.740) translate(-22 -100)" d="M14 20V80Q14 100 34 99M0 47H33"/></g></defs><g class="lg-schal"><path class="lg-tuch hinten" d="M300 196L232 178L250 206L226 232L306 238Z"/><path class="lg-tuch hinten" d="M598 184L676 170L660 200L688 222L602 226Z"/><path class="lg-tuch" d="M286 178Q450 200 618 166L614 232Q450 262 282 244Z"/><path class="lg-karo" d="M290 192Q450 213 616 180M285 232Q450 250 613 219M322 184L318 246M584 174L581 236"/><g transform="translate(340 233) rotate(-4) skewX(-9)"><use href="#lgr" class="lg-ink"/><use href="#lgr" class="lg-weiss"/></g></g><g class="lg-wort"><use href="#lgh" class="lg-ink"/><use href="#lga" class="lg-tief"/><use href="#lga" class="lg-ink"/><use href="#lgh" class="lg-braun"/><use href="#lga" class="lg-dunkel"/><use href="#lga" class="lg-farbe"/><use href="#lga" class="lg-licht"/></g></svg></div>
            <div class="lauf-karte">
-           <div class="lauf-info">
-            <p class="lauf-titel">Fröbelinchen rennt</p>
+           <div class="lauf-info tafel">
+            <p class="lauf-titel band">Fröbelinchen rennt</p>
             <p class="lauf-text"></p>
             <div class="lauf-ergebnis" hidden>
-              <p class="le-punkte"><b>0</b> Punkte</p>
-              <p class="le-rekord" hidden>Neuer Rekord!</p>
+              <p class="le-punkte"><b>0</b><span>Punkte</span></p>
+              <p class="le-rekord" hidden><i class="sy sy-krone" aria-hidden="true"></i>Neuer Rekord!</p>
+              <p class="le-bisher"></p>
               <ul class="le-werte">
-                <li><b class="le-sterne">0</b><span>Sterne</span></li>
+                <li><i class="sy sy-stern" aria-hidden="true"></i><b class="le-sterne">0</b><span>Sterne</span></li>
                 <li><b class="le-meter">0</b><span>Meter</span></li>
                 <li><b class="le-welt">Kita-Garten</b><span>erreicht</span></li>
               </ul>
+              <ul class="le-lohn"></ul>
               <form class="lauf-eintragen" hidden>
                 <label for="lauf-name">Name für die Bestenliste</label>
                 <div class="le-zeile">
@@ -147,48 +151,56 @@
               </form>
             </div>
             <ul class="lauf-anleitung">
-              <li><b class="nur-tasten"><kbd>←</kbd><kbd>→</kbd></b><b class="nur-touch">⇠ ⇢</b><span>Spur &amp; Ecke</span></li>
-              <li><b class="nur-tasten"><kbd>↑</kbd></b><b class="nur-touch">⇡</b><span>Springen</span></li>
-              <li><b class="nur-tasten"><kbd>↓</kbd></b><b class="nur-touch">⇣</b><span>Ducken</span></li>
+              <li><b class="nur-tasten"><kbd>←</kbd><kbd>→</kbd></b><b class="nur-touch"><i class="pf links"></i><i class="pf rechts"></i></b><span>Spur &amp; Ecke</span></li>
+              <li><b class="nur-tasten"><kbd>↑</kbd></b><b class="nur-touch"><i class="pf hoch"></i></b><span>Springen</span></li>
+              <li><b class="nur-tasten"><kbd>↓</kbd></b><b class="nur-touch"><i class="pf runter"></i></b><span>Ducken</span></li>
             </ul>
             <p class="lauf-tipp">Törtchen sammeln, Bauklötzen ausweichen. Wer stolpert, lockt Anja an.</p>
             <div class="lauf-aufgaben"></div>
            </div>
            <div class="lauf-wahl">
             <div class="lauf-stufe">
-              <div class="fs-zeile"><b>Fröbel-Stufe <span class="fs-nr">1</span></b><span class="fs-ep"></span><b class="fig-sterne"></b></div>
-              <div class="fs-balken"><i></i></div>
+              <b class="fs-nr">1</b>
+              <div class="fs-mitte"><div class="fs-zeile"><b>Fröbel-Stufe</b><span class="fs-ep"></span></div>
+              <div class="balken fs-balken"><i></i></div></div>
+              <b class="fig-sterne"></b>
               <p class="fs-neu" hidden></p>
             </div>
             <div class="lauf-knoepfe">
               <button type="button" class="pill lauf-los">Los geht’s</button>
-              <button type="button" class="lauf-kachel lauf-abenteuer-knopf" title="Abenteuer"><i aria-hidden="true">🗺️</i><span>Abenteuer</span></button>
-              <button type="button" class="lauf-kachel lauf-figur-knopf" title="Figuren"><i aria-hidden="true">🦒</i><span>Figuren</span></button>
-              <button type="button" class="lauf-kachel lauf-dorf-knopf" title="Mein Dorf" hidden><i aria-hidden="true">🏡</i><span>Mein Dorf</span></button>
-              <button type="button" class="lauf-kachel lauf-shop-knopf" title="Shop"><i aria-hidden="true">🎀</i><span>Shop</span></button>
-              <button type="button" class="lauf-kachel lauf-top-knopf" title="Bestenliste"><i aria-hidden="true">🏆</i><span>Bestenliste</span></button>
-              <button type="button" class="lauf-kachel lauf-rennen-knopf" title="Wettrennen"><i aria-hidden="true">🏁</i><span>Wettrennen</span></button>
-              <button type="button" class="lauf-kachel lauf-chat-knopf" title="Chat"><i aria-hidden="true">💬</i><span>Chat</span></button>
+              <button type="button" class="lauf-kachel gross lauf-abenteuer-knopf" title="Abenteuer"><i class="sy sy-abenteuer" aria-hidden="true"></i><span>Abenteuer</span></button>
+              <button type="button" class="lauf-kachel gross gruen lauf-dorf-knopf" title="Mein Dorf" hidden><i class="sy sy-dorf" aria-hidden="true"></i><span>Mein Dorf</span></button>
+              <div class="lauf-leiste">
+              <button type="button" class="lauf-kachel lauf-figur-knopf" title="Figuren"><i class="sy sy-figuren" aria-hidden="true"></i><span>Figuren</span></button>
+              <button type="button" class="lauf-kachel lauf-shop-knopf" title="Shop"><i class="sy sy-shop" aria-hidden="true"></i><span>Shop</span></button>
+              </div>
+              <div class="lauf-leiste rechts">
+              <button type="button" class="lauf-kachel lauf-top-knopf" title="Bestenliste"><i class="sy sy-bestenliste" aria-hidden="true"></i><span>Bestenliste</span></button>
+              <button type="button" class="lauf-kachel lauf-rennen-knopf" title="Wettrennen"><i class="sy sy-wettrennen" aria-hidden="true"></i><span>Wettrennen</span></button>
+              <button type="button" class="lauf-kachel lauf-chat-knopf" title="Chat"><i class="sy sy-chat" aria-hidden="true"></i><span>Chat</span></button>
+              </div>
             </div>
            </div>
            </div>
-            <div class="lauf-shop lauf-figuren" hidden>
-              <button type="button" class="panel-x lf-x" aria-label="Figuren schließen">✕</button>
-              <p class="ls-bank" id="lauf-figur-titel">Wer läuft?</p>
-              <p class="fig-sterne"></p>
-              <div class="lauf-figur" role="group" aria-labelledby="lauf-figur-titel"></div>
-              <p class="fig-hinweis" role="status"></p>
-              <button type="button" class="pill lf-zu">Fertig</button>
+            <div class="lauf-shop buehne lauf-figuren" hidden>
+              <button type="button" class="panel-x lf-x" aria-label="Figuren schließen"><i class="sy sy-zu" aria-hidden="true"></i></button>
+              <div class="bu-oben" aria-live="polite"><p class="band fig-name"></p><p class="bu-spruch"></p></div>
+              <div class="tafel bu-unten">
+                <p class="fig-sterne bu-sterne"></p>
+                <div class="lauf-figur" role="group" aria-label="Wer läuft?"></div>
+                <p class="fig-hinweis" role="status"></p>
+                <button type="button" class="pill umriss lf-zu">Fertig</button>
+              </div>
             </div>
-            <div class="lauf-shop lauf-top" hidden>
-              <button type="button" class="panel-x lt-x" aria-label="Bestenliste schließen">✕</button>
-              <p class="ls-bank">Bestenliste</p>
+            <div class="lauf-shop lauf-top" hidden><div class="tafel blatt">
+              <button type="button" class="panel-x lt-x" aria-label="Bestenliste schließen"><i class="sy sy-zu" aria-hidden="true"></i></button>
+              <p class="band">Bestenliste</p>
               <div class="bl-reiter" role="tablist" aria-label="Zeitraum"><button type="button" role="tab" data-reiter="alle" aria-selected="true">All Time</button><button type="button" role="tab" data-reiter="woche" aria-selected="false">Wöchentlich</button><button type="button" role="tab" data-reiter="wochenende" aria-selected="false">Weekend League</button></div><ol class="lauf-top-liste"></ol><p class="bl-woche-info" hidden>Beginnt jeden Montag neu.</p>
               <button type="button" class="pill small ghost lt-zu">Fertig</button>
-            </div>
-            <div class="lauf-shop lauf-rennen" hidden>
-              <button type="button" class="panel-x lr-x" aria-label="Wettrennen schließen">✕</button>
-              <p class="ls-bank">Wettrennen</p>
+            </div></div>
+            <div class="lauf-shop lauf-rennen" hidden><div class="tafel blatt">
+              <button type="button" class="panel-x lr-x" aria-label="Wettrennen schließen"><i class="sy sy-zu" aria-hidden="true"></i></button>
+              <p class="band">Wettrennen</p>
               <div class="lr-start">
                 <p class="lr-text">Lauf live gegen einen anderen Spieler: gleiche Strecke, gleicher Start. Wer weiter kommt, gewinnt.</p>
                 <label class="chat-name-zeile">Dein Name <input class="lr-name" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Spitzname"></label>
@@ -224,10 +236,10 @@
                 <p class="lr-zahl" aria-live="assertive">3</p>
               </div>
               <p class="lr-status" role="status"></p>
-            </div>
-            <div class="lauf-shop lauf-chat" hidden>
-              <button type="button" class="panel-x lc-x" aria-label="Chat schließen">✕</button>
-              <p class="ls-bank">Chat</p>
+            </div></div>
+            <div class="lauf-shop lauf-chat" hidden><div class="tafel blatt">
+              <button type="button" class="panel-x lc-x" aria-label="Chat schließen"><i class="sy sy-zu" aria-hidden="true"></i></button>
+              <p class="band">Chat</p>
               <p class="chat-online" role="status">Verbinde …</p>
               <label class="chat-name-zeile">Dein Name <input class="chat-name" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Spitzname"></label>
               <ul class="chat-liste" aria-live="polite"></ul>
@@ -237,19 +249,16 @@
               </form>
               <p class="chat-status" role="status"></p>
               <p class="chat-hinweis">Alle im Spiel sehen deine Nachrichten. Sie bleiben 30 Tage gespeichert und werden dann automatisch gelöscht.</p>
-            </div>
-            <div class="lauf-shop lauf-laden" hidden>
-              <button type="button" class="panel-x ls-x" aria-label="Laden schließen">✕</button>
-              <div class="ls-kopf">
-                <img class="ls-bild" alt="Fröbelinchen mit ihrer Ausstattung" width="150" height="150">
-                <div>
-                  <p class="ls-titel">Fröbelinchens Laden</p>
-                  <p class="ls-bank">Deine Sterne: <b>0</b></p>
-                  <p class="ls-anprobe">Tipp ein Teil an, um es anzuprobieren.</p>
-                </div>
+            </div></div>
+            <div class="lauf-shop buehne lauf-laden" hidden>
+              <button type="button" class="panel-x ls-x" aria-label="Laden schließen"><i class="sy sy-zu" aria-hidden="true"></i></button>
+              <div class="bu-oben" aria-live="polite"><p class="band ls-titel">Fröbelinchens Laden</p><p class="bu-spruch"></p></div>
+              <div class="tafel bu-unten">
+                <p class="ls-bank bu-sterne"></p>
+                <ul class="ls-liste"></ul>
+                <p class="ls-anprobe" role="status"></p>
+                <button type="button" class="pill umriss ls-zu">Fertig</button>
               </div>
-              <ul class="ls-liste"></ul>
-              <button type="button" class="pill small ghost ls-zu">Fertig</button>
             </div>
           </div>
         </div>
@@ -262,6 +271,8 @@
       <div class="patchnotes">
         <h2>Patchnotes</h2>
         <ul>
+          <li><time datetime="2026-12-27">27.12.</time> Neuer Look für das ganze Spiel: Alle acht Welten, alle Figuren, Anja und die 14 Sonderlevel sind neu gebaut, dazu Startseite, Shop, Figurenwahl, Bestenliste und Wettrennen. Punkte, Sterne und Spielstände bleiben.</li>
+          <li><time datetime="2026-12-27">27.12.</time> Abenteuer und Dorf: Die Karte ist jetzt eine Insel, die sich Station für Station öffnet, die Filmszenen und der Endkampf sind neu, und die Häuser im Dorf haben mehr zu entdecken. Das Spiel startet außerdem schneller.</li>
           <li><time datetime="2026-12-27">27.12.</time> Weihnachten ist vorbei: Der Schnee ist geschmolzen, die Welten sehen wieder aus wie sonst und haben ihre eigenen Lieder zurück. Im Winterland liegt weiter Schnee.</li>
           <li><time datetime="2026-12-26">26.12.</time> Abenteuer: kürzere Strecken, mehr Wimpel und Küken, und die Karte zeigt, was jede Kerze bringt. Der Endkampf kann nicht mehr hängen bleiben.</li>
           <li><time datetime="2026-12-26">26.12.</time> Laufen: Geschaffte Aufgaben werden sofort gemeldet, nach der Pause zählt das Spiel 3-2-1, und dasselbe Sonderlevel kommt nicht mehr so schnell wieder.</li>
@@ -390,8 +401,8 @@
   </div>
 </footer>
 
-<script src="spiel.js?v=11" defer></script>
-<script type="module" src="lauf.js?v=148"></script>
+<script src="spiel.js?v=12" defer></script>
+<script type="module" src="lauf.js?v=149"></script>
 <script src="seite.js?v=12" defer></script>
 <script src="nav-mehr.js?v=5" defer></script>
 <script src="ziehen.js?v=2" defer></script>

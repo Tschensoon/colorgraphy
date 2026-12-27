@@ -1,6 +1,6 @@
 // Farbenwind – Ablauf: Physik, Regeln, Aufstellung der Dinge, Farbwelle, Fingerdeutung.
 // Ohne DOM und Renderer, damit sich ganze Runden auch in Node simulieren lassen.
-import { T, TAL, mitte, hoehe, bus, klemme, LANDSCHAFTEN } from "./kern.js";
+import { T, TAL, mitte, hoehe, bus, klemme, LANDSCHAFTEN } from "./kern.js?v=1";
 
 export const W = {
   tempo0: 16, tempo1: 28, tempoZeit: 180,       // Zieltempo, erreicht nach 180 s

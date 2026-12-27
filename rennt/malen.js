@@ -1,5 +1,5 @@
 // „Fröbelinchen rennt“ – beim Laden gemalte Kacheln für die Landschaft: Pflastersteine, Laub, Wolken. Alle wiederholen sich nahtlos.
-import { T } from "./kern.js";
+import { T } from "./kern.js?v=1";
 
 // weiches, nahtloses Rauschen aus wenigen Stützwerten
 function rausch(zf, F) { const g = Array.from({ length: F * F }, zf), w = (t) => t * t * (3 - 2 * t); return (u, v) => { u = (u % 1 + 1) % 1 * F; v = (v % 1 + 1) % 1 * F; const x = Math.floor(u) % F, y = Math.floor(v) % F, a = w(u - Math.floor(u)), b = w(v - Math.floor(v)), X = (x + 1) % F, Y = (y + 1) % F; return (g[y * F + x] * (1 - a) + g[y * F + X] * a) * (1 - b) + (g[Y * F + x] * (1 - a) + g[Y * F + X] * a) * b - .5; }; }

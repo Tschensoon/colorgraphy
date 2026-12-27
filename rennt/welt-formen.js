@@ -1,6 +1,6 @@
 // „Fröbelinchen rennt“ – alle Pflanzen, Tiere und Bauten der acht Welten. Jede Form entsteht einmal beim Laden (nah und fern),
 // danach werden nur Instanzen gesetzt. Farben stehen als Ausgabewerte in den Ecken, das Licht rechnet dingMat in welt.js.
-import { T } from "./kern.js";
+import { T } from "./kern.js?v=1";
 
 const PI = Math.PI, { sin, cos, hypot, max, min, floor, abs } = Math;
 let samen = 4242;
@@ -327,7 +327,7 @@ export const ARTEN = {
     for (let i = 0; i < 6; i++) {
       const w = i * PI / 3 + .3, c = cos(w), s = sin(w), y = 4.6 + (i % 3) * 1.1, L = 2.7 + (i % 2) * .7, e = [c * L, y + .5, s * L], q = e[1] - 1.1 - (i % 3) * .35;
       f.rohr([[0, y, 0], [c * L * .5, y + 1.25, s * L * .5], e], .16, .06, n ? 5 : 3, n ? 4 : 2, s1).rohr([e, [e[0], q + .4, e[2]]], .025, .025, 3, 1, s1); laterneKoerper(f, e[0], q, e[2], .44, [C("FFB03A"), C("FF7A9A"), C("FFD860")][i % 3], n);
-      f.krone([[c * L * .78, y + 1.25, s * L * .78, .95], [c * L * .4, y + 1.6, s * L * .4, .75], [c * L * 1.02, y + .95, s * L * 1.02, .6]], n ? 2 : 1, { streck: .7, blaetter: n ? 14 : 0, blattGr: .45 });
+      if (n || i % 2) f.krone([[c * L * .78, y + 1.25, s * L * .78, .95], [c * L * .4, y + 1.6, s * L * .4, .75], [c * L * 1.02, y + .95, s * L * 1.02, .6]], n ? 2 : 1, { streck: .7, blaetter: n ? 14 : 0, blattGr: .45 });
     }
     return f.krone([[0, 9, 0, 1.3], [.9, 8.6, .3, .9], [-.8, 8.7, -.4, .9]], n ? 4 : 2, { streck: .8, blaetter: n ? 25 : 0, blattGr: .45 }); } },
   laterne: { r: 1.2, h: 3.4, m: 1.7, nah: 26, zumWeg: 1, bau: (n) => { // Bogen neigt sich nach +x
@@ -428,11 +428,9 @@ export const BESATZ = [
   { baum: [["kelp", 5, .7, 1.2], ["faecher", 5, 1.3, 2.4], ["astkoralle", 3, 1.3, 2], ["roehren", 2, 1.4, 2.2], ["riffels", 3, .9, 1.5]], busch: [["astkoralle", 3, .6, 1.1], ["roehren", 3, .6, 1.1], ["hirnkoralle", 3, .6, 1.1], ["faecher", 2, .5, .8], ["seestern", 2, .7, 1.1]], gross: [["truhe", 1, 1.5, 1.8]], tor: "riffbogen" },
 ];
 // Weihnachten: dazu geschmückte Tannen, Zuckerstangen und Lichterketten (im Riff nur Zuckerstangen)
-export function festlich() {
-  BESATZ.forEach((b, i) => {
-    if (i === 7) { b.weg = [["zuckerstange", 1, .9, 1]]; return; }
-    if (!b.baum) return;
-    b.baum.push(["christbaum", i === 5 ? 3 : 2, .6, .95]); b.busch.push(["geschenke", 1.6, .8, 1.1]);
-    b.weg = i === 4 ? [["laterne", 2, 1, 1.1], ["zuckerstange", 1, 1, 1.1]] : [["zuckerstange", 2, 1, 1.15], ["lichterkette", 1, 1, 1]];
-  });
+export function festlich(i) {
+  const b = BESATZ[i]; if (i === 7) { b.weg = [["zuckerstange", 1, .9, 1]]; return; }
+  if (!b.baum || b.fest) return; b.fest = true;
+  b.baum.push(["christbaum", i === 5 ? 3 : 2, .6, .95]); b.busch.push(["geschenke", 1.6, .8, 1.1]);
+  b.weg = i === 4 ? [["laterne", 2, 1, 1.1], ["zuckerstange", 1, 1, 1.1]] : [["zuckerstange", 2, 1, 1.15], ["lichterkette", 1, 1, 1]];
 }

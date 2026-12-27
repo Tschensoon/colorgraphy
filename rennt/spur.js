@@ -1,16 +1,20 @@
-// „Fröbelinchen rennt“ – Farbspur hinter der Figur wie in „Farbenwind“: ein gemaltes Band in den drei Farben der Welt.
-import { T, material, klemme } from "./kern.js";
+// „Fröbelinchen rennt“ – Farbspur hinter der Figur wie in „Farbenwind“: ein schmales Seidenband aus drei Farbfäden mit hellem Faden und Glitzer, das nach hinten ausläuft.
+import { T, material, klemme } from "./kern.js?v=1";
 
 export function baueSpur(szene) {
-  const N = 30, ABSTAND = .32, ort = new Float32Array(N * 6), art = new Float32Array(N * 6), idx = [], V = new Float32Array(N * 5);   // V: x, y, z, quer x, quer z
+  const N = 34, ABSTAND = .17, ort = new Float32Array(N * 6), art = new Float32Array(N * 6), idx = [], V = new Float32Array(N * 5);   // V: x, y, z, quer x, quer z
   for (let i = 0; i < N; i++) for (let s = 0; s < 2; s++) { const k = (i * 2 + s) * 3; art[k] = i / (N - 1); art[k + 1] = s * 2 - 1; if (s && i < N - 1) { const e = i * 2; idx.push(e, e + 1, e + 2, e + 1, e + 3, e + 2); } }
   const g = new T.BufferGeometry(), o = new T.BufferAttribute(ort, 3).setUsage(T.DynamicDrawUsage); g.setAttribute("position", o); g.setAttribute("art", new T.BufferAttribute(art, 3)); g.setIndex(idx);
   const eigen = { uT: { value: 0 }, uStark: { value: 0 }, uGlut: { value: 0 } };
   const netz = new T.Mesh(g, material(`attribute vec3 art;varying vec3 w,d;void main(){w=position;d=art;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position.z-=.0012*gl_Position.w;}`, /* glsl */`uniform float uT,uStark,uGlut;varying vec3 w,d;
-void main(){float l=d.x,v=d.y,wl=v+.16*sin(l*9.-uT*7.);vec3 c=mix(uA1,uA2,smoothstep(-.5,-.16,wl));c=mix(c,uA3,smoothstep(.16,.5,wl));
- float faser=.5+.5*sin(v*17.+sin(l*7.-uT*5.)*2.);c=mix(c,vec3(1.),.08+.16*faser*(1.-l));c+=c*uGlut*.3;
- float a=(1.-smoothstep(.35,1.,abs(v)))*smoothstep(0.,.06,l)*pow(max(1.-l,0.),1.15)*uStark*.86;a*=smoothstep(.8,2.6,length(w-cameraPosition));
- gl_FragColor=vec4(nebel(c,w)*a,a*.92);}`, eigen, { side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
+float z(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+void main(){float l=d.x,v=d.y,wl=v+.22*sin(l*8.-uT*6.);vec3 c=mix(uA1,uA2,smoothstep(-.62,-.12,wl));c=mix(c,uA3,smoothstep(.12,.62,wl));
+ float faden=0.;for(int i=0;i<3;i++){float f=float(i),m=.62*sin(l*(5.+f*1.3)-uT*(5.+f)+f*2.1)*(.35+.65*l);faden+=exp(-(v-m)*(v-m)*(150.-60.*l));}   // drei Lichtfäden, die sich umspielen
+ c=mix(c,vec3(1.,.985,.94),min(faden,1.)*.62);
+ vec2 g=vec2(floor(l*46.-uT*3.),floor(v*4.));float fu=step(.90,z(g))*(.5+.5*sin(uT*9.+z(g+3.)*6.28));vec2 q=vec2(fract(l*46.-uT*3.),fract(v*4.))-.5;fu*=smoothstep(.45,.05,length(q));
+ c+=c*uGlut*.35+vec3(1.,.95,.8)*fu*.7;
+ float a=(1.-smoothstep(.45,1.,abs(v)))*smoothstep(0.,.10,l)*(1.-l)*(1.-l*.35)*uStark*(.50+.42*min(faden,1.)+.5*fu);a*=smoothstep(1.2,3.6,length(w-cameraPosition));a=clamp(a,0.,1.);
+ gl_FragColor=vec4(nebel(c,w)*a,a*.82);}`, eigen, { side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
   netz.frustumCulled = false; netz.renderOrder = 4.4; szene.add(netz); let da = false;
   // an: läuft gerade, kraft 0..1 für Tempo/Booster, yaw Laufrichtung
   function schritt(dt, x, y, z, yaw, an, kraft = 0) {
@@ -20,10 +24,10 @@ void main(){float l=d.x,v=d.y,wl=v+.16*sin(l*9.-uT*7.);vec3 c=mix(uA1,uA2,smooth
     if (da && Math.abs(z - V[2]) + Math.abs(x - V[0]) > 6) da = false;
     if (!da) { for (let i = 0; i < N; i++) kopf(i * 5); da = true; }
     if ((x - V[5]) ** 2 + (y - V[6]) ** 2 + (z - V[7]) ** 2 > ABSTAND * ABSTAND) V.copyWithin(5, 0, (N - 1) * 5);
-    kopf(0); const breit = .34 + .16 * klemme(eigen.uGlut.value, 0, 1);
+    kopf(0); const breit = .24 + .10 * klemme(eigen.uGlut.value, 0, 1);
     for (let i = 0; i < N; i++) {
-      const h = i * 5, t = i / (N - 1), br = breit * (.55 + .8 * t), k = i * 6, yy = V[h + 1] + .035 * Math.sin(eigen.uT.value * 9 - i * .55) * t;
-      ort[k] = V[h] - V[h + 3] * br; ort[k + 1] = yy; ort[k + 2] = V[h + 2] - V[h + 4] * br; ort[k + 3] = V[h] + V[h + 3] * br; ort[k + 4] = yy; ort[k + 5] = V[h + 2] + V[h + 4] * br;
+      const h = i * 5, t = i / (N - 1), br = breit * (.45 + .9 * Math.sin(Math.min(1, t * 1.6) * 1.5708)) * (1 - .55 * t * t), k = i * 6, yy = V[h + 1] + (.05 + .09 * t) * (1 + Math.sin(eigen.uT.value * 7 - i * .42)) * Math.min(1, t * 3), sw = .10 * t * Math.sin(eigen.uT.value * 4.6 - i * .33);
+      ort[k] = V[h] + V[h + 3] * (sw - br); ort[k + 1] = yy; ort[k + 2] = V[h + 2] + V[h + 4] * (sw - br); ort[k + 3] = V[h] + V[h + 3] * (sw + br); ort[k + 4] = yy; ort[k + 5] = V[h + 2] + V[h + 4] * (sw + br);
     }
     o.needsUpdate = true;
   }

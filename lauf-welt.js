@@ -1,15 +1,14 @@
 // Aussehen für „Fröbelinchen rennt“: Oberflächen (im Browser gemalt), Figuren, Kita-Welt und Hindernisse.
 // Alles wird hier aus Code erzeugt, es gibt keine fremden Bilder oder Modelle. Maße in Metern, Figuren schauen nach -z.
-import { stil } from "./stil-kern.js?v=3";
-import { wildnis } from "./stil-wildnis.js?v=1";
+import { stil } from "./stil-kern.js?v=4";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
-import { sonder } from "./stil-sonder.js?v=9";
+import { sonder } from "./stil-sonder.js?v=10";
 import { luftwerk } from "./stil-luft.js?v=1";
-import { figuren } from "./stil-figuren.js?v=6";
-import { farbregie } from "./stil-farben.js?v=4";
-import { landschaft } from "./stil-landschaft.js?v=1";
-import { saisonDeko } from "./stil-saison.js?v=1";
-import { stilHindernisse } from "./stil-hindernisse.js?v=6";
+import { figuren } from "./stil-figuren.js?v=7";
+import { farbregie } from "./stil-farben.js?v=5";
+import { landschaft } from "./stil-landschaft.js?v=2";
+import { saisonDeko } from "./stil-saison.js?v=2";
+import { stilHindernisse } from "./stil-hindernisse.js?v=7";
 export function welt(T, handy) {
   const STIL = stil(T);
   let spar = 1;   // Deko-Dichte, siehe sparen()
@@ -19,25 +18,27 @@ export function welt(T, handy) {
   // ---------- Oberflächen ----------
   function leinwand(w, h, malen, wiederholen = true) {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
-    malen(c.getContext("2d", { willReadFrequently: true }), w, h);   // im Hauptspeicher malen: Zurücklesen wartet sonst auf die Grafikkarte, die gerade Shader übersetzt
-    const t = new T.CanvasTexture(c);
+    // Gemalt wird erst beim Hochladen: Bilder, die nie zu sehen sind, kosten keine Ladezeit.
+    // Im Hauptspeicher, weil Zurücklesen sonst auf die Grafikkarte wartet, die gerade Shader übersetzt
+    let offen = true; const t = new T.CanvasTexture(c);
+    Object.defineProperty(t.source, "data", { configurable: true, set() {}, get() { if (offen) { offen = false; malen(c.getContext("2d", { willReadFrequently: true }), w, h); } return c; } });
+    t.userData.gemalt = () => !offen; t.userData.mass = { width: w, height: h };
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
     if (wiederholen) t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   }
   // Normalenkarte aus einer Zeichnung (hell = hoch): gibt Oberflächen Relief, ohne zusätzliche Dreiecke
   function normalAus(quelle, staerke = 2) {
-    const c = quelle.image || quelle, w = c.width, h = c.height, d = c.getContext("2d").getImageData(0, 0, w, h).data;
-    const aus = document.createElement("canvas"); aus.width = w; aus.height = h;
-    const g = aus.getContext("2d"), bild = g.createImageData(w, h), o = bild.data;
-    const H = (x, y) => { const k = ((((y + h) % h) * w + ((x + w) % w)) * 4); return (d[k] + d[k + 1] + d[k + 2]) / 765; };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const nx = (H(x - 1, y) - H(x + 1, y)) * staerke, ny = (H(x, y + 1) - H(x, y - 1)) * staerke, l = Math.hypot(nx, ny, 1), k = (y * w + x) * 4;
-      o[k] = (nx / l * .5 + .5) * 255; o[k + 1] = (ny / l * .5 + .5) * 255; o[k + 2] = (1 / l * .5 + .5) * 255; o[k + 3] = 255;
-    }
-    g.putImageData(bild, 0, 0);
-    const t = new T.CanvasTexture(aus); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
-    return t;
+    const { width: w, height: h } = quelle.userData.mass, t = leinwand(w, h, (g) => {
+      const d = quelle.image.getContext("2d").getImageData(0, 0, w, h).data, bild = g.createImageData(w, h), o = bild.data;
+      const H = (x, y) => { const k = ((((y + h) % h) * w + ((x + w) % w)) * 4); return (d[k] + d[k + 1] + d[k + 2]) / 765; };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const nx = (H(x - 1, y) - H(x + 1, y)) * staerke, ny = (H(x, y + 1) - H(x, y - 1)) * staerke, l = Math.hypot(nx, ny, 1), k = (y * w + x) * 4;
+        o[k] = (nx / l * .5 + .5) * 255; o[k + 1] = (ny / l * .5 + .5) * 255; o[k + 2] = (1 / l * .5 + .5) * 255; o[k + 3] = 255;
+      }
+      g.putImageData(bild, 0, 0);
+    });
+    t.colorSpace = T.NoColorSpace; return t;
   }
   const rauschen = (g, w, h, n, farben, groesse = 1) => {
     for (let i = 0; i < n; i++) { g.fillStyle = wahl(farben); g.fillRect(Math.random() * w, Math.random() * h, groesse, groesse); }
@@ -298,13 +299,13 @@ export function welt(T, handy) {
   // Weg, Randsteine, Hecken, Gras, Boden, Himmel und Ferne: stil-landschaft.js
 
   // ---------- Hindernisse, Törtchen, Booster, Blase, Schilder, Pfeile, Tafeln: stil-hindernisse.js ----------
-  const hindernis = (typ, breite) => DINGE.hindernis(typ, breite);
+  const hindernis = (typ, breite, zone) => DINGE.hindernis(typ, breite, zone);
   function weltHindernis(typ, breite, extra) {
     if (typ !== "affe") return DINGE.weltHindernis(typ, breite);
     // Affe auf der Hecke wirft eine Banane auf den Weg: drüberspringen
     const g = new T.Group(), spurX = extra || 0, seite = spurX > 0 ? 1 : spurX < 0 ? -1 : wahl([-1, 1]);
-    const a = wurfAffe(); a.gruppe.position.set(seite * (breite / 2 + .55) - spurX, 1.45, 0); a.gruppe.rotation.y = seite * Math.PI / 2; a.gruppe.scale.setScalar(1.6); g.add(a.gruppe);
-    const b = banane(); b.visible = false; g.add(b);
+    const a = DINGE.affe(); a.gruppe.position.set(seite * (breite / 2 + .55) - spurX, 1.45, 0); a.gruppe.rotation.y = seite * Math.PI / 2; a.gruppe.scale.setScalar(1.6); g.add(a.gruppe); if (a.sitz) { a.sitz.position.x = a.gruppe.position.x; g.add(a.sitz); }
+    const b = DINGE.banane(); b.visible = false; g.add(b);
     Object.assign(g.userData, { affe: a.gruppe, arm: a.arm, affeY: 1.45, banane: b, wurf: -1, start: new T.Vector3(seite * (breite / 2 + .3) - spurX, 2.5, 0) });
     return g;
   }
@@ -370,7 +371,7 @@ export function welt(T, handy) {
   const neuMalen = [];
   function froebelFlaeche(w, h, malen) {
     const t = leinwand(w, h, malen, false);
-    neuMalen.push(() => { const g = t.image.getContext("2d"); g.clearRect(0, 0, w, h); malen(g, w, h); t.needsUpdate = true; });
+    neuMalen.push(() => { if (!t.userData.gemalt()) return; const g = t.image.getContext("2d"); g.clearRect(0, 0, w, h); malen(g, w, h); t.needsUpdate = true; });
     return t;
   }
   Promise.all([
@@ -451,9 +452,9 @@ export function welt(T, handy) {
   const SO = sonder(T, STIL);
   const kissen = (farbe) => SO.kissen(farbe);
   // Bühne fürs Duell: Turnhalle mit Holzboden, blauer Matte, Wand mit Fröbel-Banner und Wimpelkette
-  function duellBuehne() {
-    const g = SO.halle({ weihnachten, weihnachtsbaum });
-    const ban = froebelBanner(4.4, .84); ban.position.set(0, 2.72, -4.72); g.add(ban);
+  function duellBuehne(art = "duell") {
+    const g = SO.halle({ weihnachten, weihnachtsbaum }, art);
+    const [b, h, x, y, z] = { folie: [1.15, .23, 0, .2, 2.05], duell: [2.1, .4, 1.55, .32, -3.95], burg: [2.7, .52, 0, 5.1, -5.3] }[art], ban = froebelBanner(b, h); ban.position.set(x, y, z); g.add(ban);   // frei von Figuren
     return g;
   }
   // Einpack-Phase: Kita-Stuhl, Rolle Frischhaltefolie und die Folie selbst
@@ -563,43 +564,26 @@ export function welt(T, handy) {
     }
   }
 
-  // --- Deko je Welt ---
-
-  // ---- Dschungel und Unterwasser-Riff: Wände und Deko, siehe stil-wildnis.js ----
-  const WILD = wildnis(T, { STIL, handy, zufall, wahl, bewege, gelenk, weihnachten: () => weihnachten });
-  const { dschungelWand, riffWand, palme, urwaldbaum, farn, blueten, affeImBaum, wurfAffe, banane, koralle, seetang, seesterne, fischSchwarm, schatzkiste, riffBogen, lichtbahnen } = WILD;
-
-  // runde Papierlaterne mit Leuchtschein, hängt an einem Gelenk und kann schaukeln
-  function laterne(eltern, x, y, z, s = 1) {
-    const l = gelenk(eltern, x, y, z), m = wahl(L_MAT.papier);
-    teil(zyl(.012, .012, .2 * s, 4), L_MAT.draht, l, 0, -.1 * s, 0);
-    const k = teil(kugel, m, l, 0, -.22 * s, 0); k.scale.set(.19 * s, .23 * s, .19 * s); k.castShadow = false;
-    teil(zyl(.07 * s, .07 * s, .03, 10), L_MAT.draht, l, 0, -.45 * s, 0);
-    const f = funke(m.color); f.scale.setScalar(1.3 * s); f.position.y = -.22 * s; l.add(f);
-    return l;
-  }
-
-  // Deko für Kita-Garten, Bauernhof und Am See (stil-deko-tag.js)
-  const tagSchnee = { value: 0 }, TAG = dekoTag(T, { STIL, handy, bewege, schnee: tagSchnee }), { baum, haus } = TAG;
-  // Deko für Herbstwald, Laternenfest, Winterland und Weihnachten (stil-saison.js)
-  const SAISON = saisonDeko(T, { STIL, TAG }), { herbstbaum, herbstbusch, pilze, kuerbisse, laternenPfahl, laternenBeet, martinsfeuer, lampionbaum, tanne, schneemann, weihnachtsbaum, geschenke, rentier, lichterkette, zuckerstangen } = SAISON;
+  // Deko für Bonuslevel, Dorf und Weihnachten (stil-saison.js auf dem Formwerkzeug aus stil-deko-tag.js), erst gebaut, wenn das erste Stück gebraucht wird
+  let fertigeDeko = null; const saison = () => fertigeDeko ||= saisonDeko(T, { STIL, TAG: dekoTag(T, { STIL, handy, bewege, schnee: { value: weihnachten ? .8 : 0 } }) });
+  const weihnachtsbaum = (...a) => saison().weihnachtsbaum(...a), geschenke = (...a) => saison().geschenke(...a), schneemann = (...a) => saison().schneemann(...a);
   const ZONEN = [
     { name: "Kita-Garten", unter: "Hier wird gespielt!", nebel: "#dcedf6", himmel: "#ffffff", sonne: "#ffe7c4",
-      deko: [baum, baum, TAG.buschgruppe, haus, TAG.rutsche, TAG.sandkasten, TAG.ballons], reihe: TAG.reihe([["rund", 3, 1.05, 1.5, 5], ["bluete", 3.2, 1, 1.35, 3], ["busch", 2.4, .8, 1.1, 2]]), wetter: "falter" },
+      wetter: "falter" },
     { name: "Bauernhof", unter: "Muh! Schau mal, die Kühe", nebel: "#e4f0f4", himmel: "#ffffff", sonne: "#fff0c8",
-      deko: [TAG.scheune, TAG.heuballen, TAG.kuh, TAG.kuh, TAG.windrad, TAG.sonnenblumen, TAG.zaun, TAG.hofbaum, TAG.hofbaum], reihe: TAG.reihe([["sonne", 3, .9, 1.1, 2], ["pappel", 2, 1, 1.4, 4], ["rund", 3, 1, 1.4, 2], ["busch", 2.4, .8, 1.1, 2]]), wetter: "voegel" },
+      wetter: "voegel" },
     { name: "Am See", unter: "Boote, Steg und Schilf", nebel: "#d8ecf6", himmel: "#e8f6ff", sonne: "#fff4dc",
-      deko: [TAG.see, TAG.see, TAG.steg, TAG.seebaum, TAG.seebaum, TAG.buschgruppe, TAG.ballons], reihe: TAG.reihe([["birke", 2, 1, 1.35, 4], ["weide", 3.3, .95, 1.25, 2], ["busch", 2.4, .8, 1.1, 2]]), wetter: "voegel" },
+      wetter: "voegel" },
     { name: "Herbstwald", unter: "Die Blätter fallen", nebel: "#f1e3cf", himmel: "#ffe9cf", sonne: "#ffc98a",
-      deko: [herbstbaum, herbstbaum, herbstbaum, herbstbusch, pilze, pilze, kuerbisse, kuerbisse], reihe: TAG.reihe([["ahorn", 3, 1, 1.35, 4], ["eiche", 3.4, 1, 1.3, 3], ["goldbirke", 2.4, 1, 1.3, 3], ["herbstbusch", 2.2, .9, 1.2, 3]]), wetter: "blaetter", hecke: "herbst" },
+      wetter: "blaetter", hecke: "herbst" },
     { name: "Laternenfest", unter: "Sankt Martin: Die Laternen leuchten", nebel: "#2e3a62", himmel: "#33467a", sonne: "#a9bcff",
-      deko: [laternenPfahl, laternenPfahl, laternenPfahl, laternenBeet, laternenBeet, haus, martinsfeuer, lampionbaum, lampionbaum], reihe: TAG.reihe([["nachtbaum", 3.2, 1, 1.35, 4], ["nachtbusch", 2.2, .9, 1.2, 2]]), wetter: "funken" },
+      wetter: "funken" },
     { name: "Winterland", unter: "Brrr, es schneit!", nebel: "#e9eef4", himmel: "#dfe8f2", sonne: "#f2f6ff",
-      deko: [tanne, tanne, tanne, schneemann], reihe: TAG.reihe([["tannenreihe", 2.8, .9, 1.4, 5], ["winterbusch", 2.2, .9, 1.2, 2]]), wetter: "schnee", hecke: "schnee" },
+      wetter: "schnee", hecke: "schnee" },
     { name: "Dschungel", unter: "Duck dich unter den Lianen durch", nebel: "#d4ead0", himmel: "#eef8e8", sonne: "#fff1c2",
-      deko: [palme, palme, urwaldbaum, urwaldbaum, urwaldbaum, farn, farn, blueten, affeImBaum], wetter: "falter", musik: 8, weg: "erde", rand: "dschungel" },
+      wetter: "falter", musik: 8, weg: "erde", rand: "dschungel" },
     { name: "Unterwasser-Riff", unter: "Blubb! Duck dich unter den Quallen durch", nebel: "#4aa6c6", himmel: "#5cb4d6", sonne: "#d8f6ff",
-      deko: [koralle, koralle, koralle, seetang, seetang, seesterne, fischSchwarm, fischSchwarm, schatzkiste, riffBogen, lichtbahnen], wetter: "blasen", musik: 10, weg: "sand", rand: "riff", hecke: "riff" },
+      wetter: "blasen", musik: 10, weg: "sand", rand: "riff", hecke: "riff" },
   ];
   // ---------- Weihnachtslook: galt bis einschließlich 26.12.2026 ----------
   // Zum Testen: ?weihnachten=1 (an) oder ?weihnachten=0 (aus) an die Adresse hängen.
@@ -607,15 +591,14 @@ export function welt(T, handy) {
     try { const q = new URLSearchParams(location.search).get("weihnachten"); if (q === "1" || q === "0") return q === "1"; } catch (e) {}
     return Date.now() < new Date(2026, 11, 27).getTime();
   })();
-  tagSchnee.value = weihnachten ? .8 : 0;
   const LAND = landschaft(T, { STIL, handy, geteilt, weihnachten, zonen: () => ZONEN, spar: () => spar, wolkenMat: mat.wolke });   // Himmel, Ferne, Boden, Weg, Hecken, Gras: stil-landschaft.js
   const { himmel, wolken, sonnenScheibe, ferne, bodenFlaeche, wegFuer, kante, heckeFuer, blumenFuer, grasBueschel, wiesenBlumen } = LAND;
   for (const Z of ZONEN) Z.boden = LAND.rausch;
   const bodenFolgen = (x, z) => { LAND.bodenFolgen(x, z); DINGE.folgen(x, z); };
-  const { FIGUREN, FIGUR_INFO, figurBauen, giraffeBauen, leoBauen, anjaBauen, frauBauen, marlenaBauen, person, AUSSTATTUNG, ausstattungSetzen } = figuren(T, { STIL, handy, weihnachten, leinwand, geteilt });   // Figuren und Shop-Teile: stil-figuren.js
+  const { formHappen, menueFalter, FIGUREN, FIGUR_INFO, figurBauen, giraffeBauen, leoBauen, anjaBauen, frauBauen, marlenaBauen, person, AUSSTATTUNG, ausstattungSetzen } = figuren(T, { STIL, handy, weihnachten, leinwand, geteilt });   // Figuren und Shop-Teile: stil-figuren.js
   const LUFT = luftwerk(T, { STIL, handy, weihnachten, leinwand }), { funke, perle, blitz, staub, dampf, kontaktSchatten, wetterArt, wetterSchritt } = LUFT;   // Wetter, Vögel, Partikel: stil-luft.js
-  if (weihnachten) for (const Z of ZONEN) if (Z.rand !== "riff") { Z.wetter = "schnee"; Z.deko = [...Z.deko, weihnachtsbaum, geschenke]; }
-  if (weihnachten) { SAISON.fest(); folieFestlich(); }
+  if (weihnachten) for (const Z of ZONEN) if (Z.rand !== "riff") Z.wetter = "schnee";
+  if (weihnachten) { saison().fest(); folieFestlich(); }
   const DINGE = stilHindernisse(T, { STIL, F, formNetz, weihnachten, handy });
   let XM = null;
   const xm = () => XM || (XM = {
@@ -644,11 +627,11 @@ export function welt(T, handy) {
   if (weihnachten) {
     const UNTER = ["Im Kita-Garten duftet es nach Plätzchen", "Auf dem Hof warten die Rentiere", "Der See glitzert im Schnee", "Tannenzapfen und Lichterketten",
       "Laternen und Lichterglanz", "Brrr, bald kommt der Weihnachtsmann!", "Selbst im Dschungel schneit es heute"];
-    ZONEN.forEach((Z, i) => { Z.unter = UNTER[i] || Z.unter; Z.deko = [...Z.deko, rentier, schneemann]; });
+    ZONEN.forEach((Z, i) => { Z.unter = UNTER[i] || Z.unter; });
   }
   // Rentier als Deko: brauner Körper, helle Brust, Geweih, rote Nase
   // Weihnachtsmann im Rentierschlitten, fliegt ab und zu über den Himmel (statt der Vögel)
-  const weihnachtsmann = weihnachten ? SAISON.gespann() : new T.Group(); weihnachtsmann.scale.setScalar(2.2); weihnachtsmann.visible = false;
+  const weihnachtsmann = weihnachten ? saison().gespann() : new T.Group(); weihnachtsmann.scale.setScalar(2.2); weihnachtsmann.visible = false;
   let mannX = -160;
   // Bildstimmung: die Farben kommen aus der Farbregie, hier nur noch Sättigung, Kontrast, Schein und Lichtstärken
   const STIMMUNG = [
@@ -666,15 +649,6 @@ export function welt(T, handy) {
   ZONEN.forEach((z, i) => { z.leit = REGIE.paletten[i]; z.nebel = "#" + z.leit.hor.getHexString(); z.sonne = "#" + z.leit.sonne.getHexString(); z.himmel = "#ffffff"; });
   ZONEN.forEach((z, i) => { z.stimmung = STIMMUNG[i]; });
   const zoneFuer = (nr) => Math.floor(nr / 3) % ZONEN.length;
-  const dekoFuer = (z) => wahl(ZONEN[z].deko)();
-
-  function randFuer(laenge, z, hoehe, dicke, innen = 0) {
-    const art = ZONEN[z].rand, dschungel = art === "dschungel";
-    const g = dschungel ? dschungelWand(laenge, hoehe, dicke, innen) : art === "riff" ? riffWand(laenge, hoehe, dicke, innen) : heckeFuer(laenge, z, hoehe, dicke);
-    if (weihnachten) g.add(lichterkette(laenge, dschungel ? (hoehe ?? 1.45) + .5 : (hoehe ?? 1.45) + (dicke ?? .8) * .56, dicke ?? .8));
-    if (weihnachten && innen) g.add(zuckerstangen(laenge, innen * ((dicke ?? .8) / 2 + .14), dschungel));
-    return g;
-  }
 
   // Automatische Qualität: ruckelt es, bekommen neue Streckenabschnitte weniger Gras, Wiesenblumen und Lämpchen
   const sparen = (stufe) => { spar = stufe >= 2 ? .35 : stufe >= 1 ? .6 : 1; };
@@ -725,6 +699,6 @@ export function welt(T, handy) {
     for (let i = 0; i < 8; i++) { const w = (i + .5) / 8 * Math.PI * 2; teil(X.geo.kugel, X.kugel, g, Math.cos(w) * .26, .07, Math.sin(w) * .26).scale.setScalar(.03); }
     return g;
   }
-  return { dingeFolgen: DINGE.folgen, stufen: DINGE.stufen, schattenSparen: DINGE.schattenSparen, stil: STIL, person, wild: WILD, tag: TAG, sonder: SO, regie: REGIE, saison: SAISON, weihnachtsbaum, geschenke, sternFlug, tageszeit, sparen, adventskranz, weihnachten, blitz, perle, wiesenBlumen, wegFuer, randFuer, tanne, schneemann, stuhl, STUHL_SITZ, folienRolle, folieStoff, marlenaBauen, kissen, duellBuehne, wasserNormal: wellen, rekordFahne, figurBauen, FIGUREN, leoBauen, FIGUR_INFO, toertchen, frauBauen, sprechblase, froebelBanner, froebelHeckenTafel, froebelTafel, froebelSchild, kontaktSchatten, grasBueschel, dampf, weltHindernis, entsorgen, pfeilSchild, bodenPfeil, AUSSTATTUNG, ausstattungSetzen, zonen: ZONEN, zoneFuer, dekoFuer, heckeFuer, blumenFuer, bodenFlaeche, bodenFolgen, verbinden, zoneWechsel, zoneSchritt,
+  return { formHappen, menueFalter, dingFarbe: DINGE.farbe, dingeFolgen: DINGE.folgen, stufen: DINGE.stufen, hindernisseSpaeter: DINGE.spaeter, schattenSparen: DINGE.schattenSparen, stil: STIL, person, sonder: SO, regie: REGIE, weihnachtsbaum, geschenke, sternFlug, tageszeit, sparen, adventskranz, weihnachten, blitz, perle, wiesenBlumen, wegFuer, schneemann, stuhl, STUHL_SITZ, folienRolle, folieStoff, marlenaBauen, kissen, duellBuehne, wasserNormal: wellen, rekordFahne, figurBauen, FIGUREN, leoBauen, FIGUR_INFO, toertchen, frauBauen, sprechblase, froebelBanner, froebelHeckenTafel, froebelTafel, froebelSchild, kontaktSchatten, grasBueschel, dampf, weltHindernis, entsorgen, pfeilSchild, bodenPfeil, AUSSTATTUNG, ausstattungSetzen, zonen: ZONEN, zoneFuer, heckeFuer, blumenFuer, bodenFlaeche, bodenFolgen, verbinden, zoneWechsel, zoneSchritt,
     animieren, wetterSchritt, voegelSchritt, luft, mat, geo, giraffeBauen, anjaBauen, land: LAND, heckenStueck: (l, h, d) => heckeFuer(l, 0, h, d), ferne, sonnenScheibe, funke, staub, kante, hindernis, stern, booster, blase, himmel, wolken, gras };
 }

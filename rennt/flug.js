@@ -1,15 +1,16 @@
 // „Fröbelinchen rennt“ – Landschaft der Fahrten: Wolkenmeer, offenes Meer, Schlittenhang. Himmel, Sonne, Dunst und Berge sind die der Laufwelt.
 // Hang: das echte Tal (Zone 8, Weg ohne Ecken) als Skigebiet, siehe ski.js. Luft und Wasser: ebene Fläche bei y = 0 mit Inseln (Zonen 9 und 10), der Talboden ist dann aus.
-import { T, U, LANDSCHAFTEN, farbe, hoehe, wegHoehe, streckeSetzen } from "./kern.js";
-import { ARTEN, BESATZ, Form } from "./welt-formen.js";
-import { mat, dingMat, WELT } from "./welt.js?v=1";
-import { baueSki, sperre } from "./ski.js?v=1";
+import { T, U, LANDSCHAFTEN, farbe, hoehe, wegHoehe, streckeSetzen } from "./kern.js?v=1";
+import { ARTEN, BESATZ, Form } from "./welt-formen.js?v=1";
+import { mat, dingMat, WELT } from "./welt.js?v=2";
+import { baueSki, sperre } from "./ski.js?v=2";
+import { modelle } from "../studio-modell.js?v=1";
 
 const PI = Math.PI, { sin, cos } = Math, rnd = Math.random, C = (h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 export const HANG = 8, LUFT = 9, MEER = 10;
-LANDSCHAFTEN[HANG] = { ...LANDSCHAFTEN[5], name: "Skigebiet", menge: [0, .7, 0, 1], berge: [0, 0, 0, 1.5], huegel: [.3, .75], eis: 0, frei: [10.5, 5.5], sperre };
-LANDSCHAFTEN[LUFT] = { ...LANDSCHAFTEN[0], name: "Luft", menge: [0, 0, 0, 0], berge: [0, .3, 0, .75], huegel: [1, 1], wetter: [0, 0, 0, 0] };
-LANDSCHAFTEN[MEER] = { ...LANDSCHAFTEN[2], name: "Meer", menge: [0, 0, 0, 0], berge: [.1, 0, .9, 0], fern: [1, 0], huegel: [1, 1], wetter: [0, 0, 0, 0] };
+LANDSCHAFTEN[HANG] = { ...LANDSCHAFTEN[5], name: "Skigebiet", oben: farbe("1557BC"), hor: farbe("B4D0F8"), nebel: farbe("6A96E6"), dichte: .0078, menge: [0, .7, 0, 1], berge: [0, 0, 0, 1.5], feld: -1, huegel: [.3, .75], eis: 0, frei: [10.5, 5.5], sperre };
+LANDSCHAFTEN[LUFT] = { ...LANDSCHAFTEN[0], name: "Luft", feld: 0, menge: [0, 0, 0, 0], berge: [0, .3, 0, .75], huegel: [1, 1], wetter: [0, 0, 0, 0] };
+LANDSCHAFTEN[MEER] = { ...LANDSCHAFTEN[2], name: "Meer", feld: 2, menge: [0, 0, 0, 0], berge: [.1, 0, .9, 0], fern: [1, 0], huegel: [1, 1], wetter: [0, 0, 0, 0] };
 BESATZ[HANG] = { ...BESATZ[5], baum: [["tanne", 1, .7, 1.35]], busch: [["schneebusch", 3, .7, 1.2], ["schneemann", 1, .9, 1.15], ["tanne", 2, .3, .5]] };
 BESATZ[LUFT] = {}; BESATZ[MEER] = {};
 
@@ -60,27 +61,46 @@ const wolkenMeer = (form) => new T.Mesh(form, mat(KOPF + /* glsl */`uniform vec3
 void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t;float e=.55+t*.012,h=wh(w.xz);float nah=exp(-t*.022);
  vec3 N=normalize(vec3(wh(w.xz-vec2(e,0.))-wh(w.xz+vec2(e,0.)),1.5*e,wh(w.xz-vec2(0.,e))-wh(w.xz+vec2(0.,e))));
  // kleine Ballen auf den großen: feines Relief in der Nähe
- vec2 q=w.xz*.06;float d=.016,k0=texture2D(uRausch,q).g;N=normalize(N+(vec3(texture2D(uRausch,q-vec2(d,0.)).g-texture2D(uRausch,q+vec2(d,0.)).g,0.,texture2D(uRausch,q-vec2(0.,d)).g-texture2D(uRausch,q+vec2(0.,d)).g)*1.5)*(.3+.7*nah));h+=(k0-.5)*2.2;
- vec3 licht=mix(mix(uSonne,vec3(1.),.45),uHor,.22),schatten=mix(mix(uHor,uOben,.80),uA3,.14)*.93;licht=mix(licht,mix(uHor,uSonne,.45),uNacht*.75);
+ vec2 q=w.xz*.06;float d=.016,k0=texture2D(uRausch,q).g;N=normalize(N+(vec3(texture2D(uRausch,q-vec2(d,0.)).g-texture2D(uRausch,q+vec2(d,0.)).g,0.,texture2D(uRausch,q-vec2(0.,d)).g-texture2D(uRausch,q+vec2(0.,d)).g)*.75)*(.2+.8*nah));h+=(k0-.5)*1.3;
+ vec3 licht=mix(mix(uSonne,vec3(1.),.45),uHor,.22),schatten=mix(mix(mix(uHor,uOben,.62),uA3,.12)*1.02,vec3(.30,.46,.92),.55*(1.-uNacht));licht=mix(licht,mix(uHor,uSonne,.45),uNacht*.75);
  float tief=smoothstep(2.2,6.2,h),l=smoothstep(.0,.92,dot(N,uSun)*.72+N.y*.36);
- vec3 c=mix(schatten,licht,clamp(l*(.18+.9*tief),0.,1.));c=mix(c*.88,c,tief);
+ vec3 c=mix(schatten,licht,clamp(l*(.30+.8*tief),0.,1.));c=mix(c*.93,c,tief);
  float ra=1.-max(dot(N,V),0.);c+=uSonne*(ra*ra*ra*.42*smoothstep(-.2,.5,dot(N,uSun)+.2)+.14*pow(max(dot(-V,uSun),0.),6.))*(1.-.5*uNacht);
+ vec2 fs=(w.xz-uSpieler.xz-vec2(-.8,1.6))*vec2(.36,.62);c*=mix(vec3(1.),vec3(.62,.70,.90),exp(-dot(fs,fs)*1.5)*.75);
  gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3() } }));
-const meer = (form) => new T.Mesh(form, mat(/* glsl */`uniform vec3 uRast;varying vec3 w;void main(){w=position;w.xz+=uRast.xy;w.y=0.;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, /* glsl */`varying vec3 w;
-void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=r/t;vec2 p=w.xz;float ruhe=exp(-t*.02);
+// Wellen: dieselbe Formel steht als welle() in studio-fahrt.js (Boot, Bojen und Kielwasser schwimmen darauf). Rückgabe: Höhe und Gefälle
+const WELLE = /* glsl */`uniform vec3 uRast;uniform float uWZeit;vec3 welle(vec2 p){float t=uWZeit,a=p.y*.36+p.x*.13+t*1.25,b=p.x*.52-p.y*.23+t*1.6,c=p.y*.92+p.x*.4-t*2.1;
+ return vec3(.13*sin(a)+.08*sin(b)+.045*sin(c),.0169*cos(a)+.0416*cos(b)+.018*cos(c),.0468*cos(a)-.0184*cos(b)+.0414*cos(c));}\n`;
+const meer = (form) => new T.Mesh(form, mat(WELLE + /* glsl */`varying vec3 w;void main(){w=position;w.xz+=uRast.xy;w.y=welle(w.xz).x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, WELLE + /* glsl */`varying vec3 w;
+void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=r/t;vec2 p=w.xz;float ruhe=exp(-t*.02);vec3 gw=welle(p);
  float a=texture2D(uRausch,p*vec2(.03,.06)+vec2(uUhr*.012,uUhr*.02)).r,b=texture2D(uRausch,p*vec2(.09,.2)-vec2(uUhr*.018,uUhr*.012)).g,g=texture2D(uRausch,p*.011).r;
  float wl=sin(p.y*.9+p.x*.35+a*7.+uUhr*1.4)*.5+sin(p.y*1.7-p.x*.8+b*5.-uUhr*1.9)*.3;
  vec2 kr=texture2D(uRausch,p*vec2(.31,.5)+vec2(uUhr*.03,-uUhr*.045)).rg-.5+texture2D(uRausch,p*vec2(.47,.7)-vec2(uUhr*.04,uUhr*.02)).gr-.5;
- vec3 N=normalize(vec3((a-.5)*.30+(b-.5)*.24+kr.x*.22*ruhe,1.,(b-.5)*.40+wl*.07*ruhe+kr.y*.26*ruhe));
+ vec3 N=normalize(vec3((a-.5)*.30+(b-.5)*.24+kr.x*.22*ruhe-gw.y*2.2,1.,(b-.5)*.40+wl*.07*ruhe+kr.y*.26*ruhe-gw.z*2.6));
  vec3 R=reflect(V,N);R.y=abs(R.y);vec3 sp=himmelFarbe(normalize(R));float fr=.16+.84*pow(1.-max(dot(-V,N),0.),3.);
  vec3 tief=mix(mix(uA2,uOben,.45),uDunkel,.2+.3*uNacht),flach=mix(uA2,vec3(.55,.95,.88),.32)*uTon;
- vec3 c=mix(tief,flach,smoothstep(.35,.75,g+wl*.10)*.8);c=mix(c,sp,fr*.72);c=mix(c,c*vec3(.55,.72,.86),smoothstep(.05,-.28,wl+(b-.5)*1.6)*.42*ruhe);
+ vec3 c=mix(tief,flach,smoothstep(.35,.75,g+wl*.10)*.8);c=mix(c,vec3(.42,.93,.84)*uTon,smoothstep(.02,.24,gw.x+(b-.5)*.12)*.34*ruhe);c*=1.-.20*smoothstep(-.04,-.22,gw.x)*ruhe;c=mix(c,sp,fr*.72);c=mix(c,c*vec3(.55,.72,.86),smoothstep(.05,-.28,wl+(b-.5)*1.6)*.42*ruhe);
  vec2 k=p*.10+(vec2(a,b)-.5)*.2;float ka=1.-abs(texture2D(uRausch,k+uUhr*.011).r-texture2D(uRausch,k*1.17-uUhr*.009+.4).g)*5.;c+=mix(vec3(.6,1.,.92),uSonne,.4)*uTon*pow(max(ka,0.),3.)*.26*ruhe;
  // Sonnenstraße: viele kleine Blitze unter der Sonne, dazu Schaumkronen
- float so=max(dot(normalize(R),uSun),0.);c+=mix(uSonne,vec3(1.),.35)*min(pow(so,220.)*.7+pow(so,30.)*.05,.42);c=min(c,vec3(1.02));c=mix(c,vec3(.96,1.,1.)*uTon,smoothstep(.66,.84,b*.7+a*.3+wl*.13+kr.x*.35)*.55*ruhe);
+ float so=max(dot(normalize(R),uSun),0.);c+=mix(uSonne,vec3(1.),.35)*min(pow(so,220.)*.7+pow(so,30.)*.05,.42);c=min(c,vec3(1.02));c=mix(c,vec3(.96,1.,1.)*uTon,smoothstep(.72,.90,b*.7+a*.3+wl*.13+kr.x*.55)*.4*ruhe);
  c+=uSonne*smoothstep(.72,.90,a*.5+b*.45+.22*pow(so,40.))*.18;
+ // Schaum auf den Kämmen: ausgefranste weiße Streifen quer zur Fahrt
+ float kamm=smoothstep(.13,.23,gw.x+(kr.x+kr.y)*.10+(a-.5)*.16);c=mix(c,vec3(.97,1.,1.)*uTon,kamm*smoothstep(.50,.62,texture2D(uRausch,p*vec2(.55,1.7)+uUhr*.015).g+.14*kamm-.04)*.9*smoothstep(95.,30.,t));
+ // Glitzern: einzelne Lichtpunkte mit vier Strahlen
+ vec2 gz=p*vec2(.85,.6),gi=floor(gz),gf=fract(gz)-.5;float gh=fract(sin(dot(gi,vec2(12.99,78.23)))*43758.5),gt=pow(max(0.,sin(uUhr*(1.6+gh)+gh*50.)),14.);gf+=vec2(gh-.5,fract(gh*7.3)-.5)*.5;
+ gf*=vec2(1.,2.6);float ge=max(0.,1.-length(gf)*7.)+max(0.,1.-abs(gf.x)*30.)*max(0.,1.-abs(gf.y)*3.6)+max(0.,1.-abs(gf.y)*26.)*max(0.,1.-abs(gf.x)*4.4);c+=vec3(1.,.97,.85)*ge*gt*step(.55,gh)*smoothstep(4.,9.,t)*smoothstep(60.,26.,t)*(1.-.4*uNacht);
  vec2 s=(p-uSpieler.xz-vec2(-.25,.5))*vec2(.62,.3);c*=1.-.4*exp(-dot(s,s)*1.6);
- gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3() } }));
+ gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector3() }, uWZeit: { value: 0 } }));
+
+// ---------- Wolkentürme: Modelle aus Blender (Farbe rot = Umgebungsschatten), im Licht des Wolkenmeers ----------
+const turmMat = () => mat(/* glsl */`attribute vec4 ort,sorte;attribute vec3 color;varying vec3 w,n;varying float ao,h;void main(){float c=cos(sorte.x),s=sin(sorte.x);vec3 q=position*vec3(1.,sorte.y,1.);
+ q=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);n=vec3(normal.x*c+normal.z*s,normal.y,normal.z*c-normal.x*s);ao=color.r;h=position.y;w=q*ort.w+ort.xyz;w+=n*.12*ort.w*sin(uUhr*.7+position.x*1.3+position.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, /* glsl */`varying vec3 w,n;varying float ao,h;
+void main(){vec3 r=w-cameraPosition;float t=length(r);vec3 V=-r/t,N=normalize(n),g=abs(N);g/=g.x+g.y+g.z;vec3 q=w*.045;
+ vec3 k=texture2D(uRausch,q.zy).rga*g.x+texture2D(uRausch,q.xz).rga*g.y+texture2D(uRausch,q.xy).rga*g.z;N=normalize(N+(k-.5)*.7);
+ vec3 licht=mix(uSonne,vec3(1.),.5),schatten=mix(mix(uHor,uOben,.62),vec3(.44,.56,1.),.55);licht=mix(licht,mix(uHor,uSonne,.45),uNacht*.75);schatten=mix(schatten,mix(uHor,uOben,.62),uNacht);
+ float a=smoothstep(.04,.50,ao),l=smoothstep(-.55,.55,dot(N,normalize(uSun*.6+vec3(-.6,.75,.75)))+(k.y-.5)*.3);vec3 c=mix(schatten,licht,l*(.35+.65*a)*smoothstep(-1.5,6.5,h+(k.x-.5)*4.));
+ float ra=1.-max(dot(N,V),0.),geg=pow(max(dot(-V,uSun),0.),3.);c+=uSonne*ra*ra*(.10+.55*geg)*(1.-.5*uNacht);
+ gl_FragColor=vec4(nebel(c,w),1.);}`);
 
 export function baueFlug(welt) {
   const gruppe = new T.Group(); gruppe.visible = false; gruppe.userData.spaet = true; welt.gruppe.add(gruppe);   // spaet: Shader erst nach dem Start vorbereiten
@@ -92,6 +112,17 @@ export function baueFlug(welt) {
     const me = new T.Mesh(g, m); me.frustumCulled = false; me.visible = false; me.renderOrder = 3; gruppe.add(me); return { me, g, ort, sorte, n: 0 };
   }));
   const ski = baueSki(welt);
+  // Wolkentürme am Rand: große in der Ferne, kleine dicht neben der Bahn für das Tempo
+  const TZAHL = 15, TLANG = 250, tuerme = [], tsatz = [], mt = turmMat();
+  modelle(T, "fahrten").then((M) => { for (let i = 0; i < 3; i++) if (M["wolke" + i]) tsatz.push([M["wolke" + i], M["wolke" + i + "~fern"]].map((f) => {
+    const g = new T.InstancedBufferGeometry(); g.index = f.index; for (const n of ["position", "normal", "color"]) g.setAttribute(n, f.attributes[n]);
+    const ort = new T.InstancedBufferAttribute(new Float32Array(TZAHL * 4), 4), sorte = new T.InstancedBufferAttribute(new Float32Array(TZAHL * 4), 4); ort.setUsage(T.DynamicDrawUsage); sorte.setUsage(T.DynamicDrawUsage); g.setAttribute("ort", ort); g.setAttribute("sorte", sorte); g.instanceCount = 0;
+    const me = new T.Mesh(g, mt); me.frustumCulled = false; me.visible = false; me.renderOrder = 4; gruppe.add(me); return { me, g, ort, sorte, n: 0 }; })); });
+  for (let i = 0; i < TZAHL; i++) tuerme.push({ i, x: 0, y: 0, z: 0, g: 1, d: 0, a: 0, s: 1 });
+  function turmStelle(b, z) {
+    const s = b.i % 2 ? 1 : -1, nah = b.i % 3 === 2; b.z = z; b.d = rnd() * 6.28;
+    if (nah) { b.a = 1; b.g = .3 + .25 * rnd(); b.x = s * (9.5 + rnd() * 4); b.y = -1.5 + rnd() * 8; b.s = .8; } else { b.a = [0, 2, 1][Math.floor(rnd() * 3)]; b.g = 1 + 1.1 * rnd(); b.x = s * (8.5 + b.g * 6.5 + rnd() * 9); b.y = -7; b.s = 1 + .35 * rnd(); }
+  }
   const LANG = 210, ZAHL = 12, inseln = Array.from({ length: ZAHL }, (_, i) => ({ i, x: 0, y: 0, z: 0, g: 1, d: 0, a: 0 })), fr = new T.Frustum(), pm = new T.Matrix4(), ku = new T.Sphere();
   let art = null, frisch = false, stand = 1e9;
   function stelle(b, z) {
@@ -105,20 +136,27 @@ export function baueFlug(welt) {
     if (gruppe.visible) {
       for (const k of ["oben", "hor", "nebel", "sonne", "hell", "dunkel", "a1", "a3", "weg", "hoehe", "nacht"]) L[k] = Q[k];
       L.a2 = art === "wasser" ? farbe(zone === 4 ? "1C4E8C" : "12A5B0") : Q.a2; if (art === "wasser") L.dunkel = farbe(zone === 4 ? "14205C" : "14707A");
-      L.dichte = art === "luft" ? .0075 : .0085; L.menge = [0, 0, 0, Q.menge[3] ? .62 : 0]; L.wetter = [0, Q.wetter[1], 0, 0];
+      if (art === "luft" && !Q.nacht) { L.oben = Q.oben.clone().lerp(farbe("1A5FCC"), .55); L.hor = Q.hor.clone().lerp(farbe("A9D2F6"), .45); L.nebel = Q.nebel.clone().lerp(farbe("7FB4EE"), .6); }   // satter Himmel, damit weiße Wolken davor stehen
+      L.dichte = art === "luft" ? .0055 : .0085; L.menge = [0, 0, 0, Q.menge[3] ? .62 : 0]; L.wetter = [0, Q.wetter[1], 0, 0];
     }
     welt.setBoden(!art || art === "schlitten", art === "schlitten"); if (art) strecke(0); return art === "schlitten" ? HANG : art === "luft" ? LUFT : MEER;
   }
   const hoeheBei = (x, z) => art === "schlitten" ? hoehe(x, z) : 0, basis = (z) => art === "luft" ? -6 : art === "wasser" ? -3 : art === "schlitten" ? wegHoehe(z - 90) - 4 : null;
   // vor welt.update aufrufen: hält die ausgelesene Strecke um die Fahrt herum gültig (der Ring ist 512 m lang)
   function strecke(z) { if (Math.abs(z - stand) > 60) { stand = z; streckeSetzen([{ ax: 0, az: z, t0: z, L: 1e6, h: 0, dreh: 0 }], true); } }
-  function schritt(z, k, dt) {
+  function schritt(z, k, dt, zeit = 0) {   // zeit: dieselbe wie für welle() in studio-fahrt.js
     ski.schritt(dt, k);
     if (!gruppe.visible) return;
-    if (frisch) { frisch = false; inseln.forEach((b, i) => stelle(b, z - 22 - (i + rnd() * .7) * LANG / ZAHL)); }
-    flaeche[art].material.uniforms.uRast.value.set(Math.round(k.position.x / 3) * 3, Math.round(k.position.z / 3) * 3, 1);
+    if (frisch) { tuerme.forEach((b, i) => turmStelle(b, z - 18 - (i + rnd() * .7) * TLANG / TZAHL)); frisch = false; inseln.forEach((b, i) => stelle(b, z - 22 - (i + rnd() * .7) * LANG / ZAHL)); }
+    flaeche[art].material.uniforms.uRast.value.set(Math.round(k.position.x / 3) * 3, Math.round(k.position.z / 3) * 3, 1); if (art === "wasser") flaeche.wasser.material.uniforms.uWZeit.value = zeit;
     pm.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); fr.setFromProjectionMatrix(pm); const satz = saetze[art], ton = [U.uHell.value.r, U.uHell.value.g, U.uHell.value.b];
     for (const s of satz) s[0].n = s[1].n = 0;
+    for (const s of tsatz) s[0].n = s[1].n = 0;
+    if (art === "luft" && tsatz.length === 3) for (const b of tuerme) {
+      if (b.z > k.position.z + 14) turmStelle(b, b.z - TLANG); ku.center.set(b.x, b.y + 4 * b.g, b.z); ku.radius = 9 * b.g; if (!fr.intersectsSphere(ku)) continue;
+      const s = tsatz[b.a][k.position.z - b.z < 60 ? 0 : 1], o = s.n++ * 4; s.ort.array.set([b.x, b.y, b.z, b.g], o); s.sorte.array.set([b.d, b.s], o);
+    }
+    for (const s of tsatz) for (const e of s) { e.me.visible = e.n > 0; e.g.instanceCount = e.n; if (e.n) e.ort.needsUpdate = e.sorte.needsUpdate = true; }
     for (const b of inseln) {
       if (b.z > k.position.z + 12) stelle(b, b.z - LANG);
       ku.center.set(b.x, b.y + 1.5, b.z); ku.radius = 10 * b.g; if (!fr.intersectsSphere(ku)) continue;
@@ -128,6 +166,6 @@ export function baueFlug(welt) {
     for (const s of satz) for (const e of s) { e.me.visible = e.n > 0; e.g.instanceCount = e.n; if (e.n) e.ort.needsUpdate = e.sorte.needsUpdate = true; }
   }
   // zum Übersetzen der Shader alles kurz sichtbar machen
-  function alles(ein) { ski.alles(ein); gruppe.visible = ein; flaeche.luft.visible = flaeche.wasser.visible = ein; for (const k in saetze) for (const s of saetze[k]) s[0].me.visible = ein; }
+  function alles(ein) { ski.alles(ein); gruppe.visible = ein; flaeche.luft.visible = flaeche.wasser.visible = ein; for (const k in saetze) for (const s of saetze[k]) s[0].me.visible = ein; for (const s of tsatz) s[0].me.visible = ein; }
   return { an, strecke, schritt, alles, hoeheBei, basis, staub: ski.staub, neigung: (z) => art === "schlitten" ? Math.atan((wegHoehe(z + 1) - wegHoehe(z - 1)) / 2) : 0 };
 }

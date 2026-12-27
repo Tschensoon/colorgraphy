@@ -1,6 +1,7 @@
 // Live-Chat für „Fröbelinchen rennt“: alle, die gerade die Spielseite offen haben, sehen neue Nachrichten sofort.
 // Läuft über den Realtime-Kanal von Supabase (Broadcast für Nachrichten, Presence für „wer ist online“).
 // Nachrichten liegen außerdem 30 Tage in der Tabelle chat_nachrichten bei Supabase; beim Öffnen werden die letzten 100 geladen.
+import { setze } from "./symbole/symbole.js?v=1";
 export function chatStarten({ db, feld, knopf }) {
   const test = new URLSearchParams(location.search).get("chatkanal");
   const kanal = "realtime:froebel-chat" + (test ? "-" + test.replace(/[^a-z0-9]/gi, "").slice(0, 12) : "");
@@ -85,7 +86,7 @@ export function chatStarten({ db, feld, knopf }) {
 
   function zeigen() {
     const namen = Object.values(leute).map(l => (l.metas && l.metas[0] && l.metas[0].name) || "Gast");
-    online.textContent = verbunden ? `👥 ${namen.length} online${namen.length ? ": " + namen.slice(0, 8).join(", ") + (namen.length > 8 ? " …" : "") : ""}` : "Verbinde …";
+    setze(online, verbunden ? `👥 ${namen.length} online${namen.length ? ": " + namen.slice(0, 8).join(", ") + (namen.length > 8 ? " …" : "") : ""}` : "Verbinde …");
     senden.disabled = !verbunden;
     knopf.querySelector("span").textContent = "Chat" + (ungelesen ? ` (${ungelesen})` : "");
     knopf.classList.toggle("neu", ungelesen > 0);

@@ -19,7 +19,7 @@ export const EXTRA = {
   halle: pal("#8fb4e0", "#f2dcc8", "#ffe8c8", "#ffdca0", "#ffe8c4", "#7a6cc0", "#f3dcb4", "#b98c66", "#ff6b8a", "#ffc93c", "#5fb8e8", "#ecd2a8", { dunst: .05 }),
   buero: pal("#9cc0ea", "#eee6ea", "#fbeadc", "#ffe4b8", "#fff0d8", "#7a74c4", "#f0e0cc", "#b8967c", "#ff6b8a", "#ffc93c", "#5fb8e8", "#ecd8bc", { dunst: 0 }),
   pfeile: pal("#4a9ad8", "#f4d8c0", "#ffe2b0", "#ffd690", "#ffe0ac", "#7664ba", "#f0d8a8", "#b8845c", "#ff6b5a", "#ffc93c", "#6f7ce0", "#ecd0a0", { dunst: .05 }),
-  turm: pal("#7b5aa6", "#f09a8c", "#ffd39a", "#ffcf94", "#ffd0a0", "#8068c4", "#d8d868", "#3f7f58", "#ff6b8a", "#ffc93c", "#7c5ce0", "#ecd0a0", { dunst: .05 }),
+  turm: pal("#7b5aa6", "#f09a8c", "#ffd39a", "#ffcf94", "#ffd0a0", "#8068c4", "#c0e068", "#3f8f58", "#ff6b8a", "#ffc93c", "#7c5ce0", "#ecd0a0", { dunst: .05 }),
   wolken: pal("#2f7fd4", "#8cc6ee", "#ffe3c0", "#ffe9b8", "#fff0d0", "#7f86dc", "#ffffff", "#c0b8ee", "#ff6b8a", "#ffc93c", "#7c5ce0", "#f0dcc0", { dunst: 0 }),
   knaeuel: pal("#6aa8e0", "#f4e0d0", "#ffeecb", "#ffe0a8", "#ffe8c8", "#8c7cd0", "#ffe0b0", "#c08a6a", "#ff6b8a", "#ffc93c", "#5fb8e8", "#ecd2a8", { dunst: 0 }),
   enten: pal("#2f8fd0", "#86cdea", "#fdf1cf", "#ffe6a4", "#ffe8b8", "#6a78c8", "#c4e070", "#3f9a58", "#ff6b8a", "#ffc93c", "#7c5ce0", "#f0dcb0", { dunst: .05 }),

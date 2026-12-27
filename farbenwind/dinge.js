@@ -1,6 +1,6 @@
 // Farbenwind – Tropfen, Felsen, Windringe, Graunebel und alle Partikel.
 // Sieben Zeichenaufrufe, feste Vorräte, keine Allokation pro Bild.
-import { T, U, GLSL, bus, hoehe, mitte, klemme } from "./kern.js";
+import { T, U, GLSL, bus, hoehe, mitte, klemme } from "./kern.js?v=1";
 
 const MAX = { tropfen: 96, fels: 48, ring: 12, graunebel: 12, bonus: 4 }, TEILE = 384, SPUR = 30, SPURABSTAND = .36;
 

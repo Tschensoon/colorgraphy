@@ -1,8 +1,30 @@
 // Alle Figuren von „Fröbelinchen rennt“ im Farbenwind-Look: Plüsch aus weichen Abstandsformen, je Gelenk ein Netz,
 // alle Figuren teilen sich ein einziges Material (Muster, Augen, Strick und Verschattung stecken in Attributen je Punkt).
 // Maße in Metern, Figuren schauen nach -z. Gelenke und Rückgabewerte wie bisher (siehe lauf.js).
-import { froebelinchen } from "./stil-froebelinchen.js?v=4";
-import { freund, STOFFE } from "./stil-freunde.js?v=4";
+import { bewegung, falterBauen, falterSchritt } from "./studio-bewegung.js?v=1";
+import { froebelinchen, netzVorab } from "./stil-froebelinchen.js?v=5";
+import { T } from "./rennt/kern.js?v=1";
+import { freund, formVorab, formHappen, STOFFE } from "./stil-freunde.js?v=5";
+let FU = null; const fellU = () => FU ||= { value: fellTextur() };
+function fellTextur() {                                        // R: Abstand zur Fleckengrenze, G: Faserrauschen
+  const { min, hypot } = Math;
+  const n = 64, z = 8, saat = new Float32Array(z * z * z * 3), d = new Uint8Array(n * n * n * 2);
+  let s = 7, o = 0; const zu = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < saat.length; i++) saat[i] = .14 + .72 * zu();
+  for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i / n * z, y = j / n * z, w = k / n * z, X = x | 0, Y = y | 0, W = w | 0; let a = 9, b = 9, ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0;
+    for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) {
+      const q = (((X + f) & 7) + z * (((Y + e) & 7) + z * ((W + c) & 7))) * 3, px = X + f + saat[q] - x, py = Y + e + saat[q + 1] - y, pz = W + c + saat[q + 2] - w, l = px * px + py * py + pz * pz;
+      if (l < a) { b = a; bx = ax; by = ay; bz = az; a = l; ax = px; ay = py; az = pz; } else if (l < b) { b = l; bx = px; by = py; bz = pz; }
+    }
+    d[o++] = min(255, (b - a) / (2 * hypot(ax - bx, ay - by, az - bz) + 1e-6) * 510); d[o++] = zu() * 255;
+  }
+  const t = new T.Data3DTexture(d, n, n, n); t.format = T.RGFormat; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
+// Was für Spielerfigur und Verfolgerin zu rechnen ist, in drei Schritten: läuft in den Pausen, während noch Dateien laden
+export async function figurenVorab(figur, verfolger) {
+  for (const f of [fellU, () => figur === "giraffe" ? netzVorab() : formVorab(figur), () => formVorab(verfolger)]) { await new Promise((ok) => setTimeout(ok, 0)); f(); }
+}
 
 export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   const { sin, cos, abs, min, max, sqrt, hypot, PI } = Math;
@@ -111,21 +133,6 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   }
 
   // ---------- Gemeinsames Material ----------
-  let FU = null; const fellU = () => FU ||= { value: fellTextur() };
-  function fellTextur() {                                        // R: Abstand zur Fleckengrenze, G: Faserrauschen
-    const n = 64, z = 8, saat = new Float32Array(z * z * z * 3), d = new Uint8Array(n * n * n * 2);
-    let s = 7, o = 0; const zu = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < saat.length; i++) saat[i] = .14 + .72 * zu();
-    for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = i / n * z, y = j / n * z, w = k / n * z, X = x | 0, Y = y | 0, W = w | 0; let a = 9, b = 9, ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0;
-      for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (let f = -1; f < 2; f++) {
-        const q = (((X + f) & 7) + z * (((Y + e) & 7) + z * ((W + c) & 7))) * 3, px = X + f + saat[q] - x, py = Y + e + saat[q + 1] - y, pz = W + c + saat[q + 2] - w, l = px * px + py * py + pz * pz;
-        if (l < a) { b = a; bx = ax; by = ay; bz = az; a = l; ax = px; ay = py; az = pz; } else if (l < b) { b = l; bx = px; by = py; bz = pz; }
-      }
-      d[o++] = min(255, (b - a) / (2 * hypot(ax - bx, ay - by, az - bz) + 1e-6) * 510); d[o++] = zu() * 255;
-    }
-    const t = new T.Data3DTexture(d, n, n, n); t.format = T.RGFormat; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
-  }
   // Weihnachtspulli im Pixelstrick: rote Borten, Schneeflocken, Tannen mit Stern
   function pulliBild() {
     const FLOCKE = ["....r....", ".r..r..r.", "..r.r.r..", "...rrr...", "rrrrrrrrr", "...rrr...", "..r.r.r..", ".r..r..r.", "....r...."];
@@ -246,7 +253,8 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
 
   // ---------- Fröbelinchen ----------
   const m = .82, W3 = (a) => a.map((v) => v * m);
-  const zweiBeiner = (G) => ({ gruppe: G.gruppe, beine: [{ oben: G.beinR, unten: G.knieR }, { oben: G.beinL, unten: G.knieL }], arme: [{ oben: G.armR, unten: G.handR }, { oben: G.armL, unten: G.handL }] });
+  const zweiBeiner = (G) => ({ gruppe: G.gruppe, beine: [{ oben: G.beinR, unten: G.knieR }, { oben: G.beinL, unten: G.knieL }], arme: [{ oben: G.armR, unten: G.handR }, { oben: G.armL, unten: G.handL }], schau: G.blick, froh: G.froh, mund: G.mund, mimik: G.mimik });
+  const beweglich = (f) => { f.bw = bewegung(f); return f; };   // Bewegungen auf der Strecke und im Menü (studio-bewegung.js)
   const ohrenVon = (G, basis = 0, extra = {}) => [[G.ohrR, -1], [G.ohrL, 1]].map(([o, s]) => { Object.assign(o.userData, { s, basis: s * basis }, extra); return o; });
   function giraffeBauen() {
     const G = froebelinchen(T, STIL, fellU());                     // Figur aus Farbenwind (stil-froebelinchen.js)
@@ -257,7 +265,7 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   const k01 = (v) => klemme(v);
   function tierBauen(id) {
     const G = freund(id, STIL, fellU()), g = G.gross, I = FIGUR_INFO[id], [ax, ay, az] = I.rueckenAnker;   // Shop-Teile wachsen mit der Figur
-    return { ...zweiBeiner(G), koerper: G.koerper, hals: G.hals, halsAnker: G.halsAnker, kopf: G.kopf, gesichtAnker: G.gesicht, schwanz: G.schwanz, augen: G.augen, ohren: ohrenVon(G), schal: G.schal, zweibeiner: true, ...I, kopfSkala: I.kopfSkala * g, halsSkala: I.halsSkala * g, rueckenS: I.rueckenS * g, rueckenAnker: [ax * g, ay * g, (az + (G.tief - 1) * .3 + .02) * g] };
+    return { ...zweiBeiner(G), koerper: G.koerper, hals: G.hals, halsAnker: G.halsAnker, kopf: G.kopf, gesichtAnker: G.gesicht, schwanz: G.schwanz, augen: G.augen, ohren: ohrenVon(G), schal: G.schal, zweibeiner: true, ...I, kopfSkala: I.kopfSkala * g * G.kopfS, halsSkala: I.halsSkala * g, rueckenS: I.rueckenS * g, rueckenAnker: [ax * g, ay * g, (az + (G.tief - 1) * .3 + .02) * g] };
   }
   function personBauen(wer) { const G = freund(wer, STIL, fellU()); return { ...zweiBeiner(G), k: G.koerper, zopf: G.zopf, kopf: G.kopf, gesicht: G.gesicht, augen: G.augen, G }; }
   // Person mit Halsgelenk am Kopf, für die Sonderlevel. Arme und Beine: erst +x, dann -x. zone(treffer) sagt, was ein Wurf getroffen hat.
@@ -273,12 +281,12 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   }
   const mitMuetze = (p) => { if (weihnachten) { const h = teil("weihnacht", WEIHNACHTSHUT); h.scale.setScalar(1.75); h.position.set(0, -.05, 0); h.rotation.set(-.12, 0, .08); p.kopf.add(h); } return p; };
   // kopf liegt bei Verfolgerin und Passantin nur über zopf.parent offen (wie bisher)
-  const nurPerson = ({ gruppe, k, beine, arme, zopf }) => ({ gruppe, k, beine, arme, zopf });
+  const nurPerson = ({ gruppe, k, beine, arme, zopf, augen, schau, froh, mund, mimik }) => beweglich({ gruppe, k, beine, arme, zopf, augen, schau, froh, mund, mimik });
   const anjaBauen = () => nurPerson(mitMuetze(personBauen("anja"))), frauBauen = () => nurPerson(personBauen("frau")), marlenaBauen = () => nurPerson(mitMuetze(personBauen("marlena")));
   function anjaFigur() {                                         // Anja als spielbare Figur (ab Stufe 150)
     const p = personBauen("anja"), hals = new T.Group(), halsAnker = new T.Group(), y = p.kopf.position.y - .22; hals.position.set(0, y, 0); p.k.add(hals); hals.add(p.kopf); p.kopf.position.y -= y;
     halsAnker.position.set(0, -.2, .02); hals.add(halsAnker); p.gesicht.position.set(0, -.05, -.065);
-    return { gruppe: p.gruppe, koerper: p.k, hals, halsAnker, kopf: p.kopf, gesichtAnker: p.gesicht, beine: p.beine, arme: p.arme, schwanz: p.zopf, augen: p.augen, ohren: [], mensch: true, ...FIGUR_INFO.anja };
+    return { gruppe: p.gruppe, koerper: p.k, hals, halsAnker, kopf: p.kopf, gesichtAnker: p.gesicht, beine: p.beine, arme: p.arme, schwanz: p.zopf, augen: p.augen, schau: p.schau, froh: p.froh, mund: p.mund, mimik: p.mimik, ohren: [], mensch: true, ...FIGUR_INFO.anja };
   }
 
   // Maße je Figur für Kamera, Ausstattung, Schutzblase und Cockpit
@@ -293,7 +301,7 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
     affe: AUFRECHT("Momo"),
     pinguin: AUFRECHT("Pingo"),
     koala: AUFRECHT("Kalle"),
-    anja: INFO("Anja", 1.2, -.3, .95, .9, [0, .3, 1], 1.6, .95, [[0, 1.0, 0], [2.4, 1.7, -3.6]], [[0, 1.0, .1], [1.6, 2.1, 2.1]], { rueckenS: .68, rueckenAnker: [0, .95, .2] }),
+    anja: INFO("Anja", 1.2, -.3, .95, .9, [0, .3, 1], 1.92, .95, [[0, 1.0, 0], [2.4, 1.7, -3.6]], [[0, 1.0, .1], [1.6, 2.1, 2.1]], { rueckenS: .68, rueckenAnker: [0, .95, .27], gesichtSkala: 1.6 }),
     katze: AUFRECHT("Mimi"),
     fuchs: AUFRECHT("Ferdi"),
     panda: AUFRECHT("Paula"),
@@ -303,7 +311,8 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   };
   const FIGUREN = {};
   for (const id of Object.keys(FIGUR_INFO)) FIGUREN[id] = { name: FIGUR_INFO[id].name, bauen: id === "giraffe" ? giraffeBauen : id === "anja" ? anjaFigur : () => tierBauen(id) };
-  const figurBauen = (id) => (FIGUREN[id] || FIGUREN.giraffe).bauen();
+  const figurBauen = (id) => beweglich((FIGUREN[id] || FIGUREN.giraffe).bauen());
+  let falter = null; const menueFalter = (f, zeit, an) => { if (!an) { if (falter) falter.visible = false; return; } falterSchritt(f, falter ||= falterBauen(T), f.nase || [0, f.gesichtAnker.position.y + (f.gesichtAnker.parent === f.hals ? 0 : f.kopf.position.y) - .06, -.5], zeit); };
 
   // ---------- Ausstattung aus dem Sterne-Shop ----------
   // Jedes Teil ist ein Netz mit demselben Plüschmaterial; Gold, Silber und Leuchtendes bekommen ein eigenes. Maße gelten für kopfSkala 1.
@@ -312,8 +321,16 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
   const leucht = () => LEUCHT ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: "#ff7a10", emissiveIntensity: 1.1 });
   const feder = () => FEDER ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: "#8a60ff", emissiveIntensity: .12, transparent: true, opacity: .8, side: T.DoubleSide });
   const teilNetze = {};
+  // gemaltes Licht: satte Grundfarbe, unten tiefer und kühler, dazu Schatten an abgewandten Flächen
+  function bemalen(geo, tief) {
+    const C = geo.attributes.color, P = geo.attributes.position, N = geo.attributes.normal; geo.computeBoundingBox(); const { min: a, max: b } = geo.boundingBox, h = max(b.y - a.y, .05);
+    for (let i = 0; i < C.count; i++) { const k = glatt(-.1, .85, (P.getY(i) - a.y) / h) * .7 + glatt(-.8, .8, N.getY(i)) * .3, f = [tief * .96, tief * .88, tief * 1.12];
+      C.setXYZ(i, ...[C.getX(i), C.getY(i), C.getZ(i)].map((v, j) => klemme(v ** 1.18 * (f[j] + (1.04 - f[j]) * k)))); }
+    C.needsUpdate = true;
+  }
   function teil(id, liste) {                                      // liste() → { stoff: [[Form, Angaben], …] }
     const n = teilNetze[id] ||= Object.entries(liste()).map(([stoff, t]) => [stoff, netzeBauen({ gelenke: { a: [null, 0, 0, 0] }, teile: t.map(([p, o]) => ["a", p, { fein: .62, flaum: .4, ...o }]) }).a]);
+    if (!n.bemalt) { n.bemalt = true; for (const [stoff, geo] of n) if (stoff !== "leucht") bemalen(geo, stoff === "metall" ? .42 : stoff === "feder" ? .8 : .56); }
     const g = new T.Group();
     for (const [stoff, geo] of n) { const k = new T.Mesh(geo, stoff === "metall" ? metall() : stoff === "leucht" ? leucht() : stoff === "feder" ? feder() : pluesch()); k.castShadow = stoff !== "feder"; g.add(k); }
     return g;
@@ -346,7 +363,7 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
     schleife: A("Haarschleife", 200, "ohr", () => ({ stoff: [...[-1, 1].map((s) => [V(.02, S([-.13, .21, .01], [-.13 + s * .1, .212, .01], .016, .05), E(-.13 + s * .1, .212, .01, .04, .062, .036)), { farbe: "#ff6fae" }]), [E(-.13, .212, .002, .032, .036, .03), { farbe: "#ff9cc8" }]] })),
     muetze: A("Bommelmütze", 250, "kopf", () => ({ stoff: [[abUnten(E(0, .13, .02, .178, .25, .178), .13), { farbe: (x, y) => mix(ROT, WEISS, glatt(.012, .006, abs(y - .245) - .012)), scharf: .007, art: "strick", flaum: .7, fein: .85 }], [ring(0, .145, .02, .165, .043), { farbe: WEISS, flaum: 1, fein: .85 }], [E(0, .42, .02, .072), { farbe: WEISS, flaum: 1, fein: .8 }]] })),
     fliege: A("Fliege", 300, "hals", () => ({ stoff: [...[-1, 1].map((s) => [V(.03, S([0, .14, -.27], [s * .1, .175, -.27], .022, .034), S([0, .14, -.27], [s * .1, .105, -.27], .022, .034)), { farbe: ROT }]), [E(0, .14, -.285, .03, .034, .026), { farbe: "#ff7078" }]] })),
-    brille: A("Sonnenbrille", 300, "gesicht", () => ({ stoff: [...[-1, 1].map((s) => [E(s * .098, .055, -.155, .082, .064, .024), { farbe: (x, y) => mix("#ff6a3a", "#2b2140", glatt(.0, .1, y)), art: "glanz", flaum: 0 }]), ...[-1, 1].map((s) => [faden([[s * .17, .08, -.14], [s * .19, .08, -.03], [s * .185, .06, .06]], .009, 6, .9), { farbe: "#1c1830", flaum: 0 }]), [faden([[-.05, .075, -.17], [0, .088, -.178], [.05, .075, -.17]], .011, 5, .9), { farbe: "#1c1830", flaum: 0 }]] })),
+    brille: A("Sonnenbrille", 300, "gesicht", () => ({ stoff: [...[-1, 1].map((s) => [E(s * .098, .055, -.155, .080, .064, .028), { farbe: (x, y) => mix("#ff7a3a", "#2b2140", glatt(-.01, .085, y)), art: "glanz", flaum: 0 }]), ...[-1, 1].map((s) => [faden(Array.from({ length: 13 }, (_, i) => [s * .098 + cos(i / 12 * PI * 2) * .083, .055 + sin(i / 12 * PI * 2) * .067, -.156]), .0125, 24, 1), { farbe: "#1c1830", flaum: 0 }]), ...[-1, 1].map((s) => [faden([[s * .17, .08, -.14], [s * .19, .08, -.03], [s * .185, .06, .06]], .009, 6, .9), { farbe: "#1c1830", flaum: 0 }]), [faden([[-.05, .075, -.17], [0, .088, -.178], [.05, .075, -.17]], .011, 5, .9), { farbe: "#1c1830", flaum: 0 }]] })),
     kappe: A("Basecap", 350, "kopf", () => ({ stoff: [[abUnten(E(0, .1, .02, .182, .19, .185), .1), { farbe: (x, y, z) => mix("#2f7fe8", WEISS, glatt(.0, -.03, z + .06) * glatt(.075, .06, hypot(x, y - .19))), fein: .85 }], [form([-.17, .07, -.37], [.17, .24, -.05], (x, y, z) => { const q = E(0, 0, -.14, .145, .5, .2).f(x, 0, z); return hypot(max(q, 0), max(abs(y - .15 + x * x * 1.3 + (z + .16) * .25) - .006, 0)) - .012 + min(max(q, abs(y - .15 + x * x * 1.3 + (z + .16) * .25) - .006), 0); }), { farbe: "#1b5cc0", fein: .45 }], [E(0, .29, .02, .024, .016, .024), { farbe: WEISS }]] })),
     schal: A("Ringelschal", 400, "hals", () => { const S1 = (x, y, z) => mix(WEISS, ROT, glatt(-.15, .15, sin(Math.atan2(x, -z - .1) * 10))); return { stoff: [[ring(0, .12, -.1, .195, .062, .25), { farbe: S1, scharf: .008, art: "strick", flaum: .8, fein: .9 }], [kette(.03, [.08, .1, -.3, .05], [.1, -.03, -.33, .05], [.12, -.17, -.315, .055]), { farbe: (x, y) => mix(WEISS, ROT, glatt(-.15, .15, sin(y * 55))), scharf: .008, flaum: .8, fein: .85 }]] }; }),
     partyhut: A("Partyhut", 500, "kopf", () => ({ stoff: [[form([-.12, .1, -.12], [.2, .52, .16], (x, y, z) => S([0, .13, .02], [.075, .45, .02], .125, .012).f(x, y, z)), { farbe: (x, y, z) => { const t = (y * 11 - x * 1.4 + 8) % 4, f = ["#ff5f8f", "#ffd23f", "#43c2f5", "#6fd36b"]; return f[Math.floor(t) % 4]; }, scharf: .006, fein: .6, flaum: .2 }], [ring(0, .125, .02, .125, .022), { farbe: "#fff0a8", flaum: 1 }], [E(.082, .475, .02, .05), { farbe: "#ffd23f", flaum: 1 }]] })),
@@ -356,17 +373,17 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
     medaille: A("Goldmedaille", 800, "hals", () => ({ stoff: [[ring(0, .1, -.12, .165, .02, .3), { farbe: "#2f7fe8", flaum: .2, fein: .5 }], [S([.05, .07, -.32], [.02, .02, -.365], .02), { farbe: "#2f7fe8", flaum: .2 }], [S([-.05, .07, -.32], [-.02, .02, -.365], .02), { farbe: ROT, flaum: .2 }]], metall: [[E(0, -.03, -.375, .085, .085, .02), { farbe: GOLD }], [sternForm(0, -.03, -.396, .062, .016), { farbe: "#fff0b0", fein: .45 }]] })),
     zauberhut: A("Zauberhut", 900, "kopf", () => ({ stoff: [[scheibe(0, .148, .02, .285, .016, .014), { farbe: "#5a35b0" }], [abUnten(kette(.05, [0, .13, .02, .165], [0, .32, .03, .105], [.02, .5, .05, .06], [.09, .63, .07, .022]), .14), { farbe: (x, y) => mix("#6a3fd0", "#a06cf0", glatt(.15, .6, y)), fein: .85 }], [ring(0, .172, .02, .163, .02), { farbe: "#ffb52e", flaum: .2 }]], metall: [[sternForm(.06, .29, -.105, .055, .02), { farbe: GOLD, fein: .45 }], [sternForm(-.04, .41, -.055, .045, .02), { farbe: GOLD, fein: .45 }], [E(.09, .64, .07, .032), { farbe: GOLD }]] })),
     umhang: A("Heldenumhang", 1200, "ruecken", () => {     // weit ausgestelltes Tuch über dem Rücken, am Saum gewellt
-      const n = 22, l = 12, P = [], N = [], I = [], C = [];
-      for (const s of [1, -1]) for (let j = 0; j <= l; j++) for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, v = j / l, w = u * (1.35 - .25 * v), R = .34 + .16 * v, wel = .03 * v * sin(u * 11), d = s > 0 ? 0 : .012;
-        P.push(sin(w) * (R + wel - d), 1.545 - R * .95 + cos(w) * (R + wel - d) * .95, -.33 + v * 1.12 + .04 * cos(u * PI) * v); N.push(s * sin(w), s * cos(w), .1); C.push(...mix(s > 0 ? "#cf2234" : "#ffb52e", s > 0 ? "#9c1630" : "#e07a1a", v * .8)); }
+      const n = 26, l = 11, P = [], N = [], I = [], C = [], ort = (u, v) => { const weit = .30 + .30 * v ** .8, w = u * (1.25 + .15 * v), f = cos(u * 14.5) * (.012 + .05 * v) , R = weit + f; return [sin(w) * R, 1.545 - .33 + cos(w) * R * .62 + .10 * v * v, -.33 + v * 1.10 - .05 * abs(u) * v]; };
+      for (const s of [1, -1]) for (let j = 0; j <= l; j++) for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, v = j / l, p = ort(u, v), a = ort(u + .01, v), b = ort(u, v + .01), x = [0, 1, 2].map((k) => a[k] - p[k]), y = [0, 1, 2].map((k) => b[k] - p[k]), c = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], g = hypot(...c) || 1, o = (c[1] > 0 ? 1 : -1) * s / g, falte = .5 + .5 * cos(u * 14.5);
+        P.push(...p.map((q, k) => q - (s < 0 ? c[k] * (c[1] > 0 ? 1 : -1) / g * .014 : 0))); N.push(...c.map((q) => q * o)); C.push(...(j === l || j === l - 1 && s > 0 ? mix("#f2a21e", "#ffd45a", falte) : mix(s > 0 ? mix("#8a1030", "#ef3040", falte) : "#ffb52e", s > 0 ? mix("#64102e", "#cf2038", falte) : "#c85a1a", v))); }
       const m = (n + 1) * (l + 1); for (let s = 0; s < 2; s++) for (let j = 0; j < l; j++) for (let i = 0; i < n; i++) { const a = s * m + j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; if (s) I.push(a, b, c, b, d, c); else I.push(a, c, b, b, c, d); }
-      return { stoff: [[{ P, N, I, C }, { flaum: 0, ohneSchatten: true }]], metall: [[E(0, 1.55, -.34, .05, .05, .03), { farbe: GOLD }]] }; }, true),
+      return { stoff: [[{ P, N, I, C }, { flaum: 0, ohneSchatten: true }], [faden([[-.29, 1.33, -.31], [-.2, 1.47, -.335], [0, 1.53, -.34], [.2, 1.47, -.335], [.29, 1.33, -.31]], .042, 14, .8), { farbe: "#ffcf4a", flaum: .3 }]], metall: [[E(0, 1.55, -.34, .05, .05, .03), { farbe: GOLD }]] }; }, true),
     fluegel: A("Feenflügel", 1500, "ruecken", () => ({ feder: [-1, 1].map((s) => [versetzt(fluegelNetz(FEE, "#ff86d2", "#5f8cff", "#ffe0ff", s), [s * .1, 1.6, -.02], 1.45, [-.2, s * -.5]), { flaum: 0, ohneSchatten: true }]) })),
     krone: A("Goldkrone", 2000, "kopf", () => ({ metall: [[form([-.17, .13, -.15], [.17, .36, .19], (x, y, z) => { const w = Math.atan2(x, z - .02), h = .235 + .085 * abs(cos(w * 3)) ** 1.6; return hypot(max(abs(hypot(x, z - .02) - .145 - (y - .16) * .12) - .008, 0), max(abs(y - (h + .15) / 2) - (h - .15) / 2, 0)) - .012; }), { farbe: GOLD, fein: .45 }], ...kreis(6, (w) => [E(sin(w) * .17, .325, .02 + cos(w) * .17, .022), { farbe: "#fff0b0" }])], stoff: kreis(6, (w, i) => [E(sin(w) * .158, .195, .02 + cos(w) * .158, .022, .026, .022), { farbe: ["#ff3f6a", "#3fb0ff", "#4fd68a"][i % 3], art: "glanz", flaum: 0 }]) })),
     sternspange: A("Sternspange", 520, "ohr", () => ({ metall: [[sternForm(-.17, .2, .0, .095, .03), { farbe: GOLD, fein: .55 }]] })),
     krawatte: A("Krawatte", 650, "hals", () => ({ stoff: [[E(0, .13, -.285, .042, .034, .026), { farbe: "#a06cf0" }], [form([-.08, -.2, -.36], [.08, .12, -.26], (x, y, z) => { const t = klemme((.1 - y) / .24), b = .022 + .04 * t; return (hypot(max(abs(x) - b * (y < -.12 ? max(1 + (y + .12) * 11, 0) : 1), 0), max(abs(z + .295 + .03 * t) - .008, 0), max(y - .1, -.205 - y, 0)) - .01) * .8; }), { farbe: (x, y) => mix("#6a3fd0", "#ffcf4a", glatt(-.1, .2, sin((x + y) * 95) - .55)), scharf: .006 }]] })),
     perlenkette: A("Perlenkette", 780, "hals", () => ({ stoff: kreis(20, (w) => [E(cos(w) * .18, .11 - sin(w) * .18 * .247, -.1 + sin(w) * .18 * .969, .032), { farbe: "#fff4ea", art: "glanz", flaum: .5, fein: .9 }]) })),
-    heldenmaske: A("Heldenmaske", 850, "gesicht", () => ({ stoff: [[ohne(V(.03, E(.088, .06, -.15, .1, .066, .032, .2), E(-.088, .06, -.15, .1, .066, .032, -.2)), form([-1, -1, -1], [1, 1, 1], (x, y) => hypot((abs(x) - .092) / 1.25, y - .058) - .04), .008), { farbe: ROT }], spange(ROT)] })),
+    heldenmaske: A("Heldenmaske", 850, "gesicht", () => ({ stoff: [[ohne(V(.03, E(.092, .062, -.15, .118, .082, .045, .2), E(-.092, .062, -.15, .118, .082, .045, -.2)), form([-1, -1, -1], [1, 1, 1], (x, y) => hypot((abs(x) - .092) / 1.25, y - .058) - .046), .014), { farbe: (x, y) => mix("#b8182e", "#ff4a48", glatt(.0, .12, y)), fein: .42 }], spange(ROT)] })),
     taucherbrille: A("Taucherbrille", 910, "gesicht", () => ({ stoff: [[kasten(0, .06, -.145, .16, .078, .04, .04), { farbe: "#ff9430" }], [kasten(0, .06, -.168, .132, .054, .03, .026), { farbe: (x, y) => mix("#0f9fc0", "#aef4ff", k01(x * 2.5 + y * 6)), art: "glanz", flaum: 0 }], spange("#343a5c")] })),
     blumenkranz: A("Blumenkranz", 1040, "kopf", () => ({ stoff: [[ring(0, .16, .02, .165, .02), { farbe: "#4fae4a" }], ...kreis(9, (w, i) => [V(.012, ...kreis(5, (a) => E(cos(w) * .172 + cos(a) * .027 * -sin(w), .18 + sin(a) * .027, .02 + sin(w) * .172 + cos(a) * .027 * cos(w), .023))), { farbe: ["#ff6b9a", "#ffd23f", WEISS, "#a06cf0"][i % 4] }]), ...kreis(9, (w, i) => [E(cos(w) * .196, .18, .02 + sin(w) * .196, .016), { farbe: i % 4 === 1 ? "#ff8a3d" : "#ffd23f" }])] })),
     cowboyhut: A("Cowboyhut", 1170, "kopf", () => ({ stoff: [[form([-.36, .1, -.3], [.36, .3, .34], (x, y, z) => { const q = E(0, 0, .02, .33, .5, .29).f(x, 0, z), Y = y - .15 - .95 * max(abs(x) - .14, 0) ** 1.35 - .35 * max(-z - .12, 0); return (hypot(max(q, 0), max(abs(Y) - .008, 0)) - .014 + min(max(q, abs(Y) - .008), 0)) * .7; }), { farbe: "#a8703c", fein: .55 }], [ohne(abUnten(V(.04, E(0, .2, .02, .165, .16, .16), E(0, .3, .02, .12, .07, .125)), .14), S([0, .385, -.1], [0, .385, .14], .045), .03), { farbe: "#b87c44", fein: .8 }], [ring(0, .205, .02, .162, .02), { farbe: "#5a3018", flaum: .2 }]], metall: [[sternForm(0, .2, -.178, .046, .016), { farbe: GOLD, fein: .45 }]] })),
@@ -388,11 +405,11 @@ export function figuren(T, { STIL, handy, weihnachten, leinwand, geteilt }) {
         halter.position.set(...sp.rueckenAnker); halter.scale.setScalar(sp.rueckenS || 1); halter.add(teilG); sp.koerper.add(halter); continue;
       }
       if (a.platz === "ruecken") { teilG.position.y += sp.rueckenY || 0; if (sp.rueckenS) teilG.scale.setScalar(sp.rueckenS); }   // Anja: Rückenteile kleiner
-      else teilG.scale.setScalar((a.platz === "hals" ? sp.halsSkala : sp.kopfSkala) || 1);   // große Köpfe bekommen große Mützen
+      else teilG.scale.setScalar((a.platz === "hals" ? sp.halsSkala : a.platz === "gesicht" && sp.gesichtSkala || sp.kopfSkala) || 1);   // große Köpfe bekommen große Mützen
       (a.platz === "hals" ? (sp.halsAnker || sp.hals) : a.platz === "ruecken" ? sp.koerper : a.platz === "gesicht" && sp.gesichtAnker || sp.kopf).add(teilG);
     }
     // Weihnachtsmütze für jede Figur, solange keine andere Kopfbedeckung gewählt ist
     if (weihnachten && !ids.some((id) => AUSSTATTUNG[id] && AUSSTATTUNG[id].platz === "kopf")) { const h = teil("weihnacht", WEIHNACHTSHUT); h.userData.ausstattung = true; h.scale.setScalar(sp.kopfSkala || 1); sp.kopf.add(h); }
   }
-  return { FIGUREN, FIGUR_INFO, figurBauen, giraffeBauen, leoBauen: FIGUREN.leo.bauen, anjaBauen, frauBauen, marlenaBauen, person, AUSSTATTUNG, ausstattungSetzen };
+  return { formHappen, menueFalter, FIGUREN, FIGUR_INFO, figurBauen, giraffeBauen, leoBauen: FIGUREN.leo.bauen, anjaBauen, frauBauen, marlenaBauen, person, AUSSTATTUNG, ausstattungSetzen };
 }

@@ -64,6 +64,12 @@ export function flugStil(T, W, std) {
       });
     }));
   }
+  // Tauscht eine Art gegen fertige Modelle aus [Form, Material, Schatten]; schon gesetzte Platzhalter zeigen danach das Neue
+  function tausch(key, max, teile) {
+    const neu = teile.map(([geo, m, wirft]) => { const im = new T.InstancedMesh(geo, m, max); im.castShadow = wirft; im.frustumCulled = false; im.count = 0; im.visible = false; Object.assign(im.userData, { max, wirft, studio: true });
+      im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.onBeforeShadow = () => { im.userData.alle = im.count; im.count = im.userData.werfer; }; im.onAfterShadow = () => { im.count = im.userData.alle; }; schwarm.add(im); return im; });
+    if (!arten[key]) arten[key] = [neu]; else for (const l of arten[key]) { for (const im of l) { schwarm.remove(im); im.dispose(); } l.splice(0, l.length, ...neu); }
+  }
   const platz = (key, varianten, max, bau) => { const a = art(key, varianten, max, bau), o = new T.Object3D(); o.userData.netze = a[Math.floor(Math.random() * varianten)]; return o; };
   const setze = (o) => {
     if (!o.visible) return;
@@ -124,7 +130,7 @@ export function flugStil(T, W, std) {
   // ---------- Hindernisse und Ringe ----------
   const BALLONS = [["#ff5e8a", "#ffd0dc", "#ffc93c"], ["#ffa63a", "#fff0cc", "#e8455a"], ["#6f5ce0", "#c9bcff", "#6fe0c8"], ["#17a89a", "#c8f4e4", "#ff7a6b"]];
   function ballonHuelle(farben) {
-    const [a, b, band] = farben.map(F), P = 12, S = 4, R = 22, pos = [], col = [], idx = [], c = new T.Color();
+    const [a, b, band] = farben.map(F), P = 12, S = 3, R = 15, pos = [], col = [], idx = [], c = new T.Color();
     const kurve = new T.SplineCurve([[.34, -1.05], [.74, -.6], [1.4, .2], [1.86, 1.1], [1.96, 1.9], [1.74, 2.7], [1.12, 3.25], [.42, 3.47], [.01, 3.5]].map(([r, y]) => new T.Vector2(r, y))).getPoints(R);
     for (let p = 0; p < P; p++) { const basis = pos.length / 3;
       for (let j = 0; j <= R; j++) for (let s = 0; s <= S; s++) {
@@ -247,5 +253,5 @@ export function flugStil(T, W, std) {
   const regenbogen = () => { const g = new T.Group(); g.add(new T.Mesh(bogenGeo, bogenMat)); return g; };
   // Brennerflammen flackern
   const luftSchritt = (t) => { flammeMat.emissiveIntensity = 2.4 + Math.sin(t * 17) * .5 + Math.sin(t * 41) * .4; };
-  return { luftSchritt, bugMat, kielMat, backen, platz, sammeln, schwarm, stern, ring, heissluftballon, gewitter, voegel, regenbogen, pylone, boje, bojenBlinken };
+  return { luftSchritt, bugMat, kielMat, backen, platz, sammeln, schwarm, stern, ring, heissluftballon, gewitter, voegel, regenbogen, pylone, boje, bojenBlinken, tausch, schaumForm: schaumGeo, schaumMat };
 }

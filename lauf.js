@@ -3,6 +3,7 @@
 // Stolpern holt Anja heran, stolpert man, während sie dicht dran ist, hat sie Fröbelinchen erwischt.
 // Maße in Metern. Der Weg besteht aus geraden Abschnitten nach Norden, Osten oder Westen (nie zurück),
 // dadurch kreuzt er sich nie selbst.
+import { AUS as SYMBOL } from "./symbole/symbole.js?v=1";
 const rahmen = document.getElementById("lauf-rahmen");
 if (rahmen) {
   const $ = (sel) => rahmen.querySelector(sel);
@@ -13,8 +14,23 @@ if (rahmen) {
   const eintragForm = $(".lauf-eintragen"), eintragName = $("#lauf-name"), eintragMeldung = $(".le-meldung");
   const topFeld = $(".lauf-top"), topListe = $(".lauf-top-liste");
   const seitenListe = document.getElementById("lauf-bestenliste"), seitenOl = seitenListe && seitenListe.querySelector("ol");
+  // Bildzeichen im Text: aus Emojis und {name} werden die eigenen Symbole (symbole/symbole.css). Gleicher Text wird nicht neu gebaut
+  const SYMBOL_RE = new RegExp(`\\{([a-z]+)\\}|(${Object.keys(SYMBOL).join("|")})[\uFE0E\uFE0F]?`, "gu"), symbolStand = new WeakMap();
+  const symbol = (name) => { const i = document.createElement("i"); i.className = "sy sy-" + name; if (name === "stern") { i.setAttribute("role", "img"); i.setAttribute("aria-label", "Sterne"); } else i.setAttribute("aria-hidden", "true"); return i; };
+  function symbolText(el, text) {
+    if (symbolStand.get(el) === text) return;
+    symbolStand.set(el, text);
+    const teile = []; let ab = 0;
+    for (const m of text.matchAll(SYMBOL_RE)) { if (m.index > ab) teile.push(text.slice(ab, m.index)); teile.push(symbol(m[1] || SYMBOL[m[2]])); ab = m.index + m[0].length; }
+    if (ab < text.length) teile.push(text.slice(ab));
+    el.replaceChildren(...teile);
+  }
+  const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
+  // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=78", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=10", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=1", "stil-figuren.js?v=7", "studio-bewegung.js?v=1", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=17", "ton/spieler.js?v=2", "ton/plan.js?v=2", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=4", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=2", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=2", "rennt/ski.js?v=2", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
+  const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
   // Spielerkonto: erst wenn jemand angemeldet ist und der Spielstand vom Server auf dem Gerät liegt, geht es weiter
@@ -22,7 +38,9 @@ if (rahmen) {
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
   const KONTO = (await import("./lauf-konto.js?v=8")).kontoStarten({ db: DB, rahmen });
+  vorausHolen();
   await KONTO.bereit();
+  const UE = await (await import("./studio-uebergang.js?v=1")).uebergang({ rahmen });   // Ladebild, Blende, Titelkarte, Walze
   let ZA = null;                                        // anonyme Zählung je Level (lauf-zaehlung.js), das Spiel läuft auch ohne sie
   import("./lauf-zaehlung.js?v=1").then(m => { ZA = m.zaehlung({ db: DB, handy }); }).catch(() => {});
   // Weihnachtszeit (bis einschließlich 26.12.2026): leiser Schneefall über der Seite und ein Gruß im Startmenü
@@ -38,7 +56,9 @@ if (rahmen) {
   rahmen.classList.toggle("touch", handy);
   let THREE = null, bereit = null, T = null;
 
-  const kannWebGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+  // Die Leinwand der Prüfung bekommt später das Spiel: ein zweiter Kontext kostet am Handy eine halbe Sekunde. Angaben wie in three.js
+  const leinwandGL = document.createElement("canvas"); leinwandGL.style.display = "block";
+  const kannWebGL = (() => { try { const a = { alpha: true, depth: true, stencil: true, antialias: !handy, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false }; return !!(leinwandGL.getContext("webgl2", a) || leinwandGL.getContext("webgl", a)); } catch (e) { return false; } })();
   if (!kannWebGL) {
     ueberText.textContent = "Dein Browser kann leider kein 3D (WebGL). Probier es auf einem anderen Gerät.";
     losKnopf.hidden = true;
@@ -46,11 +66,35 @@ if (rahmen) {
     // Three.js erst laden, wenn das Spiel in die Nähe kommt
     new IntersectionObserver((e, b) => { if (e.some(x => x.isIntersecting)) { b.disconnect(); laden(); } }, { rootMargin: "300px" }).observe(rahmen);
   }
+  const rendererAnlegen = () => { renderer ||= new THREE.WebGLRenderer({ canvas: leinwandGL, antialias: !handy, powerPreference: "high-performance" }); };
   function laden() {
     if (!bereit) {
+      UE.ladenAn();
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=77"), import("./lauf-ton.js?v=16"), import("./lauf-flug.js?v=22"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=4"), import("./lauf-pfeile.js?v=6"), import("./lauf-pulli.js?v=4"), import("./lauf-turm.js?v=3"), import("./lauf-wolken.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js?v=1"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js?v=1"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
-        .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
+      bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
+        import("./lauf-welt.js?v=78"),
+        import("./lauf-ton.js?v=17"),
+        import("./lauf-flug.js?v=23"),
+        import("./lauf-effekte.js?v=6"),
+        import("./lauf-buero.js?v=5"),
+        import("./lauf-pfeile.js?v=7"),
+        import("./lauf-pulli.js?v=5"),
+        import("./lauf-turm.js?v=4"),
+        import("./lauf-wolken.js?v=4"),
+        import("./rennt/kern.js?v=1"),
+        import("./rennt/welt.js?v=2"),
+        import("./rennt/effekte.js?v=1"),
+        import("./rennt/gabelung.js?v=1"),
+        import("./rennt/spur.js?v=2"),
+        import("./rennt/flug.js?v=2"),
+        import("./rennt/bilder.js?v=1").then(m => m.bilderLaden()),
+        import("./studio-modell.js?v=1").then(m => m.vorladen("strecke")),
+        import("./studio-funken.js?v=1").then(m => { FUM = m; }),
+        import("./studio-strecke.js?v=1").then(m => { FSM = m; }),
+        import("./studio-dramaturgie.js?v=1").then(m => { DRM = m; }),
+        import("./stil-figuren.js?v=7").then(m => m.figurenVorab(figur, figur === "anja" ? "marlena" : "anja")).catch(() => {})])   // Reihenfolge wie im nächsten then; Neues ans Ende, alles nebeneinander laden
+        .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; dispatchEvent(new Event("spiel-bereit")); setTimeout(() => W.hindernisseSpaeter().then(l => WARM.start.unshift(...l, ...WARM.spaeter)), 600); }); });
+      bereit.then(UE.ladenAus, UE.ladenAus).then(() => UE.walze.probe(() => zustand !== "laeuft"));
     }
     return bereit;
   }
@@ -90,6 +134,7 @@ if (rahmen) {
   // wer vor den Preisen schon mit einer freigeschalteten Figur gespielt hat, behält sie
   if (!konto.figurenGeprueft) { if (frei(figur) && !gekauft(figur)) konto.figuren.push(figur); konto.figurenGeprueft = true; schreib("froebelinchen-rennt-konto", konto); }
   if (!frei(figur) || !gekauft(figur)) figur = "giraffe";
+  const tausend = (n) => Math.floor(n).toLocaleString("de-DE");
   const NAME = () => (FIGUR_LISTE.find(f => f.id === figur) || FIGUR_LISTE[0]).name;
   // Wer verfolgt: sonst Anja, spielt man selbst Anja, ist Marlena hinter ihr her (auch beim Schubsen und in der Kissenschlacht)
   const JAGD = () => figur === "anja" ? "Marlena" : "Anja";
@@ -138,10 +183,10 @@ if (rahmen) {
 
   // ---------- Aufbau ----------
   let W, sonne, himmelKugel, wolkenGruppe, ferneGruppe, sonnenBild, laterneLicht, aktZone = 0;
-  let teilchen = [], staubTakt = 0;               // kleine Partikel (Funken, Staub)
+  let BM = null, teilchen = [], staubTakt = 0;               // kleine Partikel (Funken, Staub)
   let NB = null, himmelLicht, fuellLicht, schattenF, schattenA;
   function aufbauen(weltModul, flugModul, fxModul, bueroModul, pfeilModul, pulliModul, turmModul, wolkenModul) {
-    renderer = new THREE.WebGLRenderer({ antialias: !handy, powerPreference: "high-performance" });
+    rendererAnlegen();
     renderer.debug.checkShaderErrors = /[?&]shader=1/.test(location.search);   // die Prüfung hält den Browser bei jedem Shader an, nur zum Testen
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = .8;   // weiche eigene Tonkurve, siehe stil-kern.js
@@ -186,7 +231,8 @@ if (rahmen) {
     spieler = W.figurBauen(figur); szene.add(spieler.gruppe);
     W.ausstattungSetzen(spieler, konto.an);
     anja = verfolgerBauen(); szene.add(anja.gruppe);
-    blase = W.blase(); spieler.gruppe.add(blase); blasePassen(1);
+    funkenAufbauen();
+    blase = FSM.schild(THREE, W.stil); spieler.gruppe.add(blase); blasePassen(1);
     sternchen = [0, 1, 2].map(() => { const st = W.stern(); st.scale.setScalar(.45); st.visible = false; szene.add(st); return st; });
     flugAufbauen(flugModul);
     // Leuchten und Farbstimmung nur, wenn das Gerät Bilder mit hohem Helligkeitsumfang zeichnen kann
@@ -196,9 +242,7 @@ if (rahmen) {
     schattenF = W.kontaktSchatten(1.1, 2.1); schattenA = W.kontaktSchatten(.9, .9); szene.add(schattenF, schattenA);
     duellAufbauen();
     folieAufbauen();
-    bueroAufbauen(bueroModul);
-    pfeileAufbauen(pfeilModul);
-    pulliAufbauen(pulliModul);
+    BM = { buero: bueroModul, pfeile: pfeilModul, pulli: pulliModul };   // ihre Bühnen entstehen im Menü (LEUTE)
     zusatzAufbauen(turmModul, wolkenModul);
     qualitaetSetzen(qualitaet);
     neu();
@@ -219,6 +263,8 @@ if (rahmen) {
   // Automatische Qualität: ruckelt es, sinkt zuerst die Zahl der Bildpunkte (1,5 → 1,2), dann fallen Schatten, Leuchten und Wetter weg
   let bildpunkte = Math.max(0, (+lies("froebelinchen-rennt-bildpunkte", 0) || 0) - (qualitaet || +lies("froebelinchen-rennt-qualitaet", 0) ? 0 : 1));   // 0 fein, 1 sparsam
   let sparProbe = 0;                                     // gleichmäßige 30 Bilder: 0 ungeprüft, 1 Probe läuft, 2 Stromsparmodus erkannt
+  // im Menü deckt die Karte einen großen Teil des Bilds ab: dort reicht weniger Gras und Kleinkram
+  const dekoSetzen = () => LS.welt.setDeko(Math.min([1, .7, .4, .3][Math.min(3, qualitaet)], LS.spar ? .5 : 1));
   function qualitaetSetzen(stufe, zurLaufzeit) {
     qualitaet = stufe;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, stufe >= 2 ? 1 : handy ? (stufe || bildpunkte ? 1.2 : 1.5) : (bildpunkte ? 1.25 : 2)));
@@ -227,8 +273,8 @@ if (rahmen) {
       const sk = sonne.shadow.camera; sk.far = sk.near + .001; sk.updateProjectionMatrix();
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     }
-    W.luft.visible = stufe < 3 && !FL.an; W.sparen(stufe);
-    if (LS.welt) { LS.welt.setDeko([1, .7, .4, .3][Math.min(3, stufe)]); LS.fx.setBloom(!!NB && stufe < 2); }
+    W.luft.visible = stufe < 3 && !FL.an; W.sparen(stufe); F.guete(stufe);
+    if (LS.welt) { dekoSetzen(); LS.fx.setBloom(!!NB && stufe < 2); }
     if (kamera) groesse();
   }
   let messZeit = 0, messBilder = 0, messTakt = 0, messLangsam = 0, messSperre = 2;
@@ -254,6 +300,14 @@ if (rahmen) {
 
   // ---------- Landschaft (rennt/) ----------
   // LS.sp ist die Schnittstelle zu rennt/: Ort der Figur, Landschaft = Zone, Zustand
+  let FUM = null, FSM = null, DRM = null, F = null, FS = null, DR = null;       // Effekte: Baukasten (studio-funken.js) und sein Einsatz auf der Strecke (studio-strecke.js)
+  function funkenAufbauen() {
+    F = FUM.funken(THREE, W.stil, { handy }); szene.add(F.netz);
+    FS = FSM.strecke(THREE, F, { S, B, A, R, SPUR, zone: () => aktZone, guete: () => qualitaet, hindernisse: () => hindernisse });
+    // Dramaturgie der Laufrunde (studio-dramaturgie.js): feiert und kündigt an, rechnet nichts
+    DR = DRM.dramaturgie(THREE, F, { S, B, A, R, GE, EP: () => erfahrung, JE_STUFE: EP_JE_STUFE, stufeVon, punkte: () => punkte, meter: () => strecke, rekord: () => rekord, ton: () => T, meldung, frei: meldungFrei, meldungZeit: () => meldungZeit,
+      sprechblase: (z) => W.sprechblase(z), anja: () => anja, seite: () => LS.seite, figur: () => spieler.gruppe.position, yaw: () => { const ab = abschnitte.find(a => a.nr === S.idx); return ab ? wegYaw(ab) : 0; } });
+  }
   const LS = { an: false, welt: null, fx: null, sp: null, a: 0, b: 0, t: 1, blickY: 0, u: 0, quer: 0, seite: 1, stufe: 1e9, gabel: null, spur: null };
   let altKulisse = null;
   function landschaftAufbauen() {
@@ -269,7 +323,7 @@ if (rahmen) {
   function flugLandschaft(dt, px, py, pz, sofort) {
     const sp = LS.sp; sp.pos.set(px, py, pz); sp.t = pz; sp.h = sp.yaw = 0; LK.sonne(0); sp.landschaft = LS.fahrt; sp.sofort = sofort; sp.basis = LS.flug.basis(pz); sp.fahrt = true;
     if (sofort) { LS.a = LS.b = LS.fahrt; LS.t = 1; LK.setzeLandschaft(LS.fahrt); }
-    LS.flug.strecke(pz); LS.welt.update(dt, sp, kamera); LS.flug.schritt(pz, kamera, dt); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate); sp.sofort = false;
+    LS.flug.strecke(pz); LS.welt.update(dt, sp, kamera); LS.flug.schritt(pz, kamera, dt, W.stil.U.sZeit.value); LS.welt.schattenVon(sonne, sonne.castShadow && renderer.shadowMap.autoUpdate); sp.sofort = false;
   }
   function flugLandschaftAn(art) { LS.sp.strecke = null; LS.gabel.gruppe.visible = LS.spur.netz.visible = false; LS.fahrt = LS.flug.an(art, flugHimmel()); }
   function flugLandschaftAus() { LS.flug.an(null); LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.basis = null; LS.sp.fahrt = false; }
@@ -349,12 +403,12 @@ if (rahmen) {
     }
     if (fest) typ = fest;
     if (vorher && vorher.art === "block" && ART[typ] === "block") typ = "balken";   // nie zwei Sperren direkt hintereinander
-    let spuren = [-1, 0, 1], mesh = null, bew = null;
+    let spuren = [-1, 0, 1], mesh = null, bew = null, klotz = null;
     if (typ === "kloetze") {
       const zwei = RZ() < .25 + .4 * schwer;
       spuren = [-1, 0, 1]; for (let i = 2; i > 0; i--) { const j = Math.floor(RZ() * (i + 1)); [spuren[i], spuren[j]] = [spuren[j], spuren[i]]; }   // mischen (auf jedem Gerät gleich)
       spuren = spuren.slice(0, zwei ? 2 : 1);
-      for (const sp of spuren) setze(W.hindernis("kloetze"), s, sp * SPUR);
+      klotz = {}; for (const sp of spuren) klotz[sp] = setze(W.hindernis("kloetze", 0, ab.zone), s, sp * SPUR);
     } else if (typ === "ball" || typ === "heuballen" || typ === "schneeball") {
       spuren = [wahlS([-1, 0, 1])];
       mesh = setze(typ === "ball" ? W.hindernis("ball") : W.weltHindernis(typ), s, spuren[0] * SPUR);
@@ -373,7 +427,7 @@ if (rahmen) {
     else if (typ === "qualle") setze(W.weltHindernis("qualle", 2 * H - .2), s, 0);       // Quallen quer: ducken
     else if (typ === "affe") { spuren = [wahlS([-1, 0, 1])]; mesh = setze(W.weltHindernis("affe", 2 * H, spuren[0] * SPUR), s, spuren[0] * SPUR); }   // Banane auf einer Spur
     else setze(W.hindernis("stange", 2 * H - .2), s, 0);   // Turnstange quer: ducken
-    const h = { nr: ab.nr, ab, s, typ, art: ART[typ], hoehe: HOEHE[typ] || 0, tiefe: typ === "eis" ? 1.5 : .55, spuren, mesh, bew, getroffen: false };
+    const h = { nr: ab.nr, ab, s, typ, art: ART[typ], hoehe: HOEHE[typ] || 0, tiefe: typ === "eis" ? 1.5 : .55, spuren, mesh, bew, klotz, getroffen: false };
     hindernisse.push(h);
     if (!ohneSterne) sterneLegen(ab, s, setze, h);
     return h;
@@ -409,7 +463,7 @@ if (rahmen) {
     duellAus(); folieAus(); bueroAus(); pfeileAus(); pulliAus(); zusatzAus(); flugAus();
     for (const ab of abschnitte) { szene.remove(ab.gruppe); W.entsorgen(ab.gruppe); }
     for (const p of teilchen) { szene.remove(p.k); teilchenLager[p.k.userData.art].push(p.k); }
-    teilchen = [];
+    teilchen = []; DR.neu(); FS.leeren();
     abschnitte = []; hindernisse = []; sterne = []; booster = []; startNr = 0;
     FL.ab = PHASEN_ABSTAND[0]; FL.rueck = 0; FL.gelandet = -9; FL.phaseNr = 0;
     tagUhr = RN.an || AB.an ? 0 : TAG_START[tutorialFertig ? tagNr++ % TAG_START.length : 0]; W.tageszeit(...tagWerte()); Object.assign(GE, { jubel: 0, sternchen: 0, blick: 0, blickPause: 3 });
@@ -512,6 +566,13 @@ if (rahmen) {
     else wisch = null;
     if (ZL.an && ZL.an.loslassen) ZL.an.loslassen();
   });
+  // Im Menü auf die Figur tippen: sie kichert, hüpft oder dreht sich
+  rahmen.addEventListener("pointerdown", (e) => {
+    if (!spieler || (zustand !== "start" && zustand !== "aus") || ueber.hidden || DO.an || AB.karte || FL.an || !LS.an || e.target.closest("button,a,input,select,form,dialog")) return;
+    const r = huelle.getBoundingClientRect(), p = (h) => spieler.gruppe.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, h, 0)).project(kamera), oben = p(2.2), unten = p(0), x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2, b = Math.abs(oben.y - unten.y) * r.height / r.width * .42;
+    if (Math.abs(x - oben.x) > b || y > oben.y + .04 || y < unten.y - .04) return;
+    if (spieler.bw.antippen()) { T.start(); T.sprung(); }
+  });
   // Einpacken geht auch mit gedrückter Maustaste
   let mausX = null;
   huelle.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { mausX = e.clientX; if (FO.an) folieAnsetzen(); } if (BU.an && renderer && e.target === renderer.domElement) bueroTippen(e); if (PF.an && renderer && e.target === renderer.domElement) pfeileTippen(e); if (PU.an && renderer && e.target === renderer.domElement) pulliTippen(e); if (ZL.an && ZL.an.tippen && renderer && e.target === renderer.domElement) ZL.an.tippen(); });
@@ -525,7 +586,7 @@ if (rahmen) {
     if (zustand === "laeuft") { zustand = "pause"; weiterIn = 0; pauseFeld.hidden = false; T.musikStop(); }
     else if (zustand === "pause" && weiterIn > 0) { weiterIn = 0; warnung.classList.remove("an"); pauseFeld.hidden = false; }   // beim Herunterzählen wieder angehalten
     else if (zustand === "pause") {
-      pauseFeld.hidden = true; weiterIn = 1.5; meldung("3", "Gleich geht es weiter");
+      pauseFeld.hidden = true; weiterIn = 1.5; meldung("3", "Gleich geht es weiter", "zahl");
       if (handy && vollbild && !document.fullscreenElement) vollbildAn();   // nach Bildschirmsperre wieder ins Vollbild
     }
   }
@@ -534,12 +595,12 @@ if (rahmen) {
   function pauseZaehlen(echt) {
     const vorher = Math.ceil(weiterIn * 2); weiterIn -= Math.min(.1, echt); const jetzt = Math.ceil(weiterIn * 2);
     if (weiterIn <= 0) { weiterIn = 0; zustand = "laeuft"; warnung.classList.remove("an"); T.musik(aktuelleMusik()); }
-    else if (jetzt !== vorher) meldung(String(jetzt), "Gleich geht es weiter");
+    else if (jetzt !== vorher) meldung(String(jetzt), "Gleich geht es weiter", "zahl");
   }
   pauseKnopf.addEventListener("click", () => { if (zustand === "laeuft" || zustand === "pause") pauseUm(); });
   $(".lauf-weiter").addEventListener("click", pauseUm);
   document.addEventListener("visibilitychange", () => { if (document.hidden && T) { T.verlorenStop(); T.fahrt(null); } if (document.hidden && (zustand === "laeuft" || weiterIn > 0 && zustand === "pause")) pauseUm(); });
-  const tonAnzeigen = (an) => { tonKnopf.textContent = an ? "🔊" : "🔇"; tonKnopf.setAttribute("aria-label", an ? "Ton aus" : "Ton an"); };
+  const tonAnzeigen = (an) => { tonKnopf.replaceChildren(symbol(an ? "ton" : "tonaus")); tonKnopf.setAttribute("aria-label", an ? "Ton aus" : "Ton an"); };
   tonKnopf.addEventListener("click", async () => { await laden(); T.start(); tonAnzeigen(T.umschalten()); });
   try { tonAnzeigen(localStorage.getItem("froebelinchen-ton") !== "aus"); } catch (e) {}
 
@@ -589,37 +650,45 @@ if (rahmen) {
     T.musikStop(); if (art === "anja") T.anja(); else T.knall();
     if (!AB.an) T.verloren();                           // Weckton, bis man „Nochmal“ drückt oder das Spiel schließt
     if (navigator.vibrate) navigator.vibrate(art === "anja" ? [60, 40, 60] : 80);
-    wackeln = .5;
+    if (LS.an && !FL.an) FS.aufprall(art);
+    wackeln = .5; if (art !== "anja") GE.sternchen = 2;
   }
+  // Für die Ergebnisseite: der eine nächste Schritt, der am weitesten gediehen ist (nach stufeNachRunde aufrufen)
+  const naechsterSchritt = (p, neuerRekord) => DR.naechster({ punkte: p, rekord, neuerRekord, erfahrung, sterne: sternZahl, meter: strecke, konto, aufgaben: aktiveAufgaben() });
   function ende(grund) {
     if (AB.an) { abenteuerSchluss({ strecke: AB.an, kerzen: 0, grund }); return; }
     if (ZA) ZA.ende(grund === "Pause gemacht" && zustand !== "fang" && zustand !== "rettung");
     SL.an = false; if (slotUI) slotUI.hidden = true;
+    for (const u of [flugUI, duellUI, folieUI, bueroUI, pfeileUI, pKreuz, pulliUI, uHinweis, uKreuz, uGlanz, uJury, zusatzUI]) if (u) u.hidden = true;   // nach ✕ mitten im Bonuslevel
     blende.style.opacity = 0;                           // nie mit Slot oder weißer Blende hinter dem Ergebnis stehen bleiben
     zustand = "aus"; window.froebelAktiv = null; T.musikStop(); T.fahrt(null); warnung.classList.remove("an");
-    const p = Math.floor(punkte), neuerRekord = p > rekord && p > 0;
+    const p = Math.floor(punkte), neuerRekord = p > rekord && p > 0; R.neuRekord = neuerRekord;
     if (neuerRekord) { rekord = p; schreib("froebelinchen-rennt-rekord", rekord); }
     const dorfPlus = Math.round(sternZahl * dorfBonus());   // Bonus aus dem Fröbeldorf
     konto.sterne += sternZahl + dorfPlus; schreib("froebelinchen-rennt-konto", konto);
     const geschafft = aufgabenPruefen(), dorfHerz = dorfWunschPruefen(); dorfMarke();
-    ueberTitel.textContent = grund;
-    if (geschafft.length) {                              // kurz: eine Zeile mit Anzahl und Sternen, darunter die Aufgaben klein
-      const lohn = geschafft.reduce((n, a) => n + a.lohn, 0), klein = document.createElement("small");
-      ueberText.textContent = `✓ ${geschafft.length === 1 ? "Aufgabe" : geschafft.length + " Aufgaben"} geschafft · +${lohn} ★`;
-      klein.textContent = geschafft.map(a => a.text).join(" · "); ueberText.append(klein);
-    } else ueberText.textContent = `Rekord ${rekord} · Sterne gesamt ${konto.sterne}`;
-    const dorfZiel = konto.dorf && konto.dorf.ziel; if (dorfPlus || dorfZiel) { const d = document.createElement("small"); d.textContent = [dorfPlus ? `Dorf-Bonus +${dorfPlus} ★` : "", dorfZiel ? (konto.sterne >= dorfZiel.p ? `Du kannst bauen: ${dorfZiel.n}` : `${dorfZiel.n}: ${konto.sterne} von ${dorfZiel.p} ★`) : ""].filter(Boolean).join(" · "); ueberText.append(d); }   // zeigt nach jeder Runde, wofür man läuft
-    if (dorfHerz) { const d = document.createElement("small"); d.textContent = "Wunsch erfüllt! Im Dorf wartet ein ♥\uFE0E auf dich."; ueberText.append(d); }
+    symbolText(ueberTitel, grund);
+    ueberText.textContent = "";
+    ergebnis.querySelector(".le-bisher").textContent = neuerRekord ? "" : `Dein Rekord: ${rekord.toLocaleString("de-DE")}`;
+    // Belohnungen und was als Nächstes erreichbar ist, das Wichtigste zuerst (auf niedrigen Bildern bleibt nur der Anfang stehen)
+    const lohnZeilen = geschafft.slice(0, 2).map(a => [a.text, `+${a.lohn} ★`, "da"]);
+    if (geschafft.length > 2) lohnZeilen.push([`${geschafft.length - 2} weitere ${geschafft.length === 3 ? "Aufgabe" : "Aufgaben"}`, `+${geschafft.slice(2).reduce((n, a) => n + a.lohn, 0)} ★`, "da"]);
+    if (dorfHerz) lohnZeilen.push(["Wunsch erfüllt! Im Dorf wartet ein Herz", "♥", "da"]);
+    const dorfZiel = konto.dorf && konto.dorf.ziel;
+    if (dorfZiel && konto.sterne >= dorfZiel.p) lohnZeilen.push([`Du kannst bauen: ${dorfZiel.n}`, "{dorf}", "da"]);
+    if (dorfPlus) lohnZeilen.push(["Dorf-Bonus", `+${dorfPlus} ★`, ""]);
+    ergebnis.querySelector(".le-lohn").replaceChildren(...lohnZeilen.map(([text, wert, art]) => { const li = document.createElement("li"), t = document.createElement("span"), w = document.createElement("b"); li.className = art; t.textContent = text; symbolText(w, wert); li.append(t, w); return li; }));
     ergebnis.hidden = false; ueber.classList.add("ergebnis");
-    ergebnis.querySelector(".le-punkte b").textContent = p;
     ergebnis.querySelector(".le-sterne").textContent = sternZahl;
     ergebnis.querySelector(".le-meter").textContent = Math.round(strecke);
     ergebnis.querySelector(".le-welt").textContent = BU.an ? "Ankes Büro" : PF.an ? "Pfeil-Duell" : PU.an ? "Pulli-Werkstatt" : ZL.an ? ZL.an.name : FO.an ? "Einpacken" : DU.an ? "Kissenschlacht" : FL.an ? ({ wasser: "Wasserwelt", schlitten: "Schlittenfahrt" }[FL.art] || "Luftwelt") : W.zonen[Math.min(R.welt, W.zonen.length - 1)].name;
     ergebnis.querySelector(".le-rekord").hidden = !neuerRekord;
-    if (neuerRekord) T.rekord(); else T.ende();
+    if (!neuerRekord) T.ende();                          // die Fanfare kommt, wenn die Punkte fertig gezählt sind
     if (!tutorialFertig && strecke >= 150) { tutorialFertig = true; ueber.classList.remove("neuling"); schreib("froebelinchen-rennt-tutorial", true); }
     aufgabenZeigen();
-    stufeNachRunde(p);
+    const stufeVorher = stufeVon(erfahrung), stufeFuellen = stufeNachRunde(p);
+    const jubel = { rekord: neuerRekord, stufe: stufeVon(erfahrung) > stufeVorher, aufgaben: geschafft.length };
+    naechstesZeigen(naechsterSchritt(p, neuerRekord));
     if (RN.an) { RN.aus = true; RN.m = Math.round(strecke); rennenUrteil(); }
     // passt das Namensfeld nicht ganz ins Bild (kleine Handys), zu den Punkten scrollen: Punkte und Namensfeld stehen dann oben
     requestAnimationFrame(() => {
@@ -630,7 +699,36 @@ if (rahmen) {
     eintragenAnbieten(p, Math.ceil(R.zeit));
     losKnopf.textContent = "Nochmal";
     ueber.hidden = false;
+    ergebnisAuftritt(p, neuerRekord, (leise) => { stufeFuellen(leise); if (!leise) DR.ergebnis(jubel); });
     if (RN.an) zuschauenAn();
+  }
+
+  // eine Zeile mit Balken: was als Nächstes am weitesten gediehen ist
+  function naechstesZeigen(n) {
+    if (!n) return;
+    const li = document.createElement("li"), t = document.createElement("span"), w = document.createElement("em"), b = document.createElement("div"), i = document.createElement("i");
+    li.className = "naechst " + n.art; t.textContent = n.titel; symbolText(w, n.rest); b.className = "balken"; i.style.transform = `scaleX(${n.anteil})`; b.append(i); li.append(t, w, b);
+    ergebnis.querySelector(".le-lohn").append(li);
+  }
+
+  // Auftritt der Ergebnisseite: Punkte zählen hoch, dann der Rekord, dann Belohnungen und Stufenbalken. „Nochmal“ geht von Anfang an.
+  let auftrittNr = 0;
+  function ergebnisAuftritt(p, neuerRekord, stufeFuellen) {
+    const nr = ++auftrittNr, zahl = ergebnis.querySelector(".le-punkte b"), dauer = Math.min(1200, 450 + p / 6), start = performance.now() + 260;
+    const schreibe = (n) => { zahl.textContent = Math.floor(n).toLocaleString("de-DE"); }, stand = (n) => { ueber.dataset.stand = n; };
+    ergebnis.querySelector(".le-punkte").classList.toggle("lang", p >= 1e5);
+    const schluss = (leise) => { schreibe(p); stand(3); stufeFuellen(leise); };
+    if (ruhig.matches || !p) { if (neuerRekord) T.rekord(); schluss(false); return; }
+    schreibe(0); stand(1);
+    const schritt = (jetzt) => {
+      if (nr !== auftrittNr) return;
+      if (ueber.hidden) { schluss(true); return; }       // schon weitergespielt oder beim Zuschauen
+      const k = Math.max(0, Math.min(1, (jetzt - start) / dauer)); schreibe(p * (1 - (1 - k) ** 3));
+      if (k < 1) { requestAnimationFrame(schritt); return; }
+      stand(2); if (neuerRekord) T.rekord();
+      setTimeout(() => { if (nr === auftrittNr) schluss(ueber.hidden); }, neuerRekord ? 750 : 260);
+    };
+    requestAnimationFrame(schritt);
   }
 
   // ---------- Aufgaben ----------
@@ -679,108 +777,117 @@ if (rahmen) {
     aufgabenFeld.innerHTML = "<p>Aufgaben</p><ul></ul>";
     const ul = aufgabenFeld.querySelector("ul");
     for (const a of liste) {
-      const li = document.createElement("li"); li.textContent = (a.glueck ? "🎰 " : "") + a.text;   // 🎰 wie auf der Walze: kommt im Sonderlevel dran
-      const em = document.createElement("em"); em.textContent = `+${a.lohn} ★`; li.append(em); ul.append(li);
+      const li = document.createElement("li"); li.append(Object.assign(document.createElement("span"), { textContent: a.text })); if (a.glueck) li.prepend(symbol(a.id));   // Symbol wie auf der Walze: kommt im Sonderlevel dran
+      const em = document.createElement("em"); symbolText(em, `+${a.lohn} ★`); li.append(em); ul.append(li);
     }
   }
   aufgabenZeigen();
 
-  // ---------- Figurenwahl: Fröbelinchen oder Schildkröte Leo ----------
+  // ---------- Figurenwahl: die Figur steht in der Landschaft, unten die Auswahl ----------
+  // Bilder im Atlas symbole/figuren.webp (5 x 3) in der Reihenfolge von FIGUR_LISTE, gebaut mit studio/quellen/02/portraets.mjs
+  const SPRUCH = { giraffe: "Strickpulli an und los", leo: "Langsam? Von wegen!", igel: "Klein, stachelig, schnell", hase: "Lange Ohren, kurze Pausen", baer: "Weiches Fell, schnelle Tatzen", elefant: "Vergisst keinen Stern", affe: "Immer zu Quatsch bereit",
+    pinguin: "Rutschen kann er auch", koala: "Ausgeschlafen und startklar", katze: "Landet auf den Pfoten", anja: "Sonst rennt sie hinterher", pip: "Frisch gekeimt", fuchs: "Schlau um jede Ecke", panda: "Gemütlich bis zum Start", mops: "Kurze Beine, große Sprünge" };
   const figurFeld = rahmen.querySelector(".lauf-figur");
-  const figurKnoepfe = FIGUR_LISTE.map(f => {
-    const k = document.createElement("button"); k.type = "button"; k.dataset.figur = f.id;
-    k.innerHTML = `<span class="lf-bild" aria-hidden="true">${f.emoji}</span><span class="lf-name"></span>`;
+  const wahlKarte = () => { const k = document.createElement("button"), t = document.createElement("span"); k.type = "button"; k.className = "wahl-karte"; t.className = "wk-text"; k.append(t); return k; };
+  const figurKnoepfe = FIGUR_LISTE.map((f, i) => {
+    const k = wahlKarte(), b = document.createElement("span"); k.dataset.figur = f.id;
+    b.className = "lf-bild"; b.style.backgroundPosition = `${i % 5 * 25}% ${Math.floor(i / 5) * 50}%`; k.prepend(b);
     figurFeld.append(k); return k;
   });
-  let bestaetigen = null;                             // Figur, die gerade auf „Kaufen?“ steht
-  const figurHinweis = rahmen.querySelector(".fig-hinweis"), figurSterne = rahmen.querySelectorAll(".fig-sterne"), figurKnopf = $(".lauf-figur-knopf"), figurPanel = $(".lauf-figuren");
-  function figurKnoepfeZeigen() {
-    figurSterne.forEach(e => { e.textContent = `★ ${konto.sterne.toLocaleString("de-DE")}`; });
-    figurKnopf.querySelector("i").textContent = figurDaten(figur).emoji;
-    figurKnoepfe.forEach((k, i) => {
-      const f = FIGUR_LISTE[i], offen = frei(f.id), hat = gekauft(f.id), kaufbar = offen && !hat;
-      k.setAttribute("aria-disabled", String(!offen)); k.setAttribute("aria-pressed", String(f.id === figur));
-      k.classList.toggle("kaufbar", kaufbar); k.classList.toggle("bestaetigen", kaufbar && bestaetigen === f.id);
-      k.classList.toggle("zu-teuer", kaufbar && konto.sterne < f.preis);
-      k.querySelector(".lf-name").textContent = !offen ? `🔒 Stufe ${f.stufe}` : !hat ? (bestaetigen === f.id ? "Kaufen?" : `${f.preis} ★`) : f.name;
-      k.title = !offen ? `${f.name}: ab Fröbel-Stufe ${f.stufe}` : !hat ? `${f.name} für ${f.preis} Sterne freischalten` : f.name;
-    });
+  let bestaetigen = null, vorgestellt = null;             // Figur, die gerade auf „kaufen?“ steht; Figur, die auf der Bühne steht
+  const figurHinweis = rahmen.querySelector(".fig-hinweis"), figurSterne = rahmen.querySelectorAll(".fig-sterne"), figurKnopf = $(".lauf-figur-knopf"), figurPanel = $(".lauf-figuren"), figurHaupt = $(".lf-zu");
+  function schildZeigen(panel, name, spruch) {
+    const oben = panel.querySelector(".bu-oben"), band = oben.querySelector(".band");
+    if (band.textContent !== name) { band.textContent = name; oben.classList.remove("neu"); void oben.offsetWidth; oben.classList.add("neu"); }
+    symbolText(oben.querySelector(".bu-spruch"), spruch);
   }
-  // Eigene Seite mit allen Figuren; eine gekaufte antippen wählt sie und führt zurück ins Menü
-  const figurenZu = () => { figurPanel.hidden = true; bestaetigen = null; figurKnoepfeZeigen(); };
-  figurKnopf.addEventListener("click", () => {
-    const f = FIGUR_LISTE.find(x => !frei(x.id));
-    figurHinweis.textContent = `Alle ${tausend(EP_JE_STUFE)} Punkte steigst du eine Fröbel-Stufe auf und bekommst 50 ★.` + (f ? ` Ab Stufe ${f.stufe} gibt es ${f.name}.` : "");
-    figurKnoepfeZeigen(); figurPanel.hidden = false;
+  function figurKnoepfeZeigen() {
+    figurSterne.forEach(e => { symbolText(e, `★ ${konto.sterne.toLocaleString("de-DE")}`); });
+    const da = vorgestellt || figur;
+    figurKnoepfe.forEach((k, i) => {
+      const f = FIGUR_LISTE[i], offen = frei(f.id), hat = gekauft(f.id);
+      k.setAttribute("aria-pressed", String(f.id === da)); k.classList.toggle("zu", !offen); k.classList.toggle("hat", offen && hat);
+      symbolText(k.querySelector(".wk-text"), !offen ? `{schloss}${tausend(f.stufe)}` : !hat ? `★${tausend(f.preis)}` : f.id === figur ? "✓" : "");
+      k.title = !offen ? `${f.name}: ab Fröbel-Stufe ${f.stufe}` : !hat ? `${f.name} für ${f.preis} Sterne freischalten` : f.name; k.setAttribute("aria-label", k.title);
+    });
+    const f = figurDaten(da), offen = frei(da), hat = gekauft(da), reicht = konto.sterne >= f.preis;
+    schildZeigen(figurPanel, f.name, SPRUCH[da] || "");
+    figurHaupt.disabled = !hat && (!offen || !reicht);
+    symbolText(figurHaupt, hat ? "Fertig" : !offen ? `{schloss} Ab Stufe ${f.stufe}` : bestaetigen === da ? `Für ${tausend(f.preis)} ★ kaufen?` : `${tausend(f.preis)} ★`);
+    symbolText(figurHinweis, !hat && !offen ? `Kostet dann ${tausend(f.preis)} ★. Bis dahin noch ${tausend((f.stufe - 1) * EP_JE_STUFE - erfahrung)} Punkte.` : !hat && !reicht ? `Dir fehlen noch ${tausend(f.preis - konto.sterne)} ★.` : "");
+  }
+  // Schließen: steht eine fremde Figur auf der Bühne, kommt die eigene zurück
+  const figurenZu = () => { figurPanel.hidden = true; bestaetigen = vorgestellt = null; figurTauschen(figur); figurKnoepfeZeigen(); };
+  // Auf der Bühne muss die Figur auf dem Weg stehen, nicht im Flugzeug oder in einem Raum, in dem die Runde geendet hat
+  const buehneFrei = () => { if (zustand === "aus" && !RN.an && (FL.an || DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an)) neu(); };
+  figurKnopf.addEventListener("click", async () => {
+    vorgestellt = figur; figurKnoepfeZeigen(); figurPanel.hidden = false; await laden(); if (!figurPanel.hidden) buehneFrei();
   });
-  $(".lf-zu").addEventListener("click", figurenZu); $(".lf-x").addEventListener("click", figurenZu);
-  ueber.classList.toggle("neuling", !tutorialFertig);     // Bedienung nur vor der ersten Runde, danach stehen dort die Aufgaben
-  // Tippen: gekaufte Figur wählen; freigeschaltete erst „Kaufen?“, beim zweiten Tippen kaufen
-  function figurAntippen(id) {
-    const f = figurDaten(id);
-    if (!frei(id)) {
-      bestaetigen = null; figurHinweis.textContent = `${f.name} gibt es ab Fröbel-Stufe ${f.stufe} für ${f.preis} ★. Bis dahin fehlen dir noch ${tausend((f.stufe - 1) * EP_JE_STUFE - erfahrung)} Punkte.`; figurKnoepfeZeigen(); return;
-    }
-    if (gekauft(id)) { bestaetigen = null; figurHinweis.textContent = ""; figurWechseln(id); figurenZu(); return; }
-    if (konto.sterne < f.preis) {
-      bestaetigen = null; figurHinweis.textContent = `${f.name} kostet ${f.preis} ★, dir fehlen noch ${f.preis - konto.sterne} ★.`; figurKnoepfeZeigen(); return;
-    }
-    if (bestaetigen !== id) { bestaetigen = id; figurHinweis.textContent = `${f.name} für ${f.preis} ★ freischalten? Nochmal tippen zum Kaufen.`; figurKnoepfeZeigen(); return; }
+  $(".lf-x").addEventListener("click", figurenZu);
+  figurHaupt.addEventListener("click", () => {            // „Fertig“ oder kaufen: beim ersten Tippen fragt der Knopf nach
+    const id = vorgestellt || figur, f = figurDaten(id);
+    if (gekauft(id)) { figurenZu(); return; }
+    if (!frei(id) || konto.sterne < f.preis) return;
+    if (bestaetigen !== id) { bestaetigen = id; figurKnoepfeZeigen(); return; }
     konto.sterne -= f.preis; konto.figuren.push(id); schreib("froebelinchen-rennt-konto", konto);
-    bestaetigen = null; T.rekord(); figurHinweis.textContent = `${f.emoji} ${f.name} gehört jetzt dir!`;
-    figurWechseln(id); figurKnoepfeZeigen();
+    bestaetigen = null; T.rekord(); if (DR) DR.ergebnis({ rekord: false, stufe: true, aufgaben: 0 });
+    figurWechseln(id); figurKnoepfeZeigen(); symbolText(figurHinweis, `${f.name} gehört jetzt dir!`);
+  });
+  ueber.classList.toggle("neuling", !tutorialFertig);     // Bedienung nur vor der ersten Runde, danach stehen dort die Aufgaben
+  // Tippen stellt die Figur vor; gehört sie einem schon, ist sie damit gewählt
+  function figurAntippen(id) {
+    bestaetigen = null; vorgestellt = id;
+    if (gekauft(id) && frei(id)) figurWechseln(id); else figurTauschen(id);
+    figurKnoepfeZeigen();
   }
   figurKnoepfeZeigen();
   // Fröbel-Stufe mit Balken; nach einer Runde füllt er sich von alt nach neu
   const stufeFeld = rahmen.querySelector(".lauf-stufe"), stufeBalken = stufeFeld.querySelector(".fs-balken i"), stufeNeu = stufeFeld.querySelector(".fs-neu");
-  const tausend = (n) => Math.floor(n).toLocaleString("de-DE");
   function stufeZeigen(ep) {
     const st = stufeVon(ep), rest = ep - (st - 1) * EP_JE_STUFE;
     stufeFeld.querySelector(".fs-nr").textContent = st;
     stufeFeld.querySelector(".fs-ep").textContent = `noch ${tausend(EP_JE_STUFE - rest)} Punkte`;
-    stufeBalken.style.width = (rest / EP_JE_STUFE * 100).toFixed(1) + "%";
+    stufeBalken.style.transform = `scaleX(${(rest / EP_JE_STUFE).toFixed(4)})`;
   }
   stufeZeigen(erfahrung);
-  { const wer = document.createElement("p"); wer.className = "lauf-wer"; wer.append("👤 ", Object.assign(document.createElement("b"), { textContent: KONTO.name() }), " ");
+  { const wer = document.createElement("p"); wer.className = "lauf-wer"; wer.append(symbol("konto"), Object.assign(document.createElement("b"), { textContent: KONTO.name() }), " ");
     const ab = Object.assign(document.createElement("button"), { type: "button", textContent: "Abmelden" }); let frage = null;
     ab.addEventListener("click", () => {                  // zweimal tippen: ohne Passwort kommt man nicht wieder hinein
       if (frage) { clearTimeout(frage); frage = null; ab.textContent = "Abmelden"; KONTO.abmelden(); return; }   // fragt nach, wenn noch etwas nicht gespeichert ist
       ab.textContent = "Wirklich abmelden?"; frage = setTimeout(() => { frage = null; ab.textContent = "Abmelden"; }, 4000);
     });
-    wer.append(ab); $(".lauf-wahl").append(wer); }
-  function stufeNachRunde(p) {
+    wer.append(ab); ueber.append(wer); }
+  function stufeNachRunde(p) {                             // rechnet sofort ab, die Rückgabe füllt den Balken
     const alt = erfahrung, altStufe = stufeVon(alt);
     erfahrung += p; schreib("froebelinchen-rennt-erfahrung", erfahrung);
     const neuStufe = stufeVon(erfahrung), texte = [];
     if (neuStufe > altStufe) {
       konto.sterne += 50 * (neuStufe - altStufe); schreib("froebelinchen-rennt-konto", konto);
       texte.push(`Fröbel-Stufe ${neuStufe} erreicht! +${50 * (neuStufe - altStufe)} ★`);
-      for (const f of FIGUR_LISTE) if (f.stufe > altStufe && f.stufe <= neuStufe) texte.push(`${f.emoji} ${f.name} gibt es jetzt für ${f.preis} ★!`);
-      // Balken erst voll laufen lassen, dann in der neuen Stufe von vorn
-      stufeBalken.style.width = "100%";
-      setTimeout(() => { stufeBalken.style.transition = "none"; stufeBalken.style.width = "0%"; void stufeBalken.offsetWidth; stufeBalken.style.transition = ""; stufeZeigen(erfahrung); }, 1250);
-      T.rekord();
-    } else { stufeZeigen(alt); requestAnimationFrame(() => stufeZeigen(erfahrung)); }
-    stufeNeu.textContent = texte.join(" "); stufeNeu.hidden = !texte.length;
+      for (const f of FIGUR_LISTE) if (f.stufe > altStufe && f.stufe <= neuStufe) texte.push(`${f.name} gibt es jetzt für ${f.preis} ★!`);
+    }
+    symbolText(stufeNeu, texte.join(" ")); stufeNeu.hidden = !texte.length;
     figurKnoepfeZeigen();
+    if (neuStufe === altStufe) { stufeZeigen(alt); return () => stufeZeigen(erfahrung); }
+    stufeZeigen(alt);
+    return (leise) => {
+      if (leise) { stufeZeigen(erfahrung); return; }
+      // Balken erst voll laufen lassen, dann in der neuen Stufe von vorn
+      stufeBalken.style.transform = "scaleX(1)"; const nr = auftrittNr;
+      setTimeout(() => {
+        stufeBalken.style.transition = "none"; stufeBalken.style.transform = "scaleX(0)"; void stufeBalken.offsetWidth; stufeBalken.style.transition = ""; stufeZeigen(erfahrung);
+        if (nr !== auftrittNr || ueber.hidden) return;
+        T.rekord(); stufeFeld.classList.remove("auf"); void stufeFeld.offsetWidth; stufeFeld.classList.add("auf");
+      }, 1150);
+    };
   }
   function blasePassen(f) { blase.scale.setScalar(spieler.blaseS * f); blase.position.y = spieler.blaseY; }
   function figurWechseln(gewaehlt) {
     if (gewaehlt === figur || (zustand !== "start" && zustand !== "aus")) return;
+    if (!imBild) imBild = figur;
     figur = gewaehlt; schreib("froebelinchen-rennt-figur", figur); figurKnoepfeZeigen();
-    if (!spieler) return;                                   // 3D noch nicht geladen: wird beim Aufbau gebaut
-    if (zustand === "aus" && !RN.an && (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an)) neu();   // Runde endete im Sonderlevel: zurück auf den Weg, sonst stünde die neue Figur mitten in der Szene
-    const alt = spieler.gruppe;
-    spieler = W.figurBauen(figur);
-    const eltern = alt.parent || szene;                     // im Ergebnis nach einem Flug sitzt die Figur im Flugzeug
-    eltern.remove(alt); alt.remove(blase); eltern.add(spieler.gruppe);
-    spieler.gruppe.add(blase); blasePassen(1);
-    if (FL.an) {
-      const [cy, cz, cs] = spieler.cockpit;
-      spieler.gruppe.position.set(0, cy, cz); spieler.gruppe.scale.setScalar(cs); spieler.beine.forEach(b => { b.oben.visible = false; });
-    } else { spieler.gruppe.position.copy(alt.position); spieler.gruppe.rotation.copy(alt.rotation); }
-    W.ausstattungSetzen(spieler, konto.an);
-    if (FL.an) FW.insCockpit(spieler, cockpitOrt());
+    if (!spieler) { imBild = null; return; }                // 3D noch nicht geladen: wird beim Aufbau gebaut
+    figurTauschen(figur);
     if (anja.wer !== JAGD()) {                              // Anja gewählt (oder wieder abgewählt): Verfolgerin austauschen
       const altA = anja, el = altA.gruppe.parent || szene;
       anja = verfolgerBauen(); el.remove(altA.gruppe); el.add(anja.gruppe);
@@ -789,6 +896,23 @@ if (rahmen) {
       if (FL.an) FW.insCockpit(anja, cockpitOrt());
     }
     T.booster();
+  }
+  // andere Figur ins Bild stellen, ohne die Wahl zu ändern (Vorstellung auf der Bühne)
+  let imBild = null;
+  function figurTauschen(id) {
+    if (!spieler || (zustand !== "start" && zustand !== "aus") || (imBild || figur) === id) return;
+    if (zustand === "aus" && !RN.an && (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an)) neu();   // Runde endete im Sonderlevel: zurück auf den Weg, sonst stünde die neue Figur mitten in der Szene
+    const alt = spieler.gruppe; imBild = id;
+    spieler = W.figurBauen(id);
+    const eltern = alt.parent || szene;                     // im Ergebnis nach einem Flug sitzt die Figur im Flugzeug
+    eltern.remove(alt); alt.remove(blase); eltern.add(spieler.gruppe);
+    spieler.gruppe.add(blase); blasePassen(1);
+    if (FL.an) {
+      const [cy, cz, cs] = spieler.cockpit;
+      spieler.gruppe.position.set(0, cy, cz); spieler.gruppe.scale.setScalar(cs); spieler.beine.forEach(b => { b.oben.visible = false; });
+    } else { spieler.gruppe.position.copy(alt.position); spieler.gruppe.rotation.copy(alt.rotation); }
+    W.ausstattungSetzen(spieler, konto.an);
+    if (FL.an) { FW.insCockpit(spieler, cockpitOrt()); flugSchild(); }
   }
   figurKnoepfe.forEach(k => k.addEventListener("click", async () => { await laden(); T.start(); figurAntippen(k.dataset.figur); }));
 
@@ -800,8 +924,8 @@ if (rahmen) {
     if (!foto) {
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       r.setSize(256, 256, false); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
-      const sz = new THREE.Scene(), licht = new THREE.DirectionalLight("#fff3e0", 2.6);
-      licht.position.set(2, 4, -3); sz.add(new THREE.HemisphereLight("#ffffff", "#c9a87a", 1.4), licht);
+      const sz = new THREE.Scene(), licht = new THREE.DirectionalLight("#fff0d8", 1.55);
+      licht.position.set(2, 4, -3); sz.add(new THREE.HemisphereLight("#f4f2ff", "#b08a78", .8), licht);
       foto = { r, sz, figuren: {}, kam: new THREE.PerspectiveCamera(30, 1, .05, 50) };
     }
     const { r, sz, kam } = foto;
@@ -827,47 +951,47 @@ if (rahmen) {
     const p = W.AUSSTATTUNG[anprobe].platz;
     return [...konto.an.filter(x => W.AUSSTATTUNG[x].platz !== p), anprobe];
   }
+  const shopHaupt = $(".ls-zu");
   function shopZeigen() {
-    shop.querySelector(".ls-bank b").textContent = tausend(konto.sterne);
-    const ul = shop.querySelector(".ls-liste"); ul.replaceChildren();
+    symbolText(shop.querySelector(".ls-bank"), `★ ${tausend(konto.sterne)}`);
+    const ul = shop.querySelector(".ls-liste");
     const teile = Object.entries(W.AUSSTATTUNG).sort((a, b) => a[1].preis - b[1].preis);
-    shop.querySelector(".ls-bild").src = fotografieren(mitAnprobe(), "ganz");
-    const a0 = anprobe && W.AUSSTATTUNG[anprobe];
-    shop.querySelector(".ls-anprobe").textContent = a0
-      ? (konto.besitz.includes(anprobe) ? `${a0.name}: gehört dir schon.` : kaufFrage === anprobe ? `${a0.name} für ${a0.preis} ★ kaufen? Nochmal tippen.` : `Anprobe: ${a0.name} für ${a0.preis} ★` + (konto.sterne < a0.preis ? ` (dir fehlen noch ${a0.preis - konto.sterne} ★)` : ""))
-      : "Tipp ein Teil an, um es anzuprobieren.";
+    if (!ul.children.length) ul.append(...teile.map(([id]) => {
+      const li = document.createElement("li"), k = wahlKarte(), bild = document.createElement("img"); bild.alt = ""; k.dataset.teil = id; k.prepend(bild); k.style.width = "100%";
+      k.addEventListener("click", () => { anprobe = anprobe === id ? null : id; kaufFrage = null; shopZeigen(); }); li.append(k); return li;
+    }));
     for (const [id, a] of teile) {
-      const li = document.createElement("li"), bild = document.createElement("img"), name = document.createElement("span"), k = document.createElement("button");
-      const key = figur + ":" + id;
+      const k = ul.querySelector(`[data-teil="${id}"]`), key = figur + ":" + id, hat = konto.besitz.includes(id), an = konto.an.includes(id);
       if (!miniBilder[key]) miniBilder[key] = fotografieren([id], fotoArt(a.platz));
-      bild.src = miniBilder[key]; bild.alt = ""; name.textContent = a.name;
-      const hat = konto.besitz.includes(id), an = konto.an.includes(id);
-      li.classList.toggle("traegt", an); li.classList.toggle("gewaehlt", anprobe === id);
-      k.type = "button";
-      k.textContent = hat ? (an ? "Ausziehen" : "Anziehen") : kaufFrage === id ? "Kaufen?" : `${a.preis} ★`;
-      k.classList.toggle("an", an);
-      k.classList.toggle("zu-teuer", !hat && konto.sterne < a.preis);
-      li.addEventListener("click", () => { anprobe = anprobe === id ? null : id; kaufFrage = null; shopZeigen(); });
-      k.addEventListener("click", (e) => {
-        e.stopPropagation();
-        // erster Tipp: anprobieren und fragen (oder sagen, wie viel fehlt), zweiter Tipp: kaufen
-        if (!konto.besitz.includes(id) && (konto.sterne < a.preis || kaufFrage !== id)) { anprobe = id; kaufFrage = konto.sterne < a.preis ? null : id; shopZeigen(); return; }
-        if (!konto.besitz.includes(id)) { konto.sterne -= a.preis; konto.besitz.push(id); T.booster(); }
-        if (konto.an.includes(id)) konto.an = konto.an.filter(x => x !== id);
-        else { konto.an = konto.an.filter(x => W.AUSSTATTUNG[x].platz !== a.platz); konto.an.push(id); }   // pro Platz nur ein Teil
-        anprobe = kaufFrage = null;
-        schreib("froebelinchen-rennt-konto", konto);
-        W.ausstattungSetzen(spieler, konto.an); if (FL.an) FW.insCockpit(spieler, cockpitOrt()); shopZeigen();
-      });
-      li.append(bild, name, k); ul.append(li);
+      const bild = k.querySelector("img"); if (bild.src !== miniBilder[key]) bild.src = miniBilder[key];
+      k.classList.toggle("hat", hat); k.classList.toggle("traegt", an); k.setAttribute("aria-pressed", String(anprobe === id));
+      k.setAttribute("aria-label", `${a.name}, ${an ? "angezogen" : hat ? "gehört dir" : a.preis + " Sterne"}`); symbolText(k.querySelector(".wk-text"), an ? "✓" : hat ? "" : `★${tausend(a.preis)}`);
     }
+    W.ausstattungSetzen(spieler, mitAnprobe());
+    const a = anprobe && W.AUSSTATTUNG[anprobe], hat = a && konto.besitz.includes(anprobe), fehlt = a && !hat ? a.preis - konto.sterne : 0;
+    schildZeigen(shop, a ? a.name : "Fröbelinchens Laden", a ? "" : "Tipp etwas an und probier es aus");
+    shopHaupt.disabled = fehlt > 0;
+    symbolText(shopHaupt, !a ? "Fertig" : hat ? (konto.an.includes(anprobe) ? "Ausziehen" : "Anziehen") : kaufFrage === anprobe ? `Für ${tausend(a.preis)} ★ kaufen?` : `${tausend(a.preis)} ★`);
+    symbolText(shop.querySelector(".ls-anprobe"), fehlt > 0 ? `Dir fehlen noch ${tausend(fehlt)} ★.` : "");
   }
+  // der große Knopf: Fertig, anziehen, ausziehen oder kaufen (beim ersten Tippen fragt er nach)
+  shopHaupt.addEventListener("click", () => {
+    const id = anprobe, a = id && W.AUSSTATTUNG[id]; if (!a) { ladenZu(); return; }
+    if (!konto.besitz.includes(id)) {
+      if (konto.sterne < a.preis) return;
+      if (kaufFrage !== id) { kaufFrage = id; shopZeigen(); return; }
+      konto.sterne -= a.preis; konto.besitz.push(id); T.booster(); GE.freude = .6;
+    }
+    if (konto.an.includes(id)) konto.an = konto.an.filter(x => x !== id);
+    else { konto.an = konto.an.filter(x => W.AUSSTATTUNG[x].platz !== a.platz); konto.an.push(id); }   // pro Platz nur ein Teil
+    anprobe = kaufFrage = null;
+    schreib("froebelinchen-rennt-konto", konto); shopZeigen();
+  });
   function ladenZu() {
-    shop.hidden = true; anprobe = kaufFrage = null; figurKnoepfeZeigen();
+    shop.hidden = true; anprobe = kaufFrage = null; W.ausstattungSetzen(spieler, konto.an); figurKnoepfeZeigen();
     if (foto) { foto.r.dispose(); foto.r.forceContextLoss(); foto = null; }   // die zweite 3D-Fläche wieder freigeben
   }
-  $(".lauf-shop-knopf").addEventListener("click", async () => { await laden(); T.start(); shopZeigen(); shop.hidden = false; });
-  $(".ls-zu").addEventListener("click", ladenZu);
+  $(".lauf-shop-knopf").addEventListener("click", async () => { await laden(); T.start(); buehneFrei(); shopZeigen(); shop.querySelector(".ls-liste").scrollTop = 0; shop.hidden = false; });
   $(".ls-x").addEventListener("click", ladenZu);
 
   // ---------- Bestenliste ----------
@@ -884,17 +1008,19 @@ if (rahmen) {
   function topZeigen() {
     let markiert = false;
     const liste = topDaten[topReiter], liga = topReiter === "wochenende", we = wochenende();
-    const bauen = () => liste.length
+    const bauen = (spiel) => liste.length
       ? liste.map((e, i) => {
           const eigen = !markiert && meinEintrag && e.name === meinEintrag.name && e.punkte === meinEintrag.punkte;
           if (eigen) markiert = true;
-          const li = zeile(liga && i === 0 ? "🥇" : i + 1 + ".", e.name, e.punkte, eigen);
+          const li = zeile(spiel && i < 3 ? i + 1 : liga && i === 0 ? "🥇" : i + 1 + ".", e.name, spiel ? tausend(e.punkte) : e.punkte, eigen);
+          if (spiel && i < 3) li.classList.add("platz" + (i + 1));      // im Spiel stehen die ersten drei auf dem Treppchen
+          if (spiel && i === 0) { const k = symbol(liga ? "medaille" : "krone"); k.classList.add("bl-krone"); li.prepend(k); }
           if (liga && i === 0) li.classList.add("gold");     // Weekend League: Platz 1 trägt die Goldmedaille
           return li;
         })
       : [zeile("", liga ? (we.laeuft ? "Noch keine Einträge in dieser Runde. Lauf los und hol dir die Goldmedaille!" : "In der letzten Runde gab es keine Einträge.")
           : topReiter === "woche" ? "Diese Woche noch keine Einträge. Lauf los!" : "Noch keine Einträge. Lauf los und trag dich als Erstes ein!", "", false)];
-    topListe.replaceChildren(...bauen());
+    topListe.replaceChildren(...bauen(true)); topListe.scrollTop = 0;
     markiert = false;
     if (seitenOl) { seitenOl.replaceChildren(...bauen()); seitenListe.hidden = false; }
     for (const k of document.querySelectorAll(".bl-reiter button")) k.setAttribute("aria-selected", k.dataset.reiter === topReiter);
@@ -979,7 +1105,7 @@ if (rahmen) {
   const verlassenKnopf = document.createElement("button");
   verlassenKnopf.type = "button"; verlassenKnopf.className = "pill ghost lauf-verlassen"; verlassenKnopf.textContent = "Wettrennen verlassen"; verlassenKnopf.hidden = true;
   losKnopf.after(verlassenKnopf);
-  verlassenKnopf.addEventListener("click", () => { rennenAus(); rennFeld.hidden = true; ueberTitel.textContent = "Fröbelinchen rennt"; });
+  verlassenKnopf.addEventListener("click", () => { rennenAus(); rennFeld.hidden = true; symbolText(ueberTitel, "Fröbelinchen rennt"); });
   function rennenGegnerWeg() { if (!RN.an) return; RN.gWeg = true; rennenAnzeige(); }
   // Revanche: ein Knopf auf dem Ergebnisbild bringt beide zurück in denselben Lobby-Raum
   const revancheKnopf = document.createElement("button");
@@ -1000,7 +1126,7 @@ if (rahmen) {
   };
   const angriffLeiste = document.createElement("div"), konterKnopf = document.createElement("button");
   angriffLeiste.className = "lauf-angriffe"; angriffLeiste.hidden = true;
-  konterKnopf.type = "button"; konterKnopf.className = "lauf-konter"; konterKnopf.innerHTML = "<span>🪃</span><small>Konter</small><i>🛡</i>";
+  konterKnopf.type = "button"; konterKnopf.className = "lauf-konter"; konterKnopf.innerHTML = "<span></span><small>Konter</small><em></em>"; symbolText(konterKnopf.firstChild, "{konter}"); symbolText(konterKnopf.lastChild, "{schild}");
   konterKnopf.addEventListener("click", () => konterEinsetzen());
   for (const art of ["touchstart", "pointerdown", "mousedown"]) angriffLeiste.addEventListener(art, (e) => e.stopPropagation());   // zählt nicht als Wischen
   hud.after(angriffLeiste);
@@ -1008,7 +1134,7 @@ if (rahmen) {
   function angriffeZeigen() {
     const knoepfe = RN.angriffe.map((typ, i) => {
       const a = ANGRIFFE[typ], k = document.createElement("button");
-      k.type = "button"; k.dataset.typ = typ; k.innerHTML = `<span>${a.bild}</span><small>${a.name}</small><i>🎯</i>`;   // 🎯: trifft den Gegner
+      k.type = "button"; k.dataset.typ = typ; k.innerHTML = `<span></span><small>${a.name}</small><em></em>`; symbolText(k.firstChild, a.bild); symbolText(k.lastChild, "{pfeile}");   // 🎯: trifft den Gegner
       const text = `Attacke ${a.name} gegen ${RN.g ? RN.g.name : "deinen Gegner"}`;
       k.setAttribute("aria-label", text); if (!handy) k.title = text + (i === 0 ? " (Taste E)" : "");
       k.addEventListener("click", () => angriffEinsetzen(i));
@@ -1041,7 +1167,7 @@ if (rahmen) {
     if (RN.angriffe.length >= 3) return;
     const typ = wahl(Object.keys(ANGRIFFE)), a = ANGRIFFE[typ];
     RN.angriffe.push(typ); angriffeZeigen(); T.booster();
-    meldung("🎯 Attacke frei!", `${a.bild} ${a.name} gegen ${RN.g ? RN.g.name : "deinen Gegner"} · ${handy ? "links unten antippen" : "Taste E"}`);
+    meldung("🎯 Attacke frei!", `${typ === "halb" ? "" : a.bild + " "}${a.name} gegen ${RN.g ? RN.g.name : "deinen Gegner"} · ${handy ? "links unten antippen" : "Taste E"}`);
   }
   function konterEinsetzen() {
     const g = RN.g;
@@ -1086,7 +1212,7 @@ if (rahmen) {
     const g = RN.g;
     if (!g || RN.urteil || g.z !== "laeuft" || !GEIST.da) return;   // nur, solange der Gegner noch läuft und das Rennen offen ist
     if (!abschnitte.some(a => a.nr === GEIST.idx)) streckeAb(Math.max(0, GEIST.idx - 1));   // er läuft weiter hinten: Strecke dort neu aufbauen
-    RN.zuschauen = true; ueber.hidden = true; spieler.gruppe.visible = false; blase.visible = false; anja.gruppe.visible = false;
+    RN.zuschauen = true; Object.assign(B, { langsam: 0, halb: 0, magnet: 0, doppelt: 0 }); A.nah = false; hudZeigen(); ueber.hidden = true; spieler.gruppe.visible = false; blase.visible = false; anja.gruppe.visible = false;
     GEIST.f.gruppe.traverse(k => { if (k.material && k.material.userData.geist) k.material.opacity = .95; });
     zuschauFeld.querySelector("span").textContent = `Du bist raus. Du schaust ${g.name} zu.`; zuschauFeld.hidden = false;
     rennenAnzeige();
@@ -1168,7 +1294,7 @@ if (rahmen) {
     else GEIST.s += (GEIST.zS - GEIST.s) * Math.min(1, dt * 8);
     GEIST.x += (GEIST.zX - GEIST.x) * Math.min(1, dt * 12); GEIST.y += (GEIST.zY - GEIST.y) * Math.min(1, dt * 14);
     const ab = abschnitte.find(a => a.nr === GEIST.idx);
-    f.gruppe.visible = !!ab;
+    f.gruppe.visible = !!ab && (zustand !== "aus" || RN.zuschauen);   // auf der Ergebnisseite stünde er mitten in der eigenen Figur
     if (!ab) return;
     const [px, pz] = punkt(ab, Math.min(GEIST.s, ab.L + H - 1), GEIST.x);
     f.gruppe.position.set(px, GEIST.y + wegY(pz), pz); f.gruppe.rotation.y = winkel(f.gruppe.rotation.y, wegYaw(ab), .2);
@@ -1177,21 +1303,8 @@ if (rahmen) {
       GEIST.fest = RN.zuschauen; GEIST.festF = f;
       f.gruppe.traverse(k => { if (k.material && k.material.userData.geist) { k.material.opacity = GEIST.fest ? 1 : .5; k.material.depthWrite = GEIST.fest; } });
     }
-    GEIST.lauf += dt * GEIST.v * 1.1;
-    const oben = GEIST.y > .05, steht = GEIST.v < .5;
-    if (zweiBeine(f)) {
-      f.beine.forEach((b, i) => {
-        if (oben) { b.oben.rotation.x = i ? -.4 : .9; b.unten.rotation.x = i ? -.3 : -1.3; return; }
-        const ph = GEIST.lauf + i * Math.PI;
-        b.oben.rotation.x = steht ? 0 : Math.sin(ph) * .75; b.unten.rotation.x = steht ? 0 : -Math.max(0, Math.sin(ph + 1.6)) * 1.35;
-      });
-      f.arme.forEach((a, i) => { const ph = GEIST.lauf + i * Math.PI; a.oben.rotation.x = steht ? 0 : -Math.sin(ph) * .7; a.unten.rotation.x = steht ? .15 : 1.1 + Math.sin(ph) * .25; });
-    } else f.beine.forEach((b, i) => {
-      const ph = GEIST.lauf + (i === 0 || i === 3 ? 0 : Math.PI), vorn = i < 2;
-      if (oben) { b.oben.rotation.x = vorn ? .6 : -.5; b.unten.rotation.x = vorn ? -1.2 : -.5; return; }
-      b.oben.rotation.x = steht ? 0 : Math.sin(ph) * .55; b.unten.rotation.x = steht ? 0 : -Math.max(0, Math.sin(ph + 1.5)) * .95;
-    });
-    f.koerper.position.y = oben || steht ? 0 : Math.abs(Math.sin(GEIST.lauf)) * .04;
+    GEIST.lauf += dt * schrittTakt(GEIST.v);
+    f.bw.schritt(dt, { art: "lauf", phase: GEIST.lauf, v: GEIST.v, x: GEIST.x, y: GEIST.y > .05 ? GEIST.y : 0, kurve: 0, steht: GEIST.v < .5 });
   }
   async function rennenLos(seed, gegnerName) {
     zuschauenAus();
@@ -1237,19 +1350,19 @@ if (rahmen) {
     const vorbei = RN.aus && zustand === "aus";
     losKnopf.hidden = vorbei; verlassenKnopf.hidden = !vorbei;
     revancheKnopf.hidden = !(RN.aus && RN.urteil); revancheKnopf.disabled = !!RN.gWeg;
-    revancheKnopf.textContent = RN.gWeg ? `${g.name} hat das Wettrennen verlassen` : `🔁 Revanche gegen ${g.name}`;
+    revancheKnopf.textContent = RN.gWeg ? `${g.name} hat das Wettrennen verlassen` : `Revanche gegen ${g.name}`;
     rennLeiste.querySelector(".rl-ich").textContent = `Du ${m} m`;
-    rennLeiste.querySelector(".rl-er").textContent = `${g.name} ${g.m} m${g.z === "aus" ? " ✖" : g.z === "weg" ? " ⚠" : ""}`;
+    { const er = rennLeiste.querySelector(".rl-er"), text = document.createElement("span"); text.textContent = `${g.name} ${g.m} m`; er.replaceChildren(text, ...(g.z === "aus" ? [symbol("zu")] : g.z === "weg" ? [symbol("warnung")] : [])); }
     const mitte = rennLeiste.querySelector(".rl-abstand");
-    mitte.textContent = d > 0 ? `▲ ${d} m vorn` : d < 0 ? `▼ ${-d} m hinten` : "gleichauf"; mitte.dataset.lage = d > 0 ? "vorn" : d < 0 ? "hinten" : "gleich";
+    mitte.textContent = d > 0 ? `${d} m vorn` : d < 0 ? `${-d} m hinten` : "gleichauf"; mitte.dataset.lage = d > 0 ? "vorn" : d < 0 ? "hinten" : "gleich";
     if (RN.aus && zustand === "aus") {                   // Ergebnis-Überschrift: Urteil oder Zwischenstand, solange der Gegner noch läuft
-      ueberTitel.textContent = RN.urteil === "sieg" ? `🏆 Gewonnen gegen ${g.name}! ${RN.m} m zu ${g.m} m`
+      symbolText(ueberTitel, RN.urteil === "sieg" ? `🏆 Gewonnen gegen ${g.name}! ${RN.m} m zu ${g.m} m`
         : RN.urteil === "gleich" ? `Unentschieden gegen ${g.name}: beide ${RN.m} m`
         : RN.urteil === "niederlage" ? (g.z === "laeuft" ? `${g.name} liegt vorn: ${g.m} m zu ${RN.m} m` : `${g.name} war weiter: ${g.m} m zu ${RN.m} m`)
-        : `Du: ${RN.m} m · ${g.name} läuft noch: ${g.m} m`;
+        : `Du: ${RN.m} m · ${g.name} läuft noch: ${g.m} m`);
     }
   }
-  import("./lauf-rennen.js?v=7").then(m => {
+  import("./lauf-rennen.js?v=8").then(m => {
     rennModul = m.rennenStarten({ db: DB, feld: rennFeld, knopf: rennKnopf, verboten: (t) => SPERRE.some(w => t.toLowerCase().replace(/[ ._-]/g, "").includes(w)), vorbereiten: () => { if (kannWebGL) laden(); }, los: rennenLos, stand: rennenStand, gegner: rennenGegner, emoji: () => {}, streich: rennenStreich, weg: rennenGegnerWeg,
       nameFehler: (n) => n.length > 16 || !ERLAUBT.test(n) ? "Bitte nur Buchstaben, Zahlen, Leerzeichen, Punkt und Bindestrich." : SPERRE.some(w => n.toLowerCase().replace(/[ ._-]/g, "").includes(w)) ? "Bitte einen anderen Namen wählen." : "" });
     const code = new URLSearchParams(location.search).get("rennen");     // Einladungslink: Lobby gleich mit dem Code öffnen
@@ -1259,21 +1372,29 @@ if (rahmen) {
   // Chat: verbindet sich gleich beim Öffnen der Seite, damit man sieht, wer online ist und ob es Neues gibt
   const chatFeld = $(".lauf-chat"), chatKnopf = $(".lauf-chat-knopf");
   let chat = null;
-  import("./lauf-chat.js?v=5").then(m => { chat = m.chatStarten({ db: DB, feld: chatFeld, knopf: chatKnopf }); }).catch(() => { chatKnopf.hidden = true; });
+  import("./lauf-chat.js?v=6").then(m => { chat = m.chatStarten({ db: DB, feld: chatFeld, knopf: chatKnopf }); }).catch(() => { chatKnopf.hidden = true; });
   chatKnopf.addEventListener("click", () => { if (chat) chat.oeffnen(); });
   $(".lc-x").addEventListener("click", () => { if (chat) chat.schliessen(); else chatFeld.hidden = true; });
-  let KH = 50;                                          // Höhe der Menükarte, damit die Figur mitten im freien Bild darüber steht
-  new ResizeObserver(([e]) => { if (e.contentRect.height) KH = e.contentRect.height / (rahmen.clientHeight || 1) * 100; }).observe($(".lauf-karte"));
-  const panelBeobachter = new MutationObserver(() => rahmen.classList.toggle("panel-offen", !shop.hidden || !topFeld.hidden || !chatFeld.hidden || !rennFeld.hidden || !figurPanel.hidden));
+  // Freier Platz für die Figur: KH = Höhe der Karte unten, logoTief = Unterkante von Schriftzug oder Schild (beides in % des Bilds), im Ergebnis gibt es keinen Schriftzug
+  let KH = 50, logoTief = 20;
+  const menueMass = () => {
+    const h = rahmen.clientHeight || 1, p = [figurPanel, shop].find(x => !x.hidden), unten = p ? p.querySelector(".bu-unten") : $(".lauf-karte"), oben = p ? p.querySelector(".bu-oben") : $(".lauf-logo");
+    if (unten.offsetHeight) KH = p ? (h - unten.offsetTop) / h * 100 : unten.offsetHeight / h * 100;
+    if (oben.offsetHeight) logoTief = (oben.offsetTop + oben.offsetHeight) / h * 100;
+  };
+  { const ro = new ResizeObserver(menueMass); for (const el of [rahmen, ...rahmen.querySelectorAll(".lauf-karte, .lauf-logo, .bu-oben, .bu-unten")]) ro.observe(el); }
+  const kopfFrei = () => ueber.classList.contains("ergebnis") && shop.hidden && figurPanel.hidden ? 2 : logoTief;
+  const panelBeobachter = new MutationObserver(() => { rahmen.classList.toggle("panel-offen", !shop.hidden || !topFeld.hidden || !chatFeld.hidden || !rennFeld.hidden || !figurPanel.hidden); menueMass(); });
   for (const el of [shop, topFeld, chatFeld, rennFeld, figurPanel]) panelBeobachter.observe(el, { attributes: true, attributeFilter: ["hidden"] });
   bestenlisteLaden();
 
   // ---------- Einblendungen, Anja, Booster ----------
   let meldungZeit = 0;
   const meldungFrei = () => performance.now() - meldungZeit > 2400;   // die letzte Einblendung ist gelesen
-  function meldung(oben, unten) {
-    meldungZeit = performance.now();
-    warnung.querySelector("strong").textContent = oben; warnung.querySelector("span").textContent = unten;
+  // art: "welt" (Band), "ziel" (Gold mit Strahlen), "zahl" (Herunterzählen), "tipp" (Zettel), sonst schlicht
+  function meldung(oben, unten, art = oben === "Tipp" ? "tipp" : "") {
+    meldungZeit = performance.now(); warnung.dataset.art = art;
+    symbolText(warnung.querySelector("strong"), oben); symbolText(warnung.querySelector("span"), unten);
     warnung.classList.remove("an"); void warnung.offsetWidth; warnung.classList.add("an");
   }
   // Bonusziel im Sonderlevel geschafft: sofort zahlen und feiern, das Level läuft weiter. Stufe 1 = Ziel, Stufe 2 = zweites Ziel
@@ -1281,7 +1402,7 @@ if (rahmen) {
   function zielFeiern(stufe, titel, p = ZIEL_LOHN[stufe][0], s = ZIEL_LOHN[stufe][1]) {
     if (ZA) ZA.ziel(stufe);
     punkte += p; sternZahl += s; GE.freude = .6; T.rekord();
-    meldung(titel, `+${p.toLocaleString("de-DE")} Punkte · +${s} ★`);
+    meldung(titel, `+${p.toLocaleString("de-DE")} Punkte · +${s} ★`, "ziel");
     if (navigator.vibrate) navigator.vibrate(40);
     hudZeigen();
   }
@@ -1292,7 +1413,7 @@ if (rahmen) {
   function aufgabenMelden() {
     if (!meldungFrei()) return;
     const a = aufgabenGeschafft().find(a => !R.gemeldet.has(a.id)); if (!a) return;
-    R.gemeldet.add(a.id); T.rekord(); GE.freude = .6; meldung("Aufgabe geschafft!", `${a.text} · +${a.lohn} ★`);
+    R.gemeldet.add(a.id); T.rekord(); GE.freude = .6; meldung("Aufgabe geschafft!", `${a.text} · +${a.lohn} ★`, "ziel");
   }
   const ANJA_REGEL = "Jetzt nicht stolpern, sonst fängt sie dich!";
   function anjaKommt(dauer) {
@@ -1307,15 +1428,16 @@ if (rahmen) {
   function kombo() {
     const vorher = komboFaktor(); R.kombo++;
     const jetzt = komboFaktor();
-    if (jetzt > vorher) { T.booster(); hud.classList.remove("kombo"); void hud.offsetWidth; hud.classList.add("kombo"); }
+    if (jetzt > vorher && !FL.an) FS.stufe(jetzt);
+    if (jetzt > vorher) { DR.serie(jetzt); hud.classList.remove("kombo"); void hud.offsetWidth; hud.classList.add("kombo"); }
     if (jetzt === 2 && vorher === 1 && !FL.an && kombotipps < 3 && meldungFrei()) { schreib("froebelinchen-rennt-kombotipp", ++kombotipps); meldung("Kombo ×2!", "Sterne geben mehr Punkte, bis du stolperst"); }   // erklärt sich in den ersten Runden selbst
     return jetzt;
   }
-  function komboWeg() { R.kombo = 0; }
+  function komboWeg() { if (LS.an && !FL.an) FS.serieWeg(R.kombo); DR.serieWeg(R.kombo); R.kombo = 0; }
   function stolpern(h) {
     komboWeg(); if (AB.an) AB.m.gestolpert();
     if (R.anjaPhase || (A.nah && A.abstand < 7)) { verlieren(`${JAGD()} hat dich erwischt!${h.art === "hoch" ? " Hier hilft Ducken." : h.art === "niedrig" ? " Hier hilft Springen." : ""}`, "anja"); return; }
-    S.stolper = .5; tempo = Math.max(START_TEMPO, tempo * .85); GE.sternchen = 1.3;
+    S.stolper = .5; tempo = Math.max(START_TEMPO, tempo * .85); GE.sternchen = 1.3; FS.stolpern();
     wackeln = .35; T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
     anjaKommt(6);
   }
@@ -1346,16 +1468,17 @@ if (rahmen) {
       bew: { vs: 4.5, weg: 0, max: 70 }, getroffen: false });
     return true;
   }
-  // Rekord-Fahne: steht ungefähr dort, wo man den alten Rekord einholt; beim Überholen gibt es Jubel und Konfetti
+  // Rekord-Fahne: geht genau in dem Moment auf, in dem der alte Rekord fällt, ein paar Schritte vor der Figur
   function fahneAufstellen(ab, meter) {
     let zab = ab, s = S.s + meter;
     if (s > ab.L - 1) { zab = abschnitte.find(a => a.nr === S.idx + 1); s = Math.max(3, s - ab.L); }
     if (!zab || s > zab.L - 1) return;
     const f = W.rekordFahne(rekord), [x, z] = punkt(zab, s, H - .15);
     f.position.set(x, wegY(z), z); f.rotation.y = wegYaw(zab, s);   // Tuch weht nach außen über die Hecke, lesbar für die Läuferin
-    zab.gruppe.add(f); fahne = f; fahneOrt = { nr: zab.nr, s };
+    zab.gruppe.add(f); fahne = f;
+    DR.fahne(f, zab.nr, s, (q) => { const [a, b] = punkt(zab, s, q); return [a, wegY(b), b]; });
   }
-  let fahne = null, fahneOrt = null;
+  let fahne = null;
   // ab 40.000 Punkten: Anja bleibt dicht dran, ab jetzt zählt jeder Schritt
   function anjaPhasePruefen() {
     if (R.anjaPhase || punkte < ANJA_PHASE) return;
@@ -1372,42 +1495,55 @@ if (rahmen) {
   }
   function rekordPruefen() {
     if (R.jubel || rekord <= 0 || punkte <= rekord) return;
-    // steht eine Fahne am Weg, wird erst beim Vorbeilaufen gejubelt (Törtchen bringen einen manchmal etwas früher über den Rekord)
-    if (fahneOrt && !FL.an && fahne && fahne.parent && !(S.idx > fahneOrt.nr || (S.idx === fahneOrt.nr && S.s >= fahneOrt.s))) return;
     R.jubel = true; T.rekord(); meldung("Neuer Rekord!", "Du bist weiter als je zuvor!"); GE.jubel = 1.5;
     const wo = spieler.gruppe.getWorldPosition(new THREE.Vector3()); wo.y += 1.5;
-    for (const farbe of ["#ffd54a", "#3baa35", "#ff7aa2", "#6ec6ff", "#a8c700"]) funkeln(wo, farbe, 10);
+    if (LS.an && !FL.an) { FS.rekord(); DR.rekord(); fahneAufstellen(abschnitte.find(a => a.nr === S.idx), tempo * .55); } else F.konfetti(wo, { zahl: 34 });
   }
   function funkeln(wo, farbe, n) {
-    if (n >= 8 && qualitaet < 3) {                       // Lichtring bei allem, was man einsammelt
-      const b = teilchenHolen("blitz", farbe); b.position.copy(wo); b.scale.setScalar(.25); szene.add(b);
-      teilchen.push({ k: b, v: new THREE.Vector3(), t: 0, dauer: .36, wachsen: 3.4, alpha: .95 });
-    }
-    if (LS.an) n = Math.min(n, 6); else if (qualitaet < 2) n = Math.round(n * 1.5);   // jeder Funke ist ein eigener Zeichenaufruf
-    for (let i = 0; i < n; i++) {
-      const f = teilchenHolen("funke", farbe); f.position.copy(wo); f.scale.setScalar(zufall(.15, .3)); szene.add(f);
-      const w = Math.random() * Math.PI * 2, h = zufall(1.5, 4);
-      teilchen.push({ k: f, v: new THREE.Vector3(Math.cos(w) * zufall(1, 3), h, Math.sin(w) * zufall(1, 3)), t: 0, dauer: zufall(.4, .7), schwer: 8 });
-    }
+    if (n >= 8) F.ring(wo, { farbe, stehend: true, von: .25, bis: 1.5, dauer: .36, deck: .3 });   // Lichtring bei allem, was man einsammelt
+    F.stoss("funke", wo, { farbe, zahl: n, kraft: 1.1, gross: 1.25, hoch: 1.1 });
   }
 
-  let hudZahl = null;
+  // Anzeige im Lauf: Punkte, darunter der Weg zum nächsten Sonderlevel und je Wirkung ein Knopf mit Symbol, Zahl und ablaufendem Balken
+  const HUD = { zahl: null, ziel: null, werte: null, chips: {}, ab: 0, von: 0, stand: "" };
+  function hudBauen() {
+    hud.innerHTML = '<b></b><span class="hud-wort"> Punkte </span><div class="hud-ziel" hidden><div class="balken"><i></i></div><i class="sy sy-geschenk" aria-hidden="true"></i></div><div class="hud-werte"></div>';
+    HUD.zahl = hud.firstChild; HUD.ziel = hud.querySelector(".hud-ziel"); HUD.werte = hud.lastChild; HUD.fuell = HUD.ziel.querySelector(".balken i");
+  }
+  function hudChip(id, zeichen, text, rest) {            // text null = weg; rest = Sekunden, daraus wird der Balken
+    let c = HUD.chips[id];
+    if (text === null) { if (c && c.da) { c.da = false; c.max = 0; c.el.hidden = true; } return; }
+    if (!c) {
+      const el = document.createElement("span"), em = document.createElement("em"), u = document.createElement("u"); el.className = "hud-chip " + id; el.hidden = true;
+      if (zeichen) el.append(symbol(zeichen)); el.append(em); if (rest !== undefined) el.append(u); HUD.werte.append(el);
+      c = HUD.chips[id] = { el, em, u, da: false, text: "", max: 0, k: -1 };
+    }
+    if (!c.da) { c.da = true; c.el.hidden = false; }
+    if (c.text !== text) { c.text = text; c.em.textContent = text; }
+    if (rest !== undefined) { c.max = Math.max(c.max, rest); const k = Math.round(rest / c.max * 40); if (k !== c.k) { c.k = k; c.u.style.transform = `scaleX(${k / 40})`; } }
+  }
+  const hudZeit = (id, zeichen, rest) => hudChip(id, zeichen, rest > 0 ? String(Math.ceil(rest)) : null, rest);
   function hudZeigen() {
-    if (AB.an) { const [a, b] = AB.m.anzeige(); if (!hudZahl) { hud.innerHTML = '<b></b><span class="hud-wort"> Punkte · </span><span class="hud-werte"></span>'; hudZahl = hud.firstChild; } if (hudZahl.textContent !== a) hudZahl.textContent = a; hud.classList.remove("lang"); if (hud.lastChild.textContent !== b) hud.lastChild.textContent = b; return; }
-    let t = `${Math.floor(punkte)} Punkte · ★ ${sternZahl}`;
-    if (komboFaktor() > 1) t += ` · 🔥×${komboFaktor()}`;
-    if (FL.an) t += FL.art === "schlitten" ? ` · 🛷 ${tempoKmh()} km/h` : "";   // die Zeit steht neben dem Zielbalken
-    if (B.magnet > 0) t += ` · 🧲 ${Math.ceil(B.magnet)}`;
-    if (B.doppelt > 0) t += ` · ×2 ${Math.ceil(B.doppelt)}`;
-    if (B.schild > 0) t += ` · 🛡 ${Math.ceil(B.schild)}`;
-    if (A.nah && !B.schubs && !FL.an) t += R.anjaPhase ? ` · ${JAGD()}!` : ` · ${JAGD()} ${Math.max(1, Math.ceil(A.zeit))}`;   // so lange ist ein Stolperer das Ende
-    if (B.ruhe > 0) t += ` · Ruhe ${Math.ceil(B.ruhe)}`;
-    if (B.langsam > 0) t += ` · 🐌 ${Math.ceil(B.langsam)}`;
-    if (B.halb > 0) t += ` · ½ ${Math.ceil(B.halb)}`;
-    if (RN.konter) t += " · 🪃";
-    if (hud.textContent !== t || AB.karte) {                        // Zahl groß, Werte klein darunter; der Text bleibt derselbe
-      if (!hudZahl) { hud.innerHTML = '<b></b><span class="hud-wort"> Punkte · </span><span class="hud-werte"></span>'; hudZahl = hud.firstChild; }
-      hudZahl.textContent = Math.floor(punkte); hud.classList.toggle("lang", punkte >= 1e5); hud.lastChild.textContent = t.slice(t.indexOf("★"));
+    if (!HUD.zahl) hudBauen();
+    const ab = AB.an ? AB.m.anzeige() : null, z = ab ? ab[0] : Math.floor(punkte).toLocaleString("de-DE");
+    if (HUD.stand !== z) { HUD.stand = z; symbolText(HUD.zahl, z); hud.classList.toggle("lang", z.length > 6); }
+    hudChip("text", "", ab ? ab[1] : null);
+    hudChip("sterne", "stern", ab ? null : String(sternZahl));
+    hudChip("kombo", "feuer", !ab && komboFaktor() > 1 ? `×${komboFaktor()}` : null);
+    hudChip("tempo", "schlitten", !ab && FL.an && FL.art === "schlitten" ? `${tempoKmh()} km/h` : null);   // die Zeit steht neben dem Zielbalken
+    hudZeit("magnet", "magnet", ab ? 0 : B.magnet); hudZeit("doppelt", "doppelt", ab ? 0 : B.doppelt); hudZeit("schild", "schild", ab ? 0 : B.schild);
+    const jagt = !ab && A.nah && !B.schubs && !FL.an;    // so lange ist ein Stolperer das Ende
+    hudChip("jagd", "", jagt ? R.anjaPhase ? `${JAGD()}!` : `${JAGD()} ${Math.max(1, Math.ceil(A.zeit))}` : null);
+    hudChip("ruhe", "", !ab && B.ruhe > 0 ? `Ruhe ${Math.ceil(B.ruhe)}` : null);
+    hudChip("langsam", "schnecke", !ab && B.langsam > 0 ? String(Math.ceil(B.langsam)) : null); hudChip("halb", "", !ab && B.halb > 0 ? `½ ${Math.ceil(B.halb)}` : null);
+    hudChip("konter", "konter", !ab && RN.konter ? "" : null);
+    // Weg zum nächsten Sonderlevel, nur zu Fuß
+    const zuFuss = !ab && !RN.an && isFinite(FL.ab) && !(FL.an || SL.an || DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an);
+    if (HUD.ziel.hidden === zuFuss) HUD.ziel.hidden = !zuFuss;
+    if (zuFuss) {
+      if (HUD.ab !== FL.ab || punkte < HUD.von) { HUD.ab = FL.ab; HUD.von = punkte < 100 ? 0 : punkte; }
+      const k = Math.round(Math.max(0, Math.min(1, (punkte - HUD.von) / (HUD.ab - HUD.von || 1))) * 200);
+      if (k !== HUD.k) { HUD.k = k; HUD.fuell.style.transform = `scaleX(${k / 200})`; HUD.ziel.classList.toggle("fast", k > 170); }
     }
   }
 
@@ -1464,12 +1600,12 @@ if (rahmen) {
     // im Winterland geht es nach ein paar Sekunden auf den Schlitten (einmal pro Besuch, nicht kurz vor einer anderen Sonderphase)
     if (!FL.abflug && !SL.an && FL.schlittenBei && punkte >= FL.schlittenBei) {
       FL.schlittenBei = 0;
-      if (FL.ab - punkte > 500) { FL.abflug = .001; FL.sonder = "schlitten"; T.abflug(); meldung("Schlittenfahrt!", `${NAME()} springt auf den Schlitten …`); }
+      if (FL.ab - punkte > 500) { FL.abflug = .001; FL.sonder = "schlitten"; T.abflug(); }   // Name und Ziel stehen auf der Titelkarte
     }
     // 3000 Punkte: weiß überblenden, dann geht es im Flugzeug weiter (Level 2)
     if (!FL.abflug && !SL.an && punkte >= FL.ab) { slotStart(); return; }   // Slot wählt das nächste Sonderlevel
     if (FL.abflug) {
-      FL.abflug += dt; blende.style.opacity = Math.min(1, FL.abflug / .9);
+      FL.abflug += dt; UE.karte(FL.sonder || FL.naechsteArt); blende.style.opacity = Math.min(1, FL.abflug / .9);
       if (FL.abflug >= .9) { if (FL.sonder) { FL.sonder = null; flugStart("schlitten"); } else if (FL.naechsteArt === "folie") folieStart(); else if (FL.naechsteArt === "buero") bueroStart(); else if (FL.naechsteArt === "pfeile") pfeileStart(); else if (FL.naechsteArt === "pulli") pulliStart(); else if (ZL.alle[FL.naechsteArt]) zusatzStart(FL.naechsteArt); else if (FL.naechsteArt === "duell") duellStart(); else flugStart(); return; }
     }
     if (FL.rueck) { FL.rueck += dt; blende.style.opacity = Math.max(0, 1 - FL.rueck / .8); if (FL.rueck > .8) FL.rueck = 0; }
@@ -1497,8 +1633,6 @@ if (rahmen) {
     S.sprungPuffer = Math.max(0, S.sprungPuffer - dt);
     S.duck = Math.max(0, S.duck - dt);
     tutorialSchritt(ab);
-    if (!R.fahne) fahneOrt = null;
-    if (!R.fahne && rekord > 0 && punkte < rekord && rekord - punkte < 60 * (B.doppelt > 0 ? 2 : 1)) { R.fahne = true; fahneAufstellen(ab, (rekord - punkte) / (B.doppelt > 0 ? 2 : 1)); }
     rekordPruefen();
     if (R.zeit >= R.frauBei && !B.schubs) R.frauBei = frauKommt(ab) ? Infinity : R.zeit + 2;   // nur einmal pro Runde (kein Platz: gleich nochmal versuchen)
 
@@ -1535,7 +1669,7 @@ if (rahmen) {
       }
       // Das Schild schützt vor allem, auch in der Anja-Phase (wie im Flug). Das Hindernis gilt damit als erledigt:
       // läuft der Schutz ab, während sie noch mittendrin steckt, zählt es nicht nachträglich als Treffer.
-      if (RE.schutz > 0 || unverwundbar) { h.getroffen = true; continue; }
+      if (RE.schutz > 0 || unverwundbar) { h.getroffen = true; if (B.schild > 0) FS.treffer(h, blase); continue; }
       if (h.art === "frau") {                          // umgerannt: Fröbelinchen stolpert, die Frau ruft hinterher
         h.getroffen = true; stolpern(h); if (zustand !== "laeuft") return;
         meldung("Huch, Zusammenstoß!", "„Hast du meine Schlüssel gesehen?“"); continue;
@@ -1546,8 +1680,8 @@ if (rahmen) {
     }
     // Sterne: hohe Sterne gibt es nur im Sprung, mit Magnet fliegen alle Sterne vor einem heran
     const einsammeln = (st) => {
-      st.weg = true; st.mesh.visible = false; sternZahl++; punkte += 10 * faktor * kombo(); funkeln(st.mesh.position, "#ffb3d1", 8);
-      T.stern(sternZahl); GE.freude = .35; hud.classList.remove("hupf"); void hud.offsetWidth; hud.classList.add("hupf");
+      st.weg = true; sternZahl++; punkte += 10 * faktor * kombo(); FS.nimm(st);   // das Törtchen fliegt noch kurz zur Figur
+      T.stern(sternZahl, R.kombo); GE.freude = .35; hud.classList.remove("hupf"); void hud.offsetWidth; hud.classList.add("hupf");
     };
     const kopfPunkt = spieler.gruppe.position;
     for (const st of sterne) {
@@ -1566,7 +1700,7 @@ if (rahmen) {
     for (const bo of booster) {
       if (bo.weg || bo.nr !== S.idx || Math.abs(bo.s - S.s) > .9 || Math.round(S.x / SPUR) !== bo.spur) continue;
       bo.weg = true; bo.mesh.visible = false; boosterNehmen(bo.typ); LK.bus.sende("rausch", { an: true });
-      funkeln(bo.mesh.position, BOOSTER_FUNKEN[bo.typ], 18);
+      FS.booster(bo.typ, bo.mesh.position);
     }
 
     if (AB.an) { AB.m.schritt(dt); hudZeigen(); return; }
@@ -1574,7 +1708,7 @@ if (rahmen) {
     if (B.schubs) { schubsSchritt(dt, v); hudZeigen(); return; }
     A.bis -= dt;
     if (!A.nah && A.bis <= 0) { if (!tutorialFertig && !meldungFrei()) A.bis = .3; else anjaKommt(5); }   // in der ersten Runde keinen Tipp überschreiben
-    aufgabenMelden();
+    aufgabenMelden(); DR.schritt(dt);
     if (R.anjaPhase) { A.nah = true; A.zeit = 99; }
     if (A.nah) { A.zeit -= dt; if (A.zeit <= 0) { A.nah = false; A.bis = zufall(15, 22) - schwerStufe() * 2.5; } }
     A.abstand += ((A.nah ? 3.4 : 18) - A.abstand) * Math.min(1, dt * (A.nah ? 1.6 + schwerStufe() * .25 : .5));
@@ -1586,9 +1720,18 @@ if (rahmen) {
   function schlussSchritt(dt) {
     const sz = schlussSzene; sz.t += dt;
     if (sz.art === "anja") A.abstand += (1 - A.abstand) * Math.min(1, dt * 5);
-    else spieler.koerper.rotation.z = Math.min(.5, sz.t * 1.5) * (S.spur >= 0 ? 1 : -1);
-    if (sz.t > (AB.an ? 1 : 1.6) && (RN.an || AB.an || !weiterAnbieten(sz))) ende(sz.grund);
+    else DR.taumeln(sz.t, spieler.koerper, S.spur >= 0 ? 1 : -1);
+    if (LS.an && !FL.an) DR.schluss(dt, sz);
+    if (sz.t > (AB.an ? 1 : sz.art === "anja" ? 1.6 : 1.4) && (RN.an || AB.an || !weiterAnbieten(sz))) ende(sz.grund);
   }
+  // Tippen oder Enter kürzt die Schlussszene ab, aber erst nach einer halben Sekunde: der letzte Rettungswisch zählt nicht
+  const schlussKuerzen = () => { if (zustand === "fang" && schlussSzene && schlussSzene.t > .5 && !AB.an && !RN.an) schlussSzene.t = 9; };
+  huelle.addEventListener("pointerdown", schlussKuerzen);
+  addEventListener("keydown", (e) => {                  // Enter auf der Ergebnisseite: sofort noch eine Runde
+    if (e.code !== "Enter" && e.code !== "NumpadEnter" || e.repeat) return;
+    if (zustand === "fang") schlussKuerzen();
+    else if (zustand === "aus" && !ueber.hidden && !ergebnis.hidden && !RN.an && !DO.an && !AB.karte && topFeld.hidden && shop.hidden && figurPanel.hidden && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); losKnopf.click(); }
+  });
   // Weiterspielen für Sterne: einmal pro Runde, kurze Bedenkzeit, die Knöpfe sind zuerst gesperrt (gegen versehentliches Tippen)
   const WEITER_PREIS = 5000, WEITER_ZEIT = 8, WEITER_SPERRE = .7, WEITER_SCHUTZ = 4, WEITER_AB = 1000;   // davor lohnt es sich nie, dann lieber gleich zum Ergebnis
   const RE = { genutzt: false, zeit: 0, sperre: 0, schutz: 0, szene: null };
@@ -1598,7 +1741,7 @@ if (rahmen) {
     zustand = "rettung"; RE.zeit = WEITER_ZEIT; RE.sperre = WEITER_SPERRE; RE.szene = sz;
     T.verlorenStop();
     weiterFeld.querySelector(".lw-grund").textContent = sz.grund;
-    weiterFeld.querySelector(".lw-konto").textContent = `Du hast ${(konto.sterne + sternZahl).toLocaleString("de-DE")} ★`;
+    symbolText(weiterFeld.querySelector(".lw-konto"), `Du hast ${(konto.sterne + sternZahl).toLocaleString("de-DE")} ★`);
     weiterKnoepfe.forEach(k => { k.disabled = true; });
     weiterFeld.hidden = false;
     return true;
@@ -1644,7 +1787,7 @@ if (rahmen) {
   function schattenNachfuehren(px, pz, py = 0) {
     if (!SONNE.d) for (const n of ["d", "r", "o", "p"]) SONNE[n] = new THREE.Vector3();
     const { d, r, o, p } = SONNE, sin = Math.sin(SONNE.yaw), cos = Math.cos(SONNE.yaw);
-    d.set(-sin + cos * .5, 1.25, -cos - sin * .5).normalize(); r.set(0, 1, 0).cross(d).normalize(); o.copy(d).cross(r).normalize();
+    d.set(-sin + cos * .5, LS.an ? 2.3 : 1.25, -cos - sin * .5).normalize(); r.set(0, 1, 0).cross(d).normalize(); o.copy(d).cross(r).normalize();
     const cam = sonne.shadow.camera, texel = (cam.right - cam.left) / sonne.shadow.mapSize.x;
     p.set(px - sin * 8, py, pz - cos * 8);   // Mitte etwas voraus: hinter der Kamera braucht es keine Schatten
     const a = Math.round(p.dot(r) / texel) * texel, b = Math.round(p.dot(o) / texel) * texel, tiefe = p.dot(d);
@@ -1656,6 +1799,9 @@ if (rahmen) {
   function sonneZeigen() { sonnenBild.position.copy(kamera.position).addScaledVector(W.stil.welt, 150); }
 
   // ---------- Bild ----------
+  // Haltungen auf der Strecke und im Menü setzt studio-bewegung.js (f.bw), andere Szenen bekommen die Figur in Ruhelage
+  function ruhelage() { spieler.bw.loesen(); anja.bw.loesen(); W.menueFalter(spieler, 0, false); }
+  const schrittTakt = (v) => 8 + .55 * v;               // Schrittphase je Sekunde: schneller laufen heißt vor allem weiter ausholen
   let kamYaw = 0, kamPos = null;
   const bildVersatz = { x: 0, y: 0 };
   const winkel = (a, b, k) => a + (((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * k;
@@ -1671,7 +1817,7 @@ if (rahmen) {
       const e = echt > .3 ? dt : echt, n = Math.max(1, Math.ceil(e / .05)); for (let i = 0; i < n && zustand === "laeuft"; i++) schritt(e / n); leistungMessen(echt);
     }
     else if (zustand === "fang") schlussSchritt(dt);
-    if (DO.an) { dorfBild(dt); return; }
+    if (DO.an) { ruhelage(); dorfBild(dt); return; }
     if (AB.karte) { abenteuerBild(dt); return; }
     if (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an) landschaftAn(false); else if (FL.an) landschaftAn(true);
     if (DU.an) { duellBild(dt); return; }
@@ -1695,73 +1841,27 @@ if (rahmen) {
     if (!kamPos) g.position.copy(ziel); else g.position.lerp(ziel, Math.min(1, dt * 18));
     // beim Schubser dreht sie sich kurz um (zu Anja nach hinten) und wieder zurück
     const umdrehen = B.schubs ? Math.max(0, Math.sin(Math.min(1, Math.max(0, (B.schubs.t - .45) / 1.1)) * Math.PI)) : 0;
+    const kurve = umdrehen ? 0 : winkel(0, yaw - g.rotation.y, 1);
     g.rotation.y = winkel(g.rotation.y, yaw + umdrehen * Math.PI, Math.min(1, dt * 12));
-    if (lauft) S.lauf += dt * tempo * tempoFaktor() * (A.nah ? 1.5 : 1.1);
-    if (zweiBeine(spieler)) {              // Anja und Fröbelinchen: laufen auf zwei Beinen, die Arme schwingen gegengleich
-      spieler.beine.forEach((b, i) => {
-        if (S.y > 0) { b.oben.rotation.x = i ? -.4 : .9; b.unten.rotation.x = i ? -.3 : -1.3; return; }
-        if (S.duck > 0) { b.oben.rotation.x = .9; b.unten.rotation.x = -1.5; return; }
-        const ph = S.lauf + i * Math.PI;
-        b.oben.rotation.x = Math.sin(ph) * .75; b.unten.rotation.x = -Math.max(0, Math.sin(ph + 1.6)) * 1.35;
-      });
-      const stoss = B.schubs && B.schubs.t > .55 && B.schubs.t < 1.15 ? Math.sin((B.schubs.t - .55) / .6 * Math.PI) : 0;   // beim Schubsen beide Arme nach vorn
-      spieler.arme.forEach((a, i) => {
-        const ph = S.lauf + i * Math.PI;
-        a.oben.rotation.z = 0; a.unten.rotation.z = 0;
-        a.oben.rotation.x = -Math.sin(ph) * .7 * (1 - stoss) + stoss * 1.5; a.unten.rotation.x = 1.1 * (1 - stoss) + Math.sin(ph) * .25;
-      });
-      spieler.koerper.rotation.x = S.duck > 0 ? .35 : -.06;
-    } else spieler.beine.forEach((b, i) => {      // diagonal gleiche Beine, Knie knicken nach hinten
-      const ph = S.lauf + (i === 0 || i === 3 ? 0 : Math.PI), vorn = i < 2;
-      if (S.y > 0) { b.oben.rotation.x = vorn ? .6 : -.5; b.unten.rotation.x = vorn ? -1.2 : -.5; return; }
-      b.oben.rotation.x = Math.sin(ph) * .55;
-      b.unten.rotation.x = -Math.max(0, Math.sin(ph + 1.5)) * .95;
-    });
-    spieler.koerper.position.y = S.y > 0 ? 0 : Math.abs(Math.sin(S.lauf)) * .04;
-    const kopfnuss = B.schubs && B.schubs.t > .7 && B.schubs.t < 1.1 ? -Math.sin((B.schubs.t - .7) / .4 * Math.PI) * .9 : 0;
-    spieler.hals.rotation.x = S.duck > 0 ? (zweiBeine(spieler) ? -.3 : -1.15) : (S.stolper > 0 ? Math.sin(S.stolper * 30) * .3 : kopfnuss);
-    blase.visible = B.schild > 0 && (B.schild > 1 || Math.floor(B.schild * 8) % 2 === 0);
-    if (blase.visible) blase.scale.setScalar(1 + Math.sin(performance.now() / 180) * .03);
-    // Ducken: Hals nach vorn und in die Hocke (von den Hufen aus gestaucht, damit sie auf dem Boden bleibt)
-    // Landen: kurz einfedern; Sprung nach oben: etwas strecken
+    const vLauf = tempo * tempoFaktor() * (S.stolper > 0 ? .6 : 1) * (B.langsam > 0 ? .5 : 1);
+    if (lauft) S.lauf += dt * schrittTakt(vLauf) * (A.nah ? 1.12 : 1);
+    blase.userData.boden(true); blase.userData.schritt(dt, lauft ? B.schild : 0);
+    if (blase.visible) blase.scale.set(.72, .86, .72).multiplyScalar(spieler.blaseS + Math.sin(performance.now() / 260) * .012);
     S.lande = Math.max(0, S.lande - dt);
-    const feder = S.lande > 0 ? Math.sin(S.lande / .22 * Math.PI) * .16 : 0, streck = S.y > 0 && S.vy > 0 ? .06 : 0;
-    g.scale.y += ((S.duck > 0 ? .8 : 1) - feder + streck - g.scale.y) * Math.min(1, dt * 20);
-    g.scale.x = g.scale.z = 1 + feder * .5;
     // Fang-Szene: Anja hebt Fröbelinchen hoch
     const hebe = fang && schlussSzene.t > .6 ? Math.min(1, (schlussSzene.t - .6) / .5) : 0;
-    if (hebe) { g.position.y = py + hebe * .9; spieler.beine.forEach((b, i) => { b.oben.rotation.x = Math.sin(schlussSzene.t * 9 + i) * .35; b.unten.rotation.x = -.3; }); }
-    spieler.schwanz.rotation.z = Math.sin(S.lauf * .5) * .3; spieler.schwanz.rotation.x = .25 + Math.sin(S.lauf) * .15;
-    spieler.hals.rotation.x += GE.freude * .4;           // Kopf kurz hoch vor Freude
-    if (GE.jubel > 0 && lauft) {                         // Rekord: Arme hoch und ein paar Freudenhüpfer
-      const w = Math.sin(Math.min(1, GE.jubel / .3, (1.5 - GE.jubel) / .2) * Math.PI / 2), tj = performance.now() / 1000;
-      if (zweiBeine(spieler)) spieler.arme.forEach((a, i) => {
-        const s = i ? 1 : -1;
-        a.oben.rotation.x *= 1 - w; a.unten.rotation.x = a.unten.rotation.x * (1 - w) + .25 * w;
-        a.oben.rotation.z = s * (2.5 + Math.sin(tj * 16) * .28) * w; a.unten.rotation.z = s * .35 * w;
-      });
-      else spieler.hals.rotation.x += w * .35;
-      if (S.y === 0 && S.duck <= 0) spieler.koerper.position.y += Math.abs(Math.sin(tj * 11)) * .13 * w;
-    }
-    gesicht(dt, lauft ? 1 : .3);
-    if (RN.an) geistSchritt(dt);
-    // Startbild und Ergebnis: sie steht, winkt mit dem Vorderbein und die Kamera schwenkt um sie herum
+    if (hebe) g.position.y = py + hebe * .9;
     const leerlauf = (zustand === "start" || zustand === "aus") && !RN.zuschauen;
-    if (leerlauf) {
-      const t = performance.now() / 1000;
-      spieler.beine.forEach((b, i) => { b.oben.rotation.x = 0; b.unten.rotation.x = 0; });
-      if (zweiBeine(spieler)) {                         // Anja und Fröbelinchen winken mit dem linken Arm (arme[0] sitzt links von ihr aus gesehen)
-        spieler.koerper.rotation.x = 0;
-        spieler.arme.forEach(a => { a.oben.rotation.set(0, 0, 0); a.unten.rotation.set(.15, 0, 0); });
-        spieler.arme[0].oben.rotation.z = -2.6 - Math.sin(t * 7) * .3; spieler.arme[0].unten.rotation.z = -.4;
-      } else { spieler.beine[1].oben.rotation.x = 1.05 + Math.sin(t * 7) * .3; spieler.beine[1].unten.rotation.x = -1.1; }   // Vorderbein nach vorn heben, damit man das Winken sieht
-      spieler.hals.rotation.x = Math.sin(t * 1.3) * .08; spieler.koerper.position.y = 0; spieler.koerper.rotation.z = 0;
-      spieler.schwanz.rotation.z = Math.sin(t * 6) * .45;
-      g.scale.set(1, 1, 1);
-    }
+    gesicht(dt, lauft ? 1 : .3, true);
+    spieler.bw.schritt(dt, { art: leerlauf ? "leer" : "lauf", phase: S.lauf, v: lauft ? vLauf : fang ? 0 : START_TEMPO, x: S.x, y: S.y, vy: S.vy, duck: S.duck, stolper: S.stolper, jubel: lauft ? GE.jubel : 0, freude: GE.freude,
+      angst: A.nah && lauft ? 1 : 0, kurve: lauft ? kurve : 0, blick: GE.blickW, schubs: B.schubs ? B.schubs.t : undefined, hebe, steht: fang && !hebe,
+      prall: schlussSzene && zustand !== "aus" && schlussSzene.art !== "anja" ? schlussSzene.t - (pech ? .42 : 0) : undefined, ende: zustand === "aus" ? (R.neuRekord ? "triumph" : "puh") : "" });
+    FS.figur(dt, g);                                     // Federung obendrauf, nach der Haltung
+    if (RN.an) geistSchritt(dt);
+    W.menueFalter(spieler, performance.now() / 1000, leerlauf);
 
     // Anja läuft hinter Fröbelinchen auf demselben Weg
-    let aab = ab, as = S.s - A.abstand;
+    let aab = ab, as = S.s - DR.abstand(A.abstand);
     if (as < 0) { const vor = abschnitte.find(a => a.nr === S.idx - 1); if (vor) { aab = vor; as += vor.L; } else as = Math.max(as, -5); }
     LS.seite += ((S.x > .8 ? -1 : 1) - LS.seite) * Math.min(1, dt * 5);   // auf dieser Seite läuft sie, damit sie die Sicht nicht verdeckt
     let [ax, az] = punkt(aab, as, fang ? S.x : S.x + 1.1 * LS.seite);
@@ -1772,9 +1872,13 @@ if (rahmen) {
         ax = px + s0 * hinter + c0 * q; az = pz + c0 * hinter - s0 * q;
       }
     }
-    anja.gruppe.visible = A.abstand < 15;
+    anja.gruppe.visible = A.abstand < 15 && (fang || !kamPos || (ax - kamPos.x) * Math.sin(kamYaw) + (az - kamPos.z) * Math.cos(kamYaw) < 1.5);   // hinter der Kamera sieht sie niemand, auch ihr Schatten fällt nach hinten
     anja.gruppe.position.set(ax, wegY(az), az); anja.gruppe.rotation.y = wegYaw(aab, as);
-    if (lauft || fang) A.lauf += dt * (fang ? 6 : 11);
+    const fall = B.schubs ? B.schubs.umfallen : 0;   // nach dem Schubser plumpst sie nach hinten
+    if (lauft || fang) A.lauf += dt * (fang ? 6 : schrittTakt(vLauf));
+    if (!fang && !fall) anja.bw.schritt(dt, { art: "lauf", ruhig: true, phase: A.lauf, v: lauft ? vLauf : START_TEMPO, x: LS.seite * 1.1, y: 0, kurve: 0, greift: A.nah ? Math.max(0, Math.min(1, (7 - A.abstand) / 3)) : 0 });
+    else {
+    anja.bw.loesen();
     anja.beine.forEach((b, i) => {
       const ph = A.lauf + i * Math.PI;
       b.oben.rotation.x = Math.sin(ph) * .75; b.unten.rotation.x = -Math.max(0, Math.sin(ph + 1.6)) * 1.35;
@@ -1784,10 +1888,10 @@ if (rahmen) {
       const ph = A.lauf + i * Math.PI;
       a.oben.rotation.x = -Math.sin(ph) * .7; a.unten.rotation.x = 1.1 + Math.sin(ph) * .25;
     });
-    const fall = B.schubs ? B.schubs.umfallen : 0;   // nach dem Schubser plumpst sie nach hinten
     anja.k.rotation.x = -.12 + fall * 1.45; anja.k.position.y = fall ? fall * .1 : Math.abs(Math.sin(A.lauf)) * .05;
     if (fall) { anja.beine.forEach(b => { b.oben.rotation.x = -1.3 * fall; b.unten.rotation.x = 0; }); anja.arme.forEach((a, i) => { a.oben.rotation.x = -2.2 * fall; a.oben.rotation.z = (i ? -1 : 1) * .6 * fall; }); }
-    else if (!fang) anja.arme.forEach(a => { a.oben.rotation.z = 0; });
+    }
+    DR.anja(dt, anja, lauft); if (leerlauf) DR.leerlauf(dt);
     sternchen.forEach((st, i) => {                  // Sternchen kreisen über ihrem Kopf
       st.visible = fall > .5;
       if (!st.visible) return;
@@ -1802,7 +1906,9 @@ if (rahmen) {
     schattenA.visible = anja.gruppe.visible && !fall; schattenA.position.set(ax, wegY(az) + .06, az);
 
     const tz0 = performance.now() / 1000;
+    FS.bild(dt, g, yaw, lauft ? tempo * tempoFaktor() * (S.stolper > 0 ? .6 : 1) : 0, lauft);
     for (const st of sterne) {
+      if (st.sog !== undefined) { FS.sog(st, dt); continue; }
       st.mesh.rotation.y = kamYaw + Math.sin(tz0 * 2.6 + st.s) * .65;   // wiegt sich, statt sich zu drehen: von der Kante wäre ein Stern nur ein Strich
       if (!st.zieht) st.mesh.position.y = wegY(st.mesh.position.z) + st.h + Math.sin(tz0 * 4 + st.s) * .09;   // Törtchen schweben auf und ab, Bälle liegen am Boden
       if (st.zieht && !st.weg) st.mesh.position.lerp(new THREE.Vector3(g.position.x, g.position.y + 1, g.position.z), Math.min(1, dt * 9));
@@ -1842,7 +1948,8 @@ if (rahmen) {
     // neue Welt erreicht: Boden, Farben, Wetter und Musik wechseln, Namen einblenden
     if (ab.zone !== aktZone) {
       aktZone = ab.zone; W.zoneWechsel(aktZone); stimmungSetzen(); R.welt = Math.max(R.welt, Math.floor(S.idx / 3));
-      if (lauft) { T.welt(); T.musik(zoneMusik()); if (!B.schubs) meldung(W.zonen[aktZone].name, W.zonen[aktZone].unter); }
+      if (lauft) { const farben = ["a1", "a2", "a3"].map(n => "#" + LK.LANDSCHAFTEN[aktZone][n].getHexString(THREE.LinearSRGBColorSpace)); FS.welt(farben); DR.welt(farben); }
+      if (lauft) { T.welt(); T.musik(zoneMusik()); if (!B.schubs) DR.melde(W.zonen[aktZone].name, W.zonen[aktZone].unter, "welt"); }
       if (lauft && aktZone === WINTER() && !RN.an) FL.schlittenBei = punkte + 120;
     }
     const zeit = performance.now() / 1000;
@@ -1861,28 +1968,31 @@ if (rahmen) {
     const kx = mx + sin * abst + cos * seitlich, kz = mz + cos * abst - sin * seitlich, vx = mx - sin * weit + cos * seitlich, vz = mz - cos * weit - sin * seitlich;
     let ziel2 = new THREE.Vector3(kx, wegY(kz) * .5 + py * .5 + (hoch ? 5.2 : 4.4), kz);
     const vy = wegY(vz) * .55 + py * .45 + (hoch ? -1.05 : -.3); LS.blickY = neuKam ? vy : LS.blickY + (vy - LS.blickY) * Math.min(1, dt * 6);
+    let buest = false;
     if (fang) ziel2.set(px + sin * abst * .8, py + 2.6, pz + cos * abst * .8);
     if (leerlauf) {                                     // langsamer Schwenk vor ihr hin und her
-      const w = yaw + Math.sin(performance.now() / 4000) * .45, r = hoch ? 5.6 : 4.6;
-      const kl = spieler.blick < 1;                       // Leo ist kleiner: Kamera näher und tiefer
-      ziel2.set(px - Math.sin(w) * r * (kl ? .8 : 1), py + (hoch ? 2.4 : 2) * (kl ? .7 : 1), pz - Math.cos(w) * r * (kl ? .8 : 1));
+      const w = yaw + Math.sin(performance.now() / 4000) * .32, frei = Math.max(.13, 1 - (KH + kopfFrei()) / 100);
+      buest = hoch && frei < (shop.hidden && figurPanel.hidden ? .32 : .25);
+      const gross = spieler.blick * (buest ? 1.08 : 2.1), r = hoch ? Math.max(3.2, Math.min(7, gross / (frei * 1.02 * 2 * Math.tan(kamera.fov * Math.PI / 360)))) : 3.9 * Math.min(1, spieler.blick);   // die Figur füllt den freien Platz zwischen Schriftzug und Knöpfen, ist er flach (Ergebnis), schaut nur ihr Kopf über die Tafel
+      ziel2.set(px - Math.sin(w) * r, py + spieler.blick * 1.15, pz - Math.cos(w) * r);
     }
     if (neuKam) { kamPos = ziel2.clone(); LS.rest = null; }
     else { const f = Math.min(1, dt * (leerlauf ? 2.5 : 8)); if (leerlauf || fang) { kamPos.lerp(ziel2, f); LS.rest = null; } else { (LS.rest ||= kamPos.clone().sub(ziel2)).multiplyScalar(1 - f); kamPos.copy(ziel2).add(LS.rest); } }   // im Lauf klebt sie am Ziel, nur der Rest vom Startschwenk klingt ab
     kamera.position.copy(kamPos); kamera.position.y = Math.max(kamera.position.y, LK.hoehe(kamPos.x, kamPos.z) + 1);
-    if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .6; kamera.position.y += (Math.random() - .5) * wackeln * .4; }
-    if (leerlauf) kamera.lookAt(px, py + spieler.blick, pz); else if (fang) kamera.lookAt(px, py + 1.1, pz);
+    if (wackeln > 0) { F.ruck(Math.min(1, wackeln * 1.7)); wackeln = 0; }
+    if (leerlauf) kamera.lookAt(px, py + spieler.blick * (buest ? 1.38 : 1), pz); else if (fang) kamera.lookAt(px, py + 1.1, pz);
     // Karte rechts (breit) bzw. unten (hochkant, Höhe KH in % des Bilds): Bildausschnitt so verschieben, dass die Figur daneben bzw. darüber steht
     const karteDa = leerlauf && !ueber.hidden, breit = kamera.aspect > 1.25;
+    if (!DO.an && !!LS.spar !== karteDa) { LS.spar = karteDa; dekoSetzen(); }
     bildVersatz.x += ((karteDa && breit ? 23 : 0) - bildVersatz.x) * Math.min(1, dt * 5);
-    bildVersatz.y += ((karteDa && hoch ? Math.min(34, KH / 2) : 0) - bildVersatz.y) * Math.min(1, dt * 5);
+    bildVersatz.y += ((karteDa && hoch ? Math.min(46, (KH - kopfFrei()) / 2) : 0) - bildVersatz.y) * Math.min(1, dt * 5);
     const bw = huelle.clientWidth || 1, bh = huelle.clientHeight || 1;   // volle Bildgröße angeben, sonst verstellt three.js das Seitenverhältnis
     if (Math.abs(bildVersatz.x) + Math.abs(bildVersatz.y) > .05) kamera.setViewOffset(bw, bh, bildVersatz.x * bw / 100, bildVersatz.y * bh / 100, bw, bh);
     else if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
     if (!leerlauf && !fang) kamera.lookAt(vx, LS.blickY, vz);
     if (Math.abs(S.s - LS.stufe) > 1.5 || neuKam) { LS.stufe = S.s; for (const a of abschnitte) W.stufen(a.gruppe, px, pz); W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe); }   // ferne Dinge mit weniger Dreiecken
     W.dingeFolgen(px, pz);
-    LS.spur.schritt(dt, g.position.x, g.position.y + .1, g.position.z, g.rotation.y - umdrehen * Math.PI, lauft && !leerlauf, B.doppelt > 0 || B.magnet > 0 ? 1 : tempoRun);
+    LS.spur.schritt(dt, g.position.x, g.position.y + .1, g.position.z, g.rotation.y - umdrehen * Math.PI, lauft && !leerlauf, B.doppelt > 0 || B.magnet > 0 ? 1 : Math.max(tempoRun, DR.glanz()));
     LS.sp.t = ab.t0 - S.s; LS.sp.h = ab.h; LS.sp.yaw = kamYaw;
     landschaftSchritt(dt, px, S.y + py, pz, neuKam);
     himmelKugel.position.copy(kamera.position); wolkenGruppe.position.set(kamera.position.x, 0, kamera.position.z);
@@ -1890,12 +2000,6 @@ if (rahmen) {
     { const v = zustand === "laeuft" ? tempo * tempoFaktor() : 0; W.wetterSchritt(dt, kamera.position, zeit, -sin * v, -cos * v); }
     W.voegelSchritt(dt, kamera.position, kamYaw, zeit);
     sonneZeigen();
-    // Staubwölkchen unter den Hufen beim Laufen (nicht bei niedrigster Qualität)
-    if (lauft && S.y === 0 && qualitaet < 3 && (staubTakt -= dt) <= 0) {
-      staubTakt = .11;
-      const st = teilchenHolen("staub"); st.position.set(g.position.x + (Math.random() - .5) * .4, g.position.y + .12, g.position.z + (Math.random() - .5) * .4);
-      st.scale.setScalar(.2); szene.add(st); teilchen.push({ k: st, v: new THREE.Vector3(0, .3, 0), t: 0, dauer: .42, wachsen: .7 });
-    }
     teilchenSchritt(dt);
     zeichnen();
   }
@@ -1905,24 +2009,20 @@ if (rahmen) {
     W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe);
     const g = new THREE.Group(), dazu = (o) => { o.position.set((g.children.length % 8 - 4) * 2, 0, -6 - Math.floor(g.children.length / 8) * 2); g.add(o); };
     ["kloetze", "ball", "balken", "pfuetze", "stange"].forEach(t => dazu(W.hindernis(t, 2 * H - (t === "balken" ? .3 : t === "stange" ? .2 : 0))));
-    ["heuballen", "huhn", "enten", "laub", "schneeball", "eis", "laternen", "gans", "liane", "qualle", "krabbe"].forEach(t => dazu(W.weltHindernis(t, 2 * H - (["laternen", "liane", "qualle"].includes(t) ? .2 : 0))));
     ["schild", "schubs", "magnet", "doppelt"].forEach(t => dazu(W.booster(t)));
     ["logo", "ohren", "kitas"].forEach(t => { dazu(W.froebelHeckenTafel(t)); dazu(W.froebelTafel(t)); });
     ["ohren", "kitas"].forEach(t => dazu(W.froebelSchild(t)));
-    dazu(W.toertchen()); dazu(FW.pylone()); dazu(FW.boje()); dazu(W.figurBauen(figur === "giraffe" ? "hase" : "giraffe").gruppe);   // alle übrigen Figuren teilen sich ein Shaderprogramm
+    dazu(W.toertchen());
     dazu(W.rekordFahne(1));
-    { const f = W.frauBauen(); f.gruppe.add(W.sprechblase(["Ich suche meine", "Autoschlüssel!"])); dazu(f.gruppe); }
-    [FW.ring(), FW.stern(), FW.heissluftballon(), FW.gewitter(), FW.voegel(), FW.regenbogen(), FW.wolkenBallen(), W.froebelBanner(2, .5)].forEach(dazu);
     for (const art of ["staub", "funke", "dampf", "blitz"]) { const k = teilchenHolen(art); dazu(k); }
-    [FW.tor(true, 4), FW.tor(false, 4), W.schneemann()].forEach(dazu);
-    const versteckt = [...(tempoL ? [tempoL.gruppe] : []), ...alleSpuren.map(sp => sp.mesh), buehne, flieger.gruppe, anjaFlieger.gruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe, bBuehne, anja.gruppe, blase, schattenA, ...sternchen];   // auch was gerade unsichtbar ist
+    const versteckt = [...(tempoL ? [tempoL.gruppe] : []), ...alleSpuren.map(sp => sp.mesh), buehne, flieger.gruppe, anjaFlieger.gruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe, anja.gruppe, blase, F.netz, schattenA, ...sternchen];   // auch was gerade unsichtbar ist
     const sichtbar = versteckt.map(o => o.visible);
     for (const o of versteckt) o.visible = true;
     szene.add(g); FW.sammeln([g, flieger.gruppe, anjaFlieger.gruppe]); FW.schwarm.visible = true;
     const war = LS.an; landschaftAn(true); W.stil.U.sAusgabe.value = LS.fx.ok ? 1 : 2; sonne.updateMatrixWorld(); kamera.updateMatrixWorld();
     // Zwei Wellen: was die Laufstrecke braucht, vor dem Start; Flug, Boot, Piste und Sonderlevel danach nebenbei (nachwaermen)
     const spaet = new Set(), jetzt = [], dann = [], schon = new Set();
-    for (const o of [altKulisse, buehne, bBuehne, flieger.gruppe, anjaFlieger.gruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe, FW.schwarm, ...szene.children.filter(o => o.isGroup && !o.visible && !versteckt.includes(o) && o !== LS.welt.gruppe)]) spaet.add(o);
+    for (const o of [altKulisse, buehne, flieger.gruppe, anjaFlieger.gruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe, FW.schwarm, ...szene.children.filter(o => o.isGroup && !o.visible && !versteckt.includes(o) && o !== LS.welt.gruppe)]) spaet.add(o);
     const sammle = (o, sp) => {
       sp = sp || spaet.has(o) || o.userData.spaet;
       if (o.material && o.geometry) {
@@ -1943,15 +2043,29 @@ if (rahmen) {
     let mats; try { mats = uebersetze(jetzt); LS.fx.vorwaermen(); } catch (e) { console.error("vorwaermen", e); fertig(); return Promise.resolve(); }
     return new Promise(ok => {
       const t0 = performance.now(), pruefe = () => {
+        UE.fortschritt(.6 + .38 * [...mats].filter(istBereit).length / (mats.size || 1), .25);
         if (performance.now() - t0 < 15000 && ![...mats].every(istBereit)) { setTimeout(pruefe, 15); return; }
-        try { landschaftAn(true); probeBild(jetzt, true); landschaftAn(war); fertig(); zeichnen(); } catch (e) { console.error("vorwaermen", e); }
+        try { landschaftAn(true); probeBild(jetzt, true); zeichnen(); landschaftAn(war); fertig(); } catch (e) { console.error("vorwaermen", e); }
         ok();
       };
       pruefe();
     });
   }
   // Shader übersetzen lassen, ohne darauf zu warten (die Grafikkarte arbeitet nebenher)
-  const WARM = { liste: [], offen: [], takt: 0 };
+  // start: kleine Bauschritte, die nicht vor „Los geht's“ sein müssen (Flug, die Frau auf dem Weg, Hindernisse der späteren Welten), je Takt einer
+  const WARM = { liste: [], offen: [], weg: [], spaet: [], takt: .4,
+    start: [() => { if (NB) NB.vorwaermen(); }, () => [0, 1].map(f => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, .1, .1), new THREE.MeshBasicMaterial(), 1); m.castShadow = true; if (f) m.setColorAt(0, new THREE.Color()); return m; }),   // Schattenshader für vervielfältigte Netze
+      () => W.formHappen("frau", happen()), () => { const f = W.frauBauen(); f.gruppe.add(W.sprechblase(["Ich suche meine", "Autoschlüssel!"])); return [f.gruppe]; }, () => figur === "giraffe" ? [] : zustand === "laeuft" ? null : [W.figurBauen("giraffe").gruppe],   // alle übrigen Figuren teilen sich ein Shaderprogramm
+      () => [FW.pylone(), FW.boje(), FW.ring(), FW.stern()], () => [FW.heissluftballon(), FW.gewitter()], () => [FW.voegel(), FW.regenbogen(), FW.wolkenBallen()], () => [W.froebelBanner(2, .5), FW.tor(true, 4), FW.tor(false, 4)], () => zustand === "laeuft" ? null : [W.schneemann()],
+      ...["anjaBuero", "anke", "aylin", "aylinPulli", "hase", "baer", "fuchs", "pinguin"].map(id => () => W.formHappen(id, happen()))],   // Netze der Bonuslevel, damit die Walze nicht darauf wartet
+    spaeter: [["heuballen", "huhn", "enten"], ["schneeball", "eis", "laternen"], ["gans", "liane", "laub"], ["qualle", "krabbe"]].map(l => () => l.map(t => W.weltHindernis(t, 2 * H - (["laternen", "liane", "qualle"].includes(t) ? .2 : 0)))) };
+  const happen = () => zustand === "laeuft" ? 0 : 5;      // Rechenzeit je Schritt in ms (0: ein Teilstück)
+  // Ein Schritt liefert Dinge zum Vorwärmen, false (noch nicht fertig, gleich weiter) oder null (später wieder)
+  function warmStart() {
+    const g = new THREE.Group(), schwarm = FW.schwarm.children.length; const schritt = WARM.start.shift(), neu = schritt(); if (neu === false) { WARM.start.unshift(schritt); return true; } if (neu === null) WARM.spaet.push(schritt); if (Array.isArray(neu)) for (const o of neu) g.add(o); if (!g.children.length) return;
+    if (FW.schwarm.children.length > schwarm && !FL.an) { szene.add(g); FW.sammeln([g]); szene.remove(g); FW.schwarm.visible = false; WARM.liste.unshift(...FW.schwarm.children.slice(schwarm)); }
+    g.traverse(o => { if (o.material && o.geometry) WARM.liste.unshift(o); }); WARM.weg.push(g);
+  }
   const warmZiel = () => LS.fx.ok && LS.fx.bild() || NB && NB.bild || null;
   const istBereit = (m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); };
   function uebersetze(liste) {
@@ -1962,22 +2076,34 @@ if (rahmen) {
   // Dinge einmal in ein einzelnes Bildpunktfeld zeichnen: erst beim ersten Zeichnen legt das Handy (Metal) seine Pipelines an und lädt Texturen hoch, sonst stockt es beim ersten Auftauchen
   function probeBild(liste, mitSchatten) {
     const ziel = warmZiel(), kinder = szene.children, alt = liste.map(o => [o.visible, o.frustumCulled, o.children, o.geometry.instanceCount]), auto = renderer.shadowMap.autoUpdate, z = renderer.getRenderTarget();
+    // Je Ding genügen ein paar Dreiecke: Pipeline und Puffer sind danach da, das sichtbare Bild bekommt kaum Mehrarbeit
+    const formen = new Map(), netze = liste.map(o => [o.count, o.onBeforeRender, o.onBeforeShadow, o.onAfterShadow]), nichts = () => {};
     try {
-      for (const o of liste) { o.visible = true; o.frustumCulled = false; o.children = []; if (o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) o.geometry.instanceCount = 1; }
+      for (const o of liste) {
+        const g = o.geometry; if (!formen.has(g)) formen.set(g, { ...g.drawRange }); g.drawRange.count = Math.min(g.drawRange.count, 240); if (o.isInstancedMesh) o.count = 1;
+        if (g.userData.haut) o.onBeforeRender = o.onBeforeShadow = o.onAfterShadow = nichts;   // Fell wählt sonst selbst seine Feinheit
+        o.visible = true; o.frustumCulled = false; o.children = []; if (o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount) o.geometry.instanceCount = 1; }
       szene.children = [...kinder.filter(o => o.isLight), ...liste]; if (!mitSchatten) renderer.shadowMap.autoUpdate = false;
       if (ziel) { ziel.scissorTest = true; ziel.scissor.set(0, 0, 2, 2); } renderer.setRenderTarget(ziel); renderer.render(szene, kamera);
     } finally {
       if (ziel) { ziel.scissorTest = false; ziel.scissor.set(0, 0, ziel.width, ziel.height); }
       szene.children = kinder; renderer.shadowMap.autoUpdate = auto; renderer.setRenderTarget(z);
-      liste.forEach((o, i) => { [o.visible, o.frustumCulled, o.children] = alt[i]; if (alt[i][3] !== undefined) o.geometry.instanceCount = alt[i][3]; });
+      liste.forEach((o, i) => { [o.visible, o.frustumCulled, o.children] = alt[i]; if (alt[i][3] !== undefined) o.geometry.instanceCount = alt[i][3]; if (o.isInstancedMesh) o.count = netze[i][0]; if (o.geometry.userData.haut) [, o.onBeforeRender, o.onBeforeShadow, o.onAfterShadow] = netze[i]; });
+      for (const [g, r] of formen) g.setDrawRange(r.start, r.count);
     }
   }
   // Figuren der Sonderlevel. Ihr Körper wird berechnet und hält das Bild kurz an, darum entstehen sie im Menü oder spätestens beim Drehen der Slot-Walze
   const LEUTE = [
+    ["buero", () => !bBuehne, () => { bueroAufbauen(BM.buero); return { gruppe: bBuehne, bauen: true }; }],
+    ["pfeile", () => !pBuehne, () => { if (!bBuehne) bueroAufbauen(BM.buero); pfeileAufbauen(BM.pfeile); return { gruppe: pBuehne, bauen: true }; }],
+    ["pulli", () => !uBuehne, () => { if (!bBuehne) bueroAufbauen(BM.buero); pulliAufbauen(BM.pulli); return { gruppe: uBuehne, bauen: true }; }],
     ["buero", () => !anke, () => { anke = W.person("anke"); bBuehne.add(anke.gruppe); return anke; }],   // Anke ist von Haus aus kleiner und kräftiger (stil-freunde.js)
     ["pfeile", () => !pAnja, () => { pAnja = W.person("anjaBuero"); pBuehne.add(pAnja.gruppe, pBlaster.gruppe); return pAnja; }],   // der Blaster liegt in Anjas Hand und wird in pfeileBild aufs Ziel ausgerichtet
     ["pfeile", () => !pAylin, () => { pAylin = W.person("aylin"); pBuehne.add(pAylin.gruppe); return pAylin; }],
+    ...["hase", "baer", "fuchs", "pinguin"].map((id, i) => ["pfeile", () => PW && PW.gaeste.length <= i, () => { const f = PW.gast(W.figurBauen(id)); pBuehne.add(f.gruppe); return { gruppe: f.gruppe, bauen: true }; }]),   // Zuschauer mit wenigen Dreiecken, ohne Schatten
     ["pulli", () => !uAylin, () => { uAylin = W.person("aylinPulli"); uAylin.gruppe.traverse(o => { if (o.isSkinnedMesh) uNetz = o; }); uBuehne.add(uAylin.gruppe); return uAylin; }],
+    ["duell", () => HL.da && !duFedern, duellHalle],
+    ["folie", () => HL.da && !fStuhl, folieHalle],
     ["turm", () => ZL.alle.turm && !ZL.fertig.turm, () => zusatzBauen("turm")],
     ["wolken", () => ZL.alle.wolken && !ZL.fertig.wolken, () => zusatzBauen("wolken")],
     ...["knaeuel", "enten", "burg"].map(id => [id, () => ZL.alle[id] && !ZL.fertig[id], () => zusatzBauen(id)]),
@@ -1993,17 +2119,26 @@ if (rahmen) {
   // Rest der Shader: im Menü zügig, beim Laufen in kleinen Häppchen
   function nachwaermen(dt) {
     if ((WARM.takt -= dt) > 0 || document.hidden) return;
-    const lauft = zustand === "laeuft" && !SL.an; WARM.takt = lauft ? .1 : 0;
+    const lauft = zustand === "laeuft" && !SL.an; if (lauft && !HL.holt) halleHolen(); WARM.takt = lauft ? .1 : 0;
+    if (WARM.start.length && !(SL.an && (WARM.liste.length || WARM.offen.length)) && (lauft || WARM.liste.length < 6)) { let nochmal; try { nochmal = warmStart(); } catch (x) { console.error("warmStart", x); } if (lauft) WARM.takt = nochmal ? .05 : .2; return; }
+    if (WARM.spaet.length && zustand !== "laeuft") WARM.start.push(...WARM.spaet.splice(0));
+    if (WARM.weg.length && !WARM.liste.length && !WARM.offen.length) for (const g of WARM.weg.splice(0)) W.entsorgen(g);
     if (!WARM.liste.length && !WARM.offen.length) { if (zustand !== "laeuft" && zustand !== "fang" && zustand !== "rettung") WARM.takt = leuteBauen(null, true) ? .1 : 1; return; }
     try {
       const e = WARM.offen[0];
-      if (e && performance.now() - e.t > 400 && [...e.m].every(istBereit)) { WARM.offen.shift(); probeBild(e.o, false); }
+      if (e && performance.now() - e.t > 400 && [...e.m].every(istBereit)) { WARM.offen.shift(); probeBild(e.o, (zustand !== "laeuft" || SL.an) && renderer.shadowMap.autoUpdate); }
       else if (WARM.liste.length) { const o = WARM.liste.splice(0, lauft ? 2 : 4); WARM.offen.push({ o, m: uebersetze(o), t: performance.now() }); }
     } catch (x) { console.error("nachwaermen", x); WARM.liste.length = WARM.offen.length = 0; }
   }
   // Leuchten und Farbstimmung kosten Leistung: ab Qualitätsstufe 2 wird direkt gezeichnet
   let tempoL = null, tempoZiel = 0, tempoZeit = 0;      // Fahrtwindlinien: werden mit dem Tempo stärker
-  function zeichnen() {
+  let funkenZeit = 0;
+  function zeichnen() {                                  // hier laufen auch die Effekte aller Szenen; in der Pause stehen sie still
+    const n = performance.now() / 1000, d = Math.min(.05, n - funkenZeit); funkenZeit = n;
+    const steht = zustand === "pause" || zustand === "rettung"; if (!steht && !FS.da) { FS.ruhe(); DR.ruhe(); } FS.da = false;
+    F.schritt(steht ? 0 : d); F.vorBild(kamera); zeichneBild(); F.nachBild(kamera);
+  }
+  function zeichneBild() {
     W.stil.kamera(kamera, performance.now() / 1000);
     if (tempoL) { const jetzt = performance.now() / 1000, d = Math.min(.1, jetzt - tempoZeit); tempoZeit = jetzt; tempoL.schritt(d, kamera, qualitaet < 3 ? tempoZiel : 0); tempoZiel = 0; }
     W.stil.U.sAusgabe.value = !LS.an ? 0 : LS.fx.ok ? 1 : 2;
@@ -2055,38 +2190,24 @@ if (rahmen) {
   // Gesicht: blinzeln, Ohren wippen; sie freut sich über Sterne und legt die Ohren an, wenn Anja nah ist
   const GE = { blinzel: 2, freude: 0, jubel: 0, sternchen: 0, blick: 0, blickPause: 3 };
   // Sternchen, die nach einem Stolperer um den Kopf kreisen
-  let kopfSterne = null;
   function sternchenSchritt(dt, zuFuss) {
     GE.sternchen = Math.max(0, GE.sternchen - dt);
     const an = GE.sternchen > 0 && zuFuss;
-    if (!an) { if (kopfSterne) kopfSterne.visible = false; return; }
-    if (!kopfSterne) {
-      const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
-      x.translate(32, 32); x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 29, w = i / 10 * Math.PI * 2 - Math.PI / 2; x.lineTo(Math.cos(w) * r, Math.sin(w) * r); } x.closePath();
-      x.fillStyle = "#ffd84a"; x.fill(); x.lineWidth = 4; x.strokeStyle = "#ffffff"; x.stroke();
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-      kopfSterne = new THREE.Group();
-      for (let i = 0; i < 4; i++) kopfSterne.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })));
-      szene.add(kopfSterne);
-    }
-    if (spieler.kopfHoehe === undefined) {              // Höhe des Kopfes einmal je Figur ausmessen
+    if (an && spieler.kopfHoehe === undefined) {        // Höhe des Kopfes einmal je Figur ausmessen
       spieler.gruppe.updateMatrixWorld(true);
       spieler.kopfHoehe = new THREE.Box3().setFromObject(spieler.gruppe).max.y - spieler.gruppe.position.y;
     }
-    const wo = spieler.hals.getWorldPosition(new THREE.Vector3()), t = performance.now() / 1000, f = Math.min(1, GE.sternchen / .3);
-    kopfSterne.visible = true; kopfSterne.position.set(wo.x, spieler.gruppe.position.y + spieler.kopfHoehe * spieler.gruppe.scale.y + .12, wo.z);
-    kopfSterne.children.forEach((s, i) => {
-      const w = t * 7 + i * Math.PI / 2;
-      s.position.set(Math.cos(w) * .34, Math.sin(w * 2) * .04, Math.sin(w) * .34); s.scale.setScalar(.27 * f); s.material.rotation = t * 3 + i;
-    });
+    FS.kopfSterne(an, spieler.kopfHoehe);
   }
-  function gesicht(dt, wippen) {
+  function gesicht(dt, wippen, nurWerte) {
     // nur beim Laufen: Sternchen nach dem Stolpern, und ein kurzer Blick über die Schulter, wenn die Verfolgerin nah ist
     const zuFuss = zustand === "laeuft" && !(FL.an || DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an);
     GE.jubel = Math.max(0, GE.jubel - dt);
-    sternchenSchritt(dt, zuFuss);
+    sternchenSchritt(dt, zuFuss || zustand === "fang" && LS.an && !FL.an && schlussSzene.art !== "anja");
     if (GE.blick > 0) GE.blick = Math.max(0, GE.blick - dt);
     else if (zuFuss && A.nah && !B.schubs && (GE.blickPause -= dt) <= 0) { GE.blick = .8; GE.blickPause = zufall(3.5, 6); GE.blickSeite = Math.random() < .5 ? -1 : 1; }
+    GE.blickW = zuFuss && GE.blick > 0 ? GE.blickSeite * Math.sin((1 - GE.blick / .8) * Math.PI) : 0;
+    if (nurWerte) { GE.freude = Math.max(0, GE.freude - dt); GE.blickAn = false; return; }
     if (GE.blick > 0 || GE.blickAn) {
       const w = zuFuss && GE.blick > 0 ? Math.sin((1 - GE.blick / .8) * Math.PI) : 0;
       spieler.hals.rotation.y = GE.blickSeite * w * (zweiBeine(spieler) ? 1.25 : .95); GE.blickAn = w > 0;
@@ -2127,14 +2248,26 @@ if (rahmen) {
   // Buchstaben A oder B fliegen von rechts auf einen Zielkreis zu. Ist einer im Kreis, drückt man den passenden Knopf
   // (Tasten A/B oder die großen Knöpfe). Richtig: Kissen-Treffer. Falsch oder verpasst: ein Herz weg. Etwas zu früh getippt: zählt, sobald der Buchstabe im Kreis ist. Ins Leere getippt: kurze Sperre.
   // Ziel: Anjas Balken leeren (DUELL_TREFFER), zweites Ziel: dabei kein Herz verlieren. Bei 3 Fehlern oder nach 30 Sekunden ist Schluss ohne Prämie.
-  const DUELL_ZEIT = 30, DUELL_TREFFER = 18, DUELL_SPERRE = .35, DUELL_FRUEH = .2, SPRUNG_ZEIT = .5, DUELL_NAH = 1.15, ZIEL = .22, TOLERANZ = .075;
+  const DUELL_ZEIT = 30, DUELL_TREFFER = 18, DUELL_SPERRE = .35, DUELL_FRUEH = .2, SPRUNG_ZEIT = .5, DUELL_NAH = 1.42, ZIEL = .22, TOLERANZ = .075;
   const DU = { an: false, zeit: 0, intro: 0, fehler: 0, leben: 1, buchstaben: [], naechster: 0, ende: 0, sieg: false, ausblenden: 0, schlag: 0, gegen: 0, rueckF: 0, rueckM: 0, treffer: 0, sperre: 0, zweites: 0 };
-  let buehne, gegner, kissenF, kissenM, duellUI;
-  function duellAufbauen() {
-    buehne = W.duellBuehne(); buehne.visible = false; szene.add(buehne);
-    gegner = W.anjaBauen(); gegner.wer = "Anja"; buehne.add(gegner.gruppe);
+  let buehne, gegner, kissenF, kissenM, duellUI, duFedern, duBerg, duF = null;
+  // Die Turnhalle (modelle/halle.bin) wird erst geholt, wenn die erste Runde läuft. Bis sie da ist, lässt die Walze ihre drei Level aus.
+  const HL = { da: false, holt: false };
+  function halleHolen() {
+    HL.holt = true;
+    Promise.all([import("./studio-modell.js?v=1").then(m => m.vorladen("halle")), import("./lauf-burg.js?v=5")]).then(([d, b]) => { if (d) { HL.da = true; ZL.alle.burg = b.burg(zusatzK); } }).catch(e => console.error("Turnhalle", e));
+  }
+  function duellHalle() {
+    const g = W.duellBuehne(), HA = W.sonder.HA(); buehne.add(g); buehne.userData.halle = g.userData.halle;
     kissenF = W.kissen("#bfe3ff"); kissenM = W.kissen("#ffc1d9");
+    duFedern = HA.federn(80); buehne.add(duFedern.netz);
+    duBerg = HA.netz("kissenberg", W.sonder.M.matt); duBerg.visible = false; buehne.add(duBerg);   // darin landet, wer umfällt
     gegner.arme[1].unten.add(kissenM); kissenM.position.set(0, -.3, -.14); kissenM.rotation.x = Math.PI / 2;
+    return { gruppe: buehne, bauen: true };
+  }
+  function duellAufbauen() {
+    buehne = new THREE.Group(); buehne.visible = false; szene.add(buehne);   // der Raum kommt später dazu (duellHalle)
+    gegner = W.anjaBauen(); gegner.wer = "Anja"; buehne.add(gegner.gruppe);
     duellUI = document.createElement("div"); duellUI.className = "duell"; duellUI.hidden = true;
     duellUI.innerHTML = `<div class="du-kopf"><div class="du-balken links"><i></i><span class="du-name"></span></div><div class="du-zeit">30</div>
       <div class="du-balken rechts"><i></i><span class="du-gegner"></span></div></div><div class="du-herzen"></div>
@@ -2166,13 +2299,14 @@ if (rahmen) {
   }
   function duellAnzeige() {
     duellUI.querySelector(".du-zeit").textContent = Math.max(0, Math.ceil(DUELL_ZEIT - DU.zeit));
-    duellUI.querySelector(".du-herzen").textContent = "❤️".repeat(3 - DU.fehler) + "🤍".repeat(DU.fehler) + (DU.fehler ? "" : ` = +${ZIEL_LOHN[2][1]} ★`);   // zweites Ziel: alle Herzen behalten
+    symbolText(duellUI.querySelector(".du-herzen"), "❤️".repeat(3 - DU.fehler) + "🤍".repeat(DU.fehler) + (DU.fehler ? "" : ` = +${ZIEL_LOHN[2][1]} ★`));   // zweites Ziel: alle Herzen behalten
     duellUI.querySelector(".du-gegner").textContent = `${JAGD()} · noch ${DUELL_TREFFER - DU.treffer}`;
     duellUI.querySelector(".rechts i").style.transform = `scaleX(${Math.max(0, DU.leben)})`;
     duellUI.querySelector(".links i").style.transform = `scaleX(${(3 - DU.fehler) / 3})`;
   }
   function duellStart() {
-    DU.an = true; DU.vor = null; FL.art = "duell";
+    ruhelage();
+    leuteBauen("duell"); DU.an = true; DU.vor = null; FL.art = "duell";
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
@@ -2183,6 +2317,7 @@ if (rahmen) {
     const ks = spieler.kopfSkala || 1;
     if (zweiBeine(spieler)) { spieler.arme[1].unten.add(kissenF); kissenF.position.set(0, spieler.handY ?? -.3, -.14); kissenF.rotation.set(Math.PI / 2, 0, 0); kissenF.scale.setScalar(1); }   // Anja hält es in der Hand
     else { spieler.kopf.add(kissenF); kissenF.position.set(0, -.1 * ks, -.3 * ks); kissenF.rotation.set(Math.PI / 2, 0, 0); kissenF.scale.setScalar(.8 * ks); }
+    duF = { ich: F.feder(250, 12), du: F.feder(250, 12), kF: F.feder(330, 13), kM: F.feder(330, 13), wackel: 0, kx: 0, um: 0 }; duFedern.leeren(); gegner.gruppe.scale.setScalar(1); gegner.k.rotation.set(0, 0, 0);
     if (gegner.wer !== JAGD()) {                         // Gegnerin ist die Verfolgerin: Anja, bzw. Marlena, wenn man selbst Anja spielt
       buehne.remove(gegner.gruppe); gegner = JAGD() === "Marlena" ? W.marlenaBauen() : W.anjaBauen(); gegner.wer = JAGD(); buehne.add(gegner.gruppe);
       gegner.arme[1].unten.add(kissenM);
@@ -2206,7 +2341,7 @@ if (rahmen) {
       W.luft.visible = qualitaet < 3; for (const ab of abschnitte) ab.gruppe.visible = true;
       szene.fog.near = 45; szene.fog.far = 120;
     }
-    if (kissenF.parent) kissenF.parent.remove(kissenF);
+    if (kissenF && kissenF.parent) kissenF.parent.remove(kissenF);
     DU.buchstaben.forEach(l => l.el.remove()); DU.buchstaben = [];
     DU.an = false; buehne.visible = false; duellUI.hidden = true;
   }
@@ -2259,9 +2394,9 @@ if (rahmen) {
     const holt = DU.schlag > SPRUNG_ZEIT * .55, holtM = DU.gegen > SPRUNG_ZEIT * .55;
     for (const k of ["schlag", "gegen", "rueckF", "rueckM", "sperre"]) DU[k] = Math.max(0, DU[k] - dt);
     if (holt && DU.schlag <= SPRUNG_ZEIT * .55) {       // das Kissen kommt an
-      DU.rueckM = .35; T.schubs(); funkeln(gegner.zopf.parent.getWorldPosition(new THREE.Vector3()), "#ffffff", 10);   // Kopf (Zopf hängt am Kopf)
+      DU.rueckM = .35; T.schubs(); duellAufprall(gegner.zopf.parent, 1);   // Kopf (Zopf hängt am Kopf)
     }
-    if (holtM && DU.gegen <= SPRUNG_ZEIT * .55) DU.rueckF = .35;
+    if (holtM && DU.gegen <= SPRUNG_ZEIT * .55) { DU.rueckF = .35; T.schubs(); duellAufprall(spieler.kopf, -1); }
     if (!DU.sperre) duellUI.classList.remove("gesperrt");
     if (DU.zweites) { DU.zweites -= dt; if (DU.zweites <= 0) { DU.zweites = 0; zielFeiern(2, "Kein Herz verloren!"); duellFunken(); } }
     if (DU.ausblenden) {                                // nach dem Sieg: weiß überblenden und zurück in die Laufwelt
@@ -2294,40 +2429,73 @@ if (rahmen) {
     duellAnzeige();
     hudZeigen();
   }
+  // Das Kissen trifft: Stauchen, Federn, Ring, Kamerastoß, das Publikum springt auf. seite 1 = die Gegnerin bekommt es ab
+  function duellAufprall(kopf, seite) {
+    const wo = kopf.getWorldPosition(new THREE.Vector3()), k = DU.treffer / DUELL_TREFFER, voll = seite > 0 && DU.treffer >= DUELL_TREFFER; wo.y += .1;
+    duF[seite > 0 ? "du" : "ich"].v -= voll ? 9 : 6.5; duF[seite > 0 ? "kF" : "kM"].v -= 10; duF.wackel = 1;
+    duFedern.stoss(wo, voll ? 26 : 4 + Math.round(k * 3), seite, seite > 0 ? "#f4f8ff" : "#ffe4ec");
+    F.stoss("schein", wo, { farbe: seite > 0 ? "#fff2c4" : "#ffc0cc", zahl: 1, gross: voll ? .8 : .42 }); F.ring(wo, { farbe: seite > 0 ? "#fff0b8" : "#ff9ab0", von: .15, bis: voll ? 1.3 : .62, dauer: .26, deck: .3, stehend: true });
+    F.stoss("stern", wo, { farbe: seite > 0 ? ["#ffd23c", "#fff0a8", "#8fd8ff"] : ["#ff8aa0", "#ffd0d8"], zahl: voll ? 14 : 5, gross: 1.1, kraft: 1.1 });
+    F.ruck(voll ? .8 : .24 + k * .14); F.stups(voll ? .8 : .28); if (seite > 0) buehne.userData.halle.jubel(voll ? 2.4 : .7);
+  }
+  const SANFT = (x, a, b) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // Ein Schlag von 0 bis 1: ausholen, Satz nach vorn, bei .45 sitzt er und steht einen Moment, dann zurück
+  function schlagPose(rest) {
+    if (rest <= 0) return { aus: 0, vor: 0, arm: .7, hub: 0, hau: 0 };
+    let p = 1 - rest / SPRUNG_ZEIT; if (p > .45) p = .45 + Math.max(0, p - .55) * (.55 / .45);
+    const aus = SANFT(p, 0, .2) * (1 - SANFT(p, .26, .43)), zu = 1 - SANFT(p, .6, 1), hau = SANFT(p, .3, .45) * zu, durch = SANFT(p, .45, .6) * zu;   // hau: Kissen vorn auf Kopfhöhe, durch: Schwung nach unten
+    return { aus, vor: SANFT(p, .15, .43) * zu - aus * .12, arm: .7 + aus * 2.6 + hau * 1.15 - durch * 1.5, hub: Math.sin(Math.min(1, Math.max(0, (p - .14) / .36)) * Math.PI) * .3, hau };
+  }
+  function duellKissen(k, f, grund, dt) { f.schritt(dt); const q = Math.max(-.5, Math.min(.5, f.x)); k.scale.set(grund * (1 - q * .55), grund * (1 + q), grund * (1 - q * .55)); }
   function duellBild(dt) {
     const t = performance.now() / 1000, g = spieler.gruppe;
     // Fröbelinchen (bzw. die gewählte Figur): steht, wippt, haut beim Treffer mit dem Kissen im Vorderbein zu
-    const pS = DU.schlag > 0 ? Math.sin((1 - DU.schlag / SPRUNG_ZEIT) * Math.PI) : 0;
+    const S1 = schlagPose(DU.schlag), S2 = schlagPose(DU.gegen), pS = S1.hau, schluss = DU.ende || DU.ausblenden, um = schluss ? Math.min(1, (duF.um = (duF.um || 0) + dt) / .55) : duF.um = 0, sieg = schluss && DU.sieg, aus = schluss && !DU.sieg && DU.fehler >= 3;
+    const fall = um < 1 ? um * um * (1.35 - .35 * um) : 1 - Math.sin(Math.min(1, (duF.um - .55) / .5) * Math.PI) * .07;   // K.O.: kippt nach hinten in die Kissen und federt nach
+    duBerg.visible = !!(sieg || aus); if (duBerg.visible) { const q = Math.min(1, duF.um / .3), r = 1.12 * (1 + Math.sin(q * Math.PI) * .18) * q + .001, d = Math.sin(Math.min(1, Math.max(0, duF.um - .5) / .35) * Math.PI) * .2; duBerg.position.set(sieg ? 1.45 : -1.4, .1, -.12); duBerg.scale.set(r * (1 + d * .5), r * (.62 - d * .6), r * (1 + d * .5)); }
+    duF.ich.schritt(dt); duF.du.schritt(dt); duF.wackel = Math.max(0, duF.wackel - dt * 2);
+    const stauch = (o, f) => { const q = Math.max(-.42, Math.min(.35, f.x)); o.scale.set(1 - q * .6, 1 + q, 1 - q * .6); }; stauch(g, duF.ich); stauch(gegner.gruppe, duF.du);
+    duellKissen(kissenF, duF.kF, duF.gr = zweiBeine(spieler) ? 1 : .8 * (spieler.kopfSkala || 1), dt); duellKissen(kissenM, duF.kM, 1, dt);
+    duFedern.schritt(dt); buehne.userData.halle.schritt(dt, t); if (sieg) buehne.userData.halle.jubel(1);
     if (zweiBeine(spieler)) {                           // Anja und Fröbelinchen: federn wie die Gegnerin und haut mit dem Kissen in der Hand zu
       spieler.beine.forEach((b, i) => { b.oben.rotation.x = (i ? -.25 : .25) + Math.sin(t * 5.5) * .05; b.unten.rotation.x = -.35; });
-      spieler.arme[1].oben.rotation.set(.7 + pS * 1.5, 0, 0); spieler.arme[1].unten.rotation.set(.5 - pS * .3, 0, 0);
-      spieler.arme[0].oben.rotation.set(.3 + Math.sin(t * 3) * .1, 0, 0); spieler.arme[0].unten.rotation.set(.9, 0, 0);
+      if (S1.vor > .1) { spieler.beine[0].oben.rotation.x = .9 * S1.vor; spieler.beine[1].oben.rotation.x = -.7 * S1.vor; }
+      const hoch2 = sieg ? 2.5 + Math.sin(t * 9) * .25 : 0;
+      spieler.arme[1].oben.rotation.set(sieg ? hoch2 : S1.arm, 0, 0); spieler.arme[1].unten.rotation.set(.5 - S1.aus * .2 - pS * .35, 0, 0);
+      spieler.arme[0].oben.rotation.set(sieg ? hoch2 : .3 + Math.sin(t * 3) * .1 + S1.aus * .9 - pS * .6, 0, 0); spieler.arme[0].unten.rotation.set(sieg ? .2 : .9, 0, 0);
     } else {
       spieler.beine.forEach((b, i) => { b.oben.rotation.x = Math.sin(t * 6 + i) * .06; b.unten.rotation.x = 0; });
       spieler.beine[1].oben.rotation.x = pS * .7;        // beim Zuhauen ein kleiner Satz nach vorn, das Kissen schwingt mit dem Kopf
     }
-    spieler.koerper.position.y = Math.abs(Math.sin(t * 5)) * .04 + pS * .12;
-    spieler.hals.rotation.x = Math.sin(t * 2) * .06 - pS * .6;
-    const hoch = kamera.aspect < .8, abst = hoch ? 1.45 : 1.8;   // im Hochformat stehen beide etwas näher beisammen
-    g.position.x = -abst + pS * (abst * 2 - DUELL_NAH) - (DU.rueckF > 0 ? Math.sin(DU.rueckF / .35 * Math.PI) * .35 : 0);
+    spieler.koerper.position.y = Math.abs(Math.sin(t * (sieg ? 8 : 5))) * (sieg ? .2 : .04) + S1.hub + (aus ? fall * .36 : 0);
+    spieler.koerper.rotation.x = S1.aus * .26 - pS * .3 + (DU.rueckF > 0 ? Math.sin(DU.rueckF / .35 * Math.PI) * .32 : 0) + (aus ? fall * 1.3 : 0);
+    spieler.hals.rotation.x = Math.sin(t * 2) * .06 + S1.aus * .2 - pS * .35;
+    const hoch = kamera.aspect < .8, abst = hoch ? 1.06 : 1.5;   // im Hochformat stehen beide näher beisammen
+    g.position.x = -abst + S1.vor * (abst * 2 - DUELL_NAH) - (DU.rueckF > 0 ? Math.sin(DU.rueckF / .35 * Math.PI) * .2 : 0) + (aus ? fall * .55 : 0);
     // Anja: federt auf den Füßen, holt bei Fehlern mit dem Kissen aus, weicht bei Treffern zurück
-    const pM = DU.gegen > 0 ? Math.sin((1 - DU.gegen / SPRUNG_ZEIT) * Math.PI) : 0;
-    gegner.k.position.y = Math.abs(Math.sin(t * 5.5)) * .05 + pM * .12; gegner.k.rotation.x = -.05 - (DU.rueckM > 0 ? Math.sin(DU.rueckM / .35 * Math.PI) * .25 : 0);
+    const pM = S2.hau, matt = DU.treffer / DUELL_TREFFER, duRueck = DU.rueckM > 0 ? Math.sin(DU.rueckM / .35 * Math.PI) : 0;   // matt: je mehr Treffer, desto mehr schwankt sie
+    gegner.k.position.y = Math.abs(Math.sin(t * (aus ? 8 : 5.5 - matt * 2))) * (aus ? .2 : .05) + S2.hub + (sieg ? fall * .36 : 0);
+    gegner.k.rotation.x = -.05 + S2.aus * .26 - pM * .3 + duRueck * .36 + (sieg ? fall * 1.3 : 0); gegner.k.rotation.z = sieg ? 0 : Math.sin(t * 2.6) * .13 * matt;
     gegner.beine.forEach((b, i) => { b.oben.rotation.x = (i ? -.25 : .25) + Math.sin(t * 5.5) * .05; b.unten.rotation.x = -.35; });
-    gegner.arme[1].oben.rotation.x = .7 + pM * 1.5; gegner.arme[1].unten.rotation.x = .5 - pM * .3;
-    gegner.arme[0].oben.rotation.x = .3 + Math.sin(t * 3) * .1; gegner.arme[0].unten.rotation.x = .9;
-    gegner.zopf.rotation.x = .12 + Math.sin(t * 5.5) * .08;
-    gegner.gruppe.position.x = abst - pM * (abst * 2 - DUELL_NAH) + (DU.rueckM > 0 ? Math.sin(DU.rueckM / .35 * Math.PI) * .35 : 0);
+    if (S2.vor > .1) { gegner.beine[0].oben.rotation.x = .9 * S2.vor; gegner.beine[1].oben.rotation.x = -.7 * S2.vor; }
+    gegner.arme[1].oben.rotation.x = aus ? 2.5 + Math.sin(t * 9) * .25 : S2.arm + duRueck * .8 + (sieg ? fall * 1.6 : 0); gegner.arme[1].unten.rotation.x = .5 - pM * .35;
+    gegner.arme[0].oben.rotation.x = aus ? 2.5 - Math.sin(t * 9) * .25 : .3 + Math.sin(t * 3) * .1 + S2.aus * .9 + duRueck * 1.4 + (sieg ? fall * 1.9 : 0); gegner.arme[0].unten.rotation.x = sieg ? .2 : .9;
+    gegner.zopf.rotation.x = .12 + Math.sin(t * 5.5) * .08 - duRueck * .9 + duF.wackel * Math.sin(t * 22) * .25;
+    gegner.gruppe.position.x = abst - S2.vor * (abst * 2 - DUELL_NAH) + duRueck * .2 - (sieg ? fall * .55 : 0);
+    if (sieg || aus) { const wo = (sieg ? gegner.zopf.parent : spieler.kopf).getWorldPosition(new THREE.Vector3()), w = t * 5; F.spur("duellSterne", "stern", { x: wo.x + Math.cos(w) * .5, y: wo.y + .42, z: wo.z + Math.sin(w) * .4 }, dt, 14, { farbe: ["#ffd23c", "#fff0a8"], tempo: [0, .1], schwer: 0, dauer: [.35, .5], gr: [.13, .03] }); }
     // Kamera seitlich: alles wie in einem 2D-Kampfspiel nebeneinander
     // im Hochformat so weit weg, dass rund 6 m Breite ins Bild passen (beide Figuren samt Ausholen)
-    kamera.position.set(0, hoch ? 2 : 1.6, hoch ? Math.min(16, 3.1 / (Math.tan(25 * Math.PI / 180) * kamera.aspect)) : 8.6);
+    // leicht schräg: die eigene Figur steht vorn links, dadurch sind beide groß und der Raum bekommt Tiefe
+    const sicht = hoch ? 46 : 38, weit = hoch ? Math.min(11, 1.56 / (Math.tan(sicht * Math.PI / 360) * kamera.aspect)) : 7.6, dreh = hoch ? .42 : .3, nah = sieg || aus ? Math.min(1, duF.um * 1.6) * .1 : 0;
+    const zu = sieg ? .95 : aus ? -.95 : DU.rueckM > 0 ? .3 : DU.rueckF > 0 ? -.3 : 0; duF.kx += (zu - duF.kx) * Math.min(1, dt * (schluss ? 4 : 7));   // die Kamera geht zum Getroffenen mit
+    kamera.position.set(duF.kx - Math.sin(dreh) * weit * (1 - nah) - .1, hoch ? 2.5 : 2, Math.cos(dreh) * weit * (1 - nah));
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .5; kamera.position.y += (Math.random() - .5) * wackeln * .3; }
-    kamera.lookAt(0, hoch ? 1.5 : 1.25, 0);
-    kamera.fov += ((hoch ? 50 : 40) - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix();
+    kamera.lookAt(duF.kx - (hoch ? .12 : 0), (hoch ? 1.75 : 1.4) - nah * 3, 0);
+    kamera.fov += (sicht - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix();
     himmelKugel.position.copy(kamera.position); sonneZeigen();
     sonneDrehen(0, 1, true); schattenNachfuehren(0, 0);
     gesicht(dt, .3);
-    W.animieren(t); lichtSchritt(dt); sonderLicht("halle");
+    W.animieren(t); lichtSchritt(dt); sonderLicht("halleDuell");
     teilchenSchritt(dt);
     zeichnen();
   }
@@ -2343,24 +2511,29 @@ if (rahmen) {
   const FOLIE_ROT = ["#e8455f", "#ff8a8f"];
   let fBuehne, fStuhl, fRolle, fStreifen, folieUI, fGiraffe, fSchleife;
   const FOLIE_TIPP = () => handy ? "Wisch hin und her" : "Pfeiltasten im Wechsel oder Maus ziehen";
+  function folieHalle() {
+    const g = W.duellBuehne("folie"), HA = W.sonder.HA(); fBuehne.add(g); fBuehne.userData.halle = g.userData.halle;
+    fStuhl = W.stuhl(); fRolle = W.folienRolle(); fBuehne.add(fStuhl, fRolle);
+    FO.stoff = W.weihnachten ? W.folieStoff : HA.folie; FO.glanz = HA.folieWerte;   // im Advent ist es Geschenkpapier
+    fStreifen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 10, 2), FO.stoff); fBuehne.add(fStreifen);
+    { const g = fStreifen.geometry, n = g.attributes.position.count, c = new THREE.Color(FOLIE_ROT[0]); g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => c.toArray()).flat(), 3)); g.setAttribute("art", new THREE.Float32BufferAttribute(new Float32Array(n), 1)); }
+    return { gruppe: fBuehne, bauen: true };
+  }
   function folieAufbauen() {
-    fBuehne = W.duellBuehne(); fBuehne.visible = false; szene.add(fBuehne);
-    fStuhl = W.stuhl(); fBuehne.add(fStuhl);
+    fBuehne = new THREE.Group(); fBuehne.visible = false; szene.add(fBuehne);
     fGiraffe = W.figurBauen("giraffe"); fGiraffe.gruppe.visible = false; fBuehne.add(fGiraffe.gruppe);
-    fRolle = W.folienRolle(); fBuehne.add(fRolle);
-    fStreifen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), W.folieStoff); fBuehne.add(fStreifen);
     const { Bau, kugel, rbox, M } = W.sonder, sb = new Bau();
     for (const v of [-1, 1]) sb.add(kugel(1, 18, 12), FOLIE_ROT[0], { x: v * .2, y: .07, sx: .2, sy: .125, sz: .075, rz: v * .38, oben: FOLIE_ROT[1] }).add(rbox(.11, .36, .03, .014), FOLIE_ROT[0], { x: v * .1, y: -.18, z: -.01, rz: v * .38, oben: FOLIE_ROT[1] });
     fSchleife = sb.add(kugel(.085, 14, 10), FOLIE_ROT[1], { z: .05, oben: "#ffd0c8" }).netz(M.glanz); fSchleife.visible = false;
     folieUI = document.createElement("div"); folieUI.className = "folie"; folieUI.hidden = true;
-    folieUI.innerHTML = `<div class="fo-kopf"><div class="fo-balken"><i></i><span></span></div><div class="fo-zeit">18</div></div><p class="fo-tipp" aria-hidden="true"><b>⇠</b><span>${FOLIE_TIPP()}</span><b>⇢</b></p>`;
+    folieUI.innerHTML = `<div class="fo-kopf"><div class="fo-balken"><i></i><span></span></div><div class="fo-zeit">18</div></div><p class="fo-tipp" aria-hidden="true"><b><i class="pf links"></i></b><span>${FOLIE_TIPP()}</span><b><i class="pf rechts"></i></b></p>`;
     blende.after(folieUI);
   }
   function folieAnzeige() {
     const n = FO.lagen.length, k = FO.baender.length;
     folieUI.querySelector(".fo-zeit").textContent = Math.max(0, Math.ceil(FOLIE_ZEIT - FO.zeit));
     folieUI.querySelector(".fo-balken i").style.transform = `scaleX(${FO.stufe ? k / FOLIE_BAENDER : n / FOLIE_LAGEN})`;
-    folieUI.querySelector(".fo-balken span").textContent = FO.stufe ? `Schleife: ${k} / ${FOLIE_BAENDER} Bänder` : `${n} / ${FOLIE_LAGEN} Lagen`;
+    symbolText(folieUI.querySelector(".fo-balken span"), FO.stufe ? `{folie} Schleife: ${k} von ${FOLIE_BAENDER}` : `{folie} ${n} von ${FOLIE_LAGEN} Lagen`);
   }
   // Sitzhaltung: lange Tiere richten sich auf, alle lassen die Beine nach vorn hängen
   function folieHinsetzen() {
@@ -2441,7 +2614,8 @@ if (rahmen) {
     fBuehne.add(FO.huelle); g.updateMatrix(); FO.zurueck = g.matrix.clone().invert(); FO.huelle.matrix.identity();
   }
   function folieStart() {
-    FO.an = true; FL.art = "folie";
+    ruhelage();
+    leuteBauen("folie"); FO.an = true; FL.art = "folie";
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
@@ -2450,7 +2624,7 @@ if (rahmen) {
     spieler.gruppe.visible = FO.f === spieler; fGiraffe.gruppe.visible = FO.f === fGiraffe;
     fStuhl.position.set(0, .12, 0);
     Object.assign(FO, { zeit: 0, intro: 1.4, letzte: 0, summe: 0, ruhe: 0, ende: 0, ausblenden: 0, winkel: .6, winkelZiel: .6, zappeln: 0, sieg: false, stufe: 0, wild: 0, bisWild: zufall(...ZAPPEL_PAUSE) });
-    folieLagenWeg(); folieHalt(false);
+    folieLagenWeg(); folieHalt(false); FO.druck = F.feder(260, 13); FO.glanz.uWelle.value.set(-9, 0); FO.welle = 0; FO.f.gruppe.scale.setScalar(1);
     folieHinsetzen();
     folieUI.hidden = false; folieUI.classList.remove("fertig"); folieAnzeige();
     szene.fog.near = 40; szene.fog.far = 140; szene.fog.color.set("#f3e6cf"); himmelKugel.material.color.set("#ffffff");
@@ -2479,11 +2653,11 @@ if (rahmen) {
   function folieLage() {
     const i = FO.lagen.length;
     if (i >= FOLIE_LAGEN) { folieBand(); return; }
-    const p = FO.profil[i], m = new THREE.Mesh(W.sonder.folienLage(p.h, p.r), W.folieStoff);
+    const p = FO.profil[i], m = new THREE.Mesh(W.sonder.folienLage(p.h, p.r, W.weihnachten ? .05 : .018), FO.stoff);
     m.position.set(p.x, p.y, p.z); m.renderOrder = 5;
     FO.huelle.add(m);
     FO.lagen.push({ mesh: m, p, neu: 1 });
-    punkte += 30; FO.ruhe = 0; FO.zappeln = .22; T.folie();
+    punkte += 30; FO.ruhe = 0; FO.zappeln = .22; T.folie(); folieGlitzern(p);
     if (FO.lagen.length >= FOLIE_LAGEN) { FO.stufe = 1; zielFeiern(1, "Frisch verpackt!"); folieFunken(); }
     folieAnzeige();
   }
@@ -2496,13 +2670,22 @@ if (rahmen) {
     const m = new W.sonder.Bau().add(W.sonder.folienLage(.075, r), FOLIE_ROT[0], { oben: FOLIE_ROT[1], ao: 0 }).netz(W.sonder.M.glanz);
     m.castShadow = false; m.position.set(p.x, p.y, p.z); FO.huelle.add(m);
     FO.baender.push({ mesh: m, p, neu: 1 });
-    punkte += 30; FO.ruhe = 0; FO.zappeln = .22; T.folie(); folieAnzeige();
+    punkte += 30; FO.ruhe = 0; FO.zappeln = .22; T.folie(); folieGlitzern(p); folieAnzeige();
     if (FO.baender.length < FOLIE_BAENDER) return;
     const v = bandLage(Math.round(FOLIE_BAENDER * .55)); FO.stufe = 2;
     fSchleife.position.set(v.x, v.y, v.z + v.r[Math.round(v.r.length / 4)] * 1.07 + .1); fSchleife.visible = true; FO.huelle.add(fSchleife); FO.schleife = 1;
     zielFeiern(2, "Mit Schleife!"); folieFunken(); folieFertig();
   }
-  function folieFunken() { const wo = new THREE.Vector3(0, FO.oben, 0); for (const farbe of ["#ffd54a", "#3baa35", "#ff7aa2", "#6ec6ff"]) funkeln(wo, farbe, 7); }
+  // Neue Lage: sie zieht sich fest (kurz schmaler und höher), ein Licht läuft über die Folie, an der Rolle blitzt es
+  function folieGlitzern(p) {
+    FO.druck.v += 2.6; FO.welle = 1; FO.glanz.uWelle.value.set(p.y - .1, .8); FO.glanz.uDicht.value = FO.lagen.length / FOLIE_LAGEN;
+    const o = fRolle.position; F.stoss("glitzer", o, { farbe: FO.stufe ? ["#ff8a8f", "#ffe2b0"] : ["#ffffff", "#bfeaff"], zahl: 5, gross: 1.2 }); F.stoss("glitzer", { x: p.x, y: p.y, z: p.z + p.rz + .1 }, { farbe: "#ffffff", zahl: 3, gross: 1.3, weite: p.rx }); F.ruck(.05);
+    fBuehne.userData.halle.jubel(.3 + FO.lagen.length / FOLIE_LAGEN * .4);
+  }
+  function folieFunken() {
+    const wo = new THREE.Vector3(0, FO.oben, 0); for (const farbe of ["#ffd54a", "#3baa35", "#ff7aa2", "#6ec6ff"]) funkeln(wo, farbe, 7);
+    F.konfetti(wo, { zahl: 34, kraft: 1.1 }); F.ring({ x: 0, y: .16, z: 0 }, { farbe: "#fff0b8", von: .6, bis: 2.6, dauer: .6 }); F.ruck(.35); F.stups(.5); FO.druck.v -= 5; FO.welle = 2.2; FO.glanz.uWelle.value.set(FO.unten, 1.6); fBuehne.userData.halle.jubel(2.2);
+  }
   function folieFertig() {
     if (FO.ende) return;
     FO.sieg = FO.stufe > 0; FO.ende = 2.2; folieHalt(false); folieUI.classList.add("fertig");
@@ -2513,7 +2696,8 @@ if (rahmen) {
   // Das oberste Stück geht ab: ein Band, vor dem ersten Ziel eine Lage. Was geschafft ist, bleibt
   function folieStueckWeg() {
     const l = FO.stufe ? FO.baender : FO.lagen; if (!l.length) return false;
-    folieLageWeg(l.pop()); punkte = Math.max(0, punkte - 30); return true;
+    const weg = l.pop(); F.stoss("krume", { x: weg.p.x, y: weg.p.y, z: weg.p.z + weg.p.rz }, { farbe: FO.stufe ? FOLIE_ROT[1] : "#d8f2ff", zahl: 6, gross: .9 });
+    folieLageWeg(weg); punkte = Math.max(0, punkte - 30); FO.glanz.uDicht.value = FO.lagen.length / FOLIE_LAGEN; return true;
   }
   function folieHalt(an) {
     folieUI.classList.toggle("halt", an); folieUI.querySelector(".fo-tipp span").textContent = an ? "Halt still, sie zappelt!" : FOLIE_TIPP();
@@ -2573,7 +2757,11 @@ if (rahmen) {
     // Sie zappelt, wenn eine neue Lage kommt, und freut sich oder staunt am Ende
     const wild = FO.wild && !FO.ende ? (folieWild() ? 1 : .35) : 0;
     const z = wild ? Math.sin(t * 26) * .075 * wild : FO.zappeln > 0 ? Math.sin(t * 34) * FO.zappeln * .22 : Math.sin(t * 1.6) * .012 + (FO.sieg && FO.ende ? Math.sin(t * 16) * .025 : 0);
-    g.rotation.z = z;
+    g.rotation.z = z; if (wild === 1) F.spur("schweiss", "tropfen", { x: Math.sin(t * 9) * .4, y: FO.oben - .3, z: .3 }, dt, 9, { farbe: "#9fe0ff", gross: .9 });
+    FO.druck.schritt(dt); { const q = Math.max(-.2, Math.min(.2, FO.druck.x)); g.scale.set(1 - q * .5, 1 + q, 1 - q * .5); }
+    fBuehne.userData.halle.schritt(dt, t); { const w = FO.glanz.uWelle.value; w.x += dt * (FO.ende || FO.welle > 1 ? 3.6 : 2.2); w.y = Math.max(0, w.y - dt * (FO.welle > 1 ? .9 : 1.7)); if (!w.y) FO.welle = 0; if (FO.ende && FO.sieg && w.x > FO.oben + .5) { w.x = FO.unten; w.y = 1; } }
+    if (fRolle.userData.wickel) { const w = 1 - .5 * FO.lagen.length / FOLIE_LAGEN; fRolle.userData.wickel.visible = !FO.stufe; fRolle.userData.wickel.scale.set(w, 1, w); fRolle.userData.band.visible = !!FO.stufe; }
+    fStreifen.material = FO.stufe ? W.sonder.M.zwei : FO.stoff; fRolle.rotation.y = -FO.winkel * 3;
     FO.f.hals.rotation.x = FO.hals + Math.sin(t * 1.7) * .05 * Math.max(0, 1 - FO.lagen.length / 6);   // sobald der Hals umwickelt ist, hält sie den Kopf still
     g.updateMatrix(); FO.huelle.matrix.multiplyMatrices(g.matrix, FO.zurueck); FO.huelle.matrixWorldNeedsUpdate = true;
     if (FO.f.schwanz) FO.f.schwanz.rotation.x = Math.sin(t * 4) * .15;
@@ -2593,19 +2781,19 @@ if (rahmen) {
     const kx = p.x + Math.cos(FO.winkel - .7) * p.rx, kz = p.z + Math.sin(FO.winkel - .7) * p.rz;
     const dx = fRolle.position.x - kx, dz = fRolle.position.z - kz, lang = Math.hypot(dx, dz);
     fStreifen.position.set((fRolle.position.x + kx) / 2, p.y, (fRolle.position.z + kz) / 2);
-    fStreifen.rotation.set(0, -Math.atan2(dz, dx), 0); fStreifen.scale.set(lang, Math.max(.3, p.h * 1.6), 1);
+    fStreifen.rotation.set(0, -Math.atan2(dz, dx), 0); fStreifen.scale.set(lang, FO.stufe ? .1 : Math.max(.3, p.h * 1.6), 1);
     // Kamera von vorn, so weit weg, dass Stuhl und Figur ganz ins Bild passen
     const hoch = kamera.aspect < .8, hoehe = FO.oben + .5, mitteY = hoehe * .52;
     const fov = hoch ? 46 : 38, halb = Math.tan(fov * Math.PI / 360);
-    const abstand = Math.max((hoehe * .58) / halb, 1.9 / (halb * kamera.aspect));
-    kamera.position.set(Math.sin(t * .25) * .5, mitteY + .5, abstand);
+    const naeher = FO.ende && FO.sieg ? Math.min(1, (2.2 - FO.ende) * 2) * .08 : 0, abstand = Math.max((hoehe * .74) / halb, 1.32 / (halb * kamera.aspect)) * (1 - naeher);
+    kamera.position.set(Math.sin(t * .25) * .4, mitteY + .75, abstand);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .5; }
-    kamera.lookAt(0, mitteY, 0);
+    kamera.lookAt(0, mitteY - (hoch ? .05 : 0), 0);
     kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix();
     himmelKugel.position.copy(kamera.position); sonneZeigen();
     sonneDrehen(0, 1, true); schattenNachfuehren(0, 0);
     gesicht(dt, .3);
-    W.animieren(t); lichtSchritt(dt); sonderLicht("halle");
+    W.animieren(t); lichtSchritt(dt); sonderLicht("halleFolie");
     teilchenSchritt(dt);
     zeichnen();
   }
@@ -2623,14 +2811,14 @@ if (rahmen) {
   const BUERO_STRAFE = 2, BUERO_SPERRE = .8;
   const BUERO_STIMMUNG = { farbe: "#fffaf0", saett: 1.12, kontrast: 1.17, glanz: .3, licht: 1.4, himmel: .8 };
   const BU = { an: false, runde: 0, zeit: 0, dauer: 20, intro: 0, ende: 0, ausblenden: 0, zwischen: 0, falsch: 0, wahl: 0, kichern: 0, wackeln: 0, schritt: 0,
-    erwischt: false, tasten: false, tuer: 0, pop: 0, versteck: null, gefunden: null, breite: 2, kamX: 0, blitz: 0, sperre: 0, sieg: false };
-  let BW = null, bBuehne = null, bRaum, bMoebel, bGiraffe, bOhr, bueroUI, anke = null, verstecke = [], bStrahl = null;
+    erwischt: false, tasten: false, tuer: 0, pop: 0, versteck: null, gefunden: null, breite: 2, kamX: 0, kamA: 5, blitz: 0, sperre: 0, sieg: false };
+  let BW = null, bTisch = null, bBuehne = null, bRaum, bMoebel, bGiraffe, bOhr, bueroUI, anke = null, verstecke = [], bStrahl = null;
   function bueroAufbauen(bm) {
     BW = bm.bueroWelt(THREE, W);
     bBuehne = new THREE.Group(); bBuehne.visible = false; szene.add(bBuehne);
     bRaum = BW.raum(); bBuehne.add(bRaum.gruppe);
     if (W.weihnachten) { const kranz = W.adventskranz(); kranz.position.set(-3.0, .76, -.5); bRaum.gruppe.add(kranz); }   // Adventskranz auf Ankes Schreibtisch
-    bMoebel = new THREE.Group(); bBuehne.add(bMoebel);
+    bMoebel = new THREE.Group(); bTisch = BW.tisch(); bBuehne.add(bMoebel, BW.boden, bTisch);
     bGiraffe = W.figurBauen("giraffe"); bGiraffe.gruppe.visible = false;
     bOhr = BW.ohr(); bOhr.visible = false;
     bueroUI = document.createElement("div"); bueroUI.className = "folie buero"; bueroUI.hidden = true;
@@ -2642,7 +2830,7 @@ if (rahmen) {
     for (const k of [...bMoebel.children]) { bMoebel.remove(k); W.entsorgen(k); }
     if (bGiraffe.gruppe.parent) bGiraffe.gruppe.parent.remove(bGiraffe.gruppe);
     if (bOhr.parent) bOhr.parent.remove(bOhr);
-    const plan = BUERO_RUNDEN[nr], abst = .12;
+    const plan = BUERO_RUNDEN[nr], abst = .12; BW.neueRunde(plan.schraenke.reduce((n, [a]) => n + (a === "akten" ? .95 : 1.05), abst * (plan.schraenke.length - 1)));
     const teile = plan.schraenke.map(([art, f]) => BW.schrank(art, f));
     const breite = teile.reduce((n, t) => n + t.gruppe.userData.breite, 0) + abst * (teile.length - 1);
     let x = -breite / 2;
@@ -2662,14 +2850,14 @@ if (rahmen) {
     bueroMarkieren(); bueroAnzeige();
   }
   function bueroStart() {
+    ruhelage();
     BU.an = true; FL.art = "buero";
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
     spieler.gruppe.visible = false; blase.visible = false;
-    bBuehne.visible = true;
-    leuteBauen("buero");
-    anke.gruppe.position.set(5.0, 0, -.35); anke.gruppe.rotation.set(0, Math.PI + .45, 0);   // steht im Raum vor der Tür und schaut zur Schrankwand
+    leuteBauen("buero"); bBuehne.visible = true; if (!anke.schlicht) { anke.schlicht = true; BW.R.einfacherSchatten(anke, 1.6); bGiraffe.gruppe.traverse(o => { o.castShadow = false; }); }
+    anke.gruppe.position.set(3.0, 0, -.35); anke.gruppe.rotation.set(0, Math.PI + .45, 0);   // steht im Raum vor der Tür und schaut zur Schrankwand
     Object.assign(BU, { runde: 0, intro: 3, ende: 0, ausblenden: 0, zwischen: 0, erwischt: false, tasten: false, kamX: 0, blitz: 0, sieg: false });
     bueroRunde(0); BU.tuer = 1;
     bueroUI.hidden = false; bueroUI.classList.remove("fertig", "eilig"); bueroAnzeige();
@@ -2693,7 +2881,7 @@ if (rahmen) {
     const rest = Math.max(0, BU.dauer - BU.zeit);
     bueroUI.querySelector(".fo-zeit").textContent = Math.ceil(rest);
     bueroUI.querySelector(".fo-balken i").style.transform = `scaleX(${rest / BU.dauer})`;
-    bueroUI.querySelector(".fo-balken span").textContent = `Versteck ${BU.runde + 1} von 3` + (BU.falsch ? ` · ${BU.falsch}× daneben` : "");
+    symbolText(bueroUI.querySelector(".fo-balken span"), `{buero} Versteck ${BU.runde + 1} von 3` + (BU.falsch ? ` · ${BU.falsch}× daneben` : ""));
     bueroUI.classList.toggle("eilig", rest < 3.5 && !BU.gefunden && !BU.erwischt);
   }
   function bueroMarkieren() {
@@ -2724,9 +2912,9 @@ if (rahmen) {
     if (!v || v.auf || BU.gefunden || BU.erwischt || BU.intro > 0 || BU.ende || BU.zwischen) return;
     if (BU.sperre) { BU.merk = v; return; }             // während der Sperre getippt: die Tür geht gleich danach auf
     BU.merk = null;
-    v.auf = 1; T.tuer();
+    v.auf = 1; v.feder.v = 7; T.tuer(); BW.ruetteln(versteckX(v)); F.stoss("glitzer", { x: versteckX(v) + v.knauf, y: versteckY(v), z: -.6 }, { farbe: ["#ffe08a", "#ffffff"], zahl: 5 });
     if (v === BU.versteck) { bueroGefunden(); return; }
-    BU.falsch++; BU.zeit += BUERO_STRAFE; BU.sperre = BUERO_SPERRE; T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
+    BU.falsch++; BU.zeit += BUERO_STRAFE; BU.sperre = BUERO_SPERRE; BW.raus(v); F.ruck(.16); F.stoss("rauch", { x: versteckX(v), y: versteckY(v), z: -.6 }, { farbe: "#fff2dc", zahl: 4, gross: .38, deck: .4 }); T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
     bueroUI.classList.remove("strafe"); void bueroUI.offsetWidth; bueroUI.classList.add("strafe");
     const d = Math.hypot(versteckX(v) - versteckX(BU.versteck), versteckY(v) - versteckY(BU.versteck));
     meldung(v.text, d < 1 ? "Ganz heiß! 🔥" : d < 1.9 ? "Schon warm …" : "Kalt! ❄️");
@@ -2738,7 +2926,7 @@ if (rahmen) {
     if (BU.runde) zielFeiern(BU.runde, BU.runde === 1 ? "Zwei Verstecke gefunden!" : "Alle drei gefunden!", ZIEL_LOHN[BU.runde][0] + p);
     else { punkte += p; T.booster(); GE.freude = .5; meldung(BU.falsch ? "Gefunden!" : "Gefunden, gleich beim ersten Mal!", `+${p} Punkte`); }
     const wo = new THREE.Vector3(versteckX(BU.versteck), versteckY(BU.versteck), -.6);
-    for (const farbe of ["#ffd54a", "#3baa35", "#ff7aa2"]) funkeln(wo, farbe, 8);
+    wo.z = -.3; F.konfetti(wo, { zahl: 34, kraft: 1.1 }); F.stoss("stern", wo, { farbe: ["#ffd23c", "#fff0a8", "#ff9ac0"], zahl: 9 }); F.ring(wo, { farbe: "#ffe08a", von: .15, bis: .95, dauer: .5, stehend: true }); F.ruck(.22); F.stups(.5); BW.ruetteln(wo.x, 1.4);
     bueroAnzeige(); hudZeigen();
   }
   function bueroErwischt() {
@@ -2751,7 +2939,7 @@ if (rahmen) {
   function bueroSchritt(dt) {
     R.zeit += dt;
     if (FL.abflug) { FL.abflug += dt; blende.style.opacity = Math.max(0, 1 - (FL.abflug - .9) / .8); if (FL.abflug > 1.7) FL.abflug = 0; }
-    if (BU.blitz) { BU.blitz = Math.max(0, BU.blitz - dt); blende.style.opacity = Math.min(1, BU.blitz / .35); }
+    if (BU.blitz) { BU.blitz = Math.max(0, BU.blitz - dt); blende.nebel(Math.min(1, BU.blitz / .35)); }
     if (BU.ausblenden) {
       BU.ausblenden += dt; blende.style.opacity = Math.min(1, BU.ausblenden / .9);
       if (BU.ausblenden >= .9) { BU.ausblenden = 0; flugLanden(); }
@@ -2796,7 +2984,7 @@ if (rahmen) {
   function bueroBild(dt) {
     const t = performance.now() / 1000;
     for (const v of verstecke) {
-      v.offen += (v.auf - v.offen) * Math.min(1, dt * 7);
+      v.feder.ziel = v.auf; v.offen = v.feder.schritt(dt); if (v.offen > 1.22) { v.offen = v.feder.x = 1.22; v.feder.v *= -.35; } if (v.offen < 0) { v.offen = v.feder.x = 0; v.feder.v = 0; }   // die Tür schwingt über, stößt an und federt nach
       v.wackel = Math.max(0, v.wackel - dt);
       const w = v.offen * 1.95 + (v.wackel > 0 ? Math.abs(Math.sin(t * 24)) * .26 * v.wackel : 0);
       v.angel.rotation.y = v.links ? -w : w;
@@ -2822,12 +3010,17 @@ if (rahmen) {
     // Kamera: alle Schränke passen ins Bild; erwischt man sich, schwenkt sie zur Tür, durch die Anke kommt
     const hoch = kamera.aspect < .8, fov = hoch ? 58 : 42, halb = Math.tan(fov * Math.PI / 360);
     const zurTuer = BU.erwischt || BU.intro > 1;          // die letzte Sekunde des Vorspanns schwenkt schon zu den Schränken, sonst sind sie zu Beginn halb aus dem Bild
-    const zielX = zurTuer ? 2.3 : 0, breite = (zurTuer ? 5.8 : BU.breite) + .5;
-    BU.kamX += (zielX - BU.kamX) * Math.min(1, dt * 2.5);
-    const abstand = Math.max(1.55 / halb, (breite / 2) / (halb * kamera.aspect));
+    // Vorspann: Anke groß vor der Tür. Erwischt: Anke und das Versteck zusammen im Bild
+    const zielX = !zurTuer ? 0 : BU.erwischt ? 1.1 : 2.45, breite = !zurTuer ? BU.breite + .4 : BU.erwischt ? 5 : 2.3;
+    BU.kamX = BU.intro > 2.9 ? zielX : BU.kamX + (zielX - BU.kamX) * Math.min(1, dt * 3.4);
+    const soll = Math.max(1.55 / halb, (breite / 2) / (halb * kamera.aspect)); BU.kamA = BU.intro > 2.9 ? soll : BU.kamA + (soll - BU.kamA) * Math.min(1, dt * 3.4); const abstand = BU.kamA;
     kamera.position.set(BU.kamX + Math.sin(t * .3) * .08, 1.25, -.96 + abstand);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .4; }
     kamera.lookAt(BU.kamX, 1.12, -.96);
+    // Ankes Schreibtisch liegt vorn quer im Bild, der Kaffee dampft
+    bTisch.visible = hoch; bTisch.position.set(BU.kamX, .56, kamera.position.z - 1.62);
+    if (hoch && zustand === "laeuft") F.spur("kaffee", "rauch", { x: BU.kamX - .37, y: .78, z: kamera.position.z - 1.42 }, dt, 5, { farbe: "#ffffff", zahl: 1, gross: .22, deck: .25, kraft: .25, hoch: 1 });
+    BW.schritt(dt, t);
     kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix();
     himmelKugel.position.copy(kamera.position); sonneZeigen();
     sonneDrehen(0, 1, true); schattenNachfuehren(0, 0);
@@ -2843,44 +3036,35 @@ if (rahmen) {
   const SL = { an: false, schritte: [], k: 0, warte: 0, halten: 0, idx: 0, zuletzt: [] };
   let slotUI = null;
   function slotStart() {
-    if (!slotUI) {
-      slotUI = document.createElement("div"); slotUI.className = "slot"; slotUI.hidden = true;
-      slotUI.innerHTML = `<div class="sl-karte"><p class="sl-titel">🎰 Sonderlevel!</p><div class="sl-fenster"><div class="sl-zeile sl-vor"></div><div class="sl-zeile sl-jetzt"></div><div class="sl-zeile sl-nach"></div></div></div>`;
-      blende.after(slotUI);
-    }
-    const n = SLOT_LEVEL.length, wahlen = SLOT_LEVEL.map((l, i) => i).filter(i => !SL.zuletzt.includes(SLOT_LEVEL[i][0]) && (!ZL.spaet.includes(SLOT_LEVEL[i][0]) || ZL.alle[SLOT_LEVEL[i][0]]));
+    if (!slotUI) { slotUI = UE.walze.el; blende.after(slotUI); }
+    const n = SLOT_LEVEL.length, wahlen = SLOT_LEVEL.map((l, i) => i).filter(i => !SL.zuletzt.includes(SLOT_LEVEL[i][0]) && (!ZL.spaet.includes(SLOT_LEVEL[i][0]) || ZL.alle[SLOT_LEVEL[i][0]]) && (HL.da || !["folie", "duell"].includes(SLOT_LEVEL[i][0])));
     const ziel = wahlen[Math.floor(Math.random() * wahlen.length)], N = 12 + Math.floor(Math.random() * n);
     // Schrittzeiten: erst schnell, dann immer langsamer; die Walze startet so, dass sie genau auf dem Ziel stehen bleibt
     SL.schritte = Array.from({ length: N }, (_, k) => .05 + .32 * Math.pow((k + 1) / N, 3));
     Object.assign(SL, { an: true, k: 0, warte: SL.schritte[0], halten: 0, idx: ((ziel - N) % n + n) % n, ziel });
-    slotUI.hidden = false; slotUI.classList.remove("fertig"); slotZeigen();
-    meldung(`${FL.ab.toLocaleString("de-DE")} Punkte!`, "Welches Sonderlevel kommt jetzt?");
+    UE.walze.auf(SLOT_LEVEL.map(l => l[0]), SLOT_LEVEL[ziel][0], `${FL.ab.toLocaleString("de-DE")} Punkte!`); slotZeigen();
   }
-  function slotZeigen() {
-    const n = SLOT_LEVEL.length, txt = (i) => { const l = SLOT_LEVEL[((i % n) + n) % n]; return `<span>${l[1]}</span> ${l[2]}`; };
-    slotUI.querySelector(".sl-vor").innerHTML = txt(SL.idx - 1);
-    slotUI.querySelector(".sl-jetzt").innerHTML = txt(SL.idx);
-    slotUI.querySelector(".sl-nach").innerHTML = txt(SL.idx + 1);
-    const f = slotUI.querySelector(".sl-fenster"); f.classList.remove("dreh"); void f.offsetWidth; f.classList.add("dreh");
+  function slotZeigen() {                                // die Walze läuft stufenlos durch die Schrittzeiten
+    const s = SL.schritte[SL.k] || 1; UE.walze.zeigen(SL.idx + 1 - Math.max(0, SL.warte) / s, 1 / s);
   }
   function slotSchritt(dt) {
     if (SL.halten) {
-      SL.halten -= dt;
+      SL.halten -= dt; UE.walze.rast(SL.idx, 1.1 - SL.halten);
       if (SL.halten <= 0) {
         SL.an = false; slotUI.hidden = true;
         const art = SLOT_LEVEL[SL.ziel][0]; FL.naechsteArt = art; SL.zuletzt = [...SL.zuletzt, art].slice(-6);
         FL.abflug = .001; T.abflug();
-        meldung(SLOT_LEVEL[SL.ziel][1] + " " + SLOT_LEVEL[SL.ziel][2] + "!", art === "folie" ? "Rolle bereit: Fröbelinchen wird eingepackt!" : art === "buero" ? "Wo ist Fröbelinchen? Anke weiß es …" : art === "pfeile" ? "Anja schnappt sich den Pfeil-Blaster …" : ZL.alle[art] ? ZL.alle[art].ansage : art === "pulli" ? "Aylin zieht den weißen Pulli an …" : art === "duell" ? `${JAGD()} fordert ${NAME()} zur Kissenschlacht heraus!` : art === "wasser" ? `${NAME()} springt ins Boot …` : `${NAME()} steigt ins Flugzeug …`);
       }
       return;
     }
     SL.warte -= dt;
     while (SL.warte <= 0 && SL.k < SL.schritte.length) {
-      SL.idx++; SL.k++; T.spur(); slotZeigen();
-      if (SL.k === 3 || SL.k === 6) leuteBauen(SLOT_LEVEL[SL.ziel][0], true);   // die Strecke steht hier still, ein kurzer Aufenthalt fällt nicht auf
-      if (SL.k >= SL.schritte.length) { SL.halten = 1.1; slotUI.classList.add("fertig"); T.booster(); break; }
+      SL.idx++; SL.k++; T.spur();
+      if (SL.k > 1 && SL.k < 9) leuteBauen(SLOT_LEVEL[SL.ziel][0], true);   // die Strecke steht hier still, ein kurzer Aufenthalt fällt nicht auf
+      if (SL.k >= SL.schritte.length) { SL.halten = 1.1; T.booster(); UE.walze.rast(SL.idx, 0); return; }
       SL.warte += SL.schritte[SL.k];
     }
+    slotZeigen();
   }
 
   // ---------- Sonderphase: Pfeil-Duell ----------
@@ -2895,12 +3079,12 @@ if (rahmen) {
   const PF_SPRUECHE = ["Daneben!", "Hihi, verfehlt!", "Zu langsam, Anja!", "Hier bin ich!", "Nicht getroffen!"];
   const PF_TREFFER = ["Au! Mitten auf die Stirn!", "Kopftreffer!", "Plopp! Der klebt!", "Volltreffer!", "Genau ins Haar!"];
   let pfeilV, pfeilZ, pfKopf;   // Hilfsvektoren, angelegt in pfeileAufbauen (THREE ist vorher noch nicht geladen)
-  let PW = null, pBuehne = null, pGarten = null, pAnja = null, pAylin = null, pBlaster = null, pfeileUI = null, pKreuz = null, pStrahl = null, pPfeile = [];
+  let PW = null, pBuehne = null, pGarten = null, pAnja = null, pAylin = null, pBlaster = null, pSicht = null, pTresen = null, pStoss = null, pfeileUI = null, pKreuz = null, pStrahl = null, pPfeile = [];
   function pfeileAufbauen(pm) {
     PW = pm.pfeilWelt(THREE, W, handy); pfeilV = new THREE.Vector3(); pfeilZ = new THREE.Vector3(); pfKopf = new THREE.Vector3();
     pBuehne = new THREE.Group(); pBuehne.visible = false; szene.add(pBuehne);
     pGarten = PW.buehne(); pBuehne.add(pGarten.gruppe);
-    pBlaster = PW.blaster();
+    pBlaster = PW.blaster(); pSicht = PW.blaster(); pTresen = PW.tresen(); pTresen.position.set(.1, 1.17, .02); pBuehne.add(pSicht.gruppe, pTresen);   // pBlaster in Anjas Hand gibt die Flugbahn vor, pSicht ist hochkant groß im Vordergrund
     pfeileUI = document.createElement("div"); pfeileUI.className = "folie pfeile"; pfeileUI.hidden = true;
     pfeileUI.innerHTML = `<div class="fo-kopf"><div class="fo-balken"><i></i><span></span></div><div class="fo-zeit">30</div></div><p class="fo-tipp" aria-hidden="true"><span>${handy ? "Tipp auf Aylin, um zu schießen" : "Zielen mit der Maus, Klick schießt (oder ← → und ↑)"}</span></p>`;
     blende.after(pfeileUI);
@@ -2911,15 +3095,16 @@ if (rahmen) {
     blende.after(pKreuz);
   }
   function pfeileStart() {
+    ruhelage();
     PF.an = true; FL.art = "pfeile";
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
     spieler.gruppe.visible = false; blase.visible = false;
-    pBuehne.visible = true;
-    leuteBauen("pfeile");
+    leuteBauen("pfeile"); pBuehne.visible = true;
     pAnja.gruppe.position.set(-1.25, 0, .3); pAnja.gruppe.rotation.set(0, 0, 0);
     pAnja.gruppe.traverse(o => { if (o.isMesh) o.castShadow = kamera.aspect >= .8; });   // hochkant steht Anja neben dem Bild, ihr Schatten auch
+    if (!pAylin.schlicht) { pAylin.schlicht = true; BW.R.einfacherSchatten(pAylin, 1.7); pStoss = F.feder(240, 11); }
     for (const p of pPfeile) { if (p.mesh.parent) p.mesh.parent.remove(p.mesh); }
     pPfeile = [];
     Object.assign(PF, { zeit: 0, intro: 2.2, ende: 0, ausblenden: 0, kopf: 0, koerper: 0, schuesse: 0, magazin: 6, laden: 0, pause: 0,
@@ -2949,7 +3134,7 @@ if (rahmen) {
     pfeileUI.querySelector(".fo-zeit").textContent = Math.ceil(rest);
     pfeileUI.querySelector(".fo-balken i").style.transform = `scaleX(${Math.min(1, PF.kopf / PF_ZIELE[Math.min(PF.stufe, 1)])})`;
     const pf = PF.ende ? "" : PF.laden ? " · lädt nach …" : " · " + "●".repeat(PF.magazin) + "○".repeat(6 - PF.magazin);
-    pfeileUI.querySelector(".fo-balken span").textContent = `🎯 ${PF.stufe < 2 ? PF.kopf + " von " + PF_ZIELE[PF.stufe] : PF.kopf + " Kopftreffer"}${pf}`;
+    symbolText(pfeileUI.querySelector(".fo-balken span"), `🎯 ${PF.stufe < 2 ? PF.kopf + " von " + PF_ZIELE[PF.stufe] : PF.kopf + " Kopftreffer"}${pf}`);
     pfeileUI.querySelector(".fo-tipp").style.opacity = PF.kopf ? 0 : "";   // nach dem ersten Kopftreffer ist klar, wie es geht
     pfeileUI.classList.toggle("eilig", rest < 6 && !PF.ende);
   }
@@ -2991,8 +3176,11 @@ if (rahmen) {
     const weg = pfeilZ.clone().sub(pfeilV), dauer = weg.length() / 21;
     const v = weg.divideScalar(dauer); v.y += .5 * 5 * dauer;
     const sp = PW.spur(); sp.scale.setScalar(.6); m.add(sp);
-    pPfeile.push({ mesh: m, v, fliegt: true, alt: 0, liegt: 0, spur: sp });
-    funkeln(pfeilV, "#ffd23f", handy ? 3 : 5);
+    const p = { mesh: m, v, fliegt: true, alt: 0, liegt: 0, spur: sp, ort: m.position.clone(), versatz: null, t: 0 }; pPfeile.push(p);
+    // Die Flugbahn beginnt wie immer bei Anja, zu sehen ist der Pfeil ab der Mündung im Vordergrund und schwenkt unterwegs ein
+    if (pSicht.gruppe.visible) { pSicht.muendung.getWorldPosition(pfKopf); p.versatz = pfKopf.clone().sub(pfeilV); m.position.copy(pfKopf); pfeilV.copy(pfKopf); }
+    for (const b of [pBlaster, pSicht]) b.schuss();
+    F.stoss("rauch", pfeilV, { farbe: "#ffffff", zahl: 2, gross: .16, deck: .3 }); F.stoss("strahl", pfeilV, { farbe: ["#ffe08a", "#ffb45a"], zahl: 6, gross: .5 }); F.stups(-.25);
     if (PF.magazin <= 0) PF.laden = 1.3;   // steht im Balken
     T.ducken(); wackeln = Math.max(wackeln, .06); pfeileAnzeige();
   }
@@ -3039,14 +3227,14 @@ if (rahmen) {
     const d = pGarten.deckungen;
     for (const p of pPfeile) {
       if (!p.fliegt) { if (p.spur) { p.mesh.remove(p.spur); p.spur = null; } if (p.liegt) { p.liegt -= dt; if (p.liegt <= 0 && p.mesh.parent) p.mesh.parent.remove(p.mesh); } continue; }
-      const alt = p.mesh.position.clone();
+      p.mesh.position.copy(p.ort); const alt = p.ort.clone();
       p.v.y -= 5 * dt; p.mesh.position.addScaledVector(p.v, dt);
       const pos = p.mesh.position;
       pfKopf.copy(pos).add(p.v); p.mesh.lookAt(pfKopf);
       // durch die Ebene der Kartons?
       if (alt.z > pGarten.DZ + .4 && pos.z <= pGarten.DZ + .4) {
         const k = (alt.z - (pGarten.DZ + .4)) / (alt.z - pos.z), x = alt.x + (pos.x - alt.x) * k, y = alt.y + (pos.y - alt.y) * k;
-        if (d.some(c => Math.abs(x - c.x) < c.b / 2 && y < c.h)) { pos.set(x, y, pGarten.DZ + .42); p.fliegt = false; p.liegt = 2.5; T.spur(); pfeilDaneben(); continue; }
+        if (d.some(c => Math.abs(x - c.x) < c.b / 2 && y < c.h)) { pos.set(x, y, pGarten.DZ + .42); p.fliegt = false; p.liegt = 2.5; T.spur(); const c = d.findIndex(c => Math.abs(x - c.x) < c.b / 2 && y < c.h); PW.treffer(c, x); F.stoss("krume", pos, { farbe: ["#e8b070", "#fff0d0", "#c98850"], zahl: 6, gross: .8 }); F.ring(pos, { farbe: "#ffe8c0", von: .05, bis: .35, dauer: .25, stehend: true }); F.ruck(.1); pfeilDaneben(); continue; }
       }
       // durch die Ebene, auf der Aylin läuft?
       if (alt.z > pGarten.AZ + .1 && pos.z <= pGarten.AZ + .1) {
@@ -3056,7 +3244,8 @@ if (rahmen) {
         if (Math.hypot(x - pfKopf.x, y - pfKopf.y) < PF_KOPF) { pos.set(x, y, pGarten.AZ + .12); pAylin.kopf.attach(p.mesh); p.fliegt = false; p.klebt = true; const kl = pPfeile.filter(q => q.klebt && q.mesh.parent); if (kl.length > 4) kl[0].mesh.parent.remove(kl[0].mesh); pfeilKopf(); continue; }
         if (Math.abs(x - PF.ax) < .25 && y > .85 + unten && y < 1.5 + unten) { pos.set(x, y, pGarten.AZ + .1); p.fliegt = false; p.liegt = .6; pfeilKoerper(); continue; }
       }
-      if (pos.y < .03 || pos.z < -14) { pos.y = Math.max(.03, pos.y); p.fliegt = false; p.liegt = 2; if (pos.z > pGarten.AZ) pfeilDaneben(); }
+      p.ort.copy(pos); if (p.versatz) { p.t += dt; const k = Math.max(0, 1 - p.t / .26); pos.addScaledVector(p.versatz, k * k * (3 - 2 * k)); if (!k) p.versatz = null; }
+      if (p.ort.y < .03 || p.ort.z < -14) { pos.copy(p.ort); pos.y = Math.max(.03, pos.y); p.fliegt = false; p.liegt = 2; if (pos.z > pGarten.AZ) pfeilDaneben(); }
     }
     if (pPfeile.length > 40) pPfeile = pPfeile.filter(p => p.mesh.parent);
   }
@@ -3070,7 +3259,8 @@ if (rahmen) {
     else if (PF.feier <= PF.zeit) meldung(PF_TREFFER[Math.floor(Math.random() * PF_TREFFER.length)], `+${p} Punkte · +1 ★`);
     pfeilZahl(`+${p}`, "#ffd23f");
     pKreuz.animate([{ transform: pKreuz.style.transform + " scale(1.7)", borderColor: "#ffd23f" }, { transform: pKreuz.style.transform + " scale(1)" }], { duration: 350, easing: "ease-out" });
-    pfKopf.set(PF.ax, 1.8 - PF.tief, pGarten.AZ); for (const f of ["#ff7a1a", "#ffd23f"]) funkeln(pfKopf, f, 6);
+    pfKopf.set(PF.ax, 1.8 - PF.tief, pGarten.AZ + .35); F.stoss("stern", pfKopf, { farbe: ["#ffd23f", "#fff2a8", "#ff9a4a"], zahl: 10, gross: 1.5, kraft: 1.3 }); F.stoss("strahl", pfKopf, { farbe: "#fff0b0", zahl: 8, gross: 1.3 }); F.ring(pfKopf, { farbe: "#ffe08a", von: .1, bis: 1.0, dauer: .4, stehend: true });
+    F.ruck(.34); F.stups(.55); pStoss.v = -5.5; PW.jubel(); if (PF.kopf % 3 === 0) F.konfetti(pfKopf, { zahl: 26 });
     pfeileAnzeige(); hudZeigen();
   }
   // schwebende Punktzahl über Aylins Kopf
@@ -3101,7 +3291,7 @@ if (rahmen) {
     const t = performance.now() / 1000;
     // Aylin: Lage, Blickrichtung, Laufen, Winken, Kopf halten
     const ay = pAylin, renn = PF.plan === "rennen";
-    ay.gruppe.position.set(PF.ax, -PF.tief, pGarten.AZ);
+    ay.gruppe.position.set(PF.ax, -PF.tief, pGarten.AZ); { const q = pStoss.schritt(dt); ay.gruppe.scale.set(1 - q * .5, 1 + q, 1 - q * .5); }   // ein Treffer staucht sie kurz
     const blick = renn ? (PF.nach > PF.ax ? -Math.PI / 2 : Math.PI / 2) : Math.PI;
     ay.gruppe.rotation.y += (blick - ay.gruppe.rotation.y) * Math.min(1, dt * 10);
     if (ay.beine) ay.beine.forEach((b, i) => {
@@ -3133,19 +3323,26 @@ if (rahmen) {
     pfeilZ.set(zx, zy, az); pBlaster.gruppe.lookAt(pfeilV.multiplyScalar(2).sub(pfeilZ));   // die Mündung zeigt nach -z
     // Kamera über Anjas rechter Schulter
     // Bildausschnitt: die Kartonreihe füllt die Bildbreite (am Handy hochkant wird so nichts verschenkt)
-    const hoch = kamera.aspect < .8, kz = hoch ? 1.9 : 2.7, rand = pGarten.deckungen[2].x + .9;
+    const hoch = kamera.aspect < .8, kz = hoch ? 1.9 : 2.7, rand = pGarten.deckungen[2].x + (hoch ? .62 : .9);
     const fov = Math.max(38, Math.min(80, 2 * Math.atan(rand / (kz - pGarten.DZ) / kamera.aspect) * 180 / Math.PI));
     kamera.position.set((hoch ? .1 : .25) + Math.sin(t * .4) * .04, hoch ? 2.3 : 2.4, kz);
     if (hoch) pAnja.gruppe.position.set(-.85, 0, .75); else pAnja.gruppe.position.set(-1.25, 0, .3);   // hochkant steht Anja näher an der Bildmitte
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .4; }
     kamera.lookAt(0, 1.25, az);
     kamera.fov += (fov - kamera.fov) * Math.min(1, dt * 6); kamera.updateProjectionMatrix();
+    pAnja.gruppe.visible = pBlaster.gruppe.visible = !hoch; pSicht.gruppe.visible = pTresen.visible = hoch;
+    { const l = PF.laden / 1.3, b = hoch ? pSicht : pBlaster; b.schritt(dt, PF.magazin, l); }
+    if (hoch) {                                          // rechts unten vor der Kamera, die Mündung folgt dem Ziel
+      kamera.updateMatrixWorld(); const g = pSicht.gruppe, ein = Math.max(0, PF.intro - 1.4) / .8;
+      kamera.localToWorld(pfeilV.set(.175 + Math.sin(t * 1.3) * .004, -.56 - ein * ein * .7 + Math.sin(t * 1.9) * .005, -1.36)); g.position.lerp(pfeilV, ein ? 1 : Math.min(1, dt * 30));
+      pfeilZ.set(zx, zy, az); PF.vz = (PF.vz || pfeilZ.clone()).lerp(pfeilZ, Math.min(1, dt * 16)); g.lookAt(pfeilV.copy(g.position).multiplyScalar(2).sub(PF.vz)); g.scale.setScalar(1.12);
+    }
     // Fadenkreuz auf den Zielpunkt legen
     pfKopf.set(zx, zy, az).project(kamera);
     const rect = renderer.domElement.getBoundingClientRect(), hr = pKreuz.parentElement.getBoundingClientRect();
     pKreuz.style.transform = `translate(${rect.left - hr.left + (pfKopf.x + 1) / 2 * rect.width}px, ${rect.top - hr.top + (1 - pfKopf.y) / 2 * rect.height}px)`;
     pKreuz.style.opacity = PF.laden || PF.ende || PF.intro > 0 ? .35 : 1;
-    PW.schritt(t);
+    PW.schritt(t, dt, PF.ax);
     himmelKugel.position.copy(kamera.position); sonneZeigen();
     sonneDrehen(0, 1, true); schattenNachfuehren(0, -4);
     W.animieren(t); lichtSchritt(dt); sonderLicht("garten");
@@ -3163,6 +3360,7 @@ if (rahmen) {
     lauf: 0, au: 0, nies: 0, spruch: 0, reif: 0, hoch: false, tasten: false, zielX: 0, jury: 0, eile: 0, frei: [0, 1], abst: .42, stufe: 0, feier: 0, wuerfe: 0, serie: 0, nah: 0 };
   const PU_ZIELE = [12, 16], PU_PLATZ = .085, PU_PATZER = 1.2;   // Teile auf dem Pulli, Mindestabstand zwischen zwei Teilen (m), Wartezeit nach einem Fehlwurf (s)
   const PU_GEWICHT = { stern: 3, kugel: 3, bommel: 3, glocke: 2, auge: 2.5, schleife: 2, lametta: 2, reif: 1.1, fisch: 1.3, socke: 1.2, ente: 1.2, glitzer: .9 };
+  const PU_SPUR = { glitzer: ["#e0a0ff", "#ffd23f", "#ff8ad0"], bommel: "#ffb0c8", fisch: "#ffc868", socke: "#ff8a94", ente: "#ffe25a", schleife: "#ffb0d0" };
   const PU_DEKO = ["Ooh, schick!", "Halt, das kitzelt!", "Mehr, mehr!", "Passt das zu meinen Schuhen?", "Wie im Modemagazin!"];
   const PU_UNSINN = { fisch: "Ist das ein Fischstäbchen?!", socke: "Eine Socke? Wessen Socke?!", ente: "Quietsch! Die Ente bleibt!" };
   const PU_DANEBEN = ["Daneben!", "Hihi, zu langsam!", "Ich bin ein Model, ich bewege mich!", "Knapp vorbei!"];
@@ -3203,19 +3401,19 @@ if (rahmen) {
   }
   function pulliReihe() {
     while (uReihe.length < 6) {
-      const art = pulliArt(), m = UW.bastelteil(art); m.scale.setScalar(PU.hoch ? .85 : 1);
+      const art = pulliArt(), m = UW.bastelteil(art); m.scale.setScalar(PU.hoch ? .95 : 1);
       const x = Math.min(-uReihe.length * PU.abst, uReihe.length ? uReihe[uReihe.length - 1].mesh.position.x - PU.abst : 0);
       m.position.set(uReihe.length ? x : 0, .075, 0); m.rotation.y = art === "ente" ? -.5 : 0; uBand.gruppe.add(m); uReihe.push({ art, mesh: m });
     }
   }
   function pulliStart() {
+    ruhelage();
     PU.an = true; FL.art = "pulli";
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
     schattenF.visible = schattenA.visible = false; anja.gruppe.visible = false; sternchen.forEach(st => { st.visible = false; });
     spieler.gruppe.visible = false; blase.visible = false;
-    uBuehne.visible = true;
-    leuteBauen("pulli");
+    leuteBauen("pulli"); uBuehne.visible = true;
     for (const t of uTeile) { if (t.mesh.parent) t.mesh.parent.remove(t.mesh); UW.aufraeumen(t.mesh); }
     for (const r of uReihe) { uBand.gruppe.remove(r.mesh); UW.aufraeumen(r.mesh); }
     uTeile = []; uReihe = [];
@@ -3246,7 +3444,7 @@ if (rahmen) {
     const rest = Math.max(0, PU.dauer - PU.zeit), n = uReihe[0] ? UW.ARTEN[uReihe[0].art] : null;
     pulliUI.querySelector(".fo-zeit").textContent = Math.ceil(rest);
     pulliUI.querySelector(".fo-balken i").style.transform = `scaleX(${Math.min(1, PU.teile / PU_ZIELE[Math.min(PU.stufe, 1)])})`;
-    pulliUI.querySelector(".fo-balken span").textContent = `👕 ${PU.stufe < 2 ? PU.teile + " von " + PU_ZIELE[PU.stufe] : PU.teile + " Teile"}` + (n && !PU.ende ? ` · ${n[1]} ${n[0]}` : "");
+    symbolText(pulliUI.querySelector(".fo-balken span"), `👕 ${PU.stufe < 2 ? PU.teile + " von " + PU_ZIELE[PU.stufe] : PU.teile + " Teile"}` + (n && !PU.ende ? ` · ${n[1]} ${n[0]}` : ""));
     pulliUI.querySelector(".fo-tipp").style.opacity = handy || PU.teile ? 0 : "";   // am Handy zeigt der Finger auf Aylin, was zu tun ist
     pulliUI.classList.toggle("eilig", rest < 6 && !PU.ende);
   }
@@ -3314,7 +3512,7 @@ if (rahmen) {
       const q = h.knochen.getWorldQuaternion(new THREE.Quaternion()).invert();
       Object.assign(f, { knochen: h.knochen, zone: h.zone, lokal: h.knochen.worldToLocal(h.punkt.clone()), nLokal: h.n.clone().applyQuaternion(q) });
     }
-    uTeile.push(f);
+    uTeile.push(f); f.mass = m.scale.x; f.dreh = zufall(-1, 1) > 0 ? 1 : -1; UW.stoss(); F.stoss("glitzer", m.position, { farbe: ["#ffe08a", "#ffffff"], zahl: 5, gross: .35, kraft: .4 });
     PU.pause = .6; PU.wuerfe++; T.ducken(); pulliAnzeige();
   }
   function pulliSpruch(text, immer) {
@@ -3336,7 +3534,7 @@ if (rahmen) {
       m.parent.remove(m); UW.aufraeumen(m); f.fliegt = false; f.weg = true;
       const g = UW.glitzer(handy ? 70 : 140, .15); g.position.copy(h.punkt).addScaledVector(h.n, .006); g.lookAt(uV.copy(g.position).add(h.n)); uBuehne.add(g); h.knochen.attach(g);
       uTeile.push({ mesh: g, art: "staub", fliegt: false, klebt: true });
-      for (const c of ["#c06bff", "#ffd23f", "#ff7aa2"]) funkeln(h.punkt, c, 5);
+      F.stoss("glitzer", h.punkt, { farbe: ["#c06bff", "#ffd23f", "#ff7aa2", "#ffffff", "#7fd3ff"], zahl: 42, gross: .8, kraft: 1.1 }); F.stoss("rauch", h.punkt, { farbe: ["#e8b0ff", "#ffc0e0"], zahl: 6, gross: .5, deck: .5 }); F.ring(h.punkt, { farbe: "#f0b8ff", von: .1, bis: .9, dauer: .45, stehend: true }); F.ruck(.35); F.stups(.5);
       PU.zaehl.glitzer = (PU.zaehl.glitzer || 0) + 1; PU.nies = 1.3; punkte += 80; PU.serie++; if (h.zone === "pulli") pulliZaehlen();
       uGlanz.hidden = false; uGlanz.getAnimations().forEach(a => a.cancel());
       uGlanz.animate([{ opacity: 0, transform: "scale(1.15)" }, { opacity: .9, transform: "scale(1)", offset: .15 }, { opacity: 0, transform: "scale(.98) translateY(30px)" }], { duration: 1800, easing: "ease-out" }).onfinish = () => { uGlanz.hidden = true; };
@@ -3358,7 +3556,8 @@ if (rahmen) {
       m.scale.setScalar(1.25);
       m.position.copy(h.punkt).addScaledVector(h.n, art === "kugel" || art === "bommel" || art === "ente" || art === "glitzer" ? .03 : .01);
       m.lookAt(uV.copy(m.position).add(h.n)); if (art === "lametta" || art === "glocke") m.rotation.z = 0;
-      h.knochen.attach(m);
+      h.knochen.attach(m); f.ruhe = m.scale.clone(); f.feder = F.feder(300, 11); f.feder.v = -13;
+      F.ring(h.punkt, { farbe: "#fff0b0", von: .04, bis: .26, dauer: .28, stehend: true }); F.stoss("krume", h.punkt, { farbe: PU_SPUR[art] || ["#ffd23f", "#fff4c0"], zahl: 6, gross: .35, kraft: .55 }); F.ruck(.1); F.stups(.18);
       if (h.zone === "gesicht") { p = 100; oben = "Drittes Auge!"; pulliSpruch("Jetzt hab ich drei Augen!", true); }
       else if (h.zone === "haar") { p = 30; oben = "Haarschmuck!"; pulliSpruch("Schick, im Haar!"); }
       else if (h.zone === "hose") { p = 15; oben = "Auch die Hose?"; pulliSpruch("Die Hose war nicht abgemacht!"); }
@@ -3395,11 +3594,15 @@ if (rahmen) {
         if (f.knochen) f.ziel = f.knochen.localToWorld(f.lokal.clone());
         f.mesh.position.lerpVectors(f.von, f.ziel, k); f.mesh.position.y += Math.sin(k * Math.PI) * .3;
         f.mesh.rotation.y += dt * 9; f.mesh.rotation.x += dt * 4;
+        { const s = Math.sin(k * Math.PI), a = f.mass * (1 + s * .35); f.mesh.scale.set(a * (1 - s * .18), a * (1 + s * .22), a * (1 - s * .18)); }   // streckt sich im Flug
+        F.spur("wurf", "glitzer", f.mesh.position, dt, 34, { farbe: PU_SPUR[f.art] || "#ffe08a", gross: .3, kraft: .2 });
         if (k >= 1) {
           const h = f.knochen ? { punkt: f.ziel.clone(), n: f.nLokal.clone().applyQuaternion(f.knochen.getWorldQuaternion(new THREE.Quaternion())), zone: f.zone, knochen: f.knochen } : pulliTreffer(f.nx, f.ny);
           if (h && h.punkt.distanceTo(f.ziel) < .35) pulliLanden(f, h);
           else { f.fliegt = false; f.faellt = true; f.v = uV.copy(f.ziel).sub(f.von).normalize().multiplyScalar(2.5).clone(); PU.serie = 0; PU.pause = PU_PATZER; if (!PU.ende && Math.random() < .5) pulliSpruch(PU_DANEBEN[Math.floor(Math.random() * PU_DANEBEN.length)]); }
         }
+      } else if (f.feder) {                                // gelandet: platt gedrückt, dann nachfedern
+        const q = f.feder.schritt(dt); f.mesh.scale.set(f.ruhe.x * (1 - q * .6), f.ruhe.y * (1 - q * .6), f.ruhe.z * (1 + q)); if (Math.abs(q) + Math.abs(f.feder.v) < .01) { f.mesh.scale.copy(f.ruhe); f.feder = null; }
       } else if (f.faellt) {
         f.v.y -= 9 * dt; f.mesh.position.addScaledVector(f.v, dt); f.mesh.rotation.z += dt * 6;
         const p = f.mesh.position, aufSteg = Math.abs(p.x) < uSaal.steg + .45 && Math.abs(p.z - uSaal.AZ) < .5, y = (aufSteg ? uSaal.LH : 0) + .03;
@@ -3455,6 +3658,7 @@ if (rahmen) {
       r.mesh.rotation.y += dt * (i === 0 ? 1.6 : .4);
     });
     if (lauft) uBand.bild.offset.x -= dt * 4.8;
+    UW.bandSchritt(dt, lauft); if (UW.technik.kiste) UW.technik.kiste.position.x = PU.hoch ? .40 : .78; const vorn = uReihe[0]; if (vorn) { const b = PU.hoch ? .95 : 1, z = Math.abs(vorn.mesh.position.x) < .06 ? 1.22 + Math.sin(performance.now() / 210) * .05 : 1; vorn.mesh.scale.setScalar(vorn.mesh.scale.x + (b * z - vorn.mesh.scale.x) * Math.min(1, dt * 12)); }   // das nächste Teil wird groß
     uBand.pfeil.visible = PU.pause <= 0 && PU.zeit < PU.dauer;   // weg, solange nach einem Fehlwurf nichts geworfen werden kann
     uBand.pfeil.position.y = .2 + Math.sin(performance.now() / 160) * .025;
   }
@@ -3524,7 +3728,7 @@ if (rahmen) {
     // Kamera vor dem Laufsteg; der Bildausschnitt reicht so weit, wie Aylin läuft
     // Beim Finale fährt sie an den Pulli heran, das Fließband sinkt aus dem Bild
     PU.nah += ((PU.ende || PU.ausblenden ? 1 : 0) - PU.nah) * Math.min(1, dt * 2.5);
-    const hoch = PU.hoch, nah = PU.nah, abst = hoch ? 2.5 : 2.4, ky = LH + 1.45, kz = AZ + abst, weite = (hoch ? .6 : 1) + .4;
+    const hoch = PU.hoch, nah = PU.nah, abst = hoch ? 2.5 : 3.1, ky = LH + 1.45, kz = AZ + abst, weite = (hoch ? .6 : 1.35) + .4;   // quer: weiter weg, damit Aylin samt Kopf unter die Anzeige passt
     const fov = Math.max(40, Math.min(80, 2 * Math.atan(weite * (1 - nah * (hoch ? .4 : .25)) / abst / kamera.aspect) * 180 / Math.PI));
     kamera.position.set(Math.sin(t * .4) * .03, ky - nah * .1, kz - nah * .3);
     if (wackeln > 0) { wackeln = Math.max(0, wackeln - dt); kamera.position.x += (Math.random() - .5) * wackeln * .4; }
@@ -3534,7 +3738,7 @@ if (rahmen) {
     const halb = kamera.fov / 2 * Math.PI / 180, runter = Math.atan(.3 / abst) + halb * .66, bd = hoch ? 1.15 : 1.2;
     uBand.gruppe.position.set(0, ky - Math.tan(runter) * bd - .1 - nah * 1.2, kz - bd); uBand.gruppe.visible = nah < .9;
     // Hinweis „Tipp auf Aylin!“: bis zum ersten Treffer; nach 5 Sekunden ohne Treffer zeigt er eine freie Stelle
-    const zeigen = !PU.ende && !PU.ausblenden && (PU.teile === 0 || PU.zeit - PU.getroffen > 5) && pl !== "dreh";
+    const zeigen = zustand !== "aus" && !PU.ende && !PU.ausblenden && (PU.teile === 0 || PU.zeit - PU.getroffen > 5) && pl !== "dreh";
     if (zeigen) {
       if (PU.teile && uHinweis.hidden) PU.frei = pulliFrei();
       uHinweis.lastChild.textContent = PU.teile ? "Hier ist noch Platz!" : handy ? "Tipp auf Aylin!" : "Klick auf Aylin!";
@@ -3544,7 +3748,7 @@ if (rahmen) {
     }
     if (uHinweis.hidden === zeigen) uHinweis.hidden = !zeigen;
     // Zielring für die Tastatur
-    if (PU.tasten && !PU.ende) {
+    if (PU.tasten && !PU.ende && zustand !== "aus") {
       uKreuz.hidden = false; uZ.set(PU.zielX, LH + 1, AZ).project(kamera);
       const rect = renderer.domElement.getBoundingClientRect(), hr = uKreuz.parentElement.getBoundingClientRect();
       uKreuz.style.transform = `translate(${rect.left - hr.left + (uZ.x + 1) / 2 * rect.width}px, ${rect.top - hr.top + (1 - uZ.y) / 2 * rect.height}px)`;
@@ -3565,7 +3769,7 @@ if (rahmen) {
   function zusatzAufbauen(tm, wm) {
     const wo = new THREE.Vector3();
     zusatzK = {
-      THREE, W, FW, T, kamera, renderer, handy, zufall, funkeln, R, get spieler() { return spieler; },
+      THREE, W, FW, T, F, kamera, renderer, handy, zufall, funkeln, R, get spieler() { return spieler; },
       spielt: () => zustand === "laeuft" && !ZL.ende && !ZL.ausblenden && ZL.intro <= 0,
       lenkt: () => zustand === "laeuft" && !ZL.ende && !ZL.ausblenden,   // auch schon im Vorspann
       get ziel() { return zusatzZielwert(); }, get stufe() { return ZL.stufe; },   // aktuelles Ziel (nach dem ersten das zweite), geschaffte Ziele
@@ -3607,12 +3811,13 @@ if (rahmen) {
     const tat = (e) => { if (ZL.an && (e.type !== "pointermove" || e.buttons || (e.pointerType === "mouse" && !ZL.an.nurGedrueckt))) ZL.tat = true; };
     for (const n of ["pointerdown", "pointermove"]) huelle.addEventListener(n, tat); addEventListener("keydown", tat);
     // Farbenwind ist groß und kommt erst nach, wenn das Spiel steht; bis dahin lässt die Walze es aus
-    setTimeout(() => import("./lauf-wind.js?v=4").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
-    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=3"), import("./lauf-enten.js?v=3"), import("./lauf-burg.js?v=4")])
-      .then(([k, e, b]) => { ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); ZL.alle.burg = b.burg(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
+    setTimeout(() => import("./lauf-wind.js?v=5").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
+    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=4"), import("./lauf-enten.js?v=4")])
+      .then(async ([k, e]) => { await Promise.all([k.bereit, e.bereit]); ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
   }
   function zusatzBauen(id) { const L = ZL.alle[id]; ZL.fertig[id] = true; L.gruppe.visible = false; L.bauen(); szene.add(L.gruppe); return L; }
   function zusatzStart(id) {
+    ruhelage();
     const L = ZL.alle[id]; leuteBauen(id); FL.art = id; ZL.an = L;
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of [boden, ferneGruppe, W.luft]) o.visible = false;
@@ -3645,7 +3850,7 @@ if (rahmen) {
   }
   function zusatzAnzeige() {
     const rest = Math.max(0, ZL.an.dauer - ZL.zeit), setze = (e, s) => { if (e.textContent !== s) e.textContent = s; };
-    setze(zusatzUI.querySelector(".fo-zeit"), String(Math.ceil(rest))); setze(zusatzUI.querySelector(".fo-balken span"), ZL.an.anzeige());
+    setze(zusatzUI.querySelector(".fo-zeit"), String(Math.ceil(rest))); symbolText(zusatzUI.querySelector(".fo-balken span"), ZL.an.anzeige());
     zusatzUI.querySelector(".fo-balken i").style.transform = `scaleX(${ZL.an.ziele ? Math.min(1, ZL.an.wert() / zusatzZielwert()) : rest / ZL.an.dauer})`;   // der Balken füllt sich mit dem Ziel, die Zeit steht daneben
     zusatzUI.classList.toggle("eilig", rest < 6 && !ZL.ende);
     if (ZL.zeit > 6 && ZL.tat) zusatzUI.querySelector(".fo-tipp").style.opacity = 0;   // wer es verstanden hat, braucht den Tipp nicht mehr im Bild
@@ -3699,8 +3904,8 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=10");
-        DO.m = m.dorf({ THREE, W, LK, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
+        const m = await import("./lauf-dorf.js?v=11");
+        DO.m = m.dorf({ THREE, W, LK, F, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, bodenEcken: LS.welt.ecken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
       if (zustand !== "start" && zustand !== "aus") return;   // während des Ladens wurde schon losgelaufen
@@ -3710,23 +3915,22 @@ if (rahmen) {
       for (const ab of abschnitte) ab.gruppe.visible = false;
       for (const o of [spieler.gruppe, anja.gruppe, schattenF, schattenA, ...sternchen]) o.visible = false;
       LS.gabel.gruppe.visible = LS.spur.netz.visible = false; LS.sp.strecke = null; LS.sp.fahrt = LS.sp.rund = true; LK.streckeSetzen(DO.m.strecke, true); LK.LANDSCHAFTEN[0].sperre = DO.m.sperre;
+      LK.U.uBelag.value.set(1.05, 1, .92, 1.2); DO.dunst = LK.LANDSCHAFTEN[0].dichte; LK.LANDSCHAFTEN[0].dichte = .0065;   // warmes Pflaster und klare Luft, sonst wirkt der Platz neben den bunten Häusern grau
       const d = new Date(), std = d.getHours() + d.getMinutes() / 60; tagUhr = std >= 21 || std < 6 ? 120 : std >= 17 || std < 7.5 ? 73 : 20;   // Tageslicht nach der Uhr des Spielers
-      DO.m.auf();
+      DO.m.auf(); dorfWarm();
     } finally { DO.laedt = false; }
   }
   function dorfAus() {
     if (!DO.an) return;
-    DO.an = false; DO.m.zu(); rahmen.classList.remove("im-dorf"); T.musikStop(); delete LK.LANDSCHAFTEN[0].sperre;
+    DO.an = false; if (DO.gross) for (const e of DO.gross.splice(0)) { e.dorf = false; WARM.offen.push(e); } DO.m.zu(); rahmen.classList.remove("im-dorf"); T.musikStop(); delete LK.LANDSCHAFTEN[0].sperre; LK.U.uBelag.value.set(1, 1, 1, 1); LK.LANDSCHAFTEN[0].dichte = DO.dunst;
     LS.gabel.gruppe.visible = LS.spur.netz.visible = true; LS.sp.sofort = LS.sp.fahrt = LS.sp.rund = false; spieler.gruppe.visible = true; if (kamera.view && kamera.view.enabled) kamera.clearViewOffset();
     if (handy) qualitaetSetzen(qualitaet, true); neu(); figurKnoepfeZeigen(); dorfMarke(); ueber.hidden = false; KONTO.nachsehen();
   }
   function dorfFunken(x, y, z, farben = ["#ffd24a", "#ff6a8c", "#6fd3c4", "#ffffff"], zahl = 26, kraft = 1) {
-    for (let i = 0; i < zahl; i++) {
-      const k = teilchenHolen("funke", farben[i % farben.length]), w = i * 2.4, v = (2 + Math.random() * 2.6) * kraft; k.position.set(x + Math.cos(w) * 1.4, y, z + Math.sin(w) * 1.4); k.scale.setScalar(.3 * kraft); szene.add(k);
-      teilchen.push({ k, v: new THREE.Vector3(Math.cos(w) * v, 3.5 + Math.random() * 3, Math.sin(w) * v), t: 0, dauer: 1.1 + Math.random() * .5, schwer: 7 });
-    }
+    F.konfetti(PUNKT.set(x, y, z), { farbe: farben, zahl, kraft: .9 * kraft, weite: 1.1 });
   }
-  function dorfPuff(x, y, z) { const k = teilchenHolen("dampf"); k.position.set(x, y, z); k.scale.setScalar(.25); szene.add(k); teilchen.push({ k, v: new THREE.Vector3(Math.random() * .3 - .15, .9, .1), t: 0, dauer: 1.3, wachsen: .7, alpha: .7 }); }
+  const PUNKT = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
+  function dorfPuff(x, y, z) { F.stoss("rauch", PUNKT.set(x, y, z), { zahl: 2, kraft: .3, gross: .9, dauer: [.9, 1.3], farbe: "#ffffff", richtung: { x: 0, y: .8, z: .1 } }); }
   // Im Dorf steht die Kamera nah an den Figuren und fast still: eigene Auflösung, fein anfangen und nur senken, wenn das Handy unter 25 Bilder fällt
   const DORF_PR = [2, 1.6, 1.25, 1]; let dorfPR = 0, dorfZeit = -2, dorfBilder = 0;
   function dorfScharf() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DORF_PR[dorfPR])); groesse(); dorfZeit = -1.5; dorfBilder = 0; }
@@ -3734,10 +3938,15 @@ if (rahmen) {
     if (dt > .3 || (dorfZeit += dt) < 0) return; dorfBilder++; if (dorfZeit < 2) return;
     const fps = dorfBilder / dorfZeit; dorfZeit = dorfBilder = 0; if (fps < 25 && dorfPR < DORF_PR.length - 1) { dorfPR++; dorfScharf(); }
   }
+  // Nebenbei vorgewärmte Dinge zeichnet probeBild im selben Bild zusätzlich mit: im vollen Dorf einzeln, die großen (bis 51.000 Dreiecke) erst nach dem Verlassen
+  function dorfWarm() {
+    DO.gross ||= []; if (!WARM.offen.some(e => !e.dorf)) return;
+    const alle = WARM.offen.splice(0); for (const e of alle) { if (e.dorf) { WARM.offen.push(e); continue; } for (const o of e.o) { const g = o.geometry, n = (g.index || g.attributes.position).count / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? Math.max(1, g.instanceCount) : 1); (n > 9000 ? DO.gross : WARM.offen).push({ o: [o], m: e.m, t: e.t, dorf: true }); } }
+  }
   function dorfBild(dt) {
     const zeit = performance.now() / 1000, m = DO.m, erst = DO.neu; DO.neu = false; landschaftAn(true);
     kamera.fov = kamera.aspect < .8 ? 68 : 58; kamera.updateProjectionMatrix();
-    const echt = zeit - (DO.zeit || zeit); DO.zeit = zeit; dorfMessen(echt); m.schritt(dt, zeit, kamera); const p = m.mitte; spieler.gruppe.position.copy(p);
+    const echt = zeit - (DO.zeit || zeit); DO.zeit = zeit; dorfWarm(); dorfMessen(echt); m.schritt(dt, zeit, kamera); const p = m.mitte; spieler.gruppe.position.copy(p);
     W.zoneSchritt(dt); W.animieren(zeit); lichtSchritt(erst ? 9 : dt);
     sonneDrehen(0, dt, erst); LK.sonne(0); W.stil.welt.copy(LK.U.uSun.value); schattenNachfuehren(p.x + Math.sin(m.dreh()) * 8, p.z + Math.cos(m.dreh()) * 8, p.y);
     LS.sp.t = 40 + p.z - kamera.position.z; LS.sp.h = 0; LS.sp.yaw = m.dreh(); LS.sp.sofort = erst;   // die Lage bleibt fest, sonst würden Bäume beim Zurückwischen umziehen
@@ -3759,17 +3968,17 @@ if (rahmen) {
   // ---------- Abenteuer: Karte, feste Strecken, Endgegner und Filmszenen stehen in lauf-abenteuer.js, hier nur die Anschlüsse ----------
   // AB.an = laufende Strecke, AB.karte = Karte oder Filmszene zu sehen (eigene Bühne statt der Landschaft)
   const abenteuerKnopf = $(".lauf-abenteuer-knopf"), zurKarte = document.createElement("button");
-  zurKarte.type = "button"; zurKarte.className = "pill ghost"; zurKarte.textContent = "Zur Karte"; zurKarte.hidden = true; pauseFeld.append(zurKarte);
-  const AB_STIMMUNG = { farbe: "#fffaf0", saett: 1.1, kontrast: 1.1, glanz: .35, licht: 1.9, himmel: .9 };
+  zurKarte.type = "button"; zurKarte.className = "pill ghost"; zurKarte.textContent = "Zur Karte"; zurKarte.hidden = true; pauseFeld.querySelector(".tafel").append(zurKarte);
+  const AB_STIMMUNG = { farbe: "#fffaf0", saett: 1, kontrast: 1.02, glanz: .22, licht: 1.9, himmel: .9 };
   function abenteuerVorrat() {
-    return { THREE, W, LK, T, S, R, SPUR, H, handy, rahmen, huelle, szene, konto, punkt, wegYaw, winkel, funkeln, meldung, dampf: dorfPuff, konfetti: dorfFunken,
+    return { THREE, W, LK, T, F, S, R, SPUR, H, handy, rahmen, huelle, szene, konto, punkt, wegYaw, winkel, funkeln, meldung, dampf: dorfPuff, konfetti: dorfFunken,
       get spieler() { return spieler; }, get kamera() { return kamera; }, get abschnitte() { return abschnitte; }, get hindernisse() { return hindernisse; }, get sterne() { return sternZahl; }, get tempo() { return tempo; },
       figur: () => figur, name: NAME, jagd: JAGD, verfolgerBauen, zufall: () => RZ(), schutz: (s) => { RE.schutz = Math.max(RE.schutz, s); }, geschuetzt: () => RE.schutz > 0, freude(s) { GE.freude = s; }, jubel(s) { GE.jubel = s; },
       wackeln(s) { wackeln = Math.max(wackeln, s); }, bremsen(f) { tempo = Math.max(START_TEMPO * .8, tempo * f); }, stolpern, komboWeg, hindernis: (ab, s, setze, typ, ohne) => hindernisNeu(ab, s, setze, .15, null, typ, ohne),
       setze(ab, obj, s, x, y = 0, extra = 0) { const [px, pz] = punkt(ab, s, x); obj.position.set(px, y + wegY(pz), pz); obj.rotation.y = wegYaw(ab) + extra; ab.gruppe.add(obj); return obj; },
       stern(ab, s, sp, h = .9) { const m = this.setze(ab, W.toertchen(), s, sp * SPUR, h); sterne.push({ nr: ab.nr, s, spur: sp, h, mesh: m, weg: false }); },
       blende(w) { blende.style.opacity = w; }, waermen(g) { g.traverse(o => { if (o.material && o.geometry) WARM.liste.unshift(o); }); },
-      speichern: () => schreib("froebelinchen-rennt-konto", konto), los: abenteuerLos, schluss: abenteuerSchluss, zu: abenteuerZu, dorf() { abenteuerZu(); dorfAuf(); } };
+      speichern: () => schreib("froebelinchen-rennt-konto", konto), deko(f) { if (LS.welt) LS.welt.setDeko(f * [1, .7, .4, .3][Math.min(3, qualitaet)]); }, los: abenteuerLos, schluss: abenteuerSchluss, zu: abenteuerZu, dorf() { abenteuerZu(); dorfAuf(); } };
   }
   function abenteuerBuehne(an) {                         // Landschaft und alles vom Lauf aus dem Bild nehmen
     for (const ab of abschnitte) ab.gruppe.visible = !an;
@@ -3786,13 +3995,13 @@ if (rahmen) {
     try {
       if (handy && !vollbild) vollbildAn();
       await laden(); T.start(); T.verlorenStop();
-      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=3"); AB.m = m.abenteuer(abenteuerVorrat()); }
+      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=4"); await m.vorbereiten(THREE); AB.m = m.abenteuer(abenteuerVorrat()); }
       if (zustand !== "start" && zustand !== "aus") return;
       if (RN.an) rennenAus();
       zustand = "aus"; AB.an = null; neu(); abenteuerKarte(null);
     } finally { AB.laedt = false; }
   }
-  function abenteuerKarte(erg) { AB.karte = true; abenteuerBuehne(true); ueber.hidden = true; topFeld.hidden = true; eintragForm.hidden = true; rahmen.classList.add("im-abenteuer"); stimmungSetzen(true); T.musik(12); AB.m.auf(erg); }
+  function abenteuerKarte(erg) { ruhelage(); AB.karte = true; abenteuerBuehne(true); ueber.hidden = true; topFeld.hidden = true; eintragForm.hidden = true; rahmen.classList.add("im-abenteuer"); stimmungSetzen(true); T.musik(12); AB.m.auf(erg); }
   function abenteuerLos(strecke) {
     rahmen.classList.remove("im-abenteuer");
     AB.karte = false; abenteuerBuehne(false); AB.an = strecke; neu(); zustand = "laeuft"; window.froebelAktiv = "lauf"; uhr.getDelta(); zurKarte.hidden = false; T.musik(aktuelleMusik());
@@ -3812,7 +4021,7 @@ if (rahmen) {
   function abenteuerBild(dt) {
     const t = performance.now() / 1000; landschaftAn(false); AB.m.bild(dt, t, kamera);
     himmelKugel.position.copy(kamera.position); sonneZeigen(); sonneDrehen(0, 1, true); schattenNachfuehren(0, 0);
-    gesicht(dt, .5); W.animieren(t); lichtSchritt(dt); sonderLicht("park", AB.m.licht); teilchenSchritt(dt); zeichnen();
+    gesicht(dt, .5); W.animieren(t); lichtSchritt(dt); sonderLicht("park", AB.m.licht); sonne.intensity *= .84; teilchenSchritt(dt); zeichnen();
   }
   zurKarte.addEventListener("click", () => { if (AB.an && zustand === "pause") abenteuerSchluss({ strecke: AB.an, kerzen: 0, grund: "" }); });
   if (abenteuerKnopf) abenteuerKnopf.addEventListener("click", abenteuerAuf);
@@ -3834,7 +4043,7 @@ if (rahmen) {
   const FLUG_KNAPP = { luft: 1, wasser: 8, schlitten: 3 };   // so viel ist in den letzten vier Sekunden noch zu schaffen
   const flugZiele = () => FLUG_ZIELE[FL.art === "schlitten" && FL.dauer > SCHLITTEN_WEITERE ? "schlittenLang" : FL.art];
   let flugUI = null;
-  let bootSpur, schlittenSpuren = [], alleSpuren = [], spurPunkt = null;
+  let bootSpur, schlittenSpuren = [], luftSpuren = [], alleSpuren = [], spurPunkt = null;
   let FW, flieger, anjaFlieger, flugGruppe, blende, boot, anjaBoot, schlitten, anjaSchlitten;
   const fahrzeug = () => FL.art === "wasser" ? boot : FL.art === "schlitten" ? schlitten : flieger;
   const anjaFahrzeug = () => FL.art === "wasser" ? anjaBoot : FL.art === "schlitten" ? anjaSchlitten : anjaFlieger;
@@ -3847,16 +4056,16 @@ if (rahmen) {
   function flugAufbauen(modul) {
     FW = modul.flugWelt(THREE, W);
     flieger = FW.flieger(false); anjaFlieger = FW.flieger(true); flugGruppe = new THREE.Group();
-    anjaFlieger.gruppe.scale.setScalar(.8);
+    anjaFlieger.gruppe.scale.setScalar(.66);
     if (W.weihnachten) anjaFlieger.gruppe.traverse(o => { o.castShadow = false; });   // zwei Rentiergespanne: das zweite ohne Schatten, sonst zu viele Dreiecke fürs Handy
-    bootSpur = FW.kielwasser(); schlittenSpuren = FW.kufenspuren(); alleSpuren = [bootSpur, ...schlittenSpuren]; spurPunkt = new THREE.Vector3();
+    bootSpur = FW.kielwasser(); schlittenSpuren = FW.kufenspuren(); luftSpuren = FW.kondensstreifen(); alleSpuren = [bootSpur, ...schlittenSpuren, ...luftSpuren]; spurPunkt = new THREE.Vector3();
+    szene.add(FW.fahrten.begleiter); FW.fahrten.fertig.then(l => WARM.liste.push(...l));   // Shader der neuen Dinge nebenbei übersetzen
     for (const sp of alleSpuren) szene.add(sp.mesh);
     szene.add(FW.schwarm); FW.schwarm.visible = false;
-    boot = FW.boot(false); anjaBoot = FW.boot(true); anjaBoot.gruppe.scale.setScalar(.85);
+    boot = FW.boot(false); anjaBoot = FW.boot(true); anjaBoot.gruppe.scale.setScalar(.74);
     schlitten = FW.schlitten(false); anjaSchlitten = FW.schlitten(true); anjaSchlitten.gruppe.scale.setScalar(.9);
     for (const o of [flieger.gruppe, anjaFlieger.gruppe, flugGruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe]) { o.visible = false; szene.add(o); }
-    blende = document.createElement("div");
-    blende.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none";
+    blende = UE.blende;                                 // gemalte Wischblende, gesteuert wie bisher über blende.style.opacity
     renderer.domElement.after(blende);                  // direkt über dem Bild, Anzeigen und Meldungen bleiben darüber sichtbar
     flugUI = document.createElement("div"); flugUI.className = "folie flug"; flugUI.hidden = true;
     flugUI.innerHTML = `<div class="fo-kopf"><div class="fo-balken"><i></i><span></span></div><div class="fo-zeit"></div></div>`;
@@ -3865,7 +4074,7 @@ if (rahmen) {
   const flugErgebnis = () => `${FL.wert} von ${FL.gesamt} ${FLUG_WORT[FL.art][1]}`;
   function flugAnzeige() {
     const ziel = flugZiele()[Math.min(FL.stufe, 1)], wort = FLUG_WORT[FL.art][0], rest = Math.max(0, FL.dauer - FL.zeit), setze = (e, s) => { if (e.textContent !== s) e.textContent = s; };
-    setze(flugUI.querySelector(".fo-balken span"), FL.landung ? flugErgebnis() : FL.stufe < 2 ? `${FL.wert} / ${ziel} ${wort}` : `${FL.wert} ${wort}`);
+    symbolText(flugUI.querySelector(".fo-balken span"), `{${FL.art}} ` + (FL.landung ? flugErgebnis() : FL.stufe < 2 ? `${FL.wert} von ${ziel} ${wort}` : `${FL.wert} ${wort}`));
     setze(flugUI.querySelector(".fo-zeit"), String(Math.ceil(rest)));
     flugUI.querySelector(".fo-balken i").style.transform = `scaleX(${Math.min(1, FL.wert / ziel)})`;
     flugUI.classList.toggle("eilig", rest < 6 && !FL.landung);
@@ -3881,6 +4090,7 @@ if (rahmen) {
     }
   }
   function flugStart(art) {
+    ruhelage();
     FL.art = art || FL.naechsteArt; FL.an = true; R.flug = 1;
     const ski = FL.art === "schlitten", nass = FL.art === "wasser", unten = nass || ski;
     if (ski) { R.schlitten++; FL.rest = FL.ab - punkte; } else if (nass) R.boote++; else R.fluege++;
@@ -3889,16 +4099,15 @@ if (rahmen) {
     for (const o of ski ? [boden, ferneGruppe] : W.weihnachten ? [boden, ferneGruppe] : [boden, ferneGruppe, W.luft]) o.visible = false;   // Weihnachten: auch beim Fliegen schneit es   // auf dem Schlitten bleiben Schneeboden und Schneefall
     for (const o of [fahrzeug().gruppe, anjaFahrzeug().gruppe, flugGruppe]) o.visible = true;
     flugLandschaftAn(FL.art);
-    for (const sp of alleSpuren) { sp.reset(); sp.mesh.visible = sp === bootSpur ? nass : ski; }
+    for (const sp of alleSpuren) { sp.reset(); sp.mesh.visible = sp === bootSpur ? nass : luftSpuren.includes(sp) ? !unten && !W.weihnachten : ski; }
     const y0 = ski ? SCHLITTEN_Y : nass ? WASSER_Y : 7;
     Object.assign(FL, { torX: 0, torZ: null, torSeite: 1, torNr: 0, serie: 0, reihe: 0, wert: 0, gesamt: 0, stufe: 0, feier: -9 });
     Object.assign(FL, { x: 0, y: y0, z: 0, zx: 0, zy: y0, v: ski ? Math.max(SCHLITTEN_GRUND, tempo) : nass ? Math.max(16, tempo) : Math.max(18, tempo), neig: 0, nick: 0, naechst: -45, strecke: 0, trudeln: 0, regenbogen: 250, ax: 0, ay: y0, zeit: 0, landung: 0, gewarnt: false });
     // Fröbelinchen sitzt im Cockpit (Beine im Rumpf versteckt), Anja genauso in ihrem rosa Flieger
-    const [cy, cz, cs] = spieler.cockpit;
+    FW.fahrten.bereit(); const [cy, cz, cs] = spieler.cockpit;
     fahrzeug().sitz.add(spieler.gruppe); spieler.gruppe.position.set(0, cy, cz); spieler.gruppe.rotation.set(0, 0, 0); spieler.gruppe.scale.setScalar(cs);
     spieler.koerper.position.y = 0; spieler.beine.forEach(b => { b.oben.visible = false; });
-    blase.scale.setScalar(2.3 / spieler.cockpit[2]); blase.position.y = .6;
-    FW.insCockpit(spieler, cockpitOrt()); const sk = spieler.gruppe.scale.x; blase.scale.setScalar(2.3 / sk); blase.position.y = (-.1 - spieler.gruppe.position.y) / sk;
+    FW.insCockpit(spieler, cockpitOrt()); flugSchild();
     anjaFahrzeug().sitz.add(anja.gruppe); anja.gruppe.visible = true; anja.gruppe.position.set(0, -.75, .25);   // sichtbar: in der Laufwelt war sie evtl. gerade ausgeblendet anja.gruppe.rotation.set(0, 0, 0);
     anja.k.rotation.x = 0; anja.k.position.y = 0; anja.beine.forEach(b => { b.oben.visible = false; });
     FW.insCockpit(anja, cockpitOrt()); anjaSchatten(false);
@@ -3907,13 +4116,18 @@ if (rahmen) {
     szene.fog.near = 55; szene.fog.far = 165;
     stimmungSetzen(); schattenF.visible = schattenA.visible = false;
     while (FL.naechst > -170) reiheNeu();
-    FW.schwarm.visible = true; kamPos = null; wackeln = 0;
+    FW.schwarm.visible = FW.fahrten.begleiter.visible = true; kamPos = null; wackeln = 0;
     T.welt(); T.musik(flugMusik());
     flugUI.hidden = false; flugAnzeige();
     const ziel = flugZiele()[0];
     if (ski) meldung("Schlittenfahrt!", `${handy ? "Zieh nach links und rechts" : "Lenk mit ← und →"} und fahr durch ${ziel} Tore`);
     else if (nass) meldung("Bootsfahrt!", `${handy ? "Zieh nach links und rechts" : "Lenk mit ← und →"} und sammle ${ziel} Sterne`);
     else meldung("Luftwelt!", `${handy ? "Zieh mit dem Finger" : "Lenk mit den Pfeiltasten"} und flieg durch ${ziel} Ringe`);
+  }
+  // Schild dicht um das Fahrzeug statt als Kugel, die das halbe Bild füllt
+  function flugSchild() {
+    const s = spieler.gruppe.scale.x, p = spieler.gruppe.position, q = fahrzeug().sitz.position, [x, y, z, my, mz] = fahrzeug().schlitten ? [2, 1.6, 2.8, .4, 0] : FW.SCHILD[FL.art];
+    blase.scale.set(x / 1.35 / s, y / 1.35 / s, z / 1.35 / s); blase.position.set(-p.x / s, (my - q.y - p.y) / s, (mz - q.z - p.z) / s);
   }
   // Anja sitzt im Fahrzeug, dessen Schatten reicht
   const anjaSchatten = (an) => { for (const k of anja.gruppe.children) if (k.isSkinnedMesh) k.castShadow = an; };
@@ -3925,7 +4139,7 @@ if (rahmen) {
       szene.add(spieler.gruppe, anja.gruppe); FW.ausCockpit(spieler); FW.ausCockpit(anja); anjaSchatten(true);
       spieler.gruppe.position.set(0, 0, 0); spieler.gruppe.rotation.set(0, 0, 0); spieler.beine.forEach(b => { b.oben.visible = true; });
       anja.gruppe.position.set(0, 0, 0); anja.gruppe.rotation.set(0, 0, 0); anja.beine.forEach(b => { b.oben.visible = true; });
-      spieler.gruppe.scale.setScalar(1); blasePassen(1);
+      spieler.gruppe.scale.setScalar(1); blase.position.set(0, 0, 0); blasePassen(1);
       for (const o of [boden, ferneGruppe]) o.visible = true;
       W.luft.visible = qualitaet < 3;
       szene.fog.near = 45; szene.fog.far = 120;
@@ -3933,7 +4147,7 @@ if (rahmen) {
     for (const o of FL.objekte) { flugGruppe.remove(o.mesh); W.entsorgen(o.mesh); }
     for (const o of [flieger.gruppe, anjaFlieger.gruppe, flugGruppe, boot.gruppe, anjaBoot.gruppe, schlitten.gruppe, anjaSchlitten.gruppe]) o.visible = false;
     for (const sp of alleSpuren) sp.mesh.visible = false;
-    FL.objekte = []; FL.an = false; FW.schwarm.visible = false; FL.abflug = 0; FL.landung = 0; blende.style.opacity = 0;
+    FL.objekte = []; FL.an = false; FW.schwarm.visible = FW.fahrten.begleiter.visible = false; FL.abflug = 0; FL.landung = 0; blende.style.opacity = 0;
   }
   // Nach einer Minute: weiß überblenden und in der Laufwelt auf einem neuen Wegstück weiterrennen
   function flugLanden() {
@@ -3946,7 +4160,7 @@ if (rahmen) {
     Object.assign(S, { idx: startNr, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
     while (abschnitte.length < 4) abschnittNeu();
     streckeNeu(abschnitte, true);
-    aktZone = abschnitte[0].zone; W.zoneWechsel(aktZone, true); stimmungSetzen();
+    aktZone = abschnitte[0].zone; W.zoneWechsel(aktZone, true); stimmungSetzen(); R.welt = Math.max(R.welt, Math.floor(startNr / 3));
     Object.assign(A, { nah: false, zeit: 0, abstand: 18, bis: 8 });
     kamYaw = 0; kamPos = null;
     const warSki = FL.art === "schlitten", ergebnis = FLUG_WORT[FL.art] && flugErgebnis() + (FL.stufe ? "!" : "");
@@ -3959,7 +4173,7 @@ if (rahmen) {
     FL.rueck = .001; if (ergebnis) FL.gelandet = R.zeit; blende.style.opacity = 1;
     T.welt(); T.musik(zoneMusik());
     meldung(ergebnis || "Weiter geht's!",   // nach Flug, Boot und Schlitten steht hier gleich das Ergebnis
-      `${W.zonen[aktZone].name} · 🎰 nächstes Sonderlevel in ${bisNaechste.toLocaleString("de-DE")} Punkten`);
+      `${W.zonen[aktZone].name} · nächstes Sonderlevel in ${bisNaechste.toLocaleString("de-DE")} Punkten`);
   }
 
   // Eine „Reihe“ im Himmel: Ring mit Sternenspur, Sternenbogen oder Hindernisse; dazu Inseln und Wolken am Rand
@@ -4028,7 +4242,7 @@ if (rahmen) {
     if (dx < o.b / 2 - .3) {                            // sauber durchs Tor: Punkte und mehr Tempo
       R.tore++; FL.serie++; FL.v = Math.min(SCHLITTEN_MAX, FL.v + 1.6);
       const p = (15 + 5 * Math.min(FL.serie, 5)) * faktor; punkte += p;
-      T.ring(); funkeln(new THREE.Vector3(o.x, 1.2 + LS.flug.hoeheBei(o.x, o.z), o.z), o.blau ? "#7ab8ff" : "#ff8a80", 12); o.puls = .4;
+      T.ring(); flugJubel(o, 1.4 + LS.flug.hoeheBei(o.x, o.z), o.blau ? ["#7ab8ff", "#ffffff", "#ffd34d"] : ["#ff8a80", "#ffffff", "#ffd34d"], p, 1.3); o.puls = .4;
       flugZaehlen();
       if (FL.serie % 5 === 0 && !flugFeiert()) meldung(`${FL.serie} Tore am Stück!`, `+${p} Punkte · Tempo ${tempoKmh()} km/h`);
     } else if (dx < o.b / 2 + .45 && !unverwundbar) {   // Fahne gestreift
@@ -4080,25 +4294,26 @@ if (rahmen) {
     FL.naechst -= Math.max(16, FL.v * 1.05) + zufall(2, 9) * (1.2 - schwer);
   }
 
+  // Fahrt nach vorn, damit Funken im Bild bleiben, und die Belohnung für Ring und Tor: Lichtring, Sternenkranz, Punkte, kurzer Schub
+  const FAHRT = { x: 0, y: 0, z: 0 }, flugFahrt = () => { FAHRT.z = -FL.v; FAHRT.y = -FL.v * Math.tan(LS.flug.neigung(FL.z)); return FAHRT; };
+  function flugJubel(o, y, farben, p, gross) {
+    const mit = flugFahrt(), wo = { x: o.x, y, z: o.z };
+    F.ring(wo, { farbe: farben[0], stehend: true, von: gross * .8, bis: gross * 2, dauer: .5, deck: .3, mit, anteil: .75 });
+    F.stoss("stern", wo, { farbe: farben, zahl: 14, kraft: 1.5, gross: 1.9, weite: gross * .8, mit, anteil: .8 }); F.stoss("strahl", wo, { farbe: farben[1], zahl: 10, kraft: 1.4, gross: 1.8, weite: gross * .6, mit, anteil: .8 });
+    F.zahl("+" + p, { x: FL.x, y: y + 1.5, z: FL.z - 2 }, { farbe: "#ffd34d", gross: .46, mit }); F.stups(-.22); FL.schub = 1;
+  }
   // Gerammte Pylone: kippt vom Boot weg, treibt zur Seite und geht unter, dazu spritzt Wasser hoch
   function pyloneKippen(o) {
     o.kipp = .001; o.seite = o.x < FL.x ? -1 : 1; T.schubs();
-    for (let i = 0; i < 12; i++) {
-      const f = teilchenHolen("funke", i % 3 ? "#eafaff" : "#7fd4ff"); f.position.set(o.x + zufall(-.4, .4), .25, o.z + zufall(-.4, .4)); f.scale.setScalar(zufall(.22, .42)); szene.add(f);
-      teilchen.push({ k: f, v: new THREE.Vector3(o.seite * zufall(-.8, 3.4), zufall(3, 6), -FL.v * zufall(.7, 1.05)), t: 0, dauer: zufall(.5, .85), schwer: 11 });
-    }
-    for (let i = 0; i < 6; i++) {                        // weiße Gischt, die neben dem Bug hochschlägt
-      const d = teilchenHolen("dampf"), w = i / 5; d.position.set(o.x + o.seite * w * .9, .3, o.z + 1); d.scale.setScalar(.3); szene.add(d);
-      teilchen.push({ k: d, v: new THREE.Vector3(o.seite * w * 2.4, 5.5 - w * 2.5, -FL.v * .8), t: 0, dauer: zufall(.55, .8), wachsen: 1.7, alpha: 1, schwer: 9 });
-    }
+    const wo = { x: o.x, y: .3, z: o.z }, mit = flugFahrt(), r = { x: o.seite * 1.6, y: 2.6, z: 0 };   // Gischt schlägt neben dem Bug hoch
+    F.stoss("tropfen", wo, { farbe: ["#ffffff", "#bff0ff", "#7fd4ff"], zahl: 16, kraft: 1.4, gross: 1.8, weite: .5, richtung: r, mit }); F.stoss("rauch", wo, { farbe: "#ffffff", zahl: 7, gross: 2.1, weite: .5, schwer: 6, richtung: r, mit });
+    F.ring(wo, { farbe: "#eafcff", von: .5, bis: 2.8, dauer: .6, deck: .8 });
   }
   // Schneemann gerammt: er kippt um und rutscht zur Seite weg (Bewegung wie bei der Pylone), dazu stiebt Schnee auf
   function schneemannKippen(o) {
     o.kipp = .001; o.seite = o.x < FL.x ? -1 : 1; T.schubs(); const y = LS.flug.hoeheBei(o.x, o.z);
-    for (let i = 0; i < 8; i++) {
-      const d = teilchenHolen("dampf"); d.position.set(o.x + zufall(-.5, .5), y + zufall(.2, 1.5), o.z + zufall(0, .6)); d.scale.setScalar(.3); szene.add(d);
-      teilchen.push({ k: d, v: new THREE.Vector3(o.seite * zufall(-.6, 2.6), zufall(1.2, 3.6), -FL.v * zufall(.75, 1)), t: 0, dauer: zufall(.55, .85), wachsen: 1.8, alpha: 1, schwer: 5 });
-    }
+    const wo = { x: o.x, y: y + .5, z: o.z }, mit = flugFahrt(), r = { x: o.seite * 1.2, y: 1.8, z: 0 };
+    F.stoss("rauch", wo, { farbe: ["#ffffff", "#dfeaff"], zahl: 10, kraft: 1.4, gross: 2.4, weite: .4, hoehe: 1, schwer: 5, richtung: r, mit }); F.stoss("krume", wo, { farbe: "#ffffff", zahl: 12, kraft: 1.4, gross: 1.8, weite: .4, hoehe: 1.2, richtung: r, mit });
   }
   function flugTreffer(o) {
     if (RE.schutz > 0) return;
@@ -4136,7 +4351,7 @@ if (rahmen) {
     if (FL.abflug) {                                     // Blende wieder ausblenden
       FL.abflug += dt; blende.style.opacity = Math.max(0, 1 - (FL.abflug - .9) / .8);
       if (FL.abflug > 1.7) FL.abflug = 0;
-    } else if (!FL.landung) { FL.nebel = Math.max(0, (FL.nebel || 0) - dt * 1.1); blende.style.opacity = FL.nebel; }   // in der Wolke kurz alles weiß
+    } else if (!FL.landung) { FL.nebel = Math.max(0, (FL.nebel || 0) - dt * 1.1); blende.nebel(FL.nebel); }   // in der Wolke kurz alles weiß
     // Lenken: das Ziel wandert mit den Tasten (der Finger setzt es direkt), das Flugzeug gleitet hinterher und legt sich in die Kurve
     FL.zx = Math.max(-FX, Math.min(FX, FL.zx + FL.tasten.x * 10 * dt));
     if (FL.art === "wasser") FL.zy = WASSER_Y;           // auf dem Wasser nur links und rechts
@@ -4146,22 +4361,23 @@ if (rahmen) {
     FL.x += (FL.zx - FL.x) * k; FL.y += (FL.zy - FL.y) * k;
     FL.neig += (Math.max(-.5, Math.min(.5, -(FL.x - ax) / dt * .09)) - FL.neig) * Math.min(1, dt * 6);
     FL.nick += (Math.max(-.4, Math.min(.4, (FL.y - ay) / dt * .06)) - FL.nick) * Math.min(1, dt * 6);
-    FL.trudeln = Math.max(0, FL.trudeln - dt);
+    FL.trudeln = Math.max(0, FL.trudeln - dt); FL.schub = Math.max(0, (FL.schub || 0) - dt * 2.2);
     while (FL.naechst > FL.z - 170) reiheNeu();
 
     const einsammeln = (o) => {
-      o.weg = true; o.mesh.visible = false; sternZahl++; if (FL.art === "wasser" && !FL.landung) { o.gezaehlt = true; FL.gesamt++; flugZaehlen(); } punkte += 10 * faktor * kombo(); funkeln(o.mesh.position, "#ffe066", 8);
-      T.stern(sternZahl); GE.freude = .35; hud.classList.remove("hupf"); void hud.offsetWidth; hud.classList.add("hupf");
+      o.weg = true; o.mesh.visible = false; sternZahl++; if (FL.art === "wasser" && !FL.landung) { o.gezaehlt = true; FL.gesamt++; flugZaehlen(); } punkte += 10 * faktor * kombo();
+      F.ring(o.mesh.position, { farbe: "#ffe066", stehend: true, von: .2, bis: .95, dauer: .3, deck: .3, mit: flugFahrt(), anteil: .9 }); F.stoss("stern", o.mesh.position, { farbe: ["#ffd23c", "#fff0a8"], zahl: 6, gross: 1.3, mit: flugFahrt(), anteil: .9 });
+      T.stern(sternZahl, R.kombo); GE.freude = .35; hud.classList.remove("hupf"); void hud.offsetWidth; hud.classList.add("hupf");
     };
     for (const o of FL.objekte) {
       if (o.vx) { o.x += o.vx * dt; o.mesh.position.x = o.x; }
       if (o.typ === "ballon") { o.y = o.y0 + Math.sin(R.zeit * .8 + o.ph) * .6; o.mesh.position.y = o.y; }
       if (o.boje && !o.gelaeutet && o.z > FL.z - 16) { o.gelaeutet = true; T.glocke(Math.sign(o.x - FL.x)); }
-      if ((o.typ === "pylon" && !o.kipp) || o.boje) o.mesh.position.y = Math.sin(R.zeit * 2.2 + o.ph) * .06;   // schaukeln auf den Wellen
+      if ((o.typ === "pylon" && !o.kipp) || o.boje) { const u = W.stil.U.sZeit.value; o.mesh.position.y = FW.welle(o.x, o.z, u); o.mesh.rotation.set((FW.welle(o.x, o.z + .6, u) - FW.welle(o.x, o.z - .6, u)) * -.9 + Math.sin(u * 1.9 + o.ph) * .05, 0, (FW.welle(o.x + .6, o.z, u) - FW.welle(o.x - .6, o.z, u)) * .9 + Math.sin(u * 1.5 + o.ph) * .07); }   // schaukeln auf den Wellen
       if (FL.art === "wasser" && o.typ === "stern" && !o.gezaehlt && !FL.landung && !o.zieht && o.z > FL.z + 1.2) { o.gezaehlt = true; FL.gesamt++; }   // vorbeigezogen
       if (o.weg || o.typ === "deko") continue;
       if (o.typ === "durch") {
-        if (Math.abs(o.z - FL.z) < 3 && Math.hypot(o.x - FL.x, o.y - FL.y) < 5) { o.weg = true; FL.nebel = .6; }
+        if (Math.abs(o.z - FL.z) < 3 && Math.hypot(o.x - FL.x, o.y - FL.y) < 5) { o.weg = true; FL.nebel = .38; }
         continue;
       }
       const dz = o.z - FL.z, abst = Math.hypot(o.x - FL.x, o.y - FL.y);
@@ -4179,7 +4395,7 @@ if (rahmen) {
       } else if (o.typ === "ring") {
         if (o.z <= zAlt && o.z > FL.z) {                 // genau beim Durchfliegen prüfen
           o.weg = true; if (!FL.landung) FL.gesamt++;
-          if (abst < (o.mesh.userData.radius || 1.55)) { R.ringe++; punkte += 25 * faktor; T.ring(); funkeln(o.mesh.position, "#ffcc33", 16); o.puls = .4; flugZaehlen(); if (!flugFeiert()) meldung("Durch den Ring!", `+${25 * faktor} Punkte`); }
+          if (abst < (o.mesh.userData.radius || 1.55)) { R.ringe++; punkte += 25 * faktor; T.ring(); flugJubel(o, o.y, ["#ffcc33", "#fff3b8", "#ff7d6b"], 25 * faktor, 1.7); o.puls = .4; flugZaehlen(); if (!flugFeiert()) meldung("Durch den Ring!", `+${25 * faktor} Punkte`); }
         }
       } else if (o.typ === "tor") {
         if (o.z <= zAlt && o.z > FL.z) { o.weg = true; torPruefen(o, faktor, unverwundbar); if (zustand !== "laeuft") return; }
@@ -4189,7 +4405,9 @@ if (rahmen) {
           funkeln(o.mesh.position, BOOSTER_FUNKEN[o.art], 18);
         }
       } else if (!o.getroffen && Math.abs(dz) < o.tiefe && abst < o.r) {
-        o.getroffen = true;                              // mit Schild durchflogen: zählt auch dann nicht mehr, wenn der Schutz mittendrin abläuft
+        o.getroffen = true; if (B.schild > 0) blase.userData.treffer(o.x, o.y, o.z);
+        if (o.typ !== "pylon" && o.typ !== "schneemann") F.stoss(o.typ === "voegel" ? "blatt" : o.typ === "gewitter" ? "strahl" : "rauch", o.mesh.position, { farbe: o.typ === "voegel" ? ["#8a7ae0", "#5a4cb8"] : o.typ === "gewitter" ? "#ffe66b" : "#ffffff", zahl: 12, kraft: 1.5, gross: 2, weite: .8, mit: flugFahrt() });
+                                   // mit Schild durchflogen: zählt auch dann nicht mehr, wenn der Schutz mittendrin abläuft
         if (o.typ === "pylon") pyloneKippen(o);
         else if (o.typ === "schneemann") schneemannKippen(o);
         else o.vx = (o.x < FL.x ? -1 : 1) * 9;           // Ballon, Wolke und Vögel weichen zur Seite, statt durch das Flugzeug zu gleiten
@@ -4216,26 +4434,31 @@ if (rahmen) {
     const wackel = FL.trudeln > 0 ? Math.sin(FL.trudeln * 22) * (nass ? .25 : .45) : 0;
     if (ski) {                                          // Schlitten: rumpelt leicht über den Schnee und legt sich in die Kurve
       fg.position.set(FL.x, hb + FL.y + Math.abs(Math.sin(t * 9)) * .025, FL.z);
-      fg.rotation.set(-LS.flug.neigung(FL.z), FL.neig * .5, FL.neig * .35 + wackel);
+      fg.rotation.set(-LS.flug.neigung(FL.z) + (FL.schub || 0) * .06, FL.neig * .75, FL.neig * .5 + wackel);
     } else if (nass) {                                  // Boot: schaukelt auf den Wellen und legt sich leicht in die Kurve
-      fg.position.set(FL.x, FL.y + Math.sin(t * 3) * .05, FL.z);
-      fg.rotation.set(Math.sin(t * 2.1) * .04 - .03, 0, FL.neig * .45 + Math.sin(t * 1.7) * .03 + wackel);
+      const u = W.stil.U.sZeit.value, vorn = FW.welle(FL.x, FL.z - 1.8, u), heck = FW.welle(FL.x, FL.z + 1.6, u);
+      fg.position.set(FL.x, FL.y - .08 + (vorn + heck) * .6, FL.z);
+      fg.rotation.set((vorn - heck) * .3 + .05 + (FL.schub || 0) * .08, FL.neig * .6, FL.neig * .75 + (FW.welle(FL.x + .9, FL.z, u) - FW.welle(FL.x - .9, FL.z, u)) * .4 + wackel, "YXZ");
     } else {
       fg.position.set(FL.x, FL.y + Math.sin(t * 2) * .08, FL.z);
       fg.rotation.set(FL.nick, fzg.schlitten ? FL.neig * .3 : 0, FL.neig + wackel);
     }
+    if (fzg.lenken) fzg.lenken(t, dt, FL.neig + wackel * .4, FL.nick); if (afz.lenken) afz.lenken(t + 2, dt, (FL.x - FL.ax) * -.08, 0);
     fzg.propeller.rotation.z += dt * 38; if (fzg.animiere) fzg.animiere(t, dt, FL.neig, FL.nick);
     spieler.hals.rotation.x = Math.sin(t * 1.6) * .07;
     spieler.schwanz.rotation.z = Math.sin(t * 3) * .3;
-    blase.visible = B.schild > 0 && (B.schild > 1 || Math.floor(B.schild * 8) % 2 === 0);
+    blase.userData.boden(false); blase.userData.schritt(dt, B.schild);
     // Anjas Flieger folgt mit etwas Verzögerung, beim Fangen fliegt sie direkt daneben
-    FL.ax += ((fang ? FL.x + 3 : FL.x + (FL.x > 2 ? -1 : 1) * (nass ? 2.2 : 4.2)) - FL.ax) * Math.min(1, dt * 1.5);
-    FL.ay += ((fang || nass ? FL.y : FL.y - 1.3) - FL.ay) * Math.min(1, dt * 1.5);
+    FL.ax += ((fang ? FL.x + 3 : FL.x + (FL.x > 2 ? -1 : 1) * (ski ? 1.9 : nass ? 2.15 : afz.schlitten ? 4.2 : 1.5)) - FL.ax) * Math.min(1, dt * 1.5);
+    FL.ay += ((fang || nass ? FL.y : FL.y - (afz.schlitten ? 1.3 : 2.3)) - FL.ay) * Math.min(1, dt * 1.5);
     const ag = afz.gruppe;
-    const hinten = nass ? .6 + A.abstand * .25 : (afz.schlitten ? 9.5 : 1.8) + A.abstand * .45;   // Rentierschlitten: Anjas Gespann ist lang, sie bleibt weiter hinten   // gestaucht, damit ihr Fahrzeug nie direkt vor der Kamera hängt
-    ag.visible = hinten < (nass ? 4.2 : afz.schlitten ? 16 : 8.5);
+    const hinten = ski ? Math.max(.9, A.abstand * .45 - 1.5) : nass ? A.abstand * .5 - 2.8 : afz.schlitten ? 9.5 + A.abstand * .45 : A.abstand * .7 - 3.9;   // Rentierschlitten: Anjas Gespann ist lang, sie bleibt weiter hinten   // gestaucht, damit ihr Fahrzeug nie direkt vor der Kamera hängt
+    { const frei = ski ? 1.75 : nass ? 2.05 : 0, dx = FL.ax - FL.x;   // nie ineinander: ist Anja dicht dran, weicht sie zur Seite aus
+      if (!fang && hinten < 3.2 && Math.abs(dx) < frei) FL.ax = FL.x + (dx < 0 ? -1 : 1) * Math.min(frei, Math.abs(dx) + dt * 9); }
+    ag.visible = hinten < (nass ? 6.2 : afz.schlitten ? 16 : 9.5);
     ag.position.set(FL.ax, FL.ay + Math.sin(t * 2.3) * (ski ? .02 : .1) + LS.flug.hoeheBei(FL.ax, FL.z + hinten), FL.z + hinten);
-    ag.rotation.set(-LS.flug.neigung(FL.z + hinten), 0, (FL.x - FL.ax) * -.08);
+    if (nass && !ski) ag.position.y = FL.ay - .08 + FW.welle(FL.ax, FL.z + hinten, W.stil.U.sZeit.value);
+    ag.rotation.set(-LS.flug.neigung(FL.z + hinten) + (nass ? 0 : .06), (FL.x - FL.ax) * -.05, (FL.x - FL.ax) * -.08 + Math.sin(t * 1.9) * .05);
     afz.propeller.rotation.z += dt * 40; if (afz.animiere) afz.animiere(t + 1.3, dt, 0, 0);
     anja.arme.forEach((a, i) => {                       // ein Arm winkt drohend, beim Fangen beide Arme hoch
       const winkt = fang || i === 0;
@@ -4243,13 +4466,18 @@ if (rahmen) {
     });
     anja.zopf.rotation.x = .9 + Math.sin(t * 12) * .15;  // Zopf flattert im Fahrtwind
 
+    const naechster = FL.art === "luft" ? FL.objekte.find(o => o.typ === "ring" && !o.weg) : null;   // der nächste Ring atmet
+    if (naechster) naechster.mesh.scale.setScalar(1 + Math.sin(t * 5) * .035);
+    FW.fahrten.begleiten(FL.art, zustand === "laeuft" ? dt : 0, t, FL.x, FL.z, FL.v, F);
     for (const o of FL.objekte) {
       if (o.typ === "stern") { o.mesh.rotation.y = Math.sin(performance.now() / 380 + o.z) * .65; if (o.zieht && !o.weg) o.mesh.position.lerp(fg.position, Math.min(1, dt * 9)); }
       else if (o.typ === "booster") o.mesh.userData.innen.rotation.y += dt * 3;
       else if (o.typ === "ring") {
         o.mesh.rotation.z += dt * .6;
-        if (o.puls) { o.puls = Math.max(0, o.puls - dt); o.mesh.scale.setScalar(1 + Math.sin(o.puls / .4 * Math.PI) * .35); }
+        if (o.z > FL.z + .3 && !o.puls) o.mesh.scale.setScalar(Math.max(.001, 1 - (o.z - FL.z - .3) / 3.2));   // hinter dem Flugzeug zieht er sich zusammen, sonst steht er riesig vor der Kamera
+        else if (o.puls) { o.puls = Math.max(0, o.puls - dt * 1.8); const f = 1 - o.puls / .4; o.mesh.scale.setScalar(Math.max(.001, f < .35 ? 1 + f * .55 : 1.19 * (1 - (f - .35) / .65))); if (!o.puls) o.mesh.visible = false; }
       }
+      else if (o.typ === "pylon" && !o.kipp) { if (o.z > FL.z + 2) o.mesh.scale.setScalar(Math.max(.001, 1 - (o.z - FL.z - 2) / 3)); }   // hinter dem Boot taucht sie ab, statt vor der Kamera vorbeizuziehen
       else if (o.kipp) {
         o.kipp += dt; const f = Math.min(1, o.kipp / .35), aus = 1 - (1 - f) * (1 - f);
         o.mesh.position.x += o.seite * dt * 5 * (1 - f * .6); o.mesh.position.z -= FL.v * dt * .75 * Math.max(0, 1 - o.kipp / .9);   // vom Bug mitgerissen, bleibt so lange im Bild
@@ -4282,26 +4510,20 @@ if (rahmen) {
     const tempoFahrt = zustand !== "laeuft" ? 0 : Math.max(0, Math.min(1, ski ? (FL.v - 14) / 18 : nass ? (FL.v - 13) / 20 : (FL.v - 16) / 22)); tempoZiel = tempoFahrt;
     kamera.fov += (((hoch ? (boden2 ? 66 : 70) : 60) + tempoFahrt * 6) - kamera.fov) * Math.min(1, dt * 3); kamera.updateProjectionMatrix();
     sonneZeigen(); flugLandschaft(dt, FL.x, FL.y + hb, FL.z, neuKam);
-    // Kondensstreifen an den Flügelspitzen
+    // Kondensstreifen, Gischt, Schneestaub
     if (ski) LS.flug.staub(dt, FL.x, hb, FL.z, FL.v, -FL.neig / .09, zustand === "laeuft" && qualitaet < 3);
-    if (!ski && (FL.dampfTakt = (FL.dampfTakt || 0) - dt) <= 0 && zustand === "laeuft" && qualitaet < 3) {
-      FL.dampfTakt = nass ? .07 : .035;
-      for (const sx of nass || fzg.schlitten ? [-.55, .55] : [-2.5, 2.5]) {       // in der Luft Kondensstreifen (beim Rentierschlitten hinter den Kufen), auf dem Wasser Gischt hinter dem Boot
-        if (fzg.schlitten && !nass) {                    // Rentierschlitten: goldener Sternenstaub hinter den Kufen
-          const f = teilchenHolen("funke", Math.random() < .7 ? "#ffd86b" : "#ffffff"); f.position.copy(fzg.heck.localToWorld(new THREE.Vector3(sx, 0, 0)));
-          f.scale.setScalar(zufall(.12, .22)); szene.add(f);
-          teilchen.push({ k: f, v: new THREE.Vector3(zufall(-.4, .4), zufall(-.6, -.1), zufall(0, .6)), t: 0, dauer: zufall(.6, 1.1), schwer: 0 });
-          continue;
-        }
-        const d = teilchenHolen("dampf"); d.position.copy(fg.localToWorld(new THREE.Vector3(sx, nass ? 0 : -.15, nass ? 1.6 : .4)));
-        if (nass) d.position.y = hb + .12;
-        d.scale.setScalar(.3); szene.add(d);
-        teilchen.push({ k: d, v: new THREE.Vector3(nass ? sx * 1.2 : 0, 0, 0), t: 0, dauer: nass ? .32 : .7, wachsen: nass ? .9 : .9, alpha: nass ? .4 : .55 });
-      }
+    if (zustand === "laeuft" && qualitaet < 3) for (const s of [-1, 1]) {
+      const p = spurPunkt, quer = -FL.neig * s;           // quer > 0: diese Seite liegt außen am Bogen
+      if (ski) { if (Math.abs(FL.neig) > .12 && quer < 0) F.spur("kufe" + s, "krume", fg.localToWorld(p.set(s * .56, .1, 1)), dt, 55, { farbe: ["#ffffff", "#e4eeff"], gross: 1.2, richtung: { x: s * 2.6, y: 2.2, z: -FL.v * .6 } }); }
+      else if (nass) {                                    // Bugwelle: Tropfen und Schaum, in Kurven schießt es außen hoch
+        const k = 1 + Math.max(0, quer) * 5, r = { x: s * (1.6 + k * .5), y: .8 + k * .5, z: -FL.v * .62 };
+        F.spur("bug" + s, "tropfen", fg.localToWorld(p.set(s * .75, .02, -1)), dt, 16 * k, { farbe: ["#ffffff", "#c4f3ff"], gross: 1.25, richtung: r }); F.spur("gischt" + s, "rauch", fg.localToWorld(p.set(s * .95, 0, .2)), dt, 13 * k, { farbe: "#ffffff", gr: [.16, .30], dauer: [.2, .36], schwer: 5, richtung: r });
+      } else if (fzg.schlitten) F.spur("staub" + s, "glitzer", fzg.heck.localToWorld(p.set(s * .55, 0, 0)), dt, 26, { farbe: ["#ffd86b", "#ffffff"], dauer: [.6, 1.1] });   // Rentierschlitten: goldener Sternenstaub
     }
+    if (FL.art === "luft" && !fzg.schlitten) { FW.streifKraft.w += (Math.min(.75, .22 + Math.abs(FL.neig) * 1.3 + (FL.schub || 0) * .5) - FW.streifKraft.w) * Math.min(1, dt * 5); luftSpuren.forEach((sp, i) => sp.schritt(fg.localToWorld(spurPunkt.set(i ? 2.7 : -2.7, 1.38, -.3)))); }
     if (FL.art === "wasser") FW.bojenBlinken(t);
     if (FL.art === "wasser") bootSpur.schritt(fg.localToWorld(spurPunkt.set(0, 0, 1.75)));
-    else if (ski) schlittenSpuren.forEach((sp, i) => sp.schritt(fg.localToWorld(spurPunkt.set(i ? .46 : -.46, 0, 1.3))));
+    else if (ski) schlittenSpuren.forEach((sp, i) => sp.schritt(fg.localToWorld(spurPunkt.set(i ? .56 : -.56, 0, 1.4))));
     if (ski) FW.sammeln([flugGruppe, fg, ag]); else FW.sammeln([fg], [flugGruppe, ag]);
     gesicht(dt, .4);
     W.animieren(t); lichtSchritt(dt);

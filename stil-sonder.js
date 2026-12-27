@@ -1,7 +1,8 @@
 // Baukasten für die Sonderlevel im Farbenwind-Look: weiche Grundformen, die mit Vertexfarben zu wenigen Netzen verschmolzen
 // werden, gemalte Aussicht (Himmel, Sonne, Wolken, Bergketten), Sonnenflecken, Gras und Blumen. Dazu das Licht je Sonderlevel.
-import { U as LU } from "./rennt/kern.js";
-import { gebacken } from "./stil-licht.js?v=1";
+import { U as LU } from "./rennt/kern.js?v=1";
+import { gebacken } from "./stil-licht.js?v=2";
+import { hallen } from "./stil-halle.js?v=1";
 let S = null;
 export function sonder(T, STIL) {
   if (S) return S;
@@ -11,17 +12,20 @@ export function sonder(T, STIL) {
     zwei: std({ vertexColors: true, roughness: .92, side: T.DoubleSide }), licht: new T.MeshBasicMaterial({ vertexColors: true }),
     metall: std({ vertexColors: true, roughness: .25, metalness: .35 }),
   };
-  // Oberflächen je Ecke (Attribut art, siehe Bau): 0 lackiert, 1 Laub, 2 Holz, 3 Stoff, 4 Putz, 5 Stein, 6 Pappe. Struktur aus Rauschen und gemaltem Laub, Relief über die Höhe.
+  // Oberflächen je Ecke (Attribut art, siehe Bau): 0 lackiert, 1 Laub, 2 Holz, 3 Stoff, 4 Putz, 5 Stein, 6 Pappe, 7 Glitzer, 8 Garn, 9 Lack, den die Farbe je Exemplar (setColorAt) nicht einfärbt, 10 Holz mit Maserung längs x (2: längs y). Struktur aus Rauschen und gemaltem Laub, Relief über die Höhe.
   const HOEHE = `float sH = 0.0, sG = 1.0; { vec3 q = vO, k = abs( vNo ); vec2 u = k.y > max( k.x, k.z ) ? q.xz : k.x > k.z ? q.zy : q.xy; float a = floor( vArt + .5 );
       if ( a == 1.0 ) { vec3 g = k * k; g *= g; g /= g.x + g.y + g.z; vec4 l = texture2D( uLaub, q.zy * .8 ) * g.x + texture2D( uLaub, q.xz * .8 ) * g.y + texture2D( uLaub, q.xy * .8 ) * g.z;
         sH = l.b * .045; diffuseColor.rgb *= .45 + .95 * l.b + .25 * ( l.a - .5 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.25, 1.12, .6 ), step( .75, l.a ) * .5 ); }
-      else if ( a == 2.0 ) { float ein = texture2D( uRau, u * vec2( .33, .06 ) ).r, m = texture2D( uRau, u * vec2( 2.6, .16 ) + ein * .35 ).a, f = texture2D( uRau, u * vec2( 9.0, .5 ) ).a; m = smoothstep( .3, .7, m );
+      else if ( a == 2.0 || a == 10.0 ) { if ( a == 10.0 ) u = u.yx; float ein = texture2D( uRau, u * vec2( .33, .06 ) ).r, m = texture2D( uRau, u * vec2( 2.6, .16 ) + ein * .35 ).a, f = texture2D( uRau, u * vec2( 9.0, .5 ) ).a; m = smoothstep( .3, .7, m );
         sH = m * .0035 + f * .003; diffuseColor.rgb *= .80 + .26 * m + .16 * ( f - .5 ); sG = 1.15 - .3 * m; }
       else if ( a == 3.0 ) { float w = sin( u.x * 260.0 ) * sin( u.y * 260.0 ), n = texture2D( uRau, u * .9 ).a, nah = 1.0 - smoothstep( 3.0, 8.0, length( vViewPosition ) ); sH = w * .0008 * nah; diffuseColor.rgb *= .92 + .16 * n + .06 * w * nah; }
       else if ( a == 4.0 ) { float n = texture2D( uRau, u * .55 ).a, f = texture2D( uRau, u * 2.7 ).a, g = texture2D( uRau, u * .06 ).r; sH = n * .02 + f * .008; diffuseColor.rgb *= .90 + .2 * g + .08 * ( f - .5 );
         if ( abs( q.z - uWandZ ) < .02 && k.z > .9 ) diffuseColor.rgb *= texture2D( uWand, ( q.xy - uWandO.xy ) * uWandO.zw ).rgb * 1.275; }
       else if ( a == 5.0 ) { float n = texture2D( uRau, u * 1.6 ).a, f = texture2D( uRau, u * 5.0 ).a; sH = n * .03 + f * .01; diffuseColor.rgb *= .72 + .4 * n + .16 * f; }
       else if ( a == 6.0 ) { float w = sin( u.x * 95.0 ), n = texture2D( uRau, u * 1.4 ).a; sH = w * .0008 + n * .004; diffuseColor.rgb *= .92 + .035 * w + .12 * ( n - .3 ); }
+      else if ( a == 7.0 ) { vec3 z = floor( q * 330.0 ), h = fract( sin( vec3( dot( z, vec3( 12.7, 31.1, 7.4 ) ), dot( z, vec3( 26.9, 18.3, 24.6 ) ), dot( z, vec3( 11.3, 27.1, 12.4 ) ) ) ) * 4375.85 );
+        float bl = max( 0.0, dot( normalize( normalize( vNormal ) + ( h - .5 ) * 1.5 ), normalize( vViewPosition + vec3( .25, .5, .1 ) * length( vViewPosition ) ) ) ); bl = pow( bl, 22.0 ); diffuseColor.rgb = diffuseColor.rgb * ( .72 + .5 * h.y ) + ( diffuseColor.rgb * .8 + .35 ) * bl * 1.5; sG = .8; }
+      else if ( a == 8.0 ) { vec2 c = u * vec2( 105.0, 150.0 ); float s = abs( fract( c.x ) - .5 ) * 2.0, m = abs( fract( c.y + s * .8 ) - .5 ) * 2.0; m = smoothstep( .05, .75, m ) * ( .55 + .45 * smoothstep( .0, .3, s ) ); sH = m * .0012; diffuseColor.rgb *= .66 + .5 * m; sG = 1.3; }
       else { float n = texture2D( uRau, u * 1.3 ).a; diffuseColor.rgb *= .97 + .06 * n; sG = .85 + .35 * n; } }`;
   const RELIEF = `{ vec3 dx = dFdx( - vViewPosition ), dy = dFdy( - vViewPosition ), r1 = cross( dy, normal ), r2 = cross( normal, dx ); float d = dot( dx, r1 ), h1 = dFdx( sH ), h2 = dFdy( sH ); vec3 g = ( h1 * r1 + h2 * r2 ) * .8; g *= min( 1.0, .55 * abs( d ) / max( length( g ), 1e-12 ) ) * smoothstep( .1, .6, dot( normal, normalize( vViewPosition ) ) ); normal = normalize( abs( d ) * normal - sign( d ) * g ); }`;   // Neigung begrenzt und am Umriss ausgeblendet, sonst blitzen Blattkanten als weiße Pünktchen auf
   // Gegen weiße Pünktchen an Kanten: Bei der Kantenglättung rechnet ein Randpunkt mit einer Normalen von knapp außerhalb der Fläche (daher centroid),
@@ -30,7 +34,7 @@ export function sonder(T, STIL) {
   function stoff(m) {
     m.onBeforeCompile = function (sh) {
       STIL.haken.call(this, sh); sh.uniforms.uLaub = LU.uLaub; sh.uniforms.uRau = { value: RAUSCH }; Object.assign(sh.uniforms, LB.WAND);
-      sh.vertexShader = "attribute float art; varying float vArt; varying vec3 vO, vNo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vArt = art; vO = position; vNo = normal;");
+      sh.vertexShader = "attribute float art; varying float vArt; varying vec3 vO, vNo;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vArt = art; vO = position; vNo = normal;\n#ifdef USE_INSTANCING_COLOR\n if ( abs( art - 9.0 ) < .5 ) vColor.xyz = color.xyz;\n#endif");
       sh.fragmentShader = "varying float vArt; varying vec3 vO, vNo; uniform sampler2D uLaub, uRau, uWand; uniform vec4 uWandO; uniform float uWandZ;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + HOEHE)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughnessFactor * sG, .08, 1.0 );").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + RELIEF);
       sh.vertexShader = RANDFEST(sh.vertexShader); sh.fragmentShader = RANDFEST(sh.fragmentShader);
@@ -234,7 +238,7 @@ export function sonder(T, STIL) {
   // ---------- Gemalte Flächen ----------
   const leinwand = (w, h, malen, wdh) => { const c = document.createElement("canvas"); c.width = w; c.height = h; malen(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (wdh) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
   // Breite Dielen mit gemalter Maserung: feine Fasern, die um Astlöcher herumlaufen
-  const dielen = (farben, fuge) => leinwand(1024, 1024, (g, w, h) => {
+  const dielen = (farben = ["#e8a86c", "#e09a60", "#f0b67c", "#dc9560"], fuge) => leinwand(1024, 1024, (g, w, h) => {
     const n = 6, bw = w / n; let s = 4711; const z = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) {
       const stoss = Math.round(h * ((i * .37 + .06) % 1)), x0 = i * bw;
@@ -255,7 +259,7 @@ export function sonder(T, STIL) {
   }, true);
   function dielenBoden(b, t, farben = ["#e8a86c", "#e09a60", "#f0b67c", "#dc9560"], fuge = "rgba(120,60,70,.42)", kachel = 2.4) {
     const g = new T.PlaneGeometry(b, t).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * b / kachel, uv.getY(i) * t / kachel);
-    const mat = std({ map: dielen(farben, fuge), roughness: .5, envMapIntensity: .35 }), fen = { value: [0, 1, 2].map(() => new T.Vector4()) }, wz = { value: -5 }, fl = { value: new T.Color("#ffe2b8") }, lk = { value: LB.WEISS }, lo = { value: new T.Vector4(0, 0, 1, 1) };
+    const mat = std({ map: farben && farben.isTexture ? farben : dielen(farben || undefined, fuge), roughness: .5, envMapIntensity: .35 }), fen = { value: [0, 1, 2].map(() => new T.Vector4()) }, wz = { value: -5 }, fl = { value: new T.Color("#ffe2b8") }, lk = { value: LB.WEISS }, lo = { value: new T.Vector4(0, 0, 1, 1) };
     // gewachste Dielen: Maserung, Relief in den Fugen und das Fenster als weicher Spiegel (fenster: [x, unten, Breite, Höhe] in Weltmaßen)
     mat.onBeforeCompile = function (sh) {
       STIL.haken.call(this, sh); Object.assign(sh.uniforms, { uRau: { value: RAUSCH }, uFen: fen, uWZ: wz, uFL: fl, uBoden: lk, uBodenO: lo });
@@ -353,9 +357,9 @@ export function sonder(T, STIL) {
   }
 
   // eine Lage Folie oder Geschenkpapier: weich gewölbtes Band mit sanften Falten, Radius 1 (lauf.js skaliert es auf die Figur)
-  function folienLage(h, radius) {   // radius: Umriss der Figur auf dieser Höhe, 48 Richtungen ab +x gegen +z
-    const g = new T.CylinderGeometry(1, 1, h * 1.12, 48, 6, true), p = g.attributes.position, s = Math.random() * 6;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), t = p.getY(i) / h * 1.8, w = Math.atan2(z, x), q = (w / Math.PI / 2 + 1) % 1 * radius.length, a = Math.floor(q) % radius.length, f = q - Math.floor(q), r = (radius[a] * (1 - f) + radius[(a + 1) % radius.length] * f) * (1.07 - .05 * t * t + .012 * Math.sin(w * 7 + s + t * 1.5) + .008 * Math.sin(w * 11 - s)); p.setXYZ(i, x * r, p.getY(i), z * r); }
+  function folienLage(h, radius, bauch = .05) {   // radius: Umriss der Figur auf dieser Höhe, 48 Richtungen ab +x gegen +z
+    const g = new T.CylinderGeometry(1, 1, h * 1.12, 48, bauch < .03 ? 2 : 6, true), p = g.attributes.position, s = Math.random() * 6;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), t = p.getY(i) / h * 1.8, w = Math.atan2(z, x), q = (w / Math.PI / 2 + 1) % 1 * radius.length, a = Math.floor(q) % radius.length, f = q - Math.floor(q), r = (radius[a] * (1 - f) + radius[(a + 1) % radius.length] * f) * (1.02 + bauch - bauch * t * t + .012 * Math.sin(w * 7 + s + t * 1.5) + .008 * Math.sin(w * 11 - s)); p.setXYZ(i, x * r, p.getY(i), z * r); }
     g.computeVertexNormals(); return g;
   }
 
@@ -409,97 +413,7 @@ export function sonder(T, STIL) {
     LB.wand(null); alt = an = null;
   }
 
-  // ---------- Turnhalle (Kissenschlacht und Einpacken) ----------
-  let halleVorlage = null;
-  function halle(H) {
-    const g = new T.Group(), fest = H.weihnachten;
-    if (!halleVorlage) {
-      const b = new Bau(), gl = new Bau(), WZ = -5;
-      wand(b, 44, 15, "#e58f86", "#f8c9a0", { z: WZ });
-      for (const s of [-1, 1]) wand(b, 30, 15, "#c97f92", "#eeb69a", { x: s * 16, z: 8, ry: -s * Math.PI / 2 });
-      // Holzsockel mit runder Leiste
-      for (let i = 0; i < 22; i++) b.add(rbox(1.94, 1.5, .12, .05), "#b8697e", { x: -20.5 + i * 1.96, y: .75, z: WZ + .06, art: 2, oben: i % 2 ? "#e39a86" : "#dc917f", ao: .3 });
-      b.add(rbox(44, .14, .26, .06), "#fbe3c0", { y: 1.55, z: WZ + .1, ao: .1 });
-      // drei Bogenfenster
-      for (const [x, br, h] of [[0, 6, 7], [-9.4, 5, 6], [9.4, 5, 6]]) {
-        const y = 3.7; b.add(bogenRahmen(br, h, .26, .3), "#f6dcb8", { x, y, z: WZ, oben: "#fff4dc", ao: .15 });
-        for (const u of [-1 / 6, 1 / 6]) b.add(rbox(.1, h - .3, .12, .04, 1), "#f8e2c2", { x: x + u * br, y: y + h / 2 - .12, z: WZ + .12, ao: 0 });
-        for (const v of [.33, .62]) b.add(rbox(br, .1, .12, .04, 1), "#f8e2c2", { x, y: y + v * h, z: WZ + .12, ao: 0 });
-        b.add(rbox(br + 1, .16, .55, .07), "#fdeed4", { x, y: y - .16, z: WZ + .25 });
-        if (x === 0) for (const s of [-1, 1]) pflanze(b, x + s * (br / 2 - .5), y - .08, WZ + .3, 1.7, s < 0 ? "#7a6cd0" : "#f2795c", "#2f8f7a", "#b4dc7a", 1 + s);
-      }
-      // Vorhänge links und rechts des Hauptfensters
-      for (const s of [-1, 1]) {
-        b.add(vorhang(1.7, 9.4, 4, .13, .42), "#7a4fae", { x: s * 4.9, y: 11.2, z: WZ + .34, sx: -s, oben: "#c07ad0", ao: .15 });
-        b.add(new T.TorusGeometry(.46, .07, 8, 18), "#ffd27a", { x: s * 4.42, y: 5.5, z: WZ + .4, rx: Math.PI / 2, sy: .55, ao: 0 });
-      }
-      b.add(kapsel(.07, 11.5, 8), "#ffd9a0", { y: 11.3, z: WZ + .36, rz: Math.PI / 2, ao: 0 });
-      // Sprossenwände, Matten- und Kissenstapel, Bälle
-      for (const s of [-1, 1]) {
-        for (const x of [2.55, 3.95]) b.add(rbox(.12, 3, .14, .04), "#d98a5e", { x: s * x, y: 1.55, z: WZ + .3, art: 2, oben: "#f4b980" });
-        for (let i = 0; i < 9; i++) b.add(kapsel(.035, 1.3, 7), "#ffd9a4", { x: s * 3.25, y: .4 + i * .3, z: WZ + .33, rz: Math.PI / 2, ao: .1 });
-      }
-      const mf = [["#f2705c", "#ff9c7c"], ["#ffb444", "#ffd884"], ["#57b8a8", "#9ce0c4"], ["#7a6cd8", "#aca0f4"]];
-      for (let i = 0; i < 4; i++) gl.add(rbox(1.9, .26, 1.1, .11), mf[i][0], { x: -3.55 + Math.sin(i * 2) * .06, y: .14 + i * .265, z: -3.4, ry: Math.sin(i * 3) * .06, oben: mf[i][1] });
-      gl.add(kugel(.62, 26, 18), "#e85a78", { x: 3.3, y: .62, z: -3.3, oben: "#ffa0a0", ao: .3, fn: (f, o) => { if (Math.abs(Math.sin(Math.atan2(o.x - 3.3, o.z + 3.3) * 3)) < .22) f.lerp(c2.set("#ffe2c0"), .8); } });
-      gl.add(kugel(.3, 18, 12), "#4fb0c8", { x: 2.45, y: .3, z: -2.9, oben: "#a4ecdc", ao: .3 }).add(kugel(.2, 16, 10), "#ffb23e", { x: 3.9, y: .2, z: -2.4, oben: "#ffe08a", ao: .3 });
-      // große weiche Matte
-      gl.add(rbox(7.6, .12, 3.3, .055, 2), "#5a63cc", { y: .06, oben: "#8f8cf0", ao: .35 });
-      gl.add(rbox(7.1, .02, 2.8, .009, 1), "#a6b8ff", { y: .118, ao: 0 }).add(rbox(6.8, .02, 2.5, .009, 1), "#7f86ea", { y: .12, ao: 0 });
-      // Wimpelkette in zwei Bögen
-      const wi = new Bau(), wf = ["#f2604e", "#ffb93e", "#4fb79e", "#6a78e0", "#e277b4", "#ff8f54"];
-      const hoehe = (x) => 3.62 + .5 * Math.pow(((x + 40) % 5) / 2.5 - 1, 2);
-      const kp = []; for (let i = 0; i <= 80; i++) { const x = -20 + i * .5; kp.push([x, hoehe(x), WZ + .62]); }
-      wi.add(rohr(kp, .018, 160, 4), "#fff0d4", { ao: 0 });
-      for (let i = 0; i < 74; i++) { const x = -19.8 + i * .54, s = new T.Shape(); s.moveTo(-.19, 0); s.lineTo(.19, 0); s.quadraticCurveTo(.13, -.24, 0, -.4); s.quadraticCurveTo(-.13, -.24, -.19, 0); wi.add(new T.ShapeGeometry(s, 5), wf[i % 6], { x, y: hoehe(x) + .005, z: WZ + .63, oben: "#ffffff", ao: 0, ry: Math.sin(i * 1.7) * .25, fn: (f, o) => f.lerp(c2.set(wf[i % 6]), .78) }); }
-      if (fest) {   // Tannengirlande über dem Sockel und Schneerand auf den Fensterbänken
-        const pk = []; for (let i = 0; i <= 60; i++) { const x = -15 + i * .5; pk.push([x, 1.75 - Math.abs(Math.sin(x * Math.PI / 4)) * .42, WZ + .4]); }
-        b.add(rohr(pk, .15, 200, 7), "#1f6a5a", { art: 1, ao: .3, oben: "#5cb07a", fn: (f, o) => f.multiplyScalar(.86 + .22 * Math.abs(Math.sin(o.x * 21 + o.y * 17))) });
-        for (let i = 0; i < 15; i++) { const x = -14 + i * 2; gl.add(kugel(.13, 12, 9), wf[i % 3], { x: x + .5, y: 1.52 - Math.abs(Math.sin((x + .5) * Math.PI / 4)) * .42, z: WZ + .52, oben: "#ffe2b0" }); }
-      }
-      const n1 = b.netz(M.matt), n2 = gl.netz(M.glanz), n3 = wi.netz(M.zwei, false); n1.castShadow = false;
-      const aus = [[0, 6, 7], [-9.4, 5, 6], [9.4, 5, 6]].map(([x, br, h]) => { const q = bogen(br, h); q.translate(x, 3.7, WZ + .02); return q; });
-      const sm = new Bau(); aus.forEach(q => sm.add(q, "#ffffff", { ao: 0 }));
-      const au = aussicht(sm.geo(), { ...AUSSICHT[fest ? "schneeabend" : "abend"], heben: .115 });
-      const bo = dielenBoden(44, 34); bo.position.z = 10; bo.spiegel(WZ, [[0, 3.7, 6, 7], [-9.4, 3.7, 5, 6], [9.4, 3.7, 5, 6]], "#ffc99a");
-      const fl = lichtfleck(6.4, 8.5, "#ffa860", .46, -.12); fl.position.set(.3, .015, .6);
-      const st = strahl([[-1.9, 9.6, -4.6, .8, -1.2, .1, 3, 1.5], [0, 10.4, -4.6, .8, .6, .1, 3.4, 1.5], [1.9, 9.6, -4.6, .8, 2.6, .1, 3, 1.5]], "#ffc890", .27);
-      halleVorlage = [bo, n1, n2, n3, au, fl, st];
-      LB.raum("halle", { netze: [n1, n2], fenster: [au], boden: { netz: bo, feld: [-8, -5, 16, 12] }, wand: { z: WZ, feld: [-8, 0, 16, 12] } });
-    }
-    for (const o of halleVorlage) { const k = o.clone(); g.add(k); if (o === halleVorlage[2]) LB.ruhig("halle", k); }
-    g.add(schweben(36, 8, 7, 7, "#ffd9a0", .035, .55));
-    if (fest) {
-      const li = []; for (let i = 0; i < 44; i++) { const x = -11 + i * .5; li.push([x, 1.72 - Math.abs(Math.sin(x * Math.PI / 4)) * .42 + (i % 2 ? .08 : -.08), -4.42]); }
-      g.add(lichter(li, undefined, .05));
-      for (const x of [-7, 7]) { const b = H.weihnachtsbaum(); b.position.set(x, 0, -3.4); g.add(b); }
-    }
-    return g;
-  }
-  // Kissen: bauchig, mit eingezogenen Seiten, Zipfeln und Streifen; Maße wie bisher (0,6 × 0,24 × 0,44)
-  function kissen(farbe) {
-    const g = new T.SphereGeometry(1, 26, 16), p = g.attributes.position, f = (v) => Math.sign(v) * Math.pow(Math.abs(v), .42);
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = Math.hypot(x, z) || 1, a = f(x / l), b = f(z / l), r = Math.pow(l, .8), ecke = Math.abs(a * b);
-      p.setXYZ(i, a * r * (.27 + .05 * ecke * r), Math.sign(y) * Math.pow(Math.abs(y), .75) * .12 * (1 - .35 * r * r), b * r * (.2 + .04 * ecke * r));
-    }
-    g.computeVertexNormals();
-    return new T.Group().add(new Bau().add(g, farbe, { ao: .12, fn: (c, o) => { const s = Math.abs(((o.x / .09) % 1 + 1) % 1 - .5); c.lerp(c2.set("#ffffff"), .55 * T.MathUtils.smoothstep(s, .24, .3)); } }).netz(M.matt));
-  }
-  // Kita-Stuhl, Sitzhöhe und Grundmaße wie bisher
-  function stuhl(sitz) {
-    const b = new Bau();
-    b.add(rbox(1.24, .12, 1.12, .055, 3), "#f0a860", { y: sitz - .06, oben: "#ffd49a" });
-    b.add(rbox(1, .035, .88, .016), "#e85f6a", { y: sitz - .004, oben: "#ff9080", ao: .1 });
-    for (const x of [-1, 1]) for (const z of [-1, 1]) b.add(rzyl(.05, .062, sitz - .1, .03, 12), "#4f8fd0", { x: x * .51, y: (sitz - .1) / 2, z: z * .45, rz: x * .03, oben: "#84c4f0" });
-    for (const x of [-1, 1]) b.add(kapsel(.052, 1.02, 12), "#5a9ad8", { x: x * .51, y: sitz + .45, z: -.5, oben: "#9ad4f4" });
-    b.add(rbox(1.22, .42, .1, .05, 3), "#f0a860", { y: sitz + .77, z: -.5, oben: "#ffd49a" });
-    b.add(sternForm(.12, .55, .05), "#fff2cc", { y: sitz + .77, z: -.44, ao: 0 });
-    return new T.Group().add(b.netz(M.glanz));
-  }
-  function folienRolle() {
-    const g = new T.Group(); g.add(new Bau().add(rzyl(.085, .085, .96, .03, 16), "#f0a860", { oben: "#ffd49a" }).add(rzyl(.105, .105, .05, .02, 16), "#e85f6a", { y: .46, ao: 0 }).add(rzyl(.105, .105, .05, .02, 16), "#e85f6a", { y: -.46, ao: 0 }).netz(M.glanz));
-    const f = new T.Mesh(rzyl(.19, .19, .78, .03, 22), std({ color: "#cfeaff", roughness: .15, transparent: true, opacity: .62, emissive: "#9cc8ff", emissiveIntensity: .15 })); g.add(f); return g;
-  }
-  return S = { LB, LICHT, M, klon, rbox, rzyl, kugel, kapsel, busch, bogen, bogenRahmen, vorhang, rohr, sternForm, Bau, matrix, aussicht, AUSSICHT, lichtfleck, strahl, schweben, leinwand, dielen, dielenBoden, wand, pflanze, baum, gras, blumen, lichter, licht, aus, halle, kissen, stuhl, folienRolle, folienLage };
+  // ---------- Turnhalle (Einpacken, Kissenschlacht, Burgen-Katapult) steht in stil-halle.js ----------
+  const HA = () => hallen(T, S, STIL), halle = (H, art = "duell") => HA().raum(art, H), kissen = (farbe) => HA().kissen(farbe), stuhl = () => HA().stuhl(), folienRolle = () => HA().rolle();
+  return S = { HA, RAUSCH, LB, LICHT, M, klon, rbox, rzyl, kugel, kapsel, busch, bogen, bogenRahmen, vorhang, rohr, sternForm, Bau, matrix, aussicht, AUSSICHT, lichtfleck, strahl, schweben, leinwand, dielen, dielenBoden, wand, pflanze, baum, gras, blumen, lichter, licht, aus, halle, kissen, stuhl, folienRolle, folienLage };
 }

@@ -1,8 +1,8 @@
 // „Fröbelinchen rennt“ – Skigebiet der Schlittenfahrt: Gipfel, Gondelbahn, Fangzäune, Pistenstangen, Berghütte, Schneekanonen, Skifahrer, Schneestaub.
 // Alles steht an festen Stellen entlang z (kein Zustand), gezeichnet wird je Art ein Aufruf. Das Gelände dazu macht uPiste in kern.js.
-import { T, U, hoehe } from "./kern.js";
-import { Form } from "./welt-formen.js";
-import { mat, dingMat } from "./welt.js?v=1";
+import { T, U, hoehe } from "./kern.js?v=1";
+import { Form } from "./welt-formen.js?v=1";
+import { mat, dingMat } from "./welt.js?v=2";
 
 const { sin, cos, abs, floor, max, min, PI } = Math, C = (h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 export const RAND = 8.8, LIFT = -12.6;                      // halbe Pistenbreite, Lage der Gondelbahn
@@ -75,12 +75,12 @@ function staub(N) {
   const g = new T.InstancedBufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const ort = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4), al = new T.InstancedBufferAttribute(new Float32Array(N), 1); ort.setUsage(T.DynamicDrawUsage); al.setUsage(T.DynamicDrawUsage); g.setAttribute("ort", ort); g.setAttribute("al", al); g.instanceCount = 0;
   const m = new T.Mesh(g, mat(/* glsl */`attribute vec4 ort;attribute float al;varying vec2 u;varying float a;varying vec3 w;void main(){u=position.xy;a=al;w=ort.xyz;vec4 q=viewMatrix*vec4(ort.xyz,1.);q.xy+=position.xy*ort.w;gl_Position=projectionMatrix*q;}`, /* glsl */`varying vec2 u;varying float a;varying vec3 w;
-void main(){float r=length(u),d=(1.-smoothstep(.15,1.,r+(texture2D(uRausch,u*.09+w.xz*.05).r-.5)*.7));vec3 c=mix(vec3(.58,.71,.98),vec3(1.),smoothstep(-.9,.55,u.y-u.x*.3));gl_FragColor=vec4(c,d*a*smoothstep(4.2,7.,length(w-cameraPosition)));}`, {}, { transparent: true, depthWrite: false }));
+void main(){float r=length(u),d=(1.-smoothstep(.15,1.,r+(texture2D(uRausch,u*.09+w.xz*.05).r-.5)*.7));vec3 c=mix(vec3(.58,.71,.98),vec3(1.),smoothstep(-.9,.55,u.y-u.x*.3));gl_FragColor=vec4(c,d*a*smoothstep(4.2,7.,length(w-cameraPosition)));}`, {}, { transparent: true, depthWrite: false, depthTest: false }));
   m.frustumCulled = false; m.renderOrder = 24; const T0 = Array.from({ length: N }, () => ({ t: 1, d: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 1 })); let zeiger = 0, rest = 0;
   // x, y, z: Schlitten, v: Tempo, quer: Bewegung zur Seite
   function schritt(dt, x, y, z, v, quer, an) {
     rest += an ? dt * (26 + v * .6 + min(50, abs(quer) * 12)) : 0;
-    while (rest > 1) { rest--; const s = Math.random() < .5 ? -1 : 1, p = T0[zeiger = (zeiger + 1) % N], k = min(1, abs(quer) / 5); p.t = 0; p.d = .35 + Math.random() * .4; p.x = x + s * .5; p.y = y + .08; p.z = z + 1.1 - Math.random() * .7; p.vx = s * (.6 + Math.random() * 1.6) - quer * (.25 + .3 * Math.random()); p.vy = .7 + Math.random() * (1 + 2 * k) - v * .22; p.vz = -v * (.72 + .2 * Math.random()); p.g = .2 + Math.random() * (.26 + .2 * k); }
+    while (rest > 1) { rest--; const s = Math.random() < .5 ? -1 : 1, p = T0[zeiger = (zeiger + 1) % N], k = min(1, abs(quer) / 5); p.t = 0; p.d = .35 + Math.random() * .4; p.x = x + s * .5; p.y = y + .08; p.z = z + 1.75 - Math.random() * .5; p.vx = s * (.9 + Math.random() * 2.2) - quer * (.25 + .3 * Math.random()); p.vy = .7 + Math.random() * (1 + 2 * k) - v * .22; p.vz = -v * (.6 + .2 * Math.random()); p.g = .2 + Math.random() * (.26 + .2 * k); }
     let n = 0; for (const p of T0) { if (p.t >= p.d) continue; p.t += dt; p.vy -= 5 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const f = min(1, p.t / p.d); ort.setXYZW(n, p.x, p.y, p.z, p.g * (.6 + 1.6 * f)); al.setX(n++, .95 * (1 - f * f)); }
     g.instanceCount = n; m.visible = n > 0; ort.needsUpdate = al.needsUpdate = true;
   }

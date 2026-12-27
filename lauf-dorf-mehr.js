@@ -4,6 +4,8 @@
 // zeiten { rutsche, versteck, backen } Bestzeiten in Sekunden, spielt { tag, … } heute schon belohnt, haus { k: { Platz: Nummer }, b: ["bett2", …], da: 1 }. Kennungen nie ändern.
 
 const LOHN = 25, SPIELLOHN = 20;
+import { setze, syHtml } from "./symbole/symbole.js?v=1";
+
 export const SPIELE = { spielplatz: { art: "rutsche", name: "Riesenrutsche" }, baumhaus: { art: "versteck", name: "Verstecken" }, cafe: { art: "backen", name: "Backen" } };
 
 // Möbel und Farben: aussen = am Haus, v = Auswahl mit Name, Preis und zwei Farben. Nummer 0 der festen Dinge ist geschenkt.
@@ -35,7 +37,7 @@ export function mehr(X) {
   const kasten = document.createElement("div"); kasten.className = "ld-mehr";
   kasten.innerHTML = `<div class="ld-zeit" hidden><b></b><small></small></div><p class="ld-start" hidden></p>
     <div class="ld-back" hidden><div class="ld-bestellung"></div><div class="ld-zutaten"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
-    <div class="ld-fertig" hidden role="dialog" aria-label="Ergebnis"><p class="ld-name"></p><p class="ld-ergebnis"></p><p class="ld-best"></p><button type="button" class="pill ld-nochmal">Nochmal</button><button type="button" class="pill ghost ld-genug">Fertig</button></div>
+    <div class="ld-fertig tafel" hidden role="dialog" aria-label="Ergebnis"><p class="ld-name"></p><p class="ld-ergebnis"></p><p class="ld-best"></p><button type="button" class="pill ld-nochmal">Nochmal</button><button type="button" class="pill ghost ld-genug">Fertig</button></div>
     <div class="ld-raum" hidden><div class="ld-auswahl"></div><p class="ld-moebel"><b></b><button type="button" class="pill"></button></p><div class="ld-faecher"></div></div>`;
   ui.append(kasten); const $ = (s) => kasten.querySelector(s), uhrK = $(".ld-zeit"), startK = $(".ld-start"), backK = $(".ld-back"), fertigK = $(".ld-fertig"), raumK = $(".ld-raum");
   const auftragPin = X.pin("ld-auftrag"), hausPin = X.pin("ld-hauspin"); hausPin.textContent = "Dein Haus"; hausPin.addEventListener("click", () => zumHaus());
@@ -232,7 +234,7 @@ export function mehr(X) {
 
   // ---------- Backen: Schicht für Schicht den bestellten Kuchen nachbauen ----------
   const ZUTAT = { b: ["#f4c27a", "#7a4630", "#ff9ab4"], c: ["#fff6e8", "#8fdcc4", "#f0607e"], t: ["🍒", "⭐", "🕯️"] }, MENGE = [1, 1, 2, 2, 3]; let backTisch = null; const schichtG = {};
-  const tortenBild = (l) => `<span class="ld-torte">${l.map(([a, i]) => (a === "t" ? `<i>${ZUTAT.t[i]}</i>` : `<i class="${a === "b" ? "b" : "c"}" style="background:${ZUTAT[a][i]}"></i>`)).reverse().join("")}</span>`;
+  const tortenBild = (l) => `<span class="ld-torte">${l.map(([a, i]) => (a === "t" ? `<i>${syHtml(ZUTAT.t[i])}</i>` : `<i class="${a === "b" ? "b" : "c"}" style="background:${ZUTAT[a][i]}"></i>`)).reverse().join("")}</span>`;
   function schicht(a, i) {
     const g = schichtG[a + i] ||= (() => {
       const b = new Bau(), f = ZUTAT[a][i]; if (a === "b") b.add(rzyl(.5, .5, .26, .04, 16), f, { y: .13, art: 6 });
@@ -338,7 +340,7 @@ export function mehr(X) {
   }
   function raumZu() { if (!raum) return; const p = X.wer().ich; raum = null; hausBauen(); raumBauen(); innen.visible = false; haus.visible = true; raumK.hidden = true; ui.classList.remove("wohnt"); if (p) { draussen(0, 3.4); p.tun = "held"; p.x = v1.x; p.z = v1.z; p.yaw = H.ry + PI; p.v = p.vx = p.vz = 0; p.f.fleck.visible = true; } blick.gier = blick.auto = 0; blick.neu = true; X.anzeigen(); }
   const fachK = $(".ld-faecher"), wahlK = $(".ld-auswahl"), kaufK = $(".ld-moebel button");
-  for (const s of KATALOG) { const k = document.createElement("button"); k.type = "button"; k.textContent = s.bild; k.setAttribute("aria-label", s.name); k.addEventListener("click", () => { if (!raum) return; raum.fach = s; raum.probe = null; ton.spur(); nehmen(); }); fachK.append(k); }
+  for (const s of KATALOG) { const k = document.createElement("button"); k.type = "button"; setze(k, s.bild); k.setAttribute("aria-label", s.name); k.addEventListener("click", () => { if (!raum) return; raum.fach = s; raum.probe = null; ton.spur(); nehmen(); }); fachK.append(k); }
   for (let i = 0; i < 4; i++) { const k = document.createElement("button"); k.type = "button"; k.innerHTML = "<i></i><small></small>"; k.addEventListener("click", () => raum && probieren(i)); wahlK.append(k); }
   function nehmen() { const r = raum; hausBauen(r.probe); raumBauen(r.probe); const i = welche(r.fach.id, r.probe); r.ziel = i >= 0 && PLATZ[r.fach.id] || STEHT; raumZeigen(); }
   function probieren(i) {
@@ -349,8 +351,8 @@ export function mehr(X) {
     draussen(0, .5); K.funken(v1.x, innen.position.y + 1.6, v1.z, [...s.v[i].slice(2), "#ffd24a", "#ffffff"], 26, .7); const p = X.wer().ich; if (p) { p.huepf = 1.35; p.winken = 2; } nehmen(); X.anzeigen(); X.plus();
   });
   function raumZeigen() {
-    const r = raum, s = r.fach, i = welche(s.id, r.probe); [...fachK.children].forEach((k, n) => k.classList.toggle("an", KATALOG[n] === s)); [...wahlK.children].forEach((k, n) => { const v = s.v[n], da = gehoert(s, n); k.firstChild.style.background = `linear-gradient(135deg, ${v[2]} 52%, ${v[3]} 52%)`; k.lastChild.textContent = da ? (welche(s.id) === n ? "✓" : "") : `${v[1]} ★`; k.classList.toggle("an", n === i); k.classList.toggle("da", da); k.setAttribute("aria-label", `${v[0]}${da ? "" : `, ${v[1]} Sterne`}`); });
-    $(".ld-moebel b").textContent = i >= 0 ? s.v[i][0] : s.name; kaufK.hidden = !r.probe; if (r.probe) { const f = s.v[i][1] - konto.sterne; kaufK.textContent = f > 0 ? `Noch ${zahl(f)} ★ holen` : `Kaufen · ${s.v[i][1]} ★`; }
+    const r = raum, s = r.fach, i = welche(s.id, r.probe); [...fachK.children].forEach((k, n) => k.classList.toggle("an", KATALOG[n] === s)); [...wahlK.children].forEach((k, n) => { const v = s.v[n], da = gehoert(s, n); k.firstChild.style.background = `linear-gradient(135deg, ${v[2]} 52%, ${v[3]} 52%)`; setze(k.lastChild, da ? (welche(s.id) === n ? "✓" : "") : `${v[1]} ★`); k.classList.toggle("an", n === i); k.classList.toggle("da", da); k.setAttribute("aria-label", `${v[0]}${da ? "" : `, ${v[1]} Sterne`}`); });
+    $(".ld-moebel b").textContent = i >= 0 ? s.v[i][0] : s.name; kaufK.hidden = !r.probe; if (r.probe) { const f = s.v[i][1] - konto.sterne; setze(kaufK, f > 0 ? `Noch ${zahl(f)} ★ holen` : `Kaufen · ${s.v[i][1]} ★`); }
   }
   function raumSchritt(dt, t) {
     const p = X.wer().ich, r = raum; if (!r || !p) return; const aussen = !!r.fach.aussen; innen.visible = !aussen; haus.visible = aussen; const [x, y, z, ry, sitzt] = aussen ? [-1.5, 0, 4.1, PI, false] : r.ziel, o = innen.position; if (r.war !== aussen) { r.war = aussen; r.x = aussen ? x : -.4; r.z = aussen ? z : 2.0; }
@@ -371,7 +373,7 @@ export function mehr(X) {
   const sperrt = () => !!raum || !!spiel && (spiel.art !== "versteck" || spiel.vor > 0 || !!spiel.fertig);
   return {
     sperrt, spielt: () => !!spiel || !!raum, rutscht: () => !!spiel && spiel.art === "rutsche", wohnt: () => !!raum, nah: () => !!raum, eng: () => !!raum || !!spiel && spiel.art === "backen", kamera, tippen, wartet, leisteAktiv, leisteAngebot, pfeilZiel, start, zumHaus,
-    hausNeu: () => !D.haus.da && !X.erst(), hausNah: (w) => { draussen(0, 3.0); return hypot(v1.x - w.x, v1.z - w.z) < 2.3; }, hausBox: () => hausBox, haus: H,
+    hausNeu: () => !D.haus.da && !X.erst(), hausNah: (w) => { draussen(0, 3.0); return hypot(v1.x - w.x, v1.z - w.z) < 2.3; }, hausBox: () => hausBox, hausZeigen: (z) => { haus.visible = z; }, haus: H,
     // Verdeckt die Rutsche das Bild? Nur im Spiel zeigen. Weg vom Haus: Umriss wie bei den Gebäuden
     anstossen(w) {
       const c = cos(H.ry), s = sin(H.ry), dx = w.x - H.x, dz = w.z - H.z; if (abs(dx) + abs(dz) > 7) return; let x = dx * c - dz * s, z = dx * s + dz * c; const B = 2.5, h = -2.1, v = 2.1; if (abs(x) > B || z < h || z > v) return;
@@ -385,7 +387,7 @@ export function mehr(X) {
       if (!spiel && haus.visible && (rauch -= dt) < 0) { rauch = 1.1; draussen(1.2, -.5); K.puff(v1.x, haus.position.y + 4.6, v1.z); }
     },
     pins(kam, still) {
-      const w = still || raum || spiel ? null : zielPerson(); pinBei = w; if (w) { const s = aufgabe.s ? wasVon(aufgabe).b : "!"; if (auftragPin.dataset.a !== s) { auftragPin.dataset.a = s; auftragPin.innerHTML = `<i>${s}</i>`; auftragPin.setAttribute("aria-label", aufgabe.s ? "Abgeben" : "Aufgabe annehmen"); } w.g.getWorldPosition(v1); X.setzePin(auftragPin, v1.x, v1.y + 1.9, v1.z, kam, w !== X.wer().redner); } else auftragPin.style.visibility = "hidden";
+      const w = still || raum || spiel ? null : zielPerson(); pinBei = w; if (w) { const s = aufgabe.s ? wasVon(aufgabe).b : "!"; if (auftragPin.dataset.a !== s) { auftragPin.dataset.a = s; auftragPin.innerHTML = `<i>${syHtml(s)}</i>`; auftragPin.setAttribute("aria-label", aufgabe.s ? "Abgeben" : "Aufgabe annehmen"); } w.g.getWorldPosition(v1); X.setzePin(auftragPin, v1.x, v1.y + 1.9, v1.z, kam, w !== X.wer().redner); } else auftragPin.style.visibility = "hidden";
       const zeig = !still && !raum && !spiel && !D.haus.da && !X.erst(); X.setzePin(hausPin, H.x, haus.position.y + 4.6, H.z, kam, zeig);
     },
     lohnHeute: (art) => (D.spielt && D.spielt.tag === X.heute() && D.spielt[art] ? "" : `Heute +${SPIELLOHN} ★`),

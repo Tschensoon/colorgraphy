@@ -4,7 +4,9 @@
 // Gespeichert wird in konto.dorf = { h: { garten: 1, … }, tag: "JJJJ-MM-TT" } (Stufen je Gebäude, Tag des letzten Geschenks).
 
 import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=2";
-import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=3";   // Aufgaben, kleine Spiele, eigenes Haus
+import { bauwerke } from "./lauf-dorf-bau.js?v=1";      // Gebäude, Bauplätze, Dorfbrunnen
+import { setze, syHtml } from "./symbole/symbole.js?v=1";
+import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=4";   // Aufgaben, kleine Spiele, eigenes Haus
 export const STUFEN = 3, BONUS = 2;                    // Prozent mehr Sterne je Runde und Gebäudestufe
 export const GEBAEUDE = [
   { id: "garten", aktion: "Gießen", bunt: ["#7fd4ff", "#bff0ff", "#ffffff"], name: "Garten", x: -6.3, z: 0, ry: 0.7, h: 2.6, preise: [150, 600, 2500], texte: ["Zwei Hochbeete mit Möhren, Salat und Tulpen.", "Dazu ein Gewächshaus und Sonnenblumen.", "Dazu ein Brunnen und ein Apfelbaum."] },
@@ -96,6 +98,7 @@ export function dorf(K) {
   // s Feinheit, mass Ausdehnung der fertigen Form [größte, mittlere] in Metern; null = weglassen
   function feinheit(g, s, mass, haus) {
     const q = g.parameters || {}, f = formVon(g); if (s === 2 && mass[0] < .07 || s === 3 && (mass[0] < .16 || mass[1] < .05)) return null;
+    if (s > g.userData.bis) return null; if (g.userData.mach) return s ? g.userData.mach(s) : g;   // Formen aus lauf-dorf-form.js kennen ihre Feinheiten selbst
     if (f && f.kiste) { const [b, h, t, r] = f.kiste; if (haus && s < 3 && (istWand(b, h, t) || istFlaeche(b, h, t))) return geteilt(b, h, t, r); if (!s) return r <= .045 ? kante(b, h, t, r) : g; return s === 1 && min(b, h, t) > .2 ? kante(b, h, t, r) : new T.BoxGeometry(b, h, t); }
     if (haus && s < 3 && !f && g.type === "BoxGeometry" && istFlaeche(q.width, q.height, q.depth) && g.attributes.position.array[0] === Math.fround(q.width / 2) && g.attributes.position.array[2] === Math.fround(q.depth / 2)) return new T.BoxGeometry(q.width, q.height, q.depth, felder(q.width), 1, felder(q.depth));
     if (f && f.stern && s) { const [r, i, t] = f.stern; return sternEinfach(r, i, t, s === 1); }
@@ -110,13 +113,16 @@ export function dorf(K) {
     const s = new T.Shape(), pk = []; for (let i = 0; i < 10; i++) { const w = i / 5 * PI + PI / 2, q = i % 2 ? r * innen : r; if (rund && i % 2 === 0) for (const d of [-.1, .1]) pk.push([w + d, q * .82]); else pk.push([w, q * (rund ? .95 : 1)]); } pk.forEach(([w, q], i) => s[i ? "lineTo" : "moveTo"](cos(w) * q, sin(w) * q));
     return new T.ExtrudeGeometry(s, rund ? { depth: tief * .4, bevelEnabled: true, bevelThickness: tief * .3, bevelSize: r * .12, bevelSegments: 1 } : { depth: tief, bevelEnabled: false }).translate(0, 0, rund ? -tief * .2 : -tief / 2);
   }
+  // Form einsetzen, danach eigene Tönung („ton“, „bunt“) und Verzug des Hauses anwenden
+  const einsetzen = (b, g, farbe, o, zug) => { const a = b.p.length; W.sonder.Bau.prototype.add.call(b, g, farbe, o); const t = g.attributes.ton, u = g.attributes.bunt; if (t) for (let i = a, k = 0; i < b.p.length; i += 3, k++) for (let c = 0; c < 3; c++) b.c[i + c] = min(1, (u ? u.array[k * 3 + c] : b.c[i + c]) * t.array[k]); if (zug) for (let i = a; i < b.p.length; i += 3) zug(b.p, i); };
   class Bau extends W.sonder.Bau {
-    constructor(haus = false) { super(); this.formen = []; this.haus = haus; }
+    constructor(haus = false) { super(); this.formen = []; this.haus = haus; this.zug = null; }
+    mit(zug, tun) { const alt = this.zug, l = this.licht; this.zug = zug; if (l) l.zug = zug; tun(); this.zug = alt; if (l) l.zug = alt; return this; }   // alles, was tun() dazugibt, wird mit zug(punkte, i) verzogen
     add(g, farbe, o = {}) {
-      const a = this.p.length; super.add(feinheit(g, 0, [1, 1], this.haus), farbe, o); const u = [1e9, 1e9, 1e9], v = [-1e9, -1e9, -1e9]; for (let i = a; i < this.p.length; i++) { const k = i % 3, w = this.p[i]; if (w < u[k]) u[k] = w; if (w > v[k]) v[k] = w; }
-      this.formen.push([g, farbe, o, v.map((w, k) => w - u[k]).sort((x, y) => y - x)]); return this;
+      const a = this.p.length; einsetzen(this, feinheit(g, 0, [1, 1], this.haus), farbe, o, this.zug); const u = [1e9, 1e9, 1e9], v = [-1e9, -1e9, -1e9]; for (let i = a; i < this.p.length; i++) { const k = i % 3, w = this.p[i]; if (w < u[k]) u[k] = w; if (w > v[k]) v[k] = w; }
+      this.formen.push([g, farbe, o, v.map((w, k) => w - u[k]).sort((x, y) => y - x), this.zug]); return this;
     }
-    stufe(s) { const b = new W.sonder.Bau(); for (const [g, farbe, o, mass] of this.formen) { const f = feinheit(g, s, mass, this.haus); if (f) b.add(f, farbe, o); } const k = b.geo(); if (this.ecken && s < 3) this.ecken.faerben(k); return k; }
+    stufe(s) { const b = new W.sonder.Bau(); for (const [g, farbe, o, mass, zug] of this.formen) { const f = feinheit(g, s, mass, this.haus); if (f) einsetzen(b, f, farbe, o, zug); } const k = b.geo(); if (this.ecken && s < 3) this.ecken.faerben(k); return k; }
     netz(...a) { const k = super.netz(...a); k.userData.bau = this; this.p = this.n = this.c = this.a = this.i = []; return k; }   // die Zahlen stehen jetzt im Netz
   }
   // ---------- Weiche Verschattung der Gebäude: beim Bauen gerechnet, richtungslos, für alle Feinheiten aus demselben Feld ----------
@@ -177,328 +183,8 @@ export function dorf(K) {
     const m = new T.Matrix4().compose(new T.Vector3((a[0] + z[0]) / 2, (a[1] + z[1]) / 2, (a[2] + z[2]) / 2), q, new T.Vector3(1, 1, 1)); if (o.in) m.premultiply(o.in);
     b.add(rzyl(r, o.r2 || r, l, min(r, .03), o.n || 7), farbe, { art: 2, ao: .1, ...o, in: m });
   };
-  // Satteldach aus Schindelreihen, First entlang x; breite entlang x, tiefe entlang z
-  function dach(b, breite, tiefe, hoch, y, farbe, farbe2, wand, o = {}) {
-    const a = Math.atan2(hoch, tiefe / 2), lang = hypot(hoch, tiefe / 2) + .38, n = 5, st = lang / n;
-    const s = new T.Shape(); s.moveTo(-tiefe / 2, 0); s.lineTo(tiefe / 2, 0); s.lineTo(0, hoch); s.lineTo(-tiefe / 2, 0);
-    b.add(new T.ExtrudeGeometry(s, { depth: breite - .3, bevelEnabled: false }).translate(0, 0, -(breite - .3) / 2).rotateY(PI / 2), wand, { ...o, y, art: 4, ao: .1 });
-    for (const seite of [1, -1]) for (let i = 0; i < n; i++) {
-      const u = (i + .5) * st, z = cos(a) * u, yy = y + hoch - sin(a) * u + .08 + .05;
-      b.add(kiste(breite + .34 + (i % 2) * .05, .11, st + .13, .045), i % 2 ? farbe : farbe2, { ...o, y: yy, z: z * seite, rx: seite * (a - .09), ao: .12 });
-    }
-    b.add(rzyl(.11, .11, breite + .42, .05, 9), farbe2, { ...o, y: y + hoch + .14, rz: PI / 2, ao: 0 });
-  }
-  function fenster(b, l, x, y, z, br, h, o = {}) {
-    b.add(kiste(br + .2, h + .2, .12), CREME, { ...o, x, y, z, ao: 0 }); l.add(kiste(br, h, .08, .02), "#ffd98c", { ...o, x, y, z: z + .05, oben: "#fff0be", ao: 0 });
-    b.add(kiste(.06, h, .06, .02), CREME, { ...o, x, y, z: z + .1, ao: 0 }).add(kiste(br, .06, .06, .02), CREME, { ...o, x, y, z: z + .1, ao: 0 });
-    b.add(kiste(br + .34, .09, .24, .03), HOLZ2, { ...o, x, y: y - h / 2 - .14, z: z + .08, ao: 0, art: 2 });
-  }
-  function blumenkasten(b, x, y, z, br, o = {}) {
-    b.add(kiste(br, .2, .24, .05), HOLZ, { ...o, x, y, z, art: 2 });
-    const n = Math.round(br / .2), f = [KORALLE, GOLD, "#ff9ab4", CREME]; for (let i = 0; i < n; i++) { const X = x + (i + .5) / n * br - br / 2; b.add(kugel(.1, 7, 5), GRUEN, { ...o, x: X, y: y + .12, z, art: 1, oben: HELL }).add(kugel(.075, 7, 5), f[i % 4], { ...o, x: X + .03, y: y + .23, z: z + .04, ao: .1 }); }
-  }
-  function tuer(b, x, y, z, br, h, farbe, o = {}) {
-    b.add(kiste(br + .24, h + .14, .1), CREME, { ...o, x, y: y + h / 2 + .05, z, ao: 0 }).add(kiste(br, h, .12, .04), farbe, { ...o, x, y: y + h / 2, z: z + .04, art: 2, ao: .15 });
-    b.add(kiste(br * .55, h * .3, .05, .02), "#ffe6a8", { ...o, x, y: y + h * .7, z: z + .1, ao: 0 }).add(kugel(.05, 8, 6), GOLD, { ...o, x: x + br * .34, y: y + h * .45, z: z + .13, ao: 0 });
-  }
-  function markise(b, x, y, z, br, tief, f1, f2, o = {}) {
-    const n = Math.round(br / .38), w = br / n; for (let i = 0; i < n; i++) {
-      const X = x + (i + .5) * w - br / 2, f = i % 2 ? f2 : f1;
-      b.add(kiste(w + .005, .06, tief, .02), f, { ...o, x: X, y, z: z + tief / 2 * .93, rx: .42, art: 3, ao: 0 }).add(rzyl(w / 2, w / 2, .05, .02, 10), f, { ...o, x: X, y: y - tief * .205 - .03, z: z + tief * .925, rx: PI / 2, art: 3, ao: 0 });
-    }
-  }
-  function toertchen(b, x, y, z, s, sahne = "#ffb3c4", o = {}) {
-    b.add(rzyl(.24 * s, .34 * s, .34 * s, .04 * s, 12), "#c98148", { ...o, x, y: y + .17 * s, z, oben: "#f0b070", art: 6 });
-    for (const [r, h, R] of [[.36, .42, 0], [.29, .62, .03], [.19, .8, -.02]]) b.add(kugel(r * s, 12, 8), sahne, { ...o, x: x + R * s, y: y + h * s, z, sy: .62, oben: "#fff3ee", ao: .2 });
-    b.add(kugel(.1 * s, 10, 8), "#e23a48", { ...o, x, y: y + 1.0 * s, z, ao: .1, oben: "#ff8a7a" });
-  }
-  function rundTisch(b, x, z, schirm, o = {}) {
-    b.add(rzyl(.62, .62, .08, .03, 18), CREME, { ...o, x, y: .78, z, ao: 0 }).add(rzyl(.07, .07, .74, .02, 8), HOLZ, { ...o, x, y: .4, z }).add(rzyl(.34, .3, .07, .03, 14), HOLZ, { ...o, x, y: .06, z });
-    toertchen(b, x + .24, .82, z + .14, .3, "#ffb3c4", o); toertchen(b, x - .22, .82, z + .05, .3, "#bfe9d8", o);
-    if (!schirm) return; b.add(rzyl(.045, .045, 1.75, .02, 8), HOLZ, { ...o, x, y: 1.65, z });
-    for (let i = 0; i < 8; i++) { const g = new T.ConeGeometry(1.25, .5, 1, 1, true, i * PI / 4, PI / 4); b.add(g, i % 2 ? CREME : schirm, { ...o, x, y: 2.62, z, ao: 0, art: 3 }); }
-    b.add(kugel(.08, 8, 6), GOLD, { ...o, x, y: 2.9, z, ao: 0 });
-  }
-  function hocker(b, x, z, farbe, o = {}) { b.add(rzyl(.3, .32, .1, .04, 14), farbe, { ...o, x, y: .46, z, ao: 0 }); for (const w of [.5, 2.6, 4.7]) b.add(rzyl(.04, .05, .42, .02, 6), HOLZ, { ...o, x: x + cos(w) * .2, y: .21, z: z + sin(w) * .2 }); }
-  // Lichterkette zwischen zwei Punkten, hängt durch
-  function kette(b, l, a, z, n = 9, durch = .5) {
-    const p = Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t - sin(t * PI) * durch, a[2] + (z[2] - a[2]) * t]; });
-    b.add(F.rohr(p, .015, n * 2, 4), "#4a3a5a", { ao: 0 }); const f = ["#ffd27a", "#ff8f8a", "#8fd8ff", "#b8f08a"];
-    p.slice(1, -1).forEach((q, i) => l.add(kugel(.075, 8, 6), f[i % 4], { x: q[0], y: q[1] - .08, z: q[2], ao: 0 }));
-  }
   const weiss = new T.Color("#f4f8ff"), SCHNEE = W.weihnachten ? (f, o, n) => { f.lerp(weiss, .92 * T.MathUtils.smoothstep(n.y, .45, .75)); } : undefined;   // Weihnachten: Schnee oben auf dem Laub
-  function krone(b, x, y, z, s, unten, oben, saat = 1) { for (const [a, h, c, r] of [[0, .1, 0, 1], [-.85, -.25, .2, .72], [.88, -.2, .1, .74], [.1, .75, -.05, .74], [.05, -.3, .75, .66], [-.1, -.2, -.8, .7]]) b.add(busch(r * s, saat + a * 3 + h, 2, .2), unten, { x: x + a * s, y: y + h * s, z: z + c * s, sy: .9, oben, ao: .4, fn: SCHNEE }); }
-
-  // ---------- Bauplatz ----------
-  function bauplatz(b) {
-    b.add(kiste(4.4, .16, 3.6, .07), "#b98a5a", { y: .04, oben: "#dcb27c", art: 5, ao: .1 });
-    const e = [[-2.3, -1.9], [2.3, -1.9], [2.3, 1.9], [-2.3, 1.9]];
-    e.forEach(([x, z], i) => { const [X, Z] = e[(i + 1) % 4]; b.add(rzyl(.07, .09, 1, .03, 7), HOLZ, { x, y: .45, z, art: 2, oben: HOLZ2 }).add(rzyl(.1, .1, .09, .03, 8), KORALLE, { x, y: .95, z, ao: 0 });
-      if (i !== 2) b.add(F.rohr([[x, .82, z], [(x + X) / 2, .66, (z + Z) / 2], [X, .82, Z]], .022, 10, 5), CREME, { ao: 0 }); });
-    for (let i = 0; i < 5; i++) b.add(kiste(1.7, .1, .24, .03), i % 2 ? HOLZ : HOLZ2, { x: -.9 + (i % 2) * .08, y: .19 + Math.floor(i / 2) * .11, z: -.6 + (i % 2) * .28, ry: .06 * i, art: 2 });
-    for (let i = 0; i < 6; i++) b.add(kiste(.42, .2, .22, .04), i % 2 ? "#d9695a" : "#ee8a70", { x: 1.1 + (i % 3) * .22 - (i > 2 ? 0 : .1), y: .22 + Math.floor(i / 3) * .2, z: -.7, ry: PI / 2 * (i % 2), art: 5 });
-    stange(b, [.1, .1, 1.5], [.1, 1.5, 1.5], .06, HOLZ); b.add(kiste(1.5, .8, .09, .05), HOLZ2, { x: .1, y: 1.35, z: 1.56, oben: "#f3c48c", art: 2, ao: 0 }).add(sternForm(.24, .5, .06), GOLD, { x: .1, y: 1.35, z: 1.63, ao: 0 });
-  }
-
-  // ---------- Gebäude: b Farben, l Leuchtendes, n Stufe. Vorn ist +z. Rückgabe: Bewegliches und Sitzplätze ----------
-  const BAUEN = {
-    garten(b, l, n) {
-      const beet = (x, z, art) => {
-        b.add(kiste(2.1, .42, 1.15, .07), HOLZ, { x, y: .2, z, oben: HOLZ2, art: 2 }).add(kiste(1.86, .08, .92, .03), "#5a3a34", { x, y: .42, z, oben: "#7a5040", art: 5, ao: 0 });
-        for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const X = x - .74 + i * .37, Z = z - .23 + j * .46;
-          if (art === 0) { b.add(kugel(.1, 8, 6), "#ff8a3c", { x: X, y: .47, z: Z, ao: .1 }); for (let k = 0; k < 4; k++) b.add(new T.ConeGeometry(.035, .36, 5), GRUEN, { x: X + cos(k * 1.6) * .05, y: .68, z: Z + sin(k * 1.6) * .05, rx: sin(k * 1.6) * .35, rz: -cos(k * 1.6) * .35, oben: HELL }); }
-          else if (art === 1) b.add(busch(.19, i + j, 1, .3), GRUEN, { x: X, y: .54, z: Z, sy: .75, oben: "#d6f08a" });
-          else { const f = [KORALLE, GOLD, "#ff9ab4", LILA][(i + j) % 4]; b.add(rzyl(.02, .02, .38, .01, 5), GRUEN, { x: X, y: .63, z: Z }).add(kugel(.1, 8, 7), f, { x: X, y: .86, z: Z, sy: 1.35, ao: .3 }); } }
-      };
-      beet(-1.2, .55, 0); beet(1.2, .55, 1); if (n > 1) beet(-1.2, 2.15, 2); else beet(0, 2.1, 2);
-      // Gießkanne und Schild
-      b.add(rzyl(.2, .18, .34, .04, 12), TUERKIS, { x: 2.55, y: .2, z: 1.5, oben: "#8fe0d4" }); stange(b, [2.7, .15, 1.5], [3.02, .44, 1.5], .035, TUERKIS, { art: 0 }); b.add(new T.TorusGeometry(.15, .025, 6, 14), TUERKIS, { x: 2.42, y: .3, z: 1.5, ao: 0 });
-      for (let i = 0; i < 9; i++) { const x = -2.6 + i * .65; if (n > 1 && x > -.4 && x < 2.9) continue; b.add(kiste(.16, .95, .08, .04), CREME, { x, y: .45, z: -1.0, ao: .25, oben: "#ffffff" }); }
-      if (n < 2) for (const y of [.3, .68]) b.add(kiste(5.4, .09, .06, .03), CREME, { y, z: -1.04, ao: 0 });
-      if (n > 1) {                                        // Gewächshaus mit rundem Dach, Sonnenblumen
-        const gx = 1.25, gz = -1.35, R = 1.3; b.add(kiste(2.9, .5, 2.2, .06), "#d9695a", { x: gx, y: .22, z: gz, oben: "#f09a7c", art: 5 });
-        const glas = new T.CylinderGeometry(R, R, 1.95, 18, 1, false, -PI / 2, PI).rotateX(-PI / 2); b.add(glas, "#8fd0dc", { x: gx, y: .95, z: gz, oben: "#e8fbff", ao: .15 });
-        b.add(kiste(R * 2, .55, 1.95, .02), "#8fd0dc", { x: gx, y: .7, z: gz, oben: "#a8dde4", ao: 0 });
-        for (const z of [-.98, -.33, .33, .98]) b.add(new T.TorusGeometry(R + .03, .045, 6, 18, PI), CREME, { x: gx, y: .95, z: gz + z, ao: 0 }).add(kiste(.09, .55, .09, .02), CREME, { x: gx - R, y: .7, z: gz + z, ao: 0 }).add(kiste(.09, .55, .09, .02), CREME, { x: gx + R, y: .7, z: gz + z, ao: 0 });
-        for (const w of [.55, 1.05, PI / 2, 2.1, 2.6]) b.add(kiste(.05, .05, 2, .02), CREME, { x: gx + cos(w) * (R + .03), y: .95 + sin(w) * (R + .03), z: gz, ao: 0 });
-        tuer(b, gx, .45, gz + 1.0, .75, 1.25, TUERKIS); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.add(busch(.2, i + s, 1, .3), GRUEN, { x: gx + s * (.62 + i * .16), y: .95 + (i % 2) * .25, z: gz + 1.0, sz: .3, oben: HELL });
-        for (let i = 0; i < 5; i++) { const x = -2.7 + i * .5, h = 1.35 + (i * 7 % 3) * .22; b.add(rzyl(.03, .04, h, .01, 6), GRUEN, { x, y: h / 2, z: -.75 }); for (let k = 0; k < 10; k++) { const w = k / 10 * 2 * PI; b.add(kugel(.1, 6, 5), GOLD, { x: x + cos(w) * .19, y: h + sin(w) * .19, z: -.7, sz: .35, ao: 0, oben: "#ffdc6a" }); } b.add(kugel(.15, 9, 7), "#7a4326", { x, y: h, z: -.68, sz: .5, ao: 0 }).add(kugel(.16, 7, 5), GRUEN, { x: x + .14, y: h * .5, z: -.74, sy: .35, sz: .6, rz: .5, oben: HELL }); }
-      }
-      if (n > 2) {                                        // Brunnen, Apfelbaum, Bienenkorb
-        b.add(rzyl(.95, .9, .5, .1, 20), STEIN, { x: 1.35, y: .24, z: 2.45, oben: "#f3e6de", art: 5 }).add(rzyl(.78, .78, .06, .02, 20), "#4fb8d8", { x: 1.35, y: .47, z: 2.45, oben: "#8fe4f0", ao: 0 }).add(rzyl(.13, .1, .8, .03, 10), STEIN, { x: 1.35, y: .8, z: 2.45, art: 5 }).add(rzyl(.2, .46, .16, .05, 16), STEIN, { x: 1.35, y: 1.22, z: 2.45, oben: "#fff2ea", art: 5 }).add(kugel(.17, 10, 8), GOLD, { x: 1.35, y: 1.42, z: 2.45, ao: 0 });
-        stange(b, [-1.7, -.2, -2.1], [-1.6, 1.9, -2.1], .22, HOLZ, { r2: .15, n: 9 }); krone(b, -1.6, 2.75, -2.1, 1.05, "#2f8a4e", "#bfe868", 3);
-        for (const [a, h, c, w, v] of [[0, .1, 0, 1.2, .3], [-.85, -.25, .2, 1.9, .1], [-.85, -.25, .2, 1.1, -.4], [.88, -.2, .1, 1.3, .2], [.88, -.2, .1, .5, -.2], [.1, .75, -.05, 1.6, .2], [.05, -.3, .75, 1.2, .1], [.05, -.3, .75, 2.0, -.35], [.1, .75, -.05, .8, -.1]]) { const R = (abs(a) + abs(c) < .06 ? 1 : .7) * 1.05; b.add(kugel(.13, 9, 7), "#e8443f", { x: -1.6 + a * 1.05 + cos(w) * cos(v) * R, y: 2.75 + h * 1.05 + sin(v) * R * .9, z: -2.1 + c * 1.05 + sin(w) * cos(v) * R, oben: "#ff9a6a", ao: .1 }); }
-        for (let i = 0; i < 4; i++) b.add(rzyl(.36 - i * .07, .3 - i * .07, .19, .08, 12), GOLD, { x: -2.9, y: .32 + i * .16, z: -1.9, oben: "#ffe08a", ao: .15 });
-       
-      }
-      return { sitze: [] };
-    },
-    spielplatz(b, l, n) {
-      const teile = [], sitze = [], sx = -1.35, sz = -1.1, sy = 2.55;
-      for (const s of [-1, 1]) for (const v of [-1, 1]) stange(b, [sx + s * 1.55, -.2, sz + v * .85], [sx + s * 1.35, sy + .08, sz], .085, KORALLE, { art: 0, oben: "#ff9a80", n: 9 });
-      b.add(rzyl(.1, .1, 3.1, .05, 10), GOLD, { x: sx, y: sy + .05, z: sz, rz: PI / 2, ao: 0 }); for (const s of [-1, 1]) b.add(kugel(.16, 10, 8), TUERKIS, { x: sx + s * 1.55, y: sy + .05, z: sz, ao: 0 });
-      for (const [i, x] of [-.62, .62].entries()) {        // zwei Schaukeln, schwingen um die Stange
-        const s = new Bau(), g = new T.Group(); for (const u of [-.24, .24]) s.add(rzyl(.018, .018, 1.95, .008, 5), CREME, { x: u, y: -1, ao: 0 }); s.add(kiste(.62, .08, .3, .035), i ? LILA : TUERKIS, { y: -1.98, ao: 0, oben: i ? "#b79af0" : "#7fdccf" });
-        g.add(s.netz(M.matt)); g.position.set(sx + x, sy, sz); teile.push({ g, schritt: (t, voll) => { g.rotation.x = sin(t * 2.1 + i * 1.7) * (voll ? .5 : .05); } }); sitze.push({ eltern: g, x: 0, y: -1.94, z: 0, ry: PI, schaukel: true, via: [[-3.5, .35], [sx + x, .2]] });
-      }
-      const kx = 1.75, kz = 1.65;                          // Sandkasten mit Burg
-      for (let i = 0; i < 10; i++) { const w = i / 10 * 2 * PI; b.add(rzyl(.13, .13, .74, .05, 8), [KORALLE, GOLD, TUERKIS, LILA, HOLZ2][i % 5], { x: kx + cos(w) * 1.1, y: .14, z: kz + sin(w) * 1.1, ry: -w, rx: PI / 2, ao: .1 }); }
-      b.add(kugel(1.08, 18, 8), "#e9bd78", { x: kx, y: .08, z: kz, sy: .2, oben: "#ffe2a4", art: 5, ao: 0 });
-      for (const [x, z, h] of [[0, -.1, .5], [-.34, .1, .34], [.34, .12, .34]]) b.add(rzyl(.17, .14, h, .03, 9), "#e6b56c", { x: kx + x, y: .22 + h / 2, z: kz + z, oben: "#ffe0a0", art: 5 }).add(new T.ConeGeometry(.17, .22, 9), KORALLE, { x: kx + x, y: .33 + h, z: kz + z, ao: 0 });
-      b.add(rzyl(.13, .17, .26, .03, 11), KORALLE, { x: kx + .55, y: .34, z: kz + .52, rz: .25, oben: "#ff9a86" });
-      if (n > 1) {                                        // Turm mit Dach und Rutsche in den Sandkasten
-        const tx = 1.75, tz = -1.6; for (const u of [-1, 1]) for (const v of [-1, 1]) stange(b, [tx + u * .72, -.2, tz + v * .72], [tx + u * .72, 2.75, tz + v * .72], .09, HOLZ2, { n: 8 });
-        b.add(kiste(1.75, .14, 1.75, .05), HOLZ, { x: tx, y: 1.42, z: tz, art: 2, oben: HOLZ2, ao: 0 }); for (const u of [-1, 1]) b.add(kiste(.08, .55, 1.4, .03), u > 0 ? TUERKIS : GOLD, { x: tx + u * .74, y: 1.82, z: tz, ao: 0 }); b.add(kiste(1.4, .55, .08, .03), LILA, { x: tx, y: 1.82, z: tz - .74, ao: 0 });
-        b.add(new T.ConeGeometry(1.4, 1.05, 4, 1).rotateY(PI / 4), KORALLE, { x: tx, y: 3.25, z: tz, oben: "#ff9d7c", art: 3, ao: .1 }).add(kugel(.13, 9, 7), GOLD, { x: tx, y: 3.8, z: tz, ao: 0 });
-        for (let i = 0; i < 6; i++) { const t = (i + .5) / 6, y = 1.46 - 1.18 * (t * t * (3 - 2 * t)); b.add(kiste(.78, .07, .42, .025), GOLD, { x: tx, y, z: tz + .86 + t * 2.05, rx: .3 + sin(t * PI) * .5, ao: 0, oben: "#ffdd84" }); }
-        for (const u of [-1, 1]) b.add(F.rohr([[tx + u * .42, 1.62, tz + .75], [tx + u * .42, 1.42, tz + 1.25], [tx + u * .42, .78, tz + 1.9], [tx + u * .42, .42, tz + 2.6], [tx + u * .42, .38, tz + 2.95]], .06, 18, 7), KORALLE, { ao: 0 });
-        for (let i = 0; i < 5; i++) b.add(rzyl(.04, .04, .7, .02, 6), GOLD, { x: tx + .95, y: .2 + i * .28, z: tz, rx: PI / 2, ao: 0 }); for (const v of [-.35, .35]) stange(b, [tx + 1.1, -.1, tz + v], [tx + .8, 1.6, tz + v], .045, HOLZ2);
-       
-      }
-      if (n > 2) {                                        // Karussell
-        const c = new Bau(), cx = -1.45, cz = 1.95; b.add(rzyl(1.4, 1.34, .16, .06, 24), STEIN, { x: cx, y: .06, z: cz, art: 5 });
-        c.add(rzyl(1.28, 1.28, .12, .05, 24), "#ffd9a0", { y: .2, oben: CREME, ao: 0 }).add(rzyl(.13, .13, 2.1, .04, 10), GOLD, { y: 1.25 });
-        for (let i = 0; i < 8; i++) c.add(new T.ConeGeometry(1.5, .75, 1, 1, true, i * PI / 4, PI / 4), i % 2 ? CREME : KORALLE, { y: 2.62, art: 3, ao: 0 });
-        c.add(kugel(.14, 10, 8), GOLD, { y: 3.02, ao: 0 });
-        for (let i = 0; i < 4; i++) { const w = i * PI / 2, x = sin(w) * .92, z = cos(w) * .92, f = [TUERKIS, LILA, "#ff9ab4", GOLD][i], m = matrix(x, 0, z, w + PI / 2); c.add(rzyl(.03, .03, 2.0, .01, 6), GOLD, { x, y: 1.25, z, ao: 0 }).add(kugel(.26, 11, 8), f, { in: m, y: .82, sz: 1.5 }).add(kugel(.17, 9, 7), f, { in: m, y: 1.12, z: .38 }).add(kugel(.1, 8, 6), f, { in: m, y: 1.04, z: .54 }); for (const u of [-1, 1]) c.add(new T.ConeGeometry(.05, .14, 5), f, { in: m, x: u * .08, y: 1.3, z: .36, ao: 0 }); }
-        const g = new T.Group().add(c.netz(M.matt)); g.position.set(cx, 0, cz); teile.push({ g, schritt: (t) => { g.rotation.y = t * .55; } });
-      }
-      return { teile, sitze };
-    },
-    cafe(b, l, n) {
-      const sitze = [];
-      b.add(kiste(n > 1 ? 4.9 : 3.7, .5, n > 1 ? 3.5 : 2.7, .08), STEIN, { y: 0, z: -.75, oben: "#efe0d6", art: 5 });
-      if (n === 1) {                                      // Stand
-        b.add(kiste(3.1, 1.0, .5, .06), KORALLE, { y: .72, z: .3, oben: "#ff9078", art: 2 }).add(kiste(3.4, .12, .8, .04), HOLZ2, { y: 1.28, z: .34, art: 2, ao: 0 }).add(kiste(3.1, 2.35, .14, .04), "#ffd9a6", { y: 1.4, z: -1.75, oben: CREME, art: 4 });
-        for (const u of [-1, 1]) { b.add(kiste(.14, 2.35, 2.0, .04), "#ffd9a6", { x: u * 1.5, y: 1.4, z: -.8, oben: CREME, art: 4 }); stange(b, [u * 1.5, .2, .5], [u * 1.5, 2.55, .5], .07, CREME, { art: 0 }); }
-        b.add(kiste(2.6, .08, .4, .02), HOLZ, { y: 1.9, z: -1.5, art: 2, ao: 0 }); for (let i = 0; i < 5; i++) b.add(rzyl(.1, .12, .28, .03, 9), [TUERKIS, GOLD, "#ff9ab4", LILA, CREME][i], { x: -1 + i * .5, y: 2.08, z: -1.5, ao: .1 });
-        markise(b, 0, 2.95, -1.75, 3.6, 3.1, KORALLE, CREME); for (let i = 0; i < 5; i++) toertchen(b, -1.2 + i * .6, 1.34, .4, .42, ["#ffb3c4", "#bfe9d8", "#fff0c4"][i % 3]);
-        b.add(rzyl(.34, .46, .62, .06, 16), CREME, { x: 0, y: 3.35, z: -1.2, oben: "#ffffff" }).add(new T.TorusGeometry(.2, .06, 7, 16), CREME, { x: .5, y: 3.38, z: -1.2, ao: 0 }).add(rzyl(.4, .4, .03, .01, 16), "#7a4326", { x: 0, y: 3.65, z: -1.2, ao: 0 });
-        hocker(b, -.8, 1.35, TUERKIS); hocker(b, .8, 1.35, LILA); for (const [x, r] of [[-.8, 0], [.8, 0]]) sitze.push({ x, y: .5, z: 1.35, ry: r });
-        return { sitze };
-      }
-      b.add(kiste(4.4, 2.55, 2.9, .08), "#ffcf9c", { y: 1.5, z: -.85, oben: "#ffe9c8", art: 4 }); for (const u of [-1, 1]) b.add(kiste(.22, 2.6, .22, .05), CREME, { x: u * 2.15, y: 1.5, z: .58, ao: .1 });
-      tuer(b, 1.35, .24, .62, .95, 1.85, TUERKIS); fenster(b, l, -.75, 1.45, .6, 1.9, 1.15); markise(b, -.75, 2.62, .6, 2.6, 1.15, KORALLE, CREME); blumenkasten(b, -.75, .72, .78, 2.1);
-      for (let i = 0; i < 3; i++) toertchen(b, -1.35 + i * .6, .92, .7, .3, ["#ffb3c4", "#bfe9d8", "#fff0c4"][i]);
-      stange(b, [2.2, 2.35, .7], [2.2, 2.35, 1.35], .035, HOLZ); b.add(rzyl(.32, .32, .08, .03, 16), CREME, { x: 2.2, y: 1.95, z: 1.15, rz: PI / 2, ao: 0 }).add(kugel(.15, 9, 7), "#ff9ab4", { x: 2.26, y: 1.99, z: 1.15, sx: .5, ao: 0 });
-      if (n === 2) { dach(b, 4.9, 3.5, 1.35, 2.78, KORALLE, "#d9554f", "#ffe3bc", { in: matrix(0, 0, -.85) }); b.add(kiste(.5, 1.1, .5, .05), "#d9695a", { x: -1.4, y: 4.05, z: -1.5, oben: "#f09a7c", art: 5 }).add(kiste(.62, .14, .62, .04), CREME, { x: -1.4, y: 4.6, z: -1.5, ao: 0 }); toertchen(b, 0, 4.2, -.85, .9); }
-      else {                                              // zweiter Stock mit Balkon und Riesentörtchen
-        b.add(kiste(4.8, .2, 3.3, .06), CREME, { y: 2.86, z: -.75, ao: 0 }).add(kiste(3.5, 1.9, 2.3, .07), "#ffb3a0", { y: 3.85, z: -1.05, oben: "#ffd6c0", art: 4 });
-        fenster(b, l, -.85, 3.95, .1, .8, .95); fenster(b, l, .85, 3.95, .1, .8, .95); for (let i = 0; i < 13; i++) b.add(rzyl(.035, .035, .5, .015, 6), CREME, { x: -2.2 + i * .367, y: 3.2, z: .78, ao: 0 }); b.add(kiste(4.6, .08, .1, .03), HOLZ2, { y: 3.47, z: .78, ao: 0, art: 2 }); blumenkasten(b, 0, 3.05, .95, 3.6);
-        dach(b, 4.0, 2.9, 1.0, 4.78, TUERKIS, "#268f8a", "#ffd6c0", { in: matrix(0, 0, -1.05) }); toertchen(b, 0, 5.7, -1.05, 1.7);
-        for (const u of [-1, 1]) stange(b, [u * 2.75, -.1, 3.3], [u * 2.75, 2.9, 3.3], .06, HOLZ); kette(b, l, [-2.75, 2.85, 3.3], [2.75, 2.85, 3.3], 11, .45); kette(b, l, [-2.3, 2.75, .7], [-2.75, 2.85, 3.3], 7, .35); kette(b, l, [2.3, 2.75, .7], [2.75, 2.85, 3.3], 7, .35);
-        rundTisch(b, 1.7, 2.35, TUERKIS); hocker(b, .85, 2.6, GOLD); sitze.push({ x: .85, y: .5, z: 2.6, ry: -PI / 2 + .3 });
-      }
-      rundTisch(b, -1.3, 2.35, KORALLE); hocker(b, -2.2, 2.45, TUERKIS); hocker(b, -.42, 2.45, LILA); sitze.push({ x: -2.2, y: .5, z: 2.45, ry: -PI / 2 }, { x: -.42, y: .5, z: 2.45, ry: PI / 2 });
-      return { sitze };
-    },
-    teich(b, l, n) {
-      const teile = [], sitze = [];
-      b.add(rzyl(2.35, 2.35, .14, .05, 16), "#dcb27c", { y: .03, oben: "#f0d09a", art: 5, ao: 0 }).add(rzyl(2.05, 2.05, .06, .02, 16), "#3fa9cf", { y: .12, oben: "#86dcec", ao: 0 });
-      for (let i = 0; i < 15; i++) { const w = i / 15 * 2 * PI; if (n > 1 && abs(w - PI / 2) < .3) continue; b.add(busch(.26 + (i * 7 % 4) * .035, i, 1, .25), STEIN, { x: cos(w) * 2.18, y: .14, z: sin(w) * 2.18, sy: .6, oben: "#f3e6de", art: 5 }); }
-      for (const [w, r, k] of [[2.5, 1.85, 4], [3.9, 1.9, 5], [5.6, 1.85, 4]]) for (let i = 0; i < k; i++) { const x = cos(w) * r + (i % 2) * .22 - .1, z = sin(w) * r + i * .1 - .2, h = .9 + (i * 5 % 3) * .22; b.add(rzyl(.02, .03, h, .01, 5), GRUEN, { x, y: h / 2 + .1, z, rz: (i - 1.5) * .07, oben: HELL }).add(rzyl(.065, .065, .3, .02, 6), "#7a4326", { x: x - (i - 1.5) * .06, y: h + .12, z }); }
-      for (const [x, z, s] of [[-1.0, .75, 1], [-.55, 1.15, .7], [1.2, .3, .85]]) { b.add(rzyl(.3 * s, .3 * s, .03, .01, 11), GRUEN, { x, y: .17, z, oben: HELL, ao: 0 }); b.add(kugel(.1 * s, 8, 6), "#ff9ab4", { x, y: .23, z, ao: .1, oben: CREME }); }
-      const enten = new Bau(); for (const [w, r, s] of [[0, 1.15, 1], [.62, 1.2, .6], [1.05, 1.22, .55]]) {
-        const m = matrix(cos(w) * r, .13, -sin(w) * r, w + PI), f = s === 1 ? CREME : GOLD; enten.add(kugel(.27 * s, 12, 8), f, { in: m, y: .12 * s, sz: 1.4, sy: .8, oben: "#ffffff", ao: .15 }).add(kugel(.16 * s, 10, 8), f, { in: m, y: .44 * s, z: .28 * s, ao: 0 }).add(kugel(.075 * s, 7, 5), "#ff8a3c", { in: m, y: .41 * s, z: .45 * s, sz: 1.4, sy: .6, ao: 0 }).add(new T.ConeGeometry(.12 * s, .26 * s, 6), f, { in: m, y: .24 * s, z: -.38 * s, rx: -.9, ao: 0 });
-        for (const u of [-1, 1]) enten.add(kugel(.025 * s, 6, 4), "#2a2448", { in: m, x: u * .09 * s, y: .49 * s, z: .4 * s, ao: 0 }); }
-      const ge = new T.Group().add(enten.netz(M.matt)); teile.push({ g: ge, schritt: (t) => { ge.rotation.y = t * .22; ge.position.y = sin(t * 2) * .015; } });
-      if (n > 1) {                                        // Steg und Ruderboot
-        for (let i = 0; i < 7; i++) b.add(kiste(1.05, .09, .3, .02), i % 2 ? HOLZ2 : "#c98852", { x: .1, y: .42, z: 2.75 - i * .33, art: 2, ao: 0 }); for (const u of [-1, 1]) for (const z of [2.5, 1.5, .8]) b.add(rzyl(.075, .075, 1.0, .03, 7), HOLZ, { x: .1 + u * .52, y: .35, z, oben: HOLZ2, art: 2 });
-        const m = matrix(1.25, .36, 1.05, .25); b.add(new T.SphereGeometry(.5, 12, 6, 0, 2 * PI, PI / 2, PI / 2), KORALLE, { in: m, sz: 1.75, sy: .72, oben: "#ff9a80", ao: .1 }).add(rzyl(.46, .46, .03, .01, 14), "#b9784a", { in: m, sz: 1.72, y: -.05, ao: 0, art: 2 }).add(new T.TorusGeometry(.49, .045, 6, 18).rotateX(PI / 2), CREME, { in: m, sz: 1.74, ao: 0 }).add(kiste(.86, .06, .24, .02), HOLZ2, { in: m, y: .02, ao: 0, art: 2 });
-        stange(b, [.35, .25, .1], [1.55, .55, .7], .03, HOLZ2, { in: matrix(.6, .15, .5) }); sitze.push({ x: .1, y: .46, z: .85, ry: PI });
-      }
-      if (n > 2) {                                        // Bogenbrücke mit Lampions und Entenhaus
-        const by = (t) => .3 + sin(t * PI) * .85; for (let i = 0; i < 13; i++) { const t = (i + .5) / 13; b.add(kiste(.42, .09, 1.0, .02), i % 2 ? KORALLE : "#d9554f", { x: -2.6 + t * 5.2, y: by(t), z: -1.2, rz: cos(t * PI) * .48, art: 2, ao: 0 }); }
-        for (const v of [-1.68, -.72]) { b.add(F.rohr(Array.from({ length: 9 }, (_, i) => [-2.6 + i * .65, by(i / 8) + .62, v]), .045, 20, 6), GOLD, { ao: 0 }); for (let i = 0; i < 9; i++) b.add(rzyl(.035, .035, .62, .01, 6), KORALLE, { x: -2.6 + i * .65, y: by(i / 8) + .31, z: v, ao: 0 }); }
-        for (const x of [-2.6, 2.6]) { b.add(rzyl(.07, .08, 1.9, .03, 8), KORALLE, { x, y: .95, z: -.72 }); l.add(kugel(.2, 10, 8), "#ffd27a", { x, y: 2.02, z: -.72, sy: 1.15, ao: 0 }); b.add(kiste(.34, .07, .34, .02), HOLZ, { x, y: 2.27, z: -.72, ao: 0 }); }
-        const h = matrix(-.75, .15, -.1, .3); b.add(rzyl(.55, .5, .12, .04, 12), HOLZ2, { in: h, art: 2 }).add(kiste(.62, .48, .55, .04), CREME, { in: h, y: .3, art: 2 }).add(rzyl(.15, .15, .05, .01, 12), "#5a3a34", { in: h, y: .3, z: .28, rx: PI / 2, ao: 0 }); for (const u of [-1, 1]) b.add(kiste(.5, .07, .74, .02), TUERKIS, { in: h, x: u * .18, y: .66, rz: -u * .7, ao: 0 });
-      }
-      return { teile, sitze };
-    },
-    werkstatt(b, l, n) {
-      const teile = [], sitze = [], bunt = [KORALLE, GOLD, "#7cc35a", TUERKIS, LILA], vz = n > 1 ? 1.75 : .5;
-      b.add(kiste(5.0, .12, 4.5, .05), "#e8c9a0", { y: .02, z: .1, oben: "#ffe9c8", art: 5, ao: 0 });
-      for (let i = 0; i < 9; i++) b.add(rzyl(.2 + (i % 3) * .07, .2 + (i % 3) * .07, .02, .005, 10), bunt[i % 5], { x: -2.1 + (i * 1.7 % 4.2), y: .1, z: 1.0 + (i * 1.13 % 1.3), sz: .8, ao: 0 });   // Farbkleckse
-      b.add(kiste(2.0, .1, .95, .03), HOLZ2, { x: -.7, y: .82, z: vz, art: 2, ao: 0, oben: "#f3c48c" }); for (const u of [-1, 1]) for (const v of [-1, 1]) b.add(kiste(.1, .8, .1, .02), HOLZ, { x: -.7 + u * .88, y: .42, z: vz + v * .36 });
-      for (let i = 0; i < 5; i++) b.add(rzyl(.13, .13, .24, .03, 10), CREME, { x: -1.4 + i * .3, y: .99, z: vz - .22, ao: .1 }).add(rzyl(.11, .11, .03, .01, 10), bunt[i], { x: -1.4 + i * .3, y: 1.12, z: vz - .22, ao: 0 });
-      b.add(kiste(.75, .02, .5, .01), "#ffffff", { x: -.75, y: .89, z: vz + .2, ry: .15, ao: 0 }); for (const [x, z, f] of [[-.9, .15, KORALLE], [-.7, .28, TUERKIS], [-.55, .14, GOLD]]) b.add(kugel(.08, 7, 5), f, { x, y: .9, z: vz + z, sy: .15, ao: 0 });
-      hocker(b, -.7, vz + .95, LILA); sitze.push({ x: -.7, y: .5, z: vz + .95, ry: 0 });
-      const staffelei = (x, z, ry, bild) => { const m = matrix(x, .08, z, ry); for (const u of [-1, 1]) stange(b, [u * .5, 0, .2], [u * .1, 2.0, 0], .045, HOLZ2, { in: m }); stange(b, [0, 0, -.6], [0, 1.8, 0], .045, HOLZ, { in: m }); b.add(kiste(1.1, .07, .16, .02), HOLZ, { in: m, y: .75, z: .2, ao: 0 }).add(kiste(1.15, 1.0, .07, .02), "#ffffff", { in: m, y: 1.3, z: .16, rx: -.12, ao: 0 });
-        if (bild) { b.add(kiste(1.05, .3, .03), "#7cc35a", { in: m, y: .98, z: .25, rx: -.12, ao: 0 }).add(kugel(.17, 9, 6), GOLD, { in: m, x: .28, y: 1.58, z: .18, sz: .15, ao: 0 }).add(kiste(.32, .3, .03), KORALLE, { in: m, x: -.2, y: 1.24, z: .22, rx: -.12, ao: 0 }).add(new T.ConeGeometry(.27, .24, 4), LILA, { in: m, x: -.2, y: 1.5, z: .19, sz: .12, ao: 0 }); }
-        else for (let i = 0; i < 5; i++) b.add(new T.TorusGeometry(.46 - i * .07, .036, 4, 12, PI), bunt[i], { in: m, y: 1.06, z: .23, sz: .4, ao: 0 }); };
-      staffelei(1.55, vz + .1, -.35, true); staffelei(-2.05, vz - .55, .55, false);
-      if (n > 1) {                                        // Häuschen mit Farbklecksen an der Wand
-        const m = matrix(0, .06, -1.05); b.add(kiste(3.7, 2.1, 2.1, .07), "#8fd6cc", { in: m, y: 1.05, oben: "#d4f5ea", art: 4 }); for (const u of [-1, 1]) b.add(kiste(.18, 2.15, .18, .04), CREME, { in: m, x: u * 1.8, y: 1.05, z: 1.0, ao: .1 });
-        tuer(b, -.95, .04, 1.04, .85, 1.55, KORALLE, { in: m }); fenster(b, l, .75, 1.2, 1.04, 1.15, .85, { in: m }); dach(b, 4.0, 2.6, 1.15, 2.1, GOLD, "#e59a35", "#d4f5ea", { in: m });
-        [[-1.62, 1.6], [-.2, 1.85], [1.62, 1.75], [1.6, .5], [-.2, .45]].forEach(([x, y], i) => { for (const [a, c, r] of [[0, 0, .17], [.17, .08, .08], [-.13, -.13, .07], [.05, -.2, .06]]) b.add(kugel(r, 9, 6), bunt[i], { in: m, x: x + a, y: y + c, z: 1.06, sz: .2, ao: 0 }); });
-      }
-      if (n > 2) {                                        // Buntstifte tragen einen Regenbogen
-        for (const [u, f] of [[-1, KORALLE], [1, TUERKIS]]) { const x = u * 2.75; b.add(new T.CylinderGeometry(.27, .27, 3.1, 6), f, { x, y: 1.6, z: .35, ao: .2, oben: f }).add(new T.CylinderGeometry(.1, .27, .5, 6), "#ffdcae", { x, y: 3.4, z: .35, ao: 0 }).add(new T.ConeGeometry(.1, .22, 6), f, { x, y: 3.76, z: .35, ao: 0 }).add(rzyl(.28, .28, .16, .02, 12), GOLD, { x, y: .2, z: .35, ao: 0 }); }
-        for (let i = 0; i < 5; i++) b.add(new T.TorusGeometry(2.72 - i * .17, .09, 6, 26, PI), bunt[i], { y: 3.2, z: .35, sy: .82, ao: 0 });
-        for (const u of [-1, 1]) for (const [a, c, r] of [[0, 0, .34], [.3, -.05, .25], [-.3, -.04, .27]]) b.add(kugel(r, 10, 8), "#ffffff", { x: u * 2.4 + a, y: 3.45 + c, z: .5, ao: .1 });
-      }
-      return { teile, sitze };
-    },
-    musik(b, l, n) {
-      const teile = [], sitze = [], R = 2.35;
-      b.add(rzyl(R + .2, R + .2, .22, .06, 16), STEIN, { y: .06, oben: "#efe0d6", art: 5 }).add(rzyl(R, R, .22, .05, 16), HOLZ, { y: .26, oben: HOLZ2, art: 2, ao: 0 }).add(kiste(1.5, .2, .5, .04), HOLZ2, { y: .12, z: R + .3, art: 2 });
-      const Y = .37, trommel = (x, y, z, r, h, f, rx = 0) => { b.add(rzyl(r, r, h, .02, 14), f, { x, y, z, rx, ao: .1 }).add(rzyl(r * .93, r * .93, h + .03, .01, 14), CREME, { x, y, z, rx, ao: 0 }); for (const k of [-1, 1]) b.add(new T.TorusGeometry(r, .03, 5, 16).rotateX(PI / 2).translate(0, k * h * .46, 0), GOLD, { x, y, z, rx, ao: 0 }); };
-      trommel(-.95, Y + .42, -.35, .42, .5, KORALLE, PI / 2); trommel(-1.5, Y + .62, .15, .25, .3, TUERKIS, .25); trommel(-.45, Y + .62, .2, .25, .3, LILA, .25); for (const x of [-1.5, -.45]) b.add(rzyl(.03, .04, .5, .01, 6), HOLZ, { x, y: Y + .24, z: .15 });
-      for (const [x, z, h] of [[-1.75, -.55, 1.35], [-.2, -.6, 1.2]]) b.add(rzyl(.025, .03, h, .01, 6), "#8d86a8", { x, y: Y + h / 2, z }).add(new T.ConeGeometry(.33, .08, 14), GOLD, { x, y: Y + h, z, rx: .15, ao: 0 });
-      hocker(b, -.95, -1.1, GOLD, { in: matrix(0, Y, 0) }); sitze.push({ x: -.95, y: Y + .5, z: -1.1, ry: PI, via: [[0, 2.6]] });
-      const f7 = [KORALLE, "#ff9a4a", GOLD, "#7cc35a", TUERKIS, "#5a8ad8", LILA], m = matrix(1.0, Y, .75, -.3); for (let i = 0; i < 7; i++) b.add(kiste(.19, .06, .95 - i * .08, .01), f7[i], { in: m, x: -.72 + i * .24, y: .74, ao: 0 }); for (const v of [-1, 1]) b.add(kiste(1.75, .08, .07, .01), HOLZ, { in: m, y: .66, z: v * .26, ry: v * .09, ao: 0, art: 2 }); for (const u of [-1, 1]) for (const v of [-1, 1]) stange(b, [u * .8, 0, v * .36], [u * .7, .66, v * .24], .04, HOLZ, { in: m });
-      if (n > 1) {                                        // Pavillondach auf sechs Säulen
-        for (let i = 0; i < 6; i++) { const w = i * PI / 3 + PI / 6, x = cos(w) * (R - .15), z = sin(w) * (R - .15); b.add(rzyl(.1, .1, 2.6, .03, 9), CREME, { x, y: Y + 1.3, z, oben: "#ffffff" }).add(rzyl(.17, .17, .12, .03, 9), GOLD, { x, y: Y + 2.6, z, ao: 0 }).add(rzyl(.17, .17, .14, .03, 9), GOLD, { x, y: Y + .08, z, ao: 0 }); }
-        for (let i = 0; i < 12; i++) b.add(new T.ConeGeometry(R + .45, 1.35, 1, 1, true, i * PI / 6, PI / 6), i % 2 ? CREME : LILA, { y: Y + 3.35, art: 3, ao: .1 }); b.add(new T.TorusGeometry(R + .4, .09, 6, 24).rotateX(PI / 2), GOLD, { y: Y + 2.7, ao: 0 }).add(new T.CylinderGeometry(R + .35, R + .35, .04, 20), "#e8d6f5", { y: Y + 2.68, ao: 0 });
-        if (n < 3) b.add(kugel(.2, 10, 8), GOLD, { y: Y + 4.1, ao: 0 });
-      }
-      if (n > 2) {                                        // Klavier, Lichterketten und eine goldene Note, die sich dreht
-        const k = matrix(.75, Y, -1.05, -.25); b.add(kiste(1.5, 1.15, .5, .05), "#d9554f", { in: k, y: .6, oben: "#ff8f7c", art: 2 }).add(kiste(1.5, .1, .4, .03), "#d9554f", { in: k, y: .68, z: .4, ao: 0 }).add(kiste(1.36, .05, .28, .01), "#ffffff", { in: k, y: .75, z: .43, ao: 0 }); for (let i = 0; i < 9; i++) if (i % 3 !== 2) b.add(kiste(.06, .05, .16, .01), "#2a2448", { in: k, x: -.6 + i * .15, y: .79, z: .37, ao: 0 }); b.add(kiste(.6, .4, .03, .01), CREME, { in: k, y: 1.38, z: .1, rx: -.2, ao: 0 });
-        for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6, e = a + PI / 3, q = R + .3; if (i % 2 === 0 || i === 1) kette(b, l, [cos(a) * q, Y + 2.62, sin(a) * q], [cos(e) * q, Y + 2.62, sin(e) * q], 6, .32); }
-        const s = new Bau(); s.add(kugel(.3, 11, 8), GOLD, { x: -.36, sx: 1.25, rz: .3, oben: "#ffe08a", ao: 0 }).add(kugel(.3, 11, 8), GOLD, { x: .56, y: .16, sx: 1.25, rz: .3, oben: "#ffe08a", ao: 0 }).add(kiste(.11, 1.3, .13, .03), GOLD, { x: -.08, y: .62, ao: 0 }).add(kiste(.11, 1.3, .13, .03), GOLD, { x: .84, y: .8, ao: 0 }).add(kiste(1.05, .26, .14, .03), GOLD, { x: .38, y: 1.32, rz: .19, ao: 0 });
-        const g = new T.Group().add(s.netz(M.matt)); g.position.y = Y + 4.35; teile.push({ g, schritt: (t) => { g.rotation.y = sin(t * .8) * .7; g.position.y = Y + 4.35 + sin(t * 1.6) * .07; } });
-      }
-      return { teile, sitze };
-    },
-    tiere(b, l, n) {
-      const teile = [], vz = n > 1 ? .9 : 0, tief = n > 1 ? 1.6 : 2.0;
-      b.add(kiste(5.2, .1, tief * 2 + .2, .04), "#b9cf6a", { y: .02, z: vz, oben: "#d9ea8c", art: 1, ao: 0 });
-      const zaun = (x0, z0, x1, z1) => { const k = Math.round(hypot(x1 - x0, z1 - z0) / 1.0); for (let i = 0; i <= k; i++) { const t = i / k; b.add(kiste(.14, .95, .14, .03), CREME, { x: x0 + (x1 - x0) * t, y: .45, z: z0 + (z1 - z0) * t, oben: "#ffffff", ao: .25 }); } for (const y of [.36, .7]) b.add(kiste(hypot(x1 - x0, z1 - z0), .1, .06, .02), CREME, { x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, ry: -Math.atan2(z1 - z0, x1 - x0), ao: 0 }); };
-      const v = vz + tief, h = vz - tief; zaun(-2.6, v, -.6, v); zaun(.6, v, 2.6, v); zaun(-2.6, h, -2.6, v); zaun(2.6, h, 2.6, v); if (n < 2) zaun(-2.6, h, 2.6, h);
-      for (const u of [-1, 1]) b.add(rzyl(.1, .1, 1.7, .03, 8), HOLZ, { x: u * .6, y: .8, z: v, art: 2 }); b.add(kiste(1.6, .4, .1, .03), HOLZ2, { y: 1.75, z: v, art: 2, ao: 0 }).add(sternForm(.13, .5, .05), GOLD, { y: 1.75, z: v + .07, ao: 0 });
-      for (const [x, y, z, w] of [[-1.9, .3, h + .6, .2], [-1.15, .3, h + .5, -.15], [-1.55, .76, h + .55, .05]]) if (n < 2 || y < .5) b.add(rzyl(.32, .32, .62, .06, 12), "#e8b850", { x: n > 1 ? x - .25 : x, y, z: n > 1 ? z + 1.1 : z, rz: PI / 2, ry: w, oben: "#ffe08a", art: 1 });
-      const schaf = (x, z, ry, f, s = 1, k = 0) => {      // Schaf aus Wollknäueln, senkt den Kopf zum Fressen
-        const c = new Bau(), q = new Bau(); c.add(busch(.42, 2 + k, 2, .16), f, { y: .62, sz: 1.3, oben: "#ffffff", ao: .3 }); for (const [a, e] of [[-.2, -.3], [.2, -.3], [-.2, .3], [.2, .3]]) c.add(rzyl(.06, .06, .36, .02, 6), "#5a4a5e", { x: a, y: .2, z: e });
-        q.add(kugel(.2, 11, 8), "#5a4a5e", { y: .02, z: .16, sz: 1.3, sy: 1.05, oben: "#7a6a80", ao: 0 }).add(busch(.19, 5 + k, 1, .2), f, { y: .16, z: .03, ao: 0, oben: "#ffffff" }); for (const u of [-1, 1]) q.add(kugel(.09, 7, 5), "#5a4a5e", { x: u * .22, y: .07, z: .08, sx: 1.5, sy: .6, rz: -u * .4, ao: 0 }).add(kugel(.045, 7, 5), "#ffffff", { x: u * .1, y: .08, z: .37, ao: 0 }).add(kugel(.025, 6, 4), "#2a2448", { x: u * .1, y: .08, z: .41, ao: 0 });
-        const g = new T.Group(), kopf = new T.Group().add(q.netz(M.matt)); kopf.position.set(0, .82, .48); g.add(c.netz(M.matt), kopf); g.position.set(x, .06, z); g.rotation.y = ry; g.scale.setScalar(s); teile.push({ g, schritt: (t) => { const u = max(0, sin(t * .5 + k * 2.1)); kopf.rotation.x = u * 1.1; kopf.position.y = .82 - u * .34; } });
-      };
-      schaf(-.9, vz + .5, .7, "#f4e6da", 1, 0); schaf(1.15, vz + .1, -.6, "#e9d2c0", .82, 1);
-      if (n > 1) {                                        // roter Stall
-        const m = matrix(0, .05, -1.75); b.add(kiste(4.2, 2.0, 2.0, .06), "#d9574c", { in: m, y: 1.0, oben: "#f27f68", art: 2 }); for (const x of [-2.05, 2.05]) b.add(kiste(.16, 2.05, .16, .03), CREME, { in: m, x, y: 1.0, z: .98, ao: 0 });
-        b.add(kiste(1.7, 1.6, .1), CREME, { in: m, y: .8, z: 1.0, ao: 0 }).add(kiste(1.5, 1.5, .12), "#5a3038", { in: m, y: .75, z: 1.02, ao: .2 }); for (const u of [-1, 1]) { const q = matrix(u * 1.3, 0, 1.12); q.premultiply(m); b.add(kiste(.78, 1.5, .07), "#e8695a", { in: q, y: .75, ao: 0 }); for (const r of [-1, 1]) b.add(kiste(.08, 1.55, .04), CREME, { in: q, y: .75, z: .05, rz: r * .45, ao: 0 }); }
-        dach(b, 4.5, 2.6, 1.25, 2.0, "#7a5a8a", "#64487a", "#f27f68", { in: m }); b.add(rzyl(.3, .3, .08, .02, 14), CREME, { in: m, y: 2.5, z: 1.36, rx: PI / 2, ao: 0 }); l.add(rzyl(.22, .22, .08, .01, 14), "#ffd98c", { in: m, y: 2.5, z: 1.4, rx: PI / 2, ao: 0 });
-      }
-      if (n > 2) {                                        // Pony, Hühner und Wassertrog
-        const c = new Bau(), f = "#c98a56", mh = "#fff1d6"; c.add(kugel(.42, 12, 8), f, { y: .92, sz: 1.5, oben: "#e8b27c", ao: .2 }); for (const [a, e] of [[-.2, -.38], [.2, -.38], [-.2, .38], [.2, .38]]) c.add(rzyl(.08, .1, .62, .02, 7), f, { x: a, y: .4, z: e }).add(rzyl(.1, .09, .14, .02, 7), mh, { x: a, y: .1, z: e, ao: 0 });
-        stange(c, [0, 1.05, .42], [0, 1.62, .78], .22, f, { r2: .17, art: 0, n: 10 }); c.add(kugel(.23, 11, 8), f, { y: 1.7, z: .92, sz: 1.35, rx: .45, oben: "#e8b27c", ao: 0 }).add(kugel(.16, 10, 7), "#ffe0c0", { y: 1.58, z: 1.16, ao: 0 }); for (let i = 0; i < 5; i++) c.add(kugel(.14, 8, 6), mh, { y: 1.95 - i * .17, z: .74 - i * .11, ao: 0 }); for (const u of [-1, 1]) c.add(new T.ConeGeometry(.07, .2, 6), f, { x: u * .13, y: 1.98, z: .8, ao: 0 }).add(kugel(.045, 7, 5), "#2a2448", { x: u * .2, y: 1.75, z: 1.02, ao: 0 });
-        c.add(kiste(.7, .08, .6, .03), KORALLE, { y: 1.33, ao: 0, art: 3 }).add(kugel(.17, 8, 6), mh, { y: .85, z: -.72, sy: 2.1, sz: .8, rx: .25, ao: .2 }); const g = new T.Group().add(c.netz(M.matt)); g.position.set(.15, .06, vz - .35); g.rotation.y = -.5; teile.push({ g, schritt: (t) => { g.rotation.y = -.5 + sin(t * .4) * .18; g.position.y = .06 + abs(sin(t * 1.1)) * .02; } });
-        b.add(kiste(1.2, .34, .5, .05), HOLZ, { x: 1.75, y: .22, z: v - .5, oben: HOLZ2, art: 2 }).add(kiste(1.02, .04, .34, .01), "#5fc4de", { x: 1.75, y: .39, z: v - .5, oben: "#a5ecf5", ao: 0 });
-        for (const [x, z, ry, fa] of [[-2.0, v - .5, .5, "#ffffff"], [-1.5, v - .85, -.8, "#e8a45a"]]) { const m = matrix(x, .06, z, ry); b.add(kugel(.2, 9, 7), fa, { in: m, y: .26, sz: 1.2, ao: .2 }).add(kugel(.13, 9, 7), fa, { in: m, y: .52, z: .15, ao: 0 }).add(new T.ConeGeometry(.045, .12, 5), "#ff8a3c", { in: m, y: .51, z: .31, rx: PI / 2, ao: 0 }).add(kugel(.06, 6, 4), "#e23a48", { in: m, y: .66, z: .15, sz: 1.5, ao: 0 }).add(new T.ConeGeometry(.12, .28, 6), fa, { in: m, y: .42, z: -.24, rx: -.7, ao: 0 }); }
-      }
-      return { teile, sitze: [] };
-    },
-    ballon(b, l, n) {
-      const teile = [];
-      b.add(rzyl(2.3, 2.3, .2, .06, 16), HOLZ, { y: .06, oben: HOLZ2, art: 2 }).add(new T.TorusGeometry(1.75, .06, 5, 26).rotateX(PI / 2), CREME, { y: .17, sy: .3, ao: 0 });
-      const ky = n > 1 ? .75 : .17; if (n > 1) { b.add(rzyl(.85, .85, .5, .05, 14), STEIN, { y: .4, oben: "#efe0d6", art: 5 }); for (const [i, z] of [1.45, 1.1].entries()) b.add(kiste(1.0, .2 + i * .2, .36, .03), HOLZ2, { y: .25 + i * .1, z, art: 2, oben: "#f3c48c" }); }
-      b.add(kiste(1.35, .85, 1.35, .08), "#c98852", { y: ky + .44, oben: "#e9b478", art: 2, ao: .2 }); for (let i = 0; i < 4; i++) b.add(kiste(1.39, .04, 1.39, .01), HOLZ, { y: ky + .16 + i * .2, ao: 0 }); for (const u of [-1, 1]) b.add(kiste(1.5, .13, .15, .04), KORALLE, { y: ky + .9, z: u * .67, ao: 0 }).add(kiste(.15, .13, 1.5, .04), KORALLE, { x: u * .67, y: ky + .9, ao: 0 }); b.add(kiste(1.15, .03, 1.15), "#7a4a34", { y: ky + .88, ao: 0 });
-      for (const [x, z] of [[-.72, .3], [.72, .3], [-.72, -.3], [.72, -.3]]) b.add(kugel(.15, 8, 6), "#e9cf9a", { x, y: ky + .5, z, sy: 1.3, ao: .1 });
-      const rad = (x, z, h, s, k) => { b.add(rzyl(.04, .05, h, .02, 7), CREME, { x, y: h / 2, z }); const c = new Bau(); for (let i = 0; i < 6; i++) { const w = i * PI / 3; c.add(kugel(.2 * s, 8, 6), [KORALLE, GOLD, TUERKIS][i % 3], { x: cos(w) * .27 * s, y: sin(w) * .27 * s, rz: w, sy: .55, sz: .25, ao: 0 }); } c.add(kugel(.1 * s, 8, 6), CREME, { z: .05, ao: 0 }); const g = new T.Group().add(c.netz(M.matt)); g.position.set(x, h, z + .1); teile.push({ g, schritt: (t) => { g.rotation.z = -t * (1.6 + k * .5); } }); };
-      rad(-1.85, 1.0, 1.7, 1.25, 0); if (n < 2) rad(1.8, .6, 1.35, 1, 1);
-      if (n < 2) { for (let i = 0; i < 5; i++) b.add(kugel(.3 + (i % 2) * .06, 9, 6), [KORALLE, CREME, GOLD, CREME, TUERKIS][i], { x: .9 + (i % 3) * .3, y: .3, z: -1.35 + (i % 2) * .3, sy: .55, art: 3, ao: .2 }); }   // die Hülle liegt noch zusammengelegt da
-      else {
-        const huelleB = (B, r, y, f1, f2, a = 14) => { for (let i = 0; i < a; i++) { const g = new T.SphereGeometry(r, 1, 9, i * 2 * PI / a, 2 * PI / a, 0, PI * .8), P = g.attributes.position; for (let k = 0; k < P.count; k++) if (P.getY(k) < 0) { const q = -P.getY(k) / r; P.setY(k, P.getY(k) * 1.22); P.setX(k, P.getX(k) * (1 - q * q * .22)); P.setZ(k, P.getZ(k) * (1 - q * q * .22)); } g.computeVertexNormals(); B.add(g, i % 2 ? f2 : f1, { y, art: 3, ao: .15 }); } };
-        const r = n > 2 ? 2.0 : 1.7, hy = ky + 2.35 + r, c = new Bau(); huelleB(c, r, 0, KORALLE, CREME); c.add(new T.TorusGeometry(r * .99, .09, 5, 26).rotateX(PI / 2), GOLD, { ao: 0 }).add(rzyl(r * .5, r * .5, .13, .03, 14), GOLD, { y: -r * .99, ao: 0 }).add(kugel(.14, 9, 7), GOLD, { y: r + .05, ao: 0 });
-        for (let i = 0; i < 4; i++) { const w = i * PI / 2 + PI / 4; stange(c, [cos(w) * .86, ky + .95 - hy, sin(w) * .86], [cos(w) * r * .5, -r * .98, sin(w) * r * .5], .022, HOLZ, { ao: 0, n: 5 }); }
-        if (n > 2) for (let i = 0; i < 8; i++) { const w = i * PI / 4; c.add(sternForm(.24, .5, .06), GOLD, { in: matrix(sin(w) * r * .97, r * .32, cos(w) * r * .97, w), ao: 0 }); }
-        const g = new T.Group().add(c.netz(M.matt)); g.position.y = hy; teile.push({ g, schritt: (t) => { g.position.x = sin(t * .7) * .09; g.position.z = cos(t * .55) * .07; g.rotation.z = -sin(t * .7) * .02; } }); l.add(rzyl(.12, .16, .3, .03, 9), "#ffcf6a", { y: ky + 1.75, ao: 0 });
-        if (n > 2) {                                      // zweiter Ballon in der Luft, Wimpel
-          const d = new Bau(); huelleB(d, .85, 0, TUERKIS, GOLD, 10); d.add(kiste(.42, .3, .42, .04), "#c98852", { y: -1.6, art: 2 }); for (const u of [-1, 1]) for (const v of [-1, 1]) d.add(rzyl(.012, .012, .62, .004, 4), HOLZ, { x: u * .2, y: -1.2, z: v * .2, ao: 0 }); const e = new T.Group().add(d.netz(M.matt)); teile.push({ g: e, schritt: (t) => { e.position.set(2.2 + sin(t * .3) * .5, 5.9 + sin(t * .8) * .25, -1.7 + cos(t * .3) * .4); } });
-          for (const u of [-1, 1]) stange(b, [u * 2.2, 0, 1.9], [u * 2.2, 2.4, 1.9], .055, HOLZ); for (let i = 0; i < 9; i++) { const t = (i + .5) / 9; b.add(new T.ConeGeometry(.17, .34, 3).rotateX(PI), [KORALLE, GOLD, TUERKIS, LILA][i % 4], { x: -2.2 + t * 4.4, y: 2.13 - sin(t * PI) * .32, z: 1.9, sz: .15, ao: 0 }); } b.add(F.rohr(Array.from({ length: 7 }, (_, i) => [-2.2 + i * 4.4 / 6, 2.32 - sin(i / 6 * PI) * .32, 1.9]), .015, 14, 4), CREME, { ao: 0 });
-        }
-      }
-      return { teile, sitze: [], balkon: n > 1 ? { x: 0, y: ky + .5, z: 0 } : null };
-    },
-    sternwarte(b, l, n) {
-      const teile = [], sitze = [], NACHT = "#4a4a9a", NACHT2 = "#7a78d0";
-      const rohr = (B, x, y, z, s, ry = 0) => { const m = matrix(x, y, z, ry); stange(B, [0, -.25 * s, -.75 * s], [0, .55 * s, .75 * s], .17 * s, CREME, { in: m, r2: .22 * s, n: 12, art: 0 }); stange(B, [0, .5 * s, .66 * s], [0, .64 * s, .92 * s], .27 * s, GOLD, { in: m, r2: .27 * s, n: 12, art: 0 }); stange(B, [0, -.24 * s, -.73 * s], [0, -.32 * s, -.9 * s], .1 * s, LILA, { in: m, n: 8, art: 0 }); };
-      const p0 = n > 1 ? 1.75 : 0; b.add(rzyl(2.55, 2.55, .2, .06, 16), STEIN, { y: .04, oben: "#efe0d6", art: 5 }); for (let i = 0; i < 6; i++) { const w = i * PI / 3 + .3; b.add(sternForm(.2, .5, .03), i % 2 ? GOLD : NACHT2, { x: cos(w) * 2.1, y: .15, z: sin(w) * 2.1, rx: -PI / 2, ao: 0 }); }
-      const fx = n > 1 ? 1.55 : 0, fz = n > 1 ? 1.55 : .1, s = n > 1 ? .75 : 1.25; for (let i = 0; i < 3; i++) { const w = i * 2.094 + .5; stange(b, [fx + cos(w) * .6 * s, .1, fz + sin(w) * .6 * s], [fx, 1.25 * s, fz], .06, HOLZ); } rohr(b, fx, 1.4 * s, fz, s, .5);
-      if (n < 2) { for (const [x, z] of [[-1.7, .9], [1.7, .9]]) { b.add(rzyl(.05, .06, 1.6, .02, 7), HOLZ, { x, y: .8, z }); l.add(kugel(.2, 9, 7), "#ffd27a", { x, y: 1.72, z, ao: 0 }); } }
-      hocker(b, n > 1 ? .7 : -1.0, 1.5, GOLD); sitze.push({ x: n > 1 ? .7 : -1.0, y: .5, z: 1.5, ry: n > 1 ? -PI / 2 : PI });
-      if (n > 1) {                                        // Turm mit Kuppel
-        const m = matrix(-.45, .1, -.6), h = n > 2 ? 3.9 : 2.5, R = 1.5; b.add(rzyl(R + .12, R, h, .06, 16), "#f3d9c6", { in: m, y: h / 2, oben: CREME, art: 4 }).add(rzyl(R + .2, R + .2, .3, .06, 16), STEIN, { in: m, y: .15, art: 5 }).add(rzyl(R + .18, R + .18, .18, .05, 16), GOLD, { in: m, y: h, ao: 0 });
-        const v = matrix(0, 0, 0); v.premultiply(m); tuer(b, 0, .1, R + .02, .85, 1.55, NACHT, { in: v }); for (const w of [-.95, .95]) { const q = matrix(0, 0, 0, w); q.premultiply(m); fenster(b, l, 0, 1.45, R - .02, .5, .65, { in: q }); }
-        if (n > 2) { b.add(rzyl(R + .2, R + .2, .14, .04, 16), GOLD, { in: m, y: 2.35, ao: 0 }); for (const w of [-.8, 0, .8]) { const q = matrix(0, 0, 0, w); q.premultiply(m); fenster(b, l, 0, 3.1, R - .06, .5, .65, { in: q }); } }
-        const k = new Bau(), g = new T.Group(); k.add(new T.SphereGeometry(R, 18, 8, 0, 2 * PI, 0, PI / 2), NACHT, { oben: NACHT2, ao: .1 }).add(kiste(.62, .5, .3, .02), "#2a2448", { y: R * .72, z: R * .66, rx: -.8, ao: 0 }); for (const u of [-1, 1]) k.add(new T.TorusGeometry(R + .02, .05, 5, 12, PI / 2).rotateY(-PI / 2), GOLD, { x: u * .36, ao: 0, sy: .97, sz: .97 }); rohr(k, 0, R * .78, R * .55, .85); for (let i = 0; i < 6; i++) { const w = .9 + i * .75; k.add(sternForm(.13, .5, .04), GOLD, { in: matrix(sin(w) * R * .86, R * .52 + (i % 2) * .15, cos(w) * R * .86, w), rx: -.5, ao: 0 }); }
-        g.add(k.netz(M.matt)); g.position.set(-.45, .1 + h + .06, -.6); teile.push({ g, schritt: (t) => { g.rotation.y = .3 + sin(t * .25) * .55; } });
-        if (n > 2) {                                      // Planeten ziehen um die Kuppel
-          const o = new Bau(); for (const [w, r, y, q, f, ring] of [[0, 2.35, .9, .3, "#ff9a5a", 1], [2.0, 2.2, 1.35, .22, TUERKIS, 0], [3.4, 2.4, .6, .26, "#ff9ab4", 0], [4.8, 2.25, 1.5, .18, GOLD, 0]]) { o.add(kugel(q, 12, 8), f, { x: cos(w) * r, y, z: sin(w) * r, oben: CREME, ao: .1 }); if (ring) o.add(new T.TorusGeometry(q * 1.65, .05, 5, 20).rotateX(PI / 2), GOLD, { x: cos(w) * r, y, z: sin(w) * r, rz: .35, sy: .4, ao: 0 }); }
-          const e = new T.Group().add(o.netz(M.matt)); e.position.copy(g.position); teile.push({ g: e, schritt: (t) => { e.rotation.y = t * .3; e.position.y = g.position.y + sin(t * .9) * .08; } });
-        }
-      }
-      return { teile, sitze };
-    },
-    baumhaus(b, l, n) {
-      const baum = (x, z, s, h, saat) => {
-        stange(b, [x, -.3, z], [x, h, z], .62 * s, "#8a5a4a", { r2: .4 * s, n: 11, oben: "#b98468" }); for (let i = 0; i < 6; i++) { const w = i * PI / 3 + .3; stange(b, [x + cos(w) * 1.05 * s, -.2, z + sin(w) * 1.05 * s], [x + cos(w) * .3 * s, .85 * s, z + sin(w) * .3 * s], .2 * s, "#8a5a4a", { r2: .1 * s }); }
-        for (const w of [.5, 2.5, 4.4]) stange(b, [x, h * .78, z], [x + cos(w) * 1.3 * s, h + .55 * s, z + sin(w) * 1.0 * s], .17 * s, "#8a5a4a", { r2: .1 * s });
-        krone(b, x, h + 1.15 * s, z, 1.55 * s, "#2c8552", "#c2ea6a", saat);
-      };
-      const plattform = (x, y, z, br, t) => {
-        const k = Math.round(br / .34); for (let i = 0; i < k; i++) b.add(kiste(br / k - .02, .12, t, .03), i % 2 ? HOLZ2 : "#c98852", { x: x + (i + .5) * br / k - br / 2, y, z, art: 2, ao: 0 });
-        for (const u of [-1, 1]) { stange(b, [x + u * br * .42, y - .05, z + t * .4], [x + u * .2, y - 1.15, z], .08, HOLZ); }
-      };
-      const gelaender = (x0, z0, x1, z1, y) => { const k = max(2, Math.round(hypot(x1 - x0, z1 - z0) / .4)); for (let i = 0; i <= k; i++) { const t = i / k; b.add(rzyl(.035, .04, .66, .015, 6), CREME, { x: x0 + (x1 - x0) * t, y: y + .36, z: z0 + (z1 - z0) * t, ao: .1 }); } stange(b, [x0, y + .7, z0], [x1, y + .7, z1], .05, HOLZ2); };
-      const Y = 2.3, vorn = 1.95; baum(0, -.7, 1, 4.3, 2); plattform(0, Y, .15, 3.7, 3.6);
-      gelaender(-1.8, vorn, .55, vorn, Y); gelaender(1.35, vorn, 1.8, vorn, Y); gelaender(-1.8, vorn, -1.8, -1.2, Y); if (n < 3) gelaender(1.8, vorn, 1.8, -1.2, Y);
-      for (const u of [-.3, .3]) stange(b, [.95 + u, -.1, vorn + .75], [.95 + u, Y + .75, vorn + .02], .055, HOLZ); for (let i = 0; i < 7; i++) { const t = (i + .6) / 8; b.add(rzyl(.04, .04, .62, .02, 6), GOLD, { x: .95, y: t * (Y + .5), z: vorn + .74 - t * .62, rz: PI / 2, ao: 0 }); }
-      const lampion = (x, y, z, f) => { l.add(kugel(.17, 10, 8), f, { x, y, z, sy: 1.15, ao: 0 }); b.add(rzyl(.07, .07, .05, .02, 8), HOLZ, { x, y: y + .2, z, ao: 0 }).add(rzyl(.012, .012, .4, .005, 4), HOLZ, { x, y: y + .4, z, ao: 0 }); };
-      lampion(-1.75, 3.55, 1.0, "#ffd27a"); lampion(1.75, 3.6, .9, "#ff9a7a");
-      if (n > 1) {
-        const m = matrix(-.75, Y + .06, .1); b.add(kiste(1.9, 1.35, 1.5, .06), "#e9a566", { in: m, y: .68, oben: "#ffd49a", art: 2 }); for (let i = 0; i < 4; i++) b.add(kiste(1.94, .035, 1.54, .01), HOLZ, { in: m, y: .28 + i * .3, ao: 0 });
-        fenster(b, l, -.42, .8, .76, .6, .55, { in: m }); tuer(b, .48, .02, .74, .55, 1.05, LILA, { in: m }); dach(b, 2.1, 1.9, .85, 1.36, LILA, "#7250b8", "#ffd49a", { in: m }); blumenkasten(b, -.42, .38, .9, .8, { in: m });
-      }
-      if (n > 2) {
-        const x2 = 3.55, z2 = -1.5, y2 = 2.0; baum(x2, z2, .66, 3.4, 5); plattform(x2, y2, z2 + .35, 1.9, 1.9); gelaender(x2 - .9, z2 + 1.3, x2 + .9, z2 + 1.3, y2); gelaender(x2 + .9, z2 + 1.3, x2 + .9, z2 - .5, y2);
-        const a = [1.8, Y, -.2], e = [x2 - .95, y2, -1.0]; for (let i = 0; i < 6; i++) { const t = (i + .5) / 6; b.add(kiste(.2, .07, .8, .02), i % 2 ? HOLZ2 : HOLZ, { x: a[0] + (e[0] - a[0]) * t, y: a[1] + (e[1] - a[1]) * t - sin(t * PI) * .12, z: a[2] + (e[2] - a[2]) * t, ry: .65, art: 2, ao: 0 }); }
-        for (const v of [-.42, .42]) b.add(F.rohr([[a[0], a[1] + .7, a[2] + v], [(a[0] + e[0]) / 2, 2.62, (a[2] + e[2]) / 2 + v], [e[0], e[1] + .7, e[2] + v]], .03, 12, 5), CREME, { ao: 0 });
-        kette(b, l, [-1.8, 4.0, 1.5], [1.8, 4.05, 1.5], 11, .4); stange(b, [1.7, Y, 1.75], [1.7, Y + 2.4, 1.75], .04, HOLZ);
-        b.add(kiste(.02, .5, .85, .008), KORALLE, { x: 1.7, y: Y + 2.1, z: 2.2, art: 3, ao: 0 }).add(sternForm(.15, .5, .05), GOLD, { x: 1.73, y: Y + 2.1, z: 2.2, ry: PI / 2, ao: 0 });
-      }
-      return { sitze: [], balkon: { x: -.95, y: Y + .06, z: 1.5 } };
-    },
-  };
+  const { BAUEN, bauplatz, brunnen, dach, fenster, tuer, toertchen, blumenkasten, kette, strauch, laub, haube, dreh } = bauwerke({ T, W, F, M, Bau, kiste, rzyl, kugel, stange, matrix, sternForm, HOLZ, HOLZ2, CREME, KORALLE, GOLD, TUERKIS, LILA, STEIN, GRUEN, HELL, SCHNEE });
 
   // Figuren verkleinern: Kanten mit dem kleinsten Fehler zusammenziehen. Die Ecken bleiben, nur die Dreiecksliste wird kürzer, darum gibt es keine Löcher.
   // Das Fell in Schichten fällt dabei weg (userData.haut = Dreiecke ohne Fell). ziele: Dreieckszahlen, absteigend
@@ -538,13 +224,13 @@ export function dorf(K) {
   function bauen(p) {
     for (const s of [...p.sitze, ...(p.taten || [])]) if (s.wer) aufstehen(s.wer);
     for (const k of [...p.o.children]) { p.o.remove(k); k.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); } abmelden(p);
-    const b = new Bau(true), l = new Bau(), n = stufe(p.g); let r = {};
-    if (n) r = BAUEN[p.g.id](b, l, n); else bauplatz(b);
+    const b = new Bau(true), l = new Bau(), n = stufe(p.g); b.licht = l; let r = {};
+    if (n) r = BAUEN[p.g.id](b, l, n); else bauplatz(b, p.g.id);
     const haus = b.netz(M.matt); p.o.add(haus); p.ecken = null; karteAlt = true;
     if (n && !OHNE_ECKEN) { b.grob = b.stufe(3); p.ecken = b.ecken = eckenFeld(b.grob); b.ecken.faerben(haus.geometry); }
     if (l.p.length) p.o.add(l.netz(M.licht, false));
     p.teile = r.teile || []; for (const t of p.teile) p.o.add(t.g); schattenGrob(p.o); abstufen(p.o, p); p.balkon = r.balkon || null;
-    p.sitze = (r.sitze || []).map((s) => ({ ...s, p, eltern: s.eltern || p.o, wer: null })); p.gebaut = n;
+    p.sitze = (r.sitze || []).map((s) => ({ ...s, p, eltern: s.eltern || p.o, wer: null })); p.gebaut = n; p.rauch = b.rauch || [];
     if (p.g.id === "musik" && p.sitze[0]) p.sitze[0].art = "trommeln";
     p.taten = (n ? TATEN[p.g.id].filter((s) => n >= s.ab && n <= (s.bis || 9)) : [{ x: -.9, z: .5, ry: 0, art: "haemmern" }]).map((s) => ({ ...s, p, tat: true, wer: null, via: [[s.x * .8, max(3.4, s.z)]] }));
   }
@@ -586,13 +272,33 @@ export function dorf(K) {
     }
   }
 
+  // ---------- Dorfplatz: der Brunnen in der Mitte wächst mit der Zahl der Gebäudestufen ----------
+  const PLATZ = { x: 0, z: -8.8, r: 1.5 }; let platz = null, platzStand = -1, strahlHoch = 0;
+  const platzSoll = () => min(2, Math.floor(stufen(konto) / 10));
+  function platzBauen(neu) {
+    const n = platzSoll(); if (n === platzStand) return; if (platz) { abmelden(platz); platz.removeFromParent(); platz.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
+    const b = new Bau(), l = new Bau(); platz = new T.Group(); strahlHoch = brunnen(b, l, n); platz.add(b.netz(M.matt)); platz.position.set(PLATZ.x, boden(PLATZ.z) - .03, PLATZ.z); wurzel.add(platz); schattenGrob(platz); abstufen(platz);
+    if (neu && platzStand >= 0) { F_.konfetti({ x: 0, y: platz.position.y + 2, z: PLATZ.z }, { zahl: 40, kraft: 1.1 }); F_.ring({ x: 0, y: platz.position.y + .15, z: PLATZ.z }, { farbe: "#ffe08a", von: .5, bis: 4, dauer: .8 }); } platzStand = n;
+  }
+  // Rauch aus den Schornsteinen und das Wasser im Brunnen, nur in der Nähe der Kamera
+  const F_ = K.F, vR = new T.Vector3(); let rauchZeit = 0;
+  function atmen(dt, kam) {
+    if (platz && platz.visible && kam.position.distanceTo(platz.position) < 24) {
+      const y = platz.position.y + strahlHoch; F_.spur("brunnen", "tropfen", vR.set(0, y, PLATZ.z), dt, 15, { farbe: ["#bff2ff", "#6fd6f2", "#ffffff"], tempo: [1.1, 1.7], hoch: 1.5, gr: [.09, .05], dauer: [.7, .95], schwer: 1, deck: .9 });
+      F_.spur("becken", "tropfen", vR.set(0, platz.position.y + 1.62, PLATZ.z), dt, 11, { farbe: ["#a5ecff", "#7fdcf5"], weite: .72, tempo: [.25, .5], gr: [.08, .05], dauer: [.5, .65], schwer: 1, deck: .85 });
+    }
+    if ((rauchZeit -= dt) > 0) return; rauchZeit = .42;
+    for (const p of plaetze) if (p.rauch && p.rauch.length && p.pop >= 1 && p.o.visible && kam.position.distanceTo(p.o.position) < 30) for (const q of p.rauch) F_.stoss("rauch", p.o.localToWorld(vR.set(...q)), { zahl: 1, farbe: ["#ffffff", "#f3ecff"], tempo: [.05, .15], richtung: { x: .22, y: .75, z: 0 }, gr: [.16, .5], dauer: [1.9, 2.6], schwer: 0, bremse: .1, deck: .85 });
+  }
+
   // Je nach Entfernung zur Kamera die passende Feinheit, noch weiter hinten entfallen die Schatten
-  const vS = new T.Vector3(), AB = handy ? [11.5, 26] : [30, 60], OHNE = handy ? 44 : 70, stufenListe = new Map(), vorn = [];
+  const vS = new T.Vector3(), AB = handy ? [10.5, 22] : [30, 60], OHNE = handy ? 44 : 70, stufenListe = new Map(), vorn = [];
   // o Gruppe oder Netz, k Schlüssel zum Abmelden, wo fester Ort (sonst die Lage von o). Jedes Netz aus einem Bau darin wird abgestuft.
   function abstufen(o, k = o, wo = null) {
     const q = { o, wo, ist: 0, schatten: true, netze: [], werfer: [] }; o.traverse((m) => { if (!m.isMesh) return; if (m.castShadow) q.werfer.push(m); if (m.userData.bau && dreiecke(m.geometry) > 60) q.netze.push({ m, form: [m.geometry] }); }); stufenListe.set(k, q);
   }
   function abmelden(k) { const q = stufenListe.get(k); if (!q) return; for (const n of q.netze) for (const g of n.form) if (g) g.dispose(); stufenListe.delete(k); }
+  let frisch = false;
   function sparen(kam) {
     let gebaut = 0;
     if (handy) { for (const w of leute) w.weit = w === ich ? 0 : kam.position.distanceTo(w.g.getWorldPosition(vS)); vorn.length = 0; vorn.push(...leute); vorn.sort((a, b) => a.weit - b.weit); }
@@ -601,7 +307,7 @@ export function dorf(K) {
     for (const [k, q] of stufenListe) {
       const d = kam.position.distanceTo(q.wo || q.o.getWorldPosition(vS)), nah = offen && k === offen; let s = nah ? 0 : d > AB[1] ? 2 : d > AB[0] ? 1 : 0; if (s < q.ist && !nah && d > AB[s] - 1.2) s = q.ist;   // etwas Spiel, damit es an der Grenze nicht hin und her springt
       const schatten = d < (X.rutscht() ? 28 : OHNE); if (schatten !== q.schatten) { q.schatten = schatten; for (const m of q.werfer) { m.castShadow = schatten; if (m.name === "schatten") m.visible = schatten; } }
-      if (s === q.ist) continue; if (q.netze.some((n) => !n.form[s])) { if (gebaut++ > 1) continue; for (const n of q.netze) n.form[s] ||= n.m.userData.bau.stufe(s); }   // höchstens zwei je Bild neu zusammensetzen
+      if (s === q.ist) continue; if (q.netze.some((n) => !n.form[s])) { if (gebaut++ > 1 && !frisch) continue; for (const n of q.netze) n.form[s] ||= n.m.userData.bau.stufe(s); }   // höchstens zwei je Bild neu zusammensetzen, nur beim Öffnen alle auf einmal
       q.ist = s; for (const n of q.netze) n.m.geometry = n.form[s];
     }
   }
@@ -706,7 +412,7 @@ export function dorf(K) {
   }
   // Kleine Zeichen über den Köpfen: Noten, Herzen, Wassertropfen
   const ZEICHEN = { giessen: ["💧", "🌷"], ernten: ["🥕"], buddeln: ["🏰", "✨"], futter: ["🦆", "❤️"], essen: ["🧁", "😋"], malen: ["🎨", "🖌️"], tanzen: ["🎵", "🎶"], trommeln: ["🥁", "🎵"], streicheln: ["❤️", "🐑"], gucken: ["⭐", "🪐"], winken: ["👋"], haemmern: ["🔨"], reden: ["❤️", "😄", "🍪", "🌈", "🎁", "☀️"], spiel: ["😄", "🎉"] }, wolken = [];
-  function zeichen(w, liste) { const e = wolken.find((q) => q.t >= 1); if (!e) return; e.w = w; e.t = 0; e.k.textContent = wahl(liste); e.k.hidden = false; }
+  function zeichen(w, liste) { const e = wolken.find((q) => q.t >= 1); if (!e) return; e.w = w; e.t = 0; setze(e.k, wahl(liste)); e.k.hidden = false; }
   // Zwei Bewohner treffen sich: reden, um die Wette laufen oder einen Ball (im Winter einen Schneeball) werfen
   let ballSpiel = null; const ball = new T.Mesh(new Bau().add(F.kugel(.17, 10, 7), W.weihnachten ? "#ffffff" : KORALLE, { ao: 0, oben: W.weihnachten ? "#ffffff" : GOLD }).geo(), M.matt); ball.visible = false; wurzel.add(ball);
   function verabreden(w) {
@@ -739,7 +445,7 @@ export function dorf(K) {
     const [vx, vz] = ort(bahn.s + 1.7), steht = leute.some((w) => w !== bahn.gast && w.tun !== "sitzen" && w.tun !== "balkon" && hypot(w.x - vx, w.z - vz) < 1.0); bahn.wart = steht ? (bahn.wart || 0) + dt : 0;
     bahn.v += ((steht && bahn.wart < 4 ? 0 : bahn.schnell > 0 ? 4 : 1.7) - bahn.v) * min(1, dt * 3); bahn.schnell = max(0, (bahn.schnell || 0) - dt); bahn.s += bahn.v * dt;
     bahn.wagen.forEach((g, i) => { const [x, z, w] = ort(bahn.s - [0, 1.45, 2.65][i]); g.visible = true; g.position.set(x, max(boden(z), LK.hoehe(x, z)) + .02 + abs(sin(bahn.s * 3 + i)) * .018, z); g.rotation.y = w; });
-    if ((bahn.puff -= dt * bahn.v) < 0) { bahn.puff = .9; const g = bahn.wagen[0], w = g.rotation.y; K.puff(g.position.x - sin(w) * .5, g.position.y + 1.3, g.position.z - cos(w) * .5); }
+    if ((bahn.puff -= dt * bahn.v) < 0) { bahn.puff = .9; const g = bahn.wagen[0], w = g.rotation.y; if (g.visible) K.puff(g.position.x - sin(w) * .5, g.position.y + 1.3, g.position.z - cos(w) * .5); }
   }
   // Schmetterlinge über Beeten und Kübeln, je Flügel eine Instanz
   let falter = null;
@@ -749,6 +455,12 @@ export function dorf(K) {
     falter.visible = true; const m = falterM, q = falterQ, e = falterE; for (let i = 0; i < 10; i++) { const z = 2 - (i * 6.1) % (4 - ENDE), u = i % 2 ? 1 : -1, x = u * (3.6 + sin(t * .5 + i * 2) * 1.4), Z = z + cos(t * .37 + i) * 2, y = boden(Z) + 1.1 + sin(t * 1.9 + i * 3) * .35, klapp = sin(t * 13 + i) * 1.1; for (const s of [0, 1]) { e.set(0, t * .4 + i + (s ? PI : 0), klapp * .9); q.setFromEuler(e); m.compose(vS.set(x, y, Z), q, falterS); falter.setMatrixAt(i * 2 + s, m); } } falter.instanceMatrix.needsUpdate = true;
   }
   const falterM = new T.Matrix4(), falterQ = new T.Quaternion(), falterE = new T.Euler(0, 0, 0, "YXZ"), falterS = new T.Vector3(1, 1, 1);
+  // Liegt der Brunnen auf dem Weg, geht es seitlich vorbei; ein Ziel im Brunnen rückt an den Rand
+  function weichen(w) {
+    const z = w.ziele[0], R = PLATZ.r + .35, a = hypot(z[0], z[1] - PLATZ.z); if (a < R) { const u = z[0] < 0 ? -1 : 1; w.ziele[0] = [u * R * 1.02, z[1]]; return; }
+    const dx = z[0] - w.x, dz = z[1] - w.z, l = hypot(dx, dz); if (l < .3) return; const t = (-w.x * dx + (PLATZ.z - w.z) * dz) / (l * l); if (t <= 0 || t >= 1 || t * l > 4) return;
+    const px = w.x + dx * t, pz = w.z + dz * t - PLATZ.z; if (hypot(px, pz) >= R - .05) return; const u = abs(px) > .05 ? Math.sign(px) : w.x < 0 ? -1 : 1, nx = -dz / l, nz = dx / l, v = nx * u >= 0 ? 1 : -1; w.ziele.unshift([nx * v * R * 1.12, PLATZ.z + nz * v * R * 1.12]);
+  }
   const v0 = new T.Vector3();
   function bewohner(dt, t) {
     ballSchritt(dt); bahnSchritt(dt); falterSchritt(t);
@@ -758,7 +470,7 @@ export function dorf(K) {
       else if ((w === geschenkBei || w === wunschBei && D.w && D.w.ok || X.wartet(w)) && (w.tun === "gehen" || w.tun === "stehen")) {   // wartet mit dem Geschenk, schaut zur Kamera, winkt und hüpft
         w.tun = "stehen"; w.ziele = []; w.schau = null; w.winken = 1; if (!w.huepf && (w.zeit -= dt) < 0) { w.huepf = .9; w.zeit = 1.6; } w.yaw = drehe(w.yaw, ich ? Math.atan2(w.x - ich.x, w.z - ich.z) : PI, min(1, dt * 5));
       } else if (w.tun === "gehen") {
-        const [zx, zz] = w.ziele[0], dx = zx - w.x, dz = zz - w.z, d = hypot(dx, dz), s = (w.tempo + w.eil) * dt;
+        weichen(w, dt); const [zx, zz] = w.ziele[0], dx = zx - w.x, dz = zz - w.z, d = hypot(dx, dz), s = (w.tempo + w.eil) * dt;
         if (d <= s + .05) { w.x = zx; w.z = zz; w.ziele.shift(); if (!w.ziele.length) {
           if (w.will && w.will.tat) { const z = w.will; w.will = null; w.tat = z; w.tun = "tun"; w.zeit = 15 + random() * 16; w.mal = 1; w.soll = z.p.o.rotation.y + z.ry; }
           else if (w.paar && w.paar.m.paar) { const m = w.paar.m, art = w.paar.art; for (const [a, b] of [[w, m], [m, w]]) { a.tun = art; a.zeit = 7 + random() * 3; a.mal = random(); a.soll = Math.atan2(a.x - b.x, a.z - b.z); } if (ballSpiel && art === "spiel") ballSpiel.da = true; }
@@ -784,10 +496,10 @@ export function dorf(K) {
   const ui = document.createElement("div"); ui.className = "lauf-dorf"; ui.hidden = true;
   ui.innerHTML = `<div class="ld-schleier"></div><div class="ld-stick" hidden><i></i></div><div class="ld-pins"></div>
     <div class="ld-kopf"><p class="ld-titel">Fröbeldorf</p><p class="ld-werte"><b class="ld-sterne"></b><button type="button" class="ld-herzen"></button></p></div>
-    <button type="button" class="lauf-rund ld-zurueck" aria-label="Dorf verlassen">✕</button>
+    <button type="button" class="lauf-rund ld-zurueck" aria-label="Dorf verlassen"><i class="sy sy-zu" aria-hidden="true"></i></button>
     <button type="button" class="ld-ziel" hidden><i></i><span><b></b><u><s></s></u><small></small></span><em></em></button>
-    <div class="ld-wunsch" hidden><p></p><button type="button" class="pill">Loslaufen</button></div>
-    <div class="ld-karte" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><button type="button" class="pill ld-los">Sterne sammeln</button><p class="ld-reihe"><button type="button" class="pill ld-spiel"></button><button type="button" class="pill ghost ld-aktion"></button></p><p class="ld-hinweis" role="status"></p></div>`;
+    <div class="ld-wunsch tafel" hidden><p></p><button type="button" class="pill">Loslaufen</button></div>
+    <div class="ld-karte tafel" hidden role="dialog" aria-labelledby="ld-name"><button type="button" class="panel-x ld-x" aria-label="Schließen">✕</button><p class="ld-name band" id="ld-name"></p><p class="ld-stufe"></p><ol class="ld-weg"></ol><p class="ld-nutzen"></p><button type="button" class="pill ld-bauen"></button><button type="button" class="pill ld-los">Sterne sammeln</button><p class="ld-reihe"><button type="button" class="pill ld-spiel"></button><button type="button" class="pill ghost ld-aktion"></button></p><p class="ld-hinweis" role="status"></p></div>`;
   rahmen.append(ui);
   const $ = (s) => ui.querySelector(s), karte = $(".ld-karte");
   for (let i = 0; i < 5; i++) { const k = document.createElement("i"); k.className = "ld-emo"; k.hidden = true; $(".ld-pins").append(k); wolken.push({ k, t: 1, w: null }); }
@@ -795,14 +507,14 @@ export function dorf(K) {
   for (const p of plaetze) { p.pin = pin(""); p.pin.addEventListener("click", () => (ernte(p) >= ERNTE_AB ? ernten(p) : oeffnen(p))); }
   const wunschPin = pin("ld-herz"); wunschPin.addEventListener("click", () => wunschBei && antippen(wunschBei));
   const autoPin = pin("ld-hauspin"); autoPin.textContent = "Aussteigen"; autoPin.addEventListener("click", () => aussteigen());
-  const geschenkPin = pin("ld-geschenk"); geschenkPin.innerHTML = `<span class="ld-paket"><i>🎁</i></span>`; geschenkPin.setAttribute("aria-label", "Geschenk abholen"); geschenkPin.addEventListener("click", () => geschenkBei && antippen(geschenkBei));
+  const geschenkPin = pin("ld-geschenk"); geschenkPin.innerHTML = `<span class="ld-paket"><i>${syHtml("🎁")}</i></span>`; geschenkPin.setAttribute("aria-label", "Geschenk abholen"); geschenkPin.addEventListener("click", () => geschenkBei && antippen(geschenkBei));
   // Die Leiste unten zeigt immer genau einen nächsten Schritt: Geschenk, Herz, Sterne abholen, bauen oder dafür laufen
   const BILD = { garten: "🌷", spielplatz: "🛝", teich: "🦆", cafe: "🧁", werkstatt: "🎨", baumhaus: "🌳", musik: "🎵", tiere: "🐑", ballon: "🎈", sternwarte: "🔭" };
   const zielK = $(".ld-ziel"); let gesehen = null, hausEben = false, zielP = null, zielTu = null; zielK.addEventListener("click", () => zielTu && zielTu());
   function ziel() {
     zielP = null; for (const p of plaetze) if (stufe(p.g) < STUFEN && (!zielP || preisVon(p.g) < preisVon(zielP.g))) zielP = p;
     D.ziel = zielP ? { n: zielP.g.name, p: preisVon(zielP.g) } : null; if (!an) return;
-    const reif = plaetze.filter((p) => ernte(p) >= ERNTE_AB), zeig = (i, b, em, tu, klasse = "", anteil = -1, klein = "") => { zielK.className = "ld-ziel " + klasse; zielK.children[0].textContent = i; zielK.querySelector("b").textContent = b; zielK.querySelector("u").hidden = anteil < 0; zielK.querySelector("s").style.width = `${max(0, min(1, anteil)) * 100}%`; zielK.querySelector("small").textContent = klein; zielK.querySelector("em").textContent = em; zielTu = tu; };
+    const reif = plaetze.filter((p) => ernte(p) >= ERNTE_AB), zeig = (i, b, em, tu, klasse = "", anteil = -1, klein = "") => { zielK.className = "ld-ziel " + klasse; setze(zielK.children[0], i); zielK.querySelector("b").textContent = b; zielK.querySelector("u").hidden = anteil < 0; zielK.querySelector("s").style.transform = `scaleX(${max(0, min(1, anteil)).toFixed(3)})`; zielK.querySelector("small").textContent = klein; zielK.querySelector("em").textContent = em; zielTu = tu; };
     const L = X.leisteAktiv(), A = L ? null : X.leisteAngebot(), N = nahe && nahe.p !== gesehen ? nahe.p : null, S = N ? stufe(N.g) : 0;     // steht man direkt vor etwas, geht es in der Leiste darum
     if (nahe && nahe.auto) zeig("🚗", auto.gold ? "Goldenes Rutschauto" : "Dein Rutschauto", "Einsteigen", einsteigen);
     else if (nahe && nahe.haus) zeig("🏠", "Dein Haus", "Reingehen", () => X.zumHaus());
@@ -832,7 +544,7 @@ export function dorf(K) {
   function wunschNeu() { const alt = D.w && D.w.id, r = K.wuensche.filter((q) => q.id !== alt && D.herz >= q.ab), w = leute.filter((q) => q !== ich && q !== geschenkBei && q.tun !== "balkon" && q.tun !== "bahn"); if (!r.length || !w.length) return; const andere = w.filter((q) => q.id !== K.figur()), q = wahl(andere.length ? andere : w); D.w = { id: wahl(r).id, von: q.id, ok: false }; K.speichern(); }
   const wunschLeiste = $(".ld-wunsch"); wunschLeiste.querySelector("button").addEventListener("click", () => K.laufen());
   function wunschTippen(w) {
-    if (!D.w.ok) { const q = wunschText(); wunschLeiste.querySelector("p").textContent = `${K.name(w.id)} wünscht sich: ${q.text} Dafür gibt es ♥\uFE0E und ${q.lohn}\u00A0★.`; wunschLeiste.hidden = false; zielK.hidden = true; ton.spur(); return; }
+    if (!D.w.ok) { const q = wunschText(); setze(wunschLeiste.querySelector("p"), `${K.name(w.id)} wünscht sich: ${q.text} Dafür gibt es ♥\uFE0E und ${q.lohn}\u00A0★.`); wunschLeiste.hidden = false; zielK.hidden = true; ton.spur(); return; }
     const q = wunschText(); wunschBei = null; D.w = { id: D.w.id, ok: false, alt: true }; belohnen(w, q ? q.lohn : 20);
   }
   function belohnen(w, lohn, satz = "Danke!") {             // Herz und Sterne für einen Wunsch oder eine Aufgabe
@@ -845,9 +557,30 @@ export function dorf(K) {
   let fest = null, buch = false;
   function feiern(p) { const s = p.taten && p.taten[0]; if (ich && s && p.gebaut) { aussteigen(); if (s.wer && s.wer !== ich) aufstehen(s.wer); const v = s.p.o.localToWorld(new T.Vector3(s.x, 0, s.z)); ich.ziele = []; ich.x = v.x; ich.z = v.z; ich.tut = s.art; ich.tutZeit = 5.5; ich.soll = ich.yaw = p.o.rotation.y + s.ry; }   // die eigene Figur macht mit
     fest = { p, t: 0, dauer: p.g.id === "ballon" && stufe(p.g) > 1 ? 15 : 5.5, n: 0 }; ui.classList.add("schau"); karte.hidden = true; ton[p.g.id === "ballon" ? "abflug" : "ring"](); for (const w of leute) { w.winken = 3; if (w.tun !== "sitzen") w.huepf = 1.35; } }
-  function festEnde() { if (!fest) return; const p = fest.p, zu = fest.zu; fest = null; if (zu) { p.o.scale.setScalar(1); ui.classList.remove("schau"); schliessen(); return; } p.o.scale.setScalar(1); ui.classList.remove("schau"); if (offen === p) karte.hidden = false; }
+  // Bauen als Fest: erst wird in einer Staubwolke gehämmert, dann springt das Gebäude heraus, Bewegliches ploppt nacheinander hinterher
+  const BAUZEIT = 1.35, vB = new T.Vector3();
+  function aufploppen(p) {
+    p.wartet = false; bauen(p); fussKarte(); p.pop = 0; for (const q of p.teile) q.voll = q.g.scale.clone(); const y = p.o.position.y, h = p.g.h; platzBauen(true);
+    F_.stoss("rauch", vB.set(p.g.x, y + .3, p.g.z), { zahl: 16, farbe: ["#f3e2c6", "#e6c89c"], kraft: 2.2, gross: 2, weite: 2.2, hoch: .3 }); F_.ring(vB.set(p.g.x, y + .2, p.g.z), { farbe: "#ffe08a", von: .6, bis: 5, dauer: .7 }); F_.stoss("stern", vB.set(p.g.x, y + h * .5, p.g.z), { zahl: 12, farbe: ["#ffd23c", "#fff0a8"], kraft: 1.9, gross: 1.4, weite: 1.2 }); F_.konfetti(vB.set(p.g.x, y + h * .7, p.g.z), { farbe: p.g.bunt, zahl: 46, kraft: 1.35, weite: 1.4 }); F_.ruck(.32); ton.rekord();
+    for (const w of leute) if (w.tun !== "sitzen") { w.huepf = 1.35; w.winken = 2; }
+    const stellen = [...p.taten, ...p.sitze].filter((q) => !q.wer), helfer = leute.filter((w) => (w.tun === "stehen" || w.tun === "gehen") && !w.will && !w.paar && w !== geschenkBei && !(w === wunschBei && D.w && D.w.ok)).sort((a, b) => abs(a.z - p.g.z) - abs(b.z - p.g.z)); for (const [i, q] of stellen.slice(0, 3).entries()) if (helfer[i]) { hingehen(helfer[i], q); helfer[i].eil = 1.5; }
+  }
+  function hammerSchlag(p, i) {
+    const w = i * 2.4, x = p.g.x + cos(w) * 1.7, z = p.g.z + sin(w) * 1.5, y = p.o.position.y + .4 + (i % 3) * .8; ton[i % 2 ? "schubs" : "schritt"](1); F_.ruck(.1);
+    F_.stoss("rauch", vB.set(x, y, z), { zahl: 9, farbe: ["#f3e2c6", "#e6c89c", "#fbf0dc"], kraft: .8, gross: 3.6, weite: 1.3, dauer: [.7, 1.1] });
+    if (i === 5) for (let k = 0; k < 6; k++) F_.stoss("rauch", vB.set(p.g.x + cos(k * 1.05) * 1.5, p.o.position.y + .5 + (k % 3) * p.g.h * .28, p.g.z + 1 + sin(k * 1.05) * 1.2), { zahl: 7, farbe: ["#f3e2c6", "#e6c89c", "#fbf0dc"], kraft: .7, gross: 5.2, weite: .9, dauer: [.6, 1] });   // kurz ist alles in Staub gehüllt
+    F_.stoss("krume", vB, { zahl: 7, farbe: ["#d99a62", "#a8683f", "#ffbe45"], kraft: 1.6, gross: 1.5 }); F_.stoss("strahl", vB, { zahl: 4, farbe: "#fff0b0", kraft: 1.2 });
+  }
+  const federn = (u) => 1 - Math.exp(-5.2 * u) * cos(12.5 * u);   // schießt über, schwingt zweimal nach
+  function popSchritt(p, dt) {
+    if (p.wartet) { const u = fest && fest.p === p ? abs(sin(fest.t * 15)) * .035 : 0; p.o.scale.set(1 + u, 1 - u * 1.6, 1 + u); return; }
+    p.pop = min(1, p.pop + dt / 1.5); const u = p.pop * 1.5, s = p.pop < 1 ? federn(u) : 1, q = 1 + (1 - s) * .42; p.o.scale.set(max(.2, q * min(1, u * 7)), max(.02, s), max(.2, q * min(1, u * 7)));
+    for (const [i, k] of p.teile.entries()) if (k.voll) { const v = u - .3 - i * .1; k.g.scale.copy(k.voll).multiplyScalar(p.pop >= 1 ? 1 : v > 0 ? max(.01, federn(v)) : .01); if (p.pop >= 1) k.voll = null; }
+  }
+  function festEnde() { if (!fest) return; const p = fest.p, zu = fest.zu; if (p.wartet) aufploppen(p); fest = null; if (zu) { ui.classList.remove("schau"); schliessen(); return; } p.o.scale.setScalar(1); ui.classList.remove("schau"); if (offen === p) karte.hidden = false; }
   function festSchritt(dt) {
     if (!fest) return; fest.t += dt; const { p, t } = fest, flug = fest.dauer > 10; if (t > fest.dauer) return festEnde();
+    if (p.wartet) { if (t >= BAUZEIT) { aufploppen(p); fest.n = Math.ceil(t / .42) + 1; } else if (t > fest.schlag * .19) hammerSchlag(p, fest.schlag++); return; }
     if (t > fest.n * (flug ? 1.5 : .42)) { const i = fest.n++, w = i * 2.4; if (flug) K.funken(sin(w) * 6, 9, blick.ziel.z - 6, p.g.bunt, 14); else { K.funken(p.g.x + cos(w) * 1.2, p.o.position.y + p.g.h * (.5 + (i % 3) * .2), p.g.z + sin(w) * 1.2, p.g.bunt, 24); ton.stern([0, 2, 1, 3, 2, 0, 3, 1][i % 8]); } }
   }
   // Feuerwerk: jede Rakete ist eine einzige Punktwolke, höchstens vier zugleich
@@ -872,21 +605,21 @@ export function dorf(K) {
   const pruefen = {};
   let offen = null;
   function anzeigen() {
-    const n = stufen(konto); $(".ld-sterne").textContent = `★ ${zahl(konto.sterne)}`; const naechste = WACHSEN.find((q) => q.ab > D.herz), hz = $(".ld-herzen"); hz.textContent = `♥\uFE0E ${D.herz}${naechste ? "/" + naechste.ab : ""}`; hz.setAttribute("aria-label", `${D.herz} Herzen, Dorfstufe ansehen`);
+    const n = stufen(konto); setze($(".ld-sterne"), `★ ${zahl(konto.sterne)}`); const naechste = WACHSEN.find((q) => q.ab > D.herz), hz = $(".ld-herzen"); setze(hz, `♥\uFE0E ${D.herz}${naechste ? "/" + naechste.ab : ""}`); hz.setAttribute("aria-label", `${D.herz} Herzen, Dorfstufe ansehen`);
     ui.classList.toggle("liest", !!offen || buch); if (offen || buch) wunschLeiste.hidden = true;
-    ziel(); zielK.hidden = !!offen || buch || !wunschLeiste.hidden || !an; for (const p of plaetze) { const s = stufe(p.g), preis = preisVon(p.g); const reif = ernte(p) >= ERNTE_AB; p.reif = reif; p.pin.innerHTML = reif ? `<i class="ld-ernte">★</i>` : s ? `<i class="ld-pfeil"></i>` : `<b></b><span></span>`; if (!s) { p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = preis ? `${zahl(preis)} ★` : "Geschenkt"; } p.zeigen = reif || (s ? s < STUFEN && konto.sterne >= preis : p === zielP);   // von den leeren Plätzen trägt nur das nächste Ziel ein Schild
+    ziel(); zielK.hidden = !!offen || buch || !wunschLeiste.hidden || !an; for (const p of plaetze) { const s = stufe(p.g), preis = preisVon(p.g); const reif = ernte(p) >= ERNTE_AB; p.reif = reif; p.pin.innerHTML = reif ? `<i class="ld-ernte">${syHtml("★")}</i>` : s ? `<i class="ld-pfeil"></i>` : `<b></b><span></span>`; if (!s) { p.pin.firstChild.textContent = p.g.name; p.pin.lastChild.textContent = preis ? `${zahl(preis)} ★` : "Geschenkt"; } p.zeigen = reif || (s ? s < STUFEN && konto.sterne >= preis : p === zielP);   // von den leeren Plätzen trägt nur das nächste Ziel ein Schild
       p.pin.classList.toggle("hoch", s > 0); p.pin.setAttribute("aria-label", reif ? `${p.g.name}: ${ernte(p)} Sterne abholen` : `${p.g.name}, ${s ? `Stufe ${s} von ${STUFEN}` : "noch nicht gebaut"}${s < STUFEN ? `, ${s ? "ausbauen" : "bauen"} für ${zahl(preis)} Sterne` : ""}`); p.pin.classList.toggle("geht", s < STUFEN && konto.sterne >= preis); }
     karte.classList.toggle("wege", buch && !offen); const lauf = $(".ld-los"); lauf.hidden = true;
     karte.hidden = !offen && !buch || !!fest; $(".ld-aktion").hidden = $(".ld-spiel").hidden = true;
     if (buch && !offen) {                                 // Karte zur Dorfstufe: was mit den nächsten Herzen dazukommt
-      const da = gewachsen(), ab = max(0, min(da - 1, WACHSEN.length - 3)), liste = WACHSEN.slice(ab, ab + 3); $(".ld-name").textContent = "Dein Dorf wächst"; $(".ld-stufe").textContent = da < WACHSEN.length ? `Noch ${WACHSEN[da].ab - D.herz} ♥\uFE0E bis zur nächsten Überraschung` : `Alle ${WEITER} ♥\uFE0E gibt es ${HERZLOHN} ★ vom ganzen Dorf`;
-      $(".ld-weg").innerHTML = liste.map((q, i) => `<li class="${ab + i < da ? "da" : ab + i === da ? "jetzt" : ""}"><i>${ab + i < da ? "✓" : q.ab}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = liste[i].text; });
+      const da = gewachsen(), ab = max(0, min(da - 1, WACHSEN.length - 3)), liste = WACHSEN.slice(ab, ab + 3); $(".ld-name").textContent = "Dein Dorf wächst"; setze($(".ld-stufe"), da < WACHSEN.length ? `Noch ${WACHSEN[da].ab - D.herz} ♥\uFE0E bis zur nächsten Überraschung` : `Alle ${WEITER} ♥\uFE0E gibt es ${HERZLOHN} ★ vom ganzen Dorf`);
+      $(".ld-weg").innerHTML = liste.map((q, i) => `<li class="${ab + i < da ? "da" : ab + i === da ? "jetzt" : ""}"><i>${ab + i < da ? syHtml("✓") : q.ab}</i><span></span></li>`).join(""); [...$(".ld-weg").children].forEach((q, i) => { q.lastChild.textContent = liste[i].text; });
       $(".ld-nutzen").textContent = n ? `Deine Gebäude bringen +${n * BONUS} % Sterne je Runde` : ""; $(".ld-bauen").hidden = true; $(".ld-hinweis").textContent = "Herzen gibt es für Aufgaben und Wünsche der Bewohner."; return;
     }
     if (!offen) return; const g = offen.g, s = stufe(g), voll = s >= STUFEN, preis = voll ? 0 : preisVon(g), fehlt = voll ? 0 : preis - konto.sterne, k = $(".ld-bauen");
-    $(".ld-name").textContent = g.name; $(".ld-stufe").innerHTML = [0, 1, 2].map((i) => `<i class="${i < s ? "da" : ""}">★</i>`).join(""); $(".ld-stufe").setAttribute("aria-label", `Stufe ${s} von ${STUFEN}`); $(".ld-weg").innerHTML = "<li><span></span></li>"; $(".ld-weg span").textContent = voll ? "Fertig ausgebaut" : g.texte[s];
+    $(".ld-name").textContent = g.name; $(".ld-stufe").innerHTML = [0, 1, 2].map((i) => `<i class="${i < s ? "da" : ""}">${syHtml("★")}</i>`).join(""); $(".ld-stufe").setAttribute("aria-label", `Stufe ${s} von ${STUFEN}`); $(".ld-weg").innerHTML = "<li><span></span></li>"; $(".ld-weg span").textContent = voll ? "Fertig ausgebaut" : g.texte[s];
     $(".ld-nutzen").textContent = voll ? `Bringt +${STUFEN * BONUS} % Sterne je Runde und ${STUFEN} ★ je Stunde` : `Bringt +${BONUS} % Sterne je Runde und 1 ★ je Stunde`;
-    k.hidden = voll || fehlt > 0; lauf.hidden = !(fehlt > 0); k.textContent = voll ? "" : `${s ? "Ausbauen" : "Bauen"} · ${preis ? `${zahl(preis)} ★` : "geschenkt"}`; const S = s && SPIELE[g.id]; $(".ld-hinweis").textContent = [fehlt > 0 ? `${zahl(konto.sterne)} von ${zahl(preis)} ★` : "", S ? X.bestzeit(S.art) : "", S ? X.lohnHeute(S.art) : ""].filter(Boolean).join(" · "); $(".ld-spiel").hidden = !S; if (S) $(".ld-spiel").textContent = S.name; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
+    k.hidden = voll || fehlt > 0; lauf.hidden = !(fehlt > 0); setze(k, voll ? "" : `${s ? "Ausbauen" : "Bauen"} · ${preis ? `${zahl(preis)} ★` : "geschenkt"}`); const S = s && SPIELE[g.id]; $(".ld-hinweis").textContent = [fehlt > 0 ? `${zahl(konto.sterne)} von ${zahl(preis)} ★` : "", S ? X.bestzeit(S.art) : "", S ? X.lohnHeute(S.art) : ""].filter(Boolean).join(" · "); $(".ld-spiel").hidden = !S; if (S) $(".ld-spiel").textContent = S.name; $(".ld-aktion").hidden = !s; $(".ld-aktion").textContent = g.id === "ballon" && s < 2 ? "Windräder anpusten" : g.aktion;
   }
   function oeffnen(p) { festEnde(); buch = false; gesehen = p; if (ernte(p) >= ERNTE_AB) ernten(p); offen = p; karte.hidden = false; ui.classList.add("nah"); ton.spur(); anzeigen(); }
   function schliessen() { festEnde(); buch = false; wunschLeiste.hidden = true; offen = null; karte.hidden = true; ui.classList.remove("nah"); anzeigen(); }
@@ -898,13 +631,12 @@ export function dorf(K) {
   $(".ld-bauen").addEventListener("click", () => {
     if (!offen || offen.pop < 1) return; const g = offen.g, s = stufe(g), preis = preisVon(g); if (s >= STUFEN || konto.sterne < preis) return;
     konto.sterne -= preis; konto.dorf.h[g.id] = s + 1; if (!s) D.e[g.id] = Date.now(); K.speichern(); ton.rekord(); if (navigator.vibrate) navigator.vibrate(40);
-    bauen(offen); fussKarte(); offen.pop = 0; K.funken(offen.o.position.x, offen.o.position.y + 1.2, offen.o.position.z);
+    offen.pop = 0; offen.wartet = true;
     for (const w of leute) if (w.tun !== "sitzen") { w.huepf = 1.35; } anzeigen();
     // Karte weg, damit man sieht, was entstanden ist; die Nächsten laufen gleich hin und probieren es aus
-    fest = { p: offen, t: 0, dauer: 4.2, n: 0, zu: true }; ui.classList.add("schau"); karte.hidden = true;
-    const stellen = [...offen.taten, ...offen.sitze].filter((q) => !q.wer), helfer = leute.filter((w) => (w.tun === "stehen" || w.tun === "gehen") && !w.will && !w.paar && w !== geschenkBei && !(w === wunschBei && D.w && D.w.ok)).sort((a, b) => abs(a.z - g.z) - abs(b.z - g.z)); for (const [i, q] of stellen.slice(0, 3).entries()) if (helfer[i]) { hingehen(helfer[i], q); helfer[i].eil = 1.5; }
+    fest = { p: offen, t: 0, dauer: BAUZEIT + 4, n: 0, zu: true, schlag: 0 }; ui.classList.add("schau"); karte.hidden = true;
   });
-  function sagen(w, text, zeit = 2.6) { redner = w; redeZeit = zeit; rede.textContent = text; rede.hidden = false; }
+  function sagen(w, text, zeit = 2.6) { redner = w; redeZeit = zeit; setze(rede, text); rede.classList.remove("klein"); rede.hidden = false; }
   function antippen(w) {
     if (X.tippen(w)) return;
     w.winken = 1.6; if (w.tun !== "sitzen") w.huepf = .9;
@@ -966,6 +698,7 @@ export function dorf(K) {
     const n = gewachsen(), A = w.faehrt ? .6 : 0; if (n) for (const z of [4.6, -8.8, -21.8, -34.8, -47.8]) for (const u of [-1, 1]) { weg(w, u * 4.1, z, .85 + A); if (n > 1 && z < 4) weg(w, u * 3.9, z + 1.5, .5 + A); } if (n > 3) weg(w, 0, ENDE - 5, 1.65 + A); if (n > 4) weg(w, -5.2, ENDE - 3, 1.35 + A);
     if (bahn && !erst()) for (const g of bahn.wagen) weg(w, g.position.x, g.position.z, .75 + A); if (auto && !w.faehrt) weg(w, auto.x, auto.z, 1.1);
     for (const q of leute) if (q !== w && (q.tun === "stehen" || q.tun === "gehen" || q.tun === "tun" || q.tun === "reden")) weg(w, q.x, q.z, .72 + A * .7);
+    if (abs(w.x) < .06 && hypot(w.x, w.z - PLATZ.z) < PLATZ.r + .4 + A) w.x += w.x < 0 ? -.05 : .05; weg(w, 0, PLATZ.z, PLATZ.r + .35 + A);
     X.anstossen(w); w.x = max(-9.5, min(9.5, w.x)); w.z = max(ENDE - 7.5, min(11, w.z));
   }
   // Von selbst hinlaufen: über Haupt- und Querweg, danach dann() ausführen
@@ -1005,7 +738,7 @@ export function dorf(K) {
     const x0 = w.x, z0 = w.z; w.x += w.vx * dt; w.z += w.vz * dt; if (hypot(w.vx, w.vz) > .05 && !w.tut) anstossen(w); w.v = hypot(w.x - x0, w.z - z0) / max(.001, dt);
     if (w.ziele.length) w.stau = w.v < .8 ? (w.stau || 0) + dt : 0;
     if (w.v > .3) { w.yaw = drehe(w.yaw, Math.atan2(-w.vx, -w.vz), min(1, dt * (w.faehrt ? 7 : 12))); const alt = w.lauf; w.lauf += w.v * dt * 2.7; if (!w.faehrt && Math.floor(alt / PI) !== Math.floor(w.lauf / PI)) ton.schritt(.35); w.winken = 0; }
-    if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25 && !w.ziele.length && (w.gesagt || 0) < 2) { w.gesagt = (w.gesagt || 0) + 1; sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); redeZeit = 6; w.winken = 2; } }
+    if (!D.lief) { if (selbst && (w.weg = (w.weg || 0) + w.v * dt) > 2) { D.lief = 1; if (redner === w) { redner = null; rede.hidden = true; } } else if (!redner && !offen && !buch && !fest && blick.weit < .25 && !w.ziele.length && (w.gesagt || 0) < 2) { w.gesagt = (w.gesagt || 0) + 1; sagen(w, matchMedia("(hover: hover)").matches ? "Lauf mit den Pfeiltasten herum." : "Zieh mit dem Daumen, dann laufe ich."); rede.classList.add("klein"); redeZeit = 6; w.winken = 2; } }
     else if (!D.kam && !w.sagte && (w.weg2 = (w.weg2 || 0) + w.v * dt) > 7 && !redner && !offen && !fest) { w.sagte = true; sagen(w, matchMedia("(hover: hover)").matches ? "Zieh mit der Maus, dann drehst du die Kamera." : "Wisch oben im Bild, dann dreht sich die Kamera."); redeZeit = 5; }
     // Im Vorbeilaufen: Geschenk und Herz abholen, reife Sterne einsammeln
     if (w.v > .5 && !offen && !fest && !X.spielt()) {
@@ -1058,7 +791,7 @@ export function dorf(K) {
   return {
     strecke, sperre, mitte, dreh: () => blick.yaw,
     auf() {
-      an = true; wurzel.visible = true; ui.hidden = false; schmuecken(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = gesehen = null; hausEben = false; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
+      an = frisch = true; wurzel.visible = true; ui.hidden = false; schmuecken(); platzBauen(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = gesehen = null; hausEben = false; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; } if (karteAlt) fussKarte(); K.bodenEcken?.(eckenKarte, FX, FZ, FB * Z, FH * Z);
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },
@@ -1073,16 +806,16 @@ export function dorf(K) {
         if (D.w && !D.w.alt) { const frei = leute.filter((w) => w !== geschenkBei && (w.tun === "gehen" || w.tun === "stehen" || w.tun === "tun" && !D.w.ok) && !w.will && !w.paar); wunschBei = (D.w.ok ? frei.filter((w) => w.tun !== "sitzen" && abs(w.x) < 3.2).sort((a, b) => abs(a.z + 5) - abs(b.z + 5))[0] : frei.find((w) => w.id === D.w.von) || frei[0]) || null; if (wunschBei) { wunschBei.zeit = 0; if (!D.w.ok) D.w.von = wunschBei.id; else anzeigen(); } }
       }
       festSchritt(dt); feuerwerk(dt); if (drehBaum) drehBaum.rotation.y = t * .5;
-      for (const p of plaetze) { p.uhr = (p.uhr ?? t) + dt * (fest && fest.p === p ? 3.2 : 1); for (const [i, q] of p.teile.entries()) q.schritt(p.uhr, p.sitze[i] && p.sitze[i].wer && p.sitze[i].wer.sitz === p.sitze[i]); if (p.pop < 1) { p.pop = min(1, p.pop + dt / .9); const u = p.pop, s = 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; p.o.scale.set(.75 + .25 * s, max(.02, s), .75 + .25 * s); } }
+      for (const p of plaetze) { p.uhr = (p.uhr ?? t) + dt * (fest && fest.p === p ? 3.2 : 1); for (const [i, q] of p.teile.entries()) q.schritt(p.uhr, p.sitze[i] && p.sitze[i].wer && p.sitze[i].wer.sitz === p.sitze[i]); if (p.pop < 1) popSchritt(p, dt); }
       for (const p of plaetze) p.o.visible = !offen || fest && fest.dauer > 10 || p === offen || p.g.z < offen.g.z + 6;   // in der Nahsicht steht sonst der vordere Nachbar im Bild
-      const frei = !offen || fest && fest.dauer > 10; for (const k of schmuck.children) k.visible = frei || k === himmel; if (bahn && !erst()) for (const g of bahn.wagen) g.visible = frei;   // Laternen und Kübel stehen sonst vor dem Gebäude
-      if (fest && fest.dauer < 10) { const u = Math.abs(sin(fest.t * 5.6)) * .05 * min(1, fest.dauer - fest.t); fest.p.o.scale.set(1 - u * .4, 1 + u, 1 - u * .4); }
+      const frei = !offen || fest && fest.dauer > 10; if (!X.eng() && !X.rutscht()) X.hausZeigen(frei || offen.g.z > -2 && offen.g.x < 0 || offen.g.z < -8); for (const k of schmuck.children) k.visible = frei || k === himmel; if (platz) platz.visible = frei && !X.eng() && (!X.spielt() || X.rutscht()); if (bahn && !erst()) for (const g of bahn.wagen) g.visible = frei;   // Laternen und Kübel stehen sonst vor dem Gebäude
+      if (fest && !fest.zu && fest.dauer < 10) { const u = Math.abs(sin(fest.t * 5.6)) * .05 * min(1, fest.dauer - fest.t); fest.p.o.scale.set(1 - u * .4, 1 + u, 1 - u * .4); }
       const eng = X.eng(); for (const k of schmuck.children) k.visible &&= !eng; if (bahn && eng) for (const g of bahn.wagen) g.visible = false; if (auto) auto.g.visible = !eng; kameraSchritt(dt, kam); for (const w of leute) if (w !== ich) w.g.visible = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 3.4;   // wer der Kamera vor die Nase läuft, verdeckt sonst alles
-      X.schritt(dt, t); sparen(kam); mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
+      X.schritt(dt, t); atmen(dt, kam); sparen(kam); frisch = false; mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
     },
     nachBild(dt, kam) {                                  // Schilder erst setzen, wenn die Kamera feststeht
       const belegt = []; if (geschenkBei) { geschenkBei.g.getWorldPosition(zz); zp.set(zz.x, zz.y + 1.8, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, geschenkPin.offsetWidth / 2, geschenkPin.offsetHeight]); }
-      const herzOk = wunschBei && D.w && !D.w.alt, still = !!offen || buch; if (herzOk) { const w = wunschBei; w.g.getWorldPosition(zz); const y = zz.y + 1.85; wunschPin.className = "ld-pin ld-herz" + (D.w.ok ? " da" : ""); if (wunschPin.dataset.a !== String(D.w.ok)) { wunschPin.dataset.a = String(D.w.ok); wunschPin.innerHTML = `<i>♥\uFE0E</i>`; wunschPin.setAttribute("aria-label", D.w.ok ? "Herz abholen" : "Wunsch ansehen"); } setzePin(wunschPin, zz.x, y, zz.z, kam, !still && w !== redner); zp.set(zz.x, y, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, 24, 48]); } else wunschPin.style.visibility = "hidden";
+      const herzOk = wunschBei && D.w && !D.w.alt, still = !!offen || buch; if (herzOk) { const w = wunschBei; w.g.getWorldPosition(zz); const y = zz.y + 1.85; wunschPin.className = "ld-pin ld-herz" + (D.w.ok ? " da" : ""); if (wunschPin.dataset.a !== String(D.w.ok)) { wunschPin.dataset.a = String(D.w.ok); wunschPin.innerHTML = `<i>${syHtml("♥\uFE0E")}</i>`; wunschPin.setAttribute("aria-label", D.w.ok ? "Herz abholen" : "Wunsch ansehen"); } setzePin(wunschPin, zz.x, y, zz.z, kam, !still && w !== redner); zp.set(zz.x, y, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, 24, 48]); } else wunschPin.style.visibility = "hidden";
       const reihe = [...plaetze].sort((a, b) => b.g.z - a.g.z);   // vorn zuerst, verdeckte Schilder dahinter warten, bis man näher ist
       for (const p of reihe) {
         const y = p.o.position.y + (stufe(p.g) ? p.g.h * (.55 + .15 * stufe(p.g)) + .7 : 2.1); zp.set(p.g.x, y, p.g.z).project(kam);
@@ -1092,7 +825,7 @@ export function dorf(K) {
       if (auto && ich) setzePin(autoPin, ich.x, ich.g.position.y + 2.5, ich.z, kam, !still && !!ich.faehrt && auto.steht > .25); else autoPin.style.visibility = "hidden";
       X.pins(kam, still); const kopf = (w) => { w.g.getWorldPosition(zz); return zz.y + 1.8; }; if (geschenkBei) { const y = kopf(geschenkBei); setzePin(geschenkPin, zz.x, y, zz.z, kam, !still); } else geschenkPin.style.visibility = "hidden";
       for (const e of wolken) { if (e.t >= 1) continue; e.t += dt / 1.9; if (e.t >= 1 || !leute.includes(e.w)) { e.t = 1; e.k.hidden = true; continue; } const y = kopf(e.w); e.k.style.opacity = min(1, e.t * 6, (1 - e.t) * 3).toFixed(2); setzePin(e.k, zz.x + .25, y + .1 + e.t * .7, zz.z, kam, (!still || !!fest) && e.w !== geschenkBei && e.w !== wunschBei && e.w !== redner); }
-      if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner) + .35; setzePin(rede, zz.x, y, zz.z, kam, true); } }
+      if (redner) { if ((redeZeit -= dt) <= 0) { redner = null; rede.hidden = true; } else { const y = kopf(redner) + (rede.classList.contains("klein") ? .56 : .35); setzePin(rede, zz.x, y, zz.z, kam, !still); } }
     },
     pruefen: Object.assign(pruefen, { ernte, ernten, feiern, wunsch: () => wunschBei, plaetze, stufenListe, leute, blick, oeffnen, schliessen, bauen, antippen, geschenk: () => geschenkBei, mehr: X.pruefen, X }),
   };

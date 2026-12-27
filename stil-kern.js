@@ -46,7 +46,7 @@ export function stil(T) {
     vec3 nR = ( vec4( vStil, 0.0 ) * viewMatrix ).xyz; float nT = max( length( nR ), 1e-3 ); vec3 nD = nR / nT;
     float nK = nD.y * uAbfall; nK = abs( nK ) < 1e-4 ? 1e-4 : nK;
     float nA = uDichte * exp( - max( cameraPosition.y - uBasis, 0.0 ) * uAbfall ) * ( 1.0 - exp( clamp( - nK * nT, -20.0, 20.0 ) ) ) / nK;
-    float nF = 1.0 - exp( - min( max( nA, 0.0 ), 8.0 ) - nT * nT * .00004 );
+    float nF = 1.0 - exp( - min( max( nA, 0.0 ), 8.0 ) * smoothstep( -6.0, 34.0, nT ) - nT * nT * .00004 - .24 * smoothstep( 38.0, 130.0, nT ) * exp( - max( cameraPosition.y + nR.y - uBasis - 4.0, 0.0 ) * .10 ) );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( uNebel, uSonne, .6 * pow( max( dot( nD, uSun ), 0.0 ), 8.0 ) ), nF );
   } else {
     float sWeit = length( vStil ); vec3 sBlick = vStil / max( sWeit, 1e-4 );
@@ -78,7 +78,7 @@ export function stil(T) {
       outgoingLight += diffuseColor.rgb * mix( sHorizont, sLicht, .45 ) * sFuell * ( .75 + .25 * dot( sN, sHoch ) ) * ( .2 + .8 * sDunkel );
       float sKante = 1.0 - max( dot( sN, sV ), 0.0 );
       float sZu = smoothstep( - .3, .7, dot( sN, sSonne ) + dot( sN, sHoch ) * .45 ) * ( 1.0 - .88 * smoothstep( .85, 1.0, dot( sN, sHoch ) ) );   // ebener Boden bleibt satt, sonst wird der Weg in der Schräge weiß
-      outgoingLight += ( sLicht * .85 + diffuseColor.rgb * sLicht ) * sRand * 1.7 * sKante * sKante * sKante * sZu;
+      outgoingLight += ( sLicht * .85 + diffuseColor.rgb * sLicht ) * sRand * 2.1 * sKante * sKante * sKante * sZu;
       outgoingLight = min( max( outgoingLight, vec3( 0.0 ) ), vec3( 24.0 ) );   // Ausreißer (NaN, Glanzspitzen) nicht in den Lichthof lassen
     }
   #endif

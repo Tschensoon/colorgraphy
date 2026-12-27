@@ -1,6 +1,7 @@
 // Level 2 von „Fröbelinchen rennt“: die Luftwelt. Hier stehen die Bausteine (Flugzeuge, Wolkenmeer, Inseln,
 // Ringe, Heißluftballons, Gewitterwolken, Vogelschwärme). Geflogen wird entlang -z, die Spiellogik steht in lauf.js.
-import { flugStil } from "./stil-flug.js?v=3";
+import { flugStil } from "./stil-flug.js?v=4";
+import { fahrten, welle, SCHILD } from "./studio-fahrt.js?v=1";
 export function flugWelt(T, W) {
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];
@@ -278,7 +279,7 @@ export function flugWelt(T, W) {
     if (!kurzNetze.has(geo)) kurzNetze.set(geo, {});
     const lager = kurzNetze.get(geo);
     if (!lager[art]) {
-      const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, ix = geo.index.array, haut = geo.userData.haut || ix.length, zu = new Uint8Array(si.count), neu = []; let hautNeu = 0;
+      const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, ix = geo.index.array, haut = geo.userData.haut || ix.length, ende = geo.userData.ganz || ix.length, zu = new Uint8Array(si.count), neu = []; let hautNeu = 0;
       const hals = f.hals || f.zopf.parent, dreh = hals.rotation.x, m = new T.Matrix4(), v = new T.Vector3(), p = new T.Vector3(), po = geo.attributes.position; hals.rotation.x = 0;
       sitz.updateWorldMatrix(true, true); k.skeleton.update(); hals.rotation.x = dreh; const heim = sitz.matrixWorld.clone().invert(), bm = k.skeleton.boneMatrices;
       for (let i = 0; i < si.count; i++) {
@@ -286,9 +287,9 @@ export function flugWelt(T, W) {
         for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j), b = si.getComponent(i, j); if (w <= 0) continue; if (!weg[b]) zu[i] = 0; p.addScaledVector(v.fromBufferAttribute(po, i).applyMatrix4(m.fromArray(bm, b * 16)), w); }
         if (p.applyMatrix4(heim).y < BODEN[ort]) zu[i] = 1;
       }
-      for (let i = 0; i < ix.length; i += 3) { if (i === haut) hautNeu = neu.length; if (!(zu[ix[i]] && zu[ix[i + 1]] && zu[ix[i + 2]])) neu.push(ix[i], ix[i + 1], ix[i + 2]); }
+      for (let i = 0; i < ende; i += 3) { if (i === haut) hautNeu = neu.length; if (!(zu[ix[i]] && zu[ix[i + 1]] && zu[ix[i + 2]])) neu.push(ix[i], ix[i + 1], ix[i + 2]); }
       const g = new T.BufferGeometry(); for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]);
-      g.setIndex(neu); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; Object.assign(g.userData, geo.userData, { geteilt: true, haut: hautNeu || neu.length }); lager[art] = g;
+      g.setIndex(neu); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; Object.assign(g.userData, geo.userData, { geteilt: true, haut: hautNeu || neu.length, ganz: neu.length, duenn: null, dunkel: null }); lager[art] = g;
     }
     const g = lager[art]; f.cockpitNetz = { k, geo, vor: k.onBeforeShadow, nach: k.onAfterShadow };
     k.geometry = g; k.onBeforeShadow = () => g.setDrawRange(0, g.userData.haut); k.onAfterShadow = () => g.setDrawRange(0, Infinity);
@@ -300,7 +301,7 @@ export function flugWelt(T, W) {
     const koerper = f.koerper || f.k, hals = f.hals || f.zopf.parent, g = f.gruppe, person = f.mensch || !f.hals, eltern = g.parent;
     // Bei Personen gehört das Gesicht zum Körpermodell: Es bleibt sichtbar, der Rumpf steckt im Flugzeug.
     koerper.position.set(0, 0, 0); koerper.rotation.set(0, 0, 0);
-    f.cockpitAus = (f.cockpitAus || []).concat(koerper.children.filter(c => c !== hals && c.visible && !(person && c.isMesh)));
+    f.cockpitAus = (f.cockpitAus || []).concat(koerper.children.filter(c => c !== hals && c.visible && !(person && (c.isMesh || (f.arme && f.arme.some(a => a.oben === c))))));
     for (const c of f.cockpitAus) c.visible = false;
     if (eltern) eltern.remove(g);                // ausmessen ohne das Flugzeug, sonst zählen dessen Neigung und Größe mit
     g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.updateMatrixWorld(true);
@@ -493,16 +494,17 @@ export function flugWelt(T, W) {
       if (d >= abstand) {
         nx = (z - lz) / d; nz = -(x - lx) / d; s += d;
         const p = ring.length >= punkte - 1 ? ring.pop() : {};
-        p.x = x; p.y = y ?? q.y + .05; p.z = z; p.nx = nx; p.nz = nz; p.s = s; ring.unshift(p);
+        p.x = x; p.y = typeof y === "function" ? 0 : y ?? q.y + .05; p.z = z; p.nx = nx; p.nz = nz; p.s = s; ring.unshift(p);
         lx = x; lz = z; d = 0;
       }
-      kopf.x = x; kopf.y = y ?? q.y + .05; kopf.z = z; kopf.nx = nx; kopf.nz = nz; kopf.s = s + d;
+      kopf.x = x; kopf.y = typeof y === "function" ? 0 : y ?? q.y + .05; kopf.z = z; kopf.nx = nx; kopf.nz = nz; kopf.s = s + d;
       for (let i = 0; i < punkte; i++) {
         const p = i === 0 ? kopf : ring[i - 1], v = i * 2;
         if (!p) { F[v * 4 + 3] = F[v * 4 + 7] = 0; continue; }
         const a = kopf.s - p.s, b = breite(a), al = i === ring.length ? 0 : alpha(a) * Math.min(1, a / 1.2 + .15);
         P[v * 3] = p.x - p.nx * b; P[v * 3 + 1] = p.y; P[v * 3 + 2] = p.z - p.nz * b;
         P[v * 3 + 3] = p.x + p.nx * b; P[v * 3 + 4] = p.y; P[v * 3 + 5] = p.z + p.nz * b;
+        if (typeof y === "function") { P[v * 3 + 1] = y(P[v * 3], P[v * 3 + 2]); P[v * 3 + 4] = y(P[v * 3 + 3], P[v * 3 + 5]); }
         U[v * 2] = 0; U[v * 2 + 1] = p.s * .09; U[v * 2 + 2] = 1; U[v * 2 + 3] = p.s * .09;
         F[v * 4 + 3] = F[v * 4 + 7] = al;
       }
@@ -511,12 +513,18 @@ export function flugWelt(T, W) {
     return { mesh, schritt, reset };
   }
   function kielwasser() {
-    return spurBauen({ punkte: 64, abstand: .9, y: .05, breite: (a) => .5 + Math.min(a * .15, 6.5), alpha: (a) => Math.pow(Math.max(0, 1 - a / 54), 1.3) * .9,
+    return spurBauen({ punkte: 64, abstand: .9, y: (x, z) => welle(x, z, W.stil.U.sZeit.value) + .07, breite: (a) => .5 + Math.min(a * .15, 6.5), alpha: (a) => Math.pow(Math.max(0, 1 - a / 54), 1.3) * .9,
       material: FS.kielMat });
   }
   function kufenspuren() {
-    const material = new T.MeshBasicMaterial({ color: "#7f8fd6", transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide });
-    return [0, 1].map(() => spurBauen({ punkte: 60, abstand: .9, y: null, breite: () => .06, alpha: (a) => Math.max(0, 1 - a / 50) * .62, material }));
+    const material = new T.MeshBasicMaterial({ color: "#8fa6e6", transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide });
+    return [0, 1].map(() => spurBauen({ punkte: 60, abstand: .9, y: null, breite: () => .075, alpha: (a) => Math.max(0, 1 - a / 50) * .6, material }));
+  }
+  // Kondensstreifen an den Flügelspitzen: zwei Bänder, in Kurven kräftiger
+  const streifKraft = { w: 0 };
+  function kondensstreifen() {
+    const material = new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false, vertexColors: true, side: T.DoubleSide });
+    return [0, 1].map(() => spurBauen({ punkte: 30, abstand: .8, y: null, breite: (a) => .05 + a * .008, alpha: (a) => Math.max(0, 1 - a / 22) * streifKraft.w, material }));
   }
   // Schlittenfahrt im Winterland: Holzschlitten mit Metallkufen und Slalomtore mit Fahnen
   const SM = {
@@ -665,6 +673,8 @@ export function flugWelt(T, W) {
     g.userData.fahnen = fahnen; g.userData.masten = masten;
     return g;
   }
+  // Neue Fahrzeuge aus Blender, die Formen oben bleiben als Ersatz (und für den Rentierschlitten)
+  const FB = fahrten(T, W, FS), neuerFlieger = (anja) => W.weihnachten ? schlittenFliegt(anja) : FB.fahrzeug("flieger", anja, flieger), neuesBoot = (anja) => FB.fahrzeug("boot", anja, boot), neuerSchlitten = (anja) => FB.fahrzeug("schlitten", anja, schlitten);
   const { sammeln, schwarm, stern, luftSchritt, bojenBlinken, pylone, boje, heissluftballon, gewitter, voegel, regenbogen } = FS;
-  return { sammeln, schwarm, stern, luftSchritt, bojenBlinken, kielwasser, kufenspuren, insCockpit, ausCockpit, schlitten, tor, boot, pylone, boje, flieger, ring, heissluftballon, gewitter, voegel, regenbogen, wolkenBallen };
+  return { sammeln, schwarm, stern, luftSchritt, bojenBlinken, kielwasser, kufenspuren, kondensstreifen, streifKraft, welle, SCHILD, fahrten: FB, insCockpit, ausCockpit, schlitten: neuerSchlitten, tor, boot: neuesBoot, pylone, boje, flieger: neuerFlieger, ring, heissluftballon, gewitter, voegel, regenbogen, wolkenBallen };
 }

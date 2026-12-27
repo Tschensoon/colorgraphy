@@ -1,8 +1,9 @@
 // Sonderphase „Pulli-Werkstatt“: Weihnachtsfeier in der Kita. Aylin trägt einen weißen Pulli und läuft über einen kleinen
 // Laufsteg, vor der Festtafel. Ein Fließband bringt Bastelkram (und allerlei Unsinn), den man auf den Pulli wirft.
 // Hier stehen nur die Bausteine (Saal, Laufsteg, Fließband, Bastelteile, Glitzer); den Ablauf steuert lauf.js.
+import { raeume } from "./stil-raeume.js?v=1";
 export function pulliWelt(T, W, handy) {
-  const SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel, leinwand } = SO;
+  const SO = W.sonder, R = raeume(T, SO), { M, Bau, rbox, rzyl, kugel, kapsel, leinwand } = SO;
   const std = (o) => new T.MeshStandardMaterial(o);
   const zufall = (a, b) => a + Math.random() * (b - a), wahl = (l) => l[Math.floor(Math.random() * l.length)];
   const BUNT = [["#e8485a", "#ff9484"], ["#ffb53a", "#ffe69a"], ["#3fa88c", "#a0e4bc"], ["#4f8fdc", "#a4d4fa"], ["#8468d4", "#c4b0fa"], ["#f07ab0", "#ffc4dc"]];
@@ -120,6 +121,8 @@ export function pulliWelt(T, W, handy) {
       leine.push({ o: a, ph: i * 1.7 });
     }
     g.add(SO.schweben(26, 5, 4, 3, "#ffc890", .03, .6)); g.children[g.children.length - 1].position.z = -4;
+    // Scheinwerfer auf den Laufsteg
+    g.add(SO.strahl([[-1.5, 5.4, AZ + .1, .10, -.25, LH, AZ + .15, .62], [1.5, 5.4, AZ + .1, .10, .25, LH, AZ + .15, .62]], "#ffe2b0", .34));
     const fl = SO.lichtfleck(3, 2.4, "#ff9a6a", .22, .1); fl.position.set(0, .012, -.3); g.add(fl);
     return { gruppe: g, AZ, LH, steg: sb / 2 - .45 };
   }
@@ -136,15 +139,29 @@ export function pulliWelt(T, W, handy) {
     const g = new T.Group(), b = new Bau();
     const flaeche = new T.Mesh(new T.PlaneGeometry(laenge, .34).rotateX(-Math.PI / 2), bandMat); flaeche.position.y = .016; flaeche.receiveShadow = true; g.add(flaeche);
     bandBild.repeat.set(laenge * 2, 1);
+    const kopf = new T.Group(); g.add(kopf);
     b.add(rbox(laenge, .03, .34, .012, 1), "#5a4a8e", { ao: 0 });
     for (const s of [-1, 1]) b.add(rbox(laenge + .1, .075, .045, .022, 3), "#f59a3a", { y: .006, z: s * .188, oben: "#ffe08c", ao: .2 });
     for (let i = 0; i < 9; i++) b.add(kugel(.013, 8, 6), "#fff4d8", { x: -laenge / 2 + (i + .5) * laenge / 9, y: .006, z: .21, sz: .5, ao: 0 });
     for (const x of [-laenge / 2, laenge / 2]) b.add(rzyl(.045, .045, .4, .015, 14), "#8a78cc", { x, y: -.01, rx: Math.PI / 2, oben: "#c4b4f4" });
     for (const x of [-laenge / 2 + .1, laenge / 2 - .1]) for (const s of [-1, 1]) b.add(rzyl(.025, .025, 1, .01, 8), "#8a78cc", { x, y: -.52, z: s * .15 });
-    g.add(b.netz(M.glanz, false));
+    const altesNetz = b.netz(M.glanz, false); g.add(altesNetz);
+    // Aus Blender: Rahmen mit Lämpchen und Zuckerstreifen, Geschenkkiste am Ende, zwei Zahnräder, die mit dem Band laufen
+    R.da.then((MO) => {
+      if (!MO.band) return; g.remove(altesNetz); altesNetz.geometry.dispose(); flaeche.scale.x = 2 / laenge; bandBild.repeat.set(4, 1);
+      const k = new Bau(); R.dazu(k, MO.band); g.add(k.netz(M.glanz, false)); const kiste = R.netz("maschine", { schatten: false }), kb = new T.Group(); kb.position.set(handy ? .40 : .56, .005, -.02); kiste.scale.setScalar(.72); kb.add(kiste); g.add(kb); technik.kiste = kb;
+      for (const [x, y, s, w] of [[.20, -.135, 1, 1], [.345, -.115, .74, -1.35]]) { const z = R.netz("rad", { schatten: false }); z.position.set(x * (handy ? 1 : 1.5), y, .25 + (s < 1 ? .012 : 0)); z.scale.setScalar(s * .92); g.add(z); technik.raeder.push({ z, w }); }
+    });
     // Markierung, wo das nächste Teil gegriffen wird
     const pfeil = new Bau().add(rzyl(.032, .004, .055, .004, 14), "#ffb01e", { rx: Math.PI, oben: "#fff0a0", ao: 0 }).netz(M.licht, false); pfeil.position.set(0, .2, 0); g.add(pfeil);
     return { gruppe: g, bild: bandBild, pfeil };
+  }
+
+  const technik = { kiste: null, raeder: [], f: R.feder(170, 8), tempo: 0 };
+  const stoss = () => { technik.f.v += 2.6; };
+  function bandSchritt(dt, laeuft) {
+    technik.tempo += ((laeuft ? 1 : .06) - technik.tempo) * Math.min(1, dt * 9); for (const r of technik.raeder) r.z.rotation.z -= dt * 7 * r.w * technik.tempo;
+    if (technik.kiste) { const x = technik.f.schritt(dt); technik.kiste.scale.set(1 - x * .5, 1 + x, 1 - x * .5); }
   }
 
   // --- Bastelteile: alle schauen nach +z (zur Kamera), etwa 10 cm groß ---
@@ -175,7 +192,14 @@ export function pulliWelt(T, W, handy) {
     fisch: ["Fischstäbchen", "🐟", "unsinn"], socke: ["Socke", "🧦", "unsinn"], ente: ["Quietscheente", "🐤", "unsinn"], glitzer: ["Glitzerbombe", "💥", "glitzer"],
   };
   function bastelteil(art) {
-    const g = new T.Group();
+    const g = new T.Group(), MO = R.M;
+    if (MO.b_stern) {                                     // Modelle aus Blender, Bommel, Kugel und Schleife in den Farben aus KNALL
+      const f = KNALL[Math.floor(Math.random() * KNALL.length)], o = { schatten: false, ...(art === "kugel" || art === "bommel" || art === "schleife" ? { farbe: f[0], oben: f[1] } : {}), mat: art === "bommel" || art === "socke" || art === "fisch" || art === "reif" ? M.matt : art === "kugel" || art === "lametta" ? M.metall : M.glanz };
+      if (art === "auge") { g.add(R.netz("b_auge", o)); const p = R.netz("b_pupille", o); p.position.z = .013; g.add(p); wackler.push({ p, ph: Math.random() * 9 }); }
+      else if (art === "lametta") { const h = R.netz("b_lametta", o); g.add(h); lametten.push({ o: h, ph: Math.random() * 9 }); }
+      else g.add(R.netz("b_" + art, o));
+      return g;
+    }
     if (art === "auge") {
       g.add(form("auge", 1, (b) => b.add(rzyl(.05, .05, .014, .006, 24), "#f4f0ff", { rx: Math.PI / 2, ao: 0, oben: "#ffffff" })));
       const p = new T.Mesh(pupilleGeo, M.glanz); p.position.z = .01; g.add(p); wackler.push({ p, ph: Math.random() * 9 });
@@ -198,5 +222,5 @@ export function pulliWelt(T, W, handy) {
     const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new T.Float32BufferAttribute(farbe, 3));
     return new T.Points(geo, glitzerMat);
   }
-  return { buehne, band, bastelteil, aufraeumen, glitzer, schritt, ARTEN };
+  return { buehne, band, technik, stoss, bandSchritt, bastelteil, aufraeumen, glitzer, schritt, ARTEN };
 }

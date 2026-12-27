@@ -17,7 +17,13 @@
   });
 
   // Offline spielbar (z. B. als App auf dem Startbildschirm): Dateien werden im Browser gemerkt, siehe sw.js
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Beim ersten Besuch erst, wenn das Spiel steht, damit das Merken dem Laden nicht die Leitung wegnimmt. Den ganzen Vorrat holt sw.js noch etwas später
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    const sw = navigator.serviceWorker, an = () => sw.register("sw.js").catch(() => {}), warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const bereit = new Promise((ok) => addEventListener("spiel-bereit", ok, { once: true }));
+    if (sw.controller) an(); else Promise.race([bereit.then(() => warte(4000)), warte(60000)]).then(an);
+    bereit.then(() => warte(30000)).then(() => sw.ready).then((r) => r.active && r.active.postMessage("vorrat"));
+  }
 
   // Am Handy öffnet der Knopf „Jetzt spielen“ das Spiel im Vollbild
   document.querySelectorAll(".lauf-handy-start").forEach(k => k.addEventListener("click", () => {

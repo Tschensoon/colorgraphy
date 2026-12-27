@@ -1,0 +1,38 @@
+/* Abenteuerkarte und Filmszenen (lauf-abenteuer.js lädt diese Datei nach spiel.css). Bausteine: .tafel, .band, .pill aus spiel.css */
+.ab-ui .ab-karte { left: calc(var(--sl) + 10px); right: calc(var(--sr) + 10px); bottom: calc(var(--su) + 12px); width: auto; max-width: 25rem; margin: 0 auto; padding: .95rem 1.05rem 1.1rem; gap: .35rem; pointer-events: auto; background: var(--creme, #fff6e6); color: var(--tinte); }
+.ab-ui .ab-karte > * { position: relative; width: 100%; margin: 0; }
+.ab-ui .ab-karte .band { width: fit-content; margin: -2.15rem auto .1rem; font-size: 1.35rem; letter-spacing: 0; }
+.ab-ui .ab-grund { font-weight: 800; font-size: 1.02rem; color: var(--stern); }
+.ab-ui .ab-kerzen { gap: .32rem; }
+.ab-ui .ab-kerzen li { gap: .5rem; min-height: 1.72rem; font-size: 1rem; font-weight: 600; line-height: 1.15; }
+/* Jede Aufgabe hat eine runde Plakette mit Kerze: golden und brennend, wenn geschafft */
+.ab-ui .ab-licht { flex: none; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border: 2.5px solid var(--tinte); border-radius: 50%; background: radial-gradient(circle at 45% 30%, #fff, #d9cdf6 80%); box-shadow: inset 0 -3px 0 rgb(74 58 134 / .22), 0 2px 0 var(--tinte); }
+.ab-ui li.an > .ab-licht { background: radial-gradient(circle at 45% 30%, #fff6b8, #ffbf33 85%); box-shadow: inset 0 -3px 0 rgb(214 110 40 / .35), 0 2px 0 var(--tinte), 0 0 10px 2px rgb(255 200 60 / .65); }
+.ab-ui .ab-licht .sy { font-size: 3rem; margin: -.5rem; } .ab-ui li.aus > .ab-licht .sy { filter: saturate(2.4) contrast(1.5) brightness(.8); translate: 0 -.12rem; }
+.ab-ui .ab-kerzen > li > .sy { font-size: 2.1rem; flex: none; }
+.ab-ui .ab-kerzen em { font-weight: 800; display: inline-flex; align-items: center; gap: .15rem; } .ab-ui .ab-kerzen em .sy { font-size: 1.1rem; }
+.ab-ui .ab-kerzen li.neu { animation: ab-neu .5s cubic-bezier(.3, 1.6, .5, 1) backwards; } .ab-ui .ab-kerzen li.neu:nth-child(2) { animation-delay: .3s; } .ab-ui .ab-kerzen li.neu:nth-child(3) { animation-delay: .6s; }
+.ab-ui .ab-tun { padding-top: .3rem; gap: .55rem; align-items: stretch; }
+.ab-ui .ab-tun .ab-los { min-height: 54px; font-size: 1.35rem; font-weight: 900; }
+.ab-ui .ab-stand { top: calc(var(--so) + 8px); color: #fff; font-size: 1.6rem; font-weight: 900; text-shadow: var(--umriss, var(--hof)); gap: .25rem; } .ab-ui .ab-stand .sy { font-size: 1.9rem; }
+.ab-ui .ab-stand small { font-size: .85rem; font-weight: 800; }
+/* Schilder an den Stationen */
+.ab-ui .ab-pin { min-width: 56px; min-height: 52px; place-items: center; }
+.ab-ui .ab-pin b { width: 38px; height: 38px; border: 3px solid var(--tinte); background: var(--creme, #fff6e6); color: var(--tinte); font-size: 1.2rem; font-weight: 900; box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 rgb(214 160 116 / .4), 0 3px 0 var(--tinte), 0 7px 10px rgb(42 36 72 / .3); opacity: 1; }
+.ab-ui .ab-pin.fertig b { background: linear-gradient(#fff0a0, #ffc23a 60%, #ff9a2a); }
+.ab-ui .ab-pin.da b { width: 46px; height: 46px; font-size: 1.5rem; color: #fff; text-shadow: var(--umriss, none); background: var(--glut, linear-gradient(#ffd057, #ff5c82)); transform: none; }
+.ab-ui .ab-pin.zu b { width: 40px; height: 40px; border-color: rgb(74 58 134 / .75); background: radial-gradient(circle at 40% 28%, #f6eeff, #bda9ec 75%); box-shadow: inset 0 2px 0 rgb(255 255 255 / .7), 0 3px 0 rgb(74 58 134 / .75), 0 0 18px 6px rgb(255 246 214 / .55); opacity: 1; }
+.ab-ui .ab-pin b .sy { font-size: 1.55rem; } .ab-ui .ab-pin.zu b .sy { font-size: 1.35rem; }
+.ab-ui .ab-pin:active b { translate: 0 3px; }
+/* Film: Balken wie im Kino, Rand dunkler, damit das Auge bei den Figuren bleibt */
+.ab-ui::before, .ab-ui::after { content: ""; position: absolute; left: 0; right: 0; height: 8.5%; background: #1d1636; pointer-events: none; transform: scaleY(0); transition: transform .5s cubic-bezier(.3, 0, .2, 1); }
+.ab-ui::before { top: 0; transform-origin: top; } .ab-ui::after { bottom: 0; transform-origin: bottom; } .ab-ui.film::before, .ab-ui.film::after { transform: none; }
+.ab-blick { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(ellipse 85% 48% at var(--bx, 50%) var(--by, 50%), rgb(38 22 78 / 0) 45%, rgb(38 22 78 / .5) 130%); } .ab-ui.film .ab-blick { opacity: var(--bs, .6); }
+.lauf-rahmen .ab-ui .ab-weiter { z-index: 1; bottom: calc(var(--su) + 8px); min-height: 44px; padding: .35rem 1.1rem; background: rgb(255 246 230 / .16); border: 2px solid rgb(255 246 230 / .5); font-weight: 700; }
+@container (min-aspect-ratio: 5 / 4) { .ab-ui .ab-karte { left: auto; right: calc(var(--sr) + 14px); top: auto; bottom: 50%; transform: translateY(50%); width: min(40cqw, 24rem); margin: 0; padding: .95rem 1.05rem 1.1rem; background: var(--creme, #fff6e6); } .ab-ui .ab-stand { right: 42cqw; } }
+@container (max-height: 620px) { .ab-ui .ab-karte { padding: .7rem .8rem .85rem; gap: .2rem; } .ab-ui .ab-karte .band { font-size: 1.12rem; } .ab-ui .ab-kerzen li { min-height: 1.4rem; font-size: .9rem; } .ab-ui .ab-licht { width: 1.65rem; height: 1.65rem; border-width: 2px; } .ab-ui .ab-licht .sy { font-size: 2.2rem; } .ab-ui .ab-kerzen > li > .sy { font-size: 1.7rem; } .ab-ui .ab-kerzen { gap: .15rem; } .ab-ui .ab-tun .ab-los { min-height: 46px; font-size: 1.02rem; padding-inline: .5rem; } .ab-ui .ab-pin b { width: 32px; height: 32px; font-size: 1rem; } .ab-ui .ab-pin.da b { width: 38px; height: 38px; font-size: 1.2rem; } }
+@keyframes ab-neu { from { transform: scale(.7); opacity: 0; } }
+@keyframes ab-schwebt { 50% { transform: translateY(-4px); } }
+@keyframes ab-frei { 0% { transform: scale(.4) rotate(-25deg); } 55% { transform: scale(1.35) rotate(8deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .ab-ui .ab-pin.da b { animation: ab-schwebt 1.5s ease-in-out infinite; } .ab-ui .ab-pin.auf b { animation: ab-frei .6s ease-out; } .ab-ui:not(.film) .ab-karte { animation: tafel-rein .4s cubic-bezier(.3, 1.5, .5, 1) backwards; } }
+@media (prefers-reduced-motion: reduce) { .ab-ui .ab-kerzen li.neu { animation: none; } .ab-ui::before, .ab-ui::after { transition: none; } }

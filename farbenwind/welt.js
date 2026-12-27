@@ -1,6 +1,6 @@
 // Farbenwind – die Landschaft: Himmel, Berge, Boden, Gras, Blumen, Bäume, Vordergrund, Vögel, Glühwürmchen.
 // Alles läuft endlos mit: Gras und Blumen wickeln sich im Vertexshader um die Kamera, Bäume werden vorn neu gesetzt.
-import { T, U, GLSL, hoehe, mitte } from "./kern.js";
+import { T, U, GLSL, hoehe, mitte } from "./kern.js?v=1";
 
 const PI = Math.PI, rnd = Math.random;
 let samen = 7; // fester Zufall für die Formen, damit sie bei jedem Start gleich gut aussehen
@@ -80,8 +80,9 @@ function himmel() {
 varying vec3 vd;
 float streu(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
- vec3 c=himmelFarbe(d);
  float az=atan(d.x,-d.z)*.1591549;
+ vec2 tn=vec2(texture2D(uRausch,vec2(az*5.,el*1.3)).r,texture2D(uRausch,vec2(az*17.,el*4.)+.3).a);vec2 ti=tinte(length(vec2(az*7.,el*2.2)),tn.x*.75+tn.y*.35);float tk=uKraft*ti.x;
+ vec3 c=himmelBunt(d);c=mix(farblos(c),c,tk);
  if(uNacht>.01){vec2 g=vec2(az*330.,asin(clamp(el,-1.,1.))*52.);vec2 z=floor(g);float h=streu(z);
   vec2 v=(vec2(streu(z+7.),streu(z+3.))-.5)*.7;float st=smoothstep(.05+.13*fract(h*37.),.0,length(fract(g)-.5-v))*step(.62,h);
   st*=.65+.35*sin(uUhr*(1.+h*2.)+h*60.);c+=vec3(.85,.92,1.)*st*uNacht*smoothstep(.04,.25,el)*(.35+.65*fract(h*91.))*(1.-smoothstep(.96,.995,s));}
@@ -93,7 +94,7 @@ void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
   float a=texture2D(uRausch,p*vec2(.075,.034)+vec2(uUhr*.0016,0.)).r,b=texture2D(uRausch,p*vec2(.21,.08)+vec2(uUhr*.003,.4)).g;
   float f=a*.72+b*.36;float di=smoothstep(.5,.86,f)*smoothstep(.05,.24,el)*(1.-.45*uNacht);
   vec3 w=mix(schatten,licht,smoothstep(.45,.95,f+s*s*.25));w+=uSonne*pow(s,14.)*.3;
-  c=mix(c,zeig(w,uKraft),di*.62);
+  c=mix(c,zeig(w,tk),di*.62);
   // zwei gemalte Wolkenbänke über dem Horizont
   for(int i=0;i<2;i++){float q=float(i);
    vec2 u=vec2(az*(11.-q*4.)+uUhr*(.0011+q*.0009)+q*.37,el*(2.9-.9*q)+q*.31);
@@ -104,22 +105,22 @@ void main(){vec3 d=normalize(vd);float el=d.y,s=max(dot(d,uSun),0.);
    float dw=smoothstep(0.,.16,hh)*smoothstep(.44,.56,g)*smoothstep(fuss-.03,fuss+.035,el+.02*ball);
    float ob=clamp(ball*.95+fein*.45-.2+(el-fuss)/(gr-fuss+.03)*.6-.42,0.,1.);
    vec3 wf=mix(schatten,licht,ob);wf+=uSonne*(pow(s,10.)*.2+(1.-smoothstep(0.,.5,hh))*.22*(.3+s));
-   c=mix(c,zeig(wf,uKraft),dw*(.86-.22*q)*(1.-.35*uNacht));}
+   c=mix(c,zeig(wf,tk),dw*(.86-.22*q)*(1.-.35*uNacht));}
  }
  // Sonne oder Mond mit Lichthof
  float sch=smoothstep(.99835,.99875,s);vec3 sf=mix(uSonne,vec3(1.),.82);
  if(uNacht>.01){vec3 r=normalize(cross(uSun,vec3(0.,1.,0.)));vec2 mp=vec2(dot(d,r),el-uSun.y)*9.;
   sf=mix(sf,mix(uSonne,uHor,.12)*(.84+.3*texture2D(uRausch,mp*.32+.2).r),uNacht);}
- c=mix(c,zeig(mix(uSonne,uHor,.12+.5*uNacht),uKraft)*(.92+.08*uKraft),.55*smoothstep(.955,.9985,s));
- c=mix(c,zeig(sf,uKraft),sch);
+ c=mix(c,zeig(mix(uSonne,uHor,.12+.5*uNacht),tk)*(.92+.08*tk),.55*smoothstep(.955,.9985,s));
+ c=mix(c,zeig(sf,tk),sch);
  // unter dem Horizont: Dunstmeer, in der Lagune Wasser mit Sonnenstraße
  if(el<.004){vec3 n=mix(uNebel,uSonne,.6*pow(s,8.));float t=clamp(-el*7.,0.,1.);
   float lag=uLjetzt.z;vec3 meer=mix(mix(uHor,uOben,.45),uOben*.92+uA2*.12,t);
   vec2 mp=d.xz/max(-el,.004);float gl=texture2D(uRausch,mp*vec2(.02,.006)+vec2(0.,uUhr*.01)).r+texture2D(uRausch,mp*vec2(.05,.013)-vec2(uUhr*.012,0.)).g;
   float str=exp(-pow(abs(d.x/-d.z-uSun.x/-uSun.z)*(7.-3.*t),2.));
   meer+=(gl-1.)*.16;meer=mix(meer,mix(uSonne,vec3(1.),.6),smoothstep(.92,1.2,gl+str*.35)*(.2+.8*str));
-  c=mix(c,zeig(mix(n,meer,lag),uKraft),smoothstep(.004,-.003,el));}
- c+=(streu(gl_FragCoord.xy)-.5)*.008;
+  c=mix(c,zeig(mix(n,meer,lag),tk),smoothstep(.004,-.003,el));}
+ c=mix(c,mix(mix(uA2,uA3,smoothstep(.35,.65,tn.y)),vec3(1.),.35),ti.y*.6);c+=(streu(gl_FragCoord.xy)-.5)*.008;
  gl_FragColor=vec4(c,1.);}`, {}, { side: T.BackSide, depthWrite: false }));
   m.frustumCulled = false; m.renderOrder = 20; return m;
 }
@@ -151,7 +152,8 @@ void main(){vec3 d=normalize(vd);float s=max(dot(d,uSun),0.);float f=vk/3.;
  berg+=(t-.5)*.13*(1.-f*.6);
  vec3 c=mix(n,berg,smoothstep(vu*.75+vg*.25-.01,vg+.004,vo.y)*(.8-.42*f));
  float kante=smoothstep(vg-.006,vg,vo.y);c+=uSonne*kante*(.1+.42*pow(s,6.))*(1.-.35*f);
- gl_FragColor=vec4(zeig(c,uKraft),1.);}`, {}, { side: T.DoubleSide }));
+ {float l=dot(c,vec3(.299,.587,.114));c=max(vec3(l)+(c-l)*1.55+(uA2-dot(uA2,vec3(.333)))*.07*(1.-f*.5),0.);}
+ vec2 ti=tinte(abs(atan(d.x,-d.z))*1.1,t*.75+.3*texture2D(uRausch,vo*vec2(5.,14.)).a);gl_FragColor=vec4(mix(zeig(c,uKraft*ti.x),mix(uA2,uA1,t),ti.y*.6),1.);}`, {}, { side: T.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 15; return m;
 }
 
@@ -174,10 +176,10 @@ void main(){vec3 N=normalize(n),r=w-cameraPosition;float t=length(r);vec3 V=-r/t
  float m=maskeW(w.xz),mr=m+(f.r-.5)*.34*step(.004,m)*(1.-m);
  mr=smoothstep(.12,.72,mr);
  float rand=smoothstep(.02,.4,m)*(1.-smoothstep(.45,.95,m));
- vec3 g=farblos(bunt);g=mix(g,mix(vec3(.985,.955,.9),vec3(.50,.54,.70),uNacht),.42);
+ vec3 g=farblos(bunt);g=mix(g,mix(vec3(1.,.97,.92),vec3(.52,.56,.78),uNacht),.34);
  vec3 c=mix(g,bunt,mr);
  vec3 rf=mix(uA1,mix(uSonne,vec3(1.),.4),.45+.55*f.g);
- c+=rf*rand*(.4+.5*smoothstep(.55,.8,f.r));
+ c+=rf*rand*(.55+.6*smoothstep(.5,.8,f.r));
  // nachts glimmen Adern im gefärbten Boden
  c+=uA1*uNacht*m*smoothstep(.06,.0,abs(texture2D(uRausch,w.xz*.021).g-.5))*.35;
  gl_FragColor=vec4(nebel(c,w),1.);}`, { uRast: { value: new T.Vector2() } }));
@@ -218,7 +220,7 @@ void main(){vec2 q=wickel(ort.xy,uMittel,uKachel);vec2 p=q+halm.xy*uStreu;vec3 r
  vec3 c=mix(mix(bod,uDunkel,.16*nahF),sp,min(1.,t*(.75+.3*t))*(uBreite>.0018?.7:1.));
  float geg=pow(max(dot(normalize(w-cameraPosition),uSun),0.),7.);c+=uSonne*geg*t*.42;
  c+=uSonne*max(bg-.7,0.)*t*.12;c+=uA1*L.w*t*t*t*.28;
- float mr=smoothstep(.12,.72,m);vec3 gr=mix(farblos(c),mix(vec3(.985,.955,.9),vec3(.50,.54,.70),uNacht),.42);c=mix(gr,c,mr);
+ float mr=smoothstep(.12,.72,m);vec3 gr=mix(farblos(c),mix(vec3(1.,.97,.92),vec3(.52,.56,.78),uNacht),.34);c=mix(gr,c,mr);
  c+=mix(uA1,uSonne,.6)*m*(1.-m)*1.1*t;
  vec4 d=dunst(w);vf=c*d.a+d.rgb;${PV}}`, `varying vec3 vf;void main(){gl_FragColor=vec4(vf,1.);}`,
     { uKachel: { value: new T.Vector2(20, 26) }, uMittel: { value: new T.Vector2() }, uNah: { value: new T.Vector2(...nah) }, uStreu: { value: streuung }, uGross: { value: gross }, uBreite: { value: breite } }, { side: T.DoubleSide }));

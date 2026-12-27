@@ -135,7 +135,7 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
   function raumZeigen() {
     standZeile.hidden = !siege.runden;
     if (er) standZeile.textContent = `Stand: ${name() || "Du"} ${siege.ich} : ${siege.er} ${er.name}`;
-    const zeile = (sel, wer, bereit) => { const li = $(sel); li.querySelector(".lr-sn").textContent = wer; li.querySelector(".lr-sb").textContent = bereit ? "✓ bereit" : "noch nicht bereit"; li.classList.toggle("bereit", bereit); };
+    const zeile = (sel, wer, bereit) => { const li = $(sel); li.querySelector(".lr-sn").textContent = wer; li.querySelector(".lr-sb").textContent = bereit ? "✓ bereit" : "wartet noch"; li.classList.toggle("bereit", bereit); };
     zeile(".lr-ich", `${name() || "Du"} (du)`, ichBereit); zeile(".lr-er", er ? er.name : "", erBereit);
     bereitKnopf.textContent = ichBereit ? "Doch nicht bereit" : "Bereit!"; bereitKnopf.classList.toggle("ghost", ichBereit);
     $(".lr-raum-info").textContent = ichBereit && !erBereit ? `Warte auf ${er ? er.name : "den Gegner"} …` : !ichBereit && erBereit ? `${er.name} ist bereit. Drück „Bereit!“, dann geht es los.` : "Sobald beide bereit sind, startet das Rennen.";
@@ -204,7 +204,7 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
   // Gastgeber wartet mit seinem Code auf den Gegner; der Code bleibt gemerkt, falls der Browser die Seite im Hintergrund neu lädt
   function warten() {
     rolle = "gastgeber"; merken();
-    $(".lr-zeigen").textContent = code; $(".lr-info").textContent = "Verbinde …"; zeigen(teilWarten); melden("");
+    $(".lr-zeigen").replaceChildren(...[...code].map(z => Object.assign(document.createElement("span"), { textContent: z }))); $(".lr-info").textContent = "Verbinde …"; zeigen(teilWarten); melden("");
     verbinden(() => { if (!zaehler && !laeuft && !imRaum) $(".lr-info").textContent = "Warte auf deinen Gegner …"; });
   }
   $(".lr-form").addEventListener("submit", (e) => {
