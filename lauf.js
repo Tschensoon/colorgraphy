@@ -29,7 +29,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=78", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=10", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=1", "stil-figuren.js?v=7", "studio-bewegung.js?v=1", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=17", "ton/spieler.js?v=2", "ton/plan.js?v=2", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=4", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=2", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=2", "rennt/ski.js?v=2", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=78", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=10", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=1", "stil-figuren.js?v=7", "studio-bewegung.js?v=1", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=18", "klang/spieler.js?v=1", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=2", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=2", "rennt/ski.js?v=2", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -73,13 +73,13 @@ if (rahmen) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
       bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
         import("./lauf-welt.js?v=78"),
-        import("./lauf-ton.js?v=17"),
+        import("./lauf-ton.js?v=18"),
         import("./lauf-flug.js?v=23"),
         import("./lauf-effekte.js?v=6"),
         import("./lauf-buero.js?v=5"),
         import("./lauf-pfeile.js?v=7"),
         import("./lauf-pulli.js?v=5"),
-        import("./lauf-turm.js?v=4"),
+        import("./lauf-turm.js?v=5"),
         import("./lauf-wolken.js?v=4"),
         import("./rennt/kern.js?v=1"),
         import("./rennt/welt.js?v=2"),
@@ -718,14 +718,14 @@ if (rahmen) {
     const schreibe = (n) => { zahl.textContent = Math.floor(n).toLocaleString("de-DE"); }, stand = (n) => { ueber.dataset.stand = n; };
     ergebnis.querySelector(".le-punkte").classList.toggle("lang", p >= 1e5);
     const schluss = (leise) => { schreibe(p); stand(3); stufeFuellen(leise); };
-    if (ruhig.matches || !p) { if (neuerRekord) T.rekord(); schluss(false); return; }
+    if (ruhig.matches || !p) { if (neuerRekord) T.fanfare(); schluss(false); return; }
     schreibe(0); stand(1);
     const schritt = (jetzt) => {
       if (nr !== auftrittNr) return;
       if (ueber.hidden) { schluss(true); return; }       // schon weitergespielt oder beim Zuschauen
       const k = Math.max(0, Math.min(1, (jetzt - start) / dauer)); schreibe(p * (1 - (1 - k) ** 3));
       if (k < 1) { requestAnimationFrame(schritt); return; }
-      stand(2); if (neuerRekord) T.rekord();
+      stand(2); if (neuerRekord) T.fanfare();
       setTimeout(() => { if (nr === auftrittNr) schluss(ueber.hidden); }, neuerRekord ? 750 : 260);
     };
     requestAnimationFrame(schritt);
@@ -1495,7 +1495,7 @@ if (rahmen) {
   }
   function rekordPruefen() {
     if (R.jubel || rekord <= 0 || punkte <= rekord) return;
-    R.jubel = true; T.rekord(); meldung("Neuer Rekord!", "Du bist weiter als je zuvor!"); GE.jubel = 1.5;
+    R.jubel = true; T.fanfare(); meldung("Neuer Rekord!", "Du bist weiter als je zuvor!"); GE.jubel = 1.5;
     const wo = spieler.gruppe.getWorldPosition(new THREE.Vector3()); wo.y += 1.5;
     if (LS.an && !FL.an) { FS.rekord(); DR.rekord(); fahneAufstellen(abschnitte.find(a => a.nr === S.idx), tempo * .55); } else F.konfetti(wo, { zahl: 34 });
   }
@@ -2255,7 +2255,7 @@ if (rahmen) {
   const HL = { da: false, holt: false };
   function halleHolen() {
     HL.holt = true;
-    Promise.all([import("./studio-modell.js?v=1").then(m => m.vorladen("halle")), import("./lauf-burg.js?v=5")]).then(([d, b]) => { if (d) { HL.da = true; ZL.alle.burg = b.burg(zusatzK); } }).catch(e => console.error("Turnhalle", e));
+    Promise.all([import("./studio-modell.js?v=1").then(m => m.vorladen("halle")), import("./lauf-burg.js?v=6")]).then(([d, b]) => { if (d) { HL.da = true; ZL.alle.burg = b.burg(zusatzK); } }).catch(e => console.error("Turnhalle", e));
   }
   function duellHalle() {
     const g = W.duellBuehne(), HA = W.sonder.HA(); buehne.add(g); buehne.userData.halle = g.userData.halle;
@@ -2328,7 +2328,7 @@ if (rahmen) {
     duellUI.querySelector(".du-name").textContent = NAME(); duellUI.hidden = false; duellToleranz(); duellAnzeige();
     szene.fog.near = 40; szene.fog.far = 140; szene.fog.color.set("#f3e6cf"); himmelKugel.material.color.set("#ffffff");
     stimmungSetzen(); kamPos = null; wackeln = 0;
-    T.welt(); T.musik(1);
+    T.welt(); T.musik(12);
     meldung("Kissenschlacht!", handy ? "Tipp auf den Buchstaben, wenn er im Kreis ist" : "Drück A oder B, wenn der Buchstabe im Kreis ist");
   }
   function duellAus() {
@@ -2629,7 +2629,7 @@ if (rahmen) {
     folieUI.hidden = false; folieUI.classList.remove("fertig"); folieAnzeige();
     szene.fog.near = 40; szene.fog.far = 140; szene.fog.color.set("#f3e6cf"); himmelKugel.material.color.set("#ffffff");
     stimmungSetzen(); kamPos = null; wackeln = 0;
-    T.welt(); T.musik(1);
+    T.welt(); T.musik(12);
     meldung("Fröbelinchen muss eingepackt werden!", handy ? "Wisch schnell hin und her. Zappelt sie, halt still!" : "Schnell hin und her. Zappelt sie, halt still!");
   }
   function folieLageWeg(l) { l.mesh.removeFromParent(); l.mesh.children.forEach(k => k.geometry.dispose()); l.mesh.geometry.dispose(); }
@@ -3812,7 +3812,7 @@ if (rahmen) {
     for (const n of ["pointerdown", "pointermove"]) huelle.addEventListener(n, tat); addEventListener("keydown", tat);
     // Farbenwind ist groß und kommt erst nach, wenn das Spiel steht; bis dahin lässt die Walze es aus
     setTimeout(() => import("./lauf-wind.js?v=5").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
-    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=4"), import("./lauf-enten.js?v=4")])
+    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=5"), import("./lauf-enten.js?v=5")])
       .then(async ([k, e]) => { await Promise.all([k.bereit, e.bereit]); ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
   }
   function zusatzBauen(id) { const L = ZL.alle[id]; ZL.fertig[id] = true; L.gruppe.visible = false; L.bauen(); szene.add(L.gruppe); return L; }
@@ -4049,8 +4049,8 @@ if (rahmen) {
   const anjaFahrzeug = () => FL.art === "wasser" ? anjaBoot : FL.art === "schlitten" ? anjaSchlitten : anjaFlieger;
   const WINTER = () => W.zonen.findIndex(z => z.hecke === "schnee");
   const zoneMusik = () => W.zonen[aktZone].musik ?? aktZone;
-  const aktuelleMusik = () => AB.an ? AB.an.lied ?? zoneMusik() : DU.an || FO.an ? 1 : BU.an ? 9 : PF.an || PU.an ? 6 : ZL.an ? ZL.an.lied : FL.an ? flugMusik() : zoneMusik();   // nach der Pause dasselbe Lied wie vorher
-  const flugMusik = () => FL.art === "schlitten" ? 7 : FL.art === "wasser" ? 2 : 6;
+  const aktuelleMusik = () => AB.an ? AB.an.lied ?? zoneMusik() : DU.an || FO.an ? 12 : BU.an ? 9 : PF.an || PU.an ? 6 : ZL.an ? ZL.an.lied : FL.an ? flugMusik() : zoneMusik();   // nach der Pause dasselbe Lied wie vorher
+  const flugMusik = () => FL.art === "schlitten" ? 7 : FL.art === "wasser" ? 13 : 6;
   const tempoKmh = () => Math.round(FL.v * 2.6);
   const cockpitOrt = () => FL.art === "luft" && W.weihnachten ? "schlitten" : FL.art;   // Weihnachten: im Flug sitzt man im Rentierschlitten
   function flugAufbauen(modul) {

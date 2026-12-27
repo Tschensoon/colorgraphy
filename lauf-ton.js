@@ -1,12 +1,12 @@
-// Töne für „Fröbelinchen rennt“: eingespielte Lieder und Geräusche aus dem Ordner ton/ (Arrangements: werkzeug/musik).
+// Töne für „Fröbelinchen rennt“: Lieder und Geräusche aus dem Ordner klang/ (gebaut in werkzeug/musik: party.py, klaenge-modern.py, umgebung.py).
 // Der Ton startet erst nach einer Berührung oder einem Klick (Vorgabe der Browser, vor allem auf dem iPhone).
-import { spieler, vorladen } from "./ton/spieler.js?v=2";
+import { spieler, vorladen } from "./klang/spieler.js?v=1";
 
 export function ton() {
   let ctx = null, haupt, musikBus, effektBus, SP = null;
   let an = true;
   try { an = localStorage.getItem("froebelinchen-ton") !== "aus"; } catch (e) {}
-  const LAUT = .9;
+  const LAUT = 1;
 
   function start() {
     if (!ctx) {
@@ -33,42 +33,45 @@ export function ton() {
   // ---------- Geräusche ----------
   const k = (name, laut, mehr) => { if (SP && an) SP.klang(name, effektBus, { laut, ...mehr }); };
   const etwa = (breite) => 1 + (Math.random() - .5) * breite;     // nie zweimal genau gleich
-  let fuss = 0;
+  // Wuchtige Geräusche drücken die Musik kurz weg, dann kommt sie zurück
+  function platz(tiefe, dauer) { if (!ctx || !an) return; const p = musikBus.gain, t = ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(1 - tiefe, t, .012); p.setTargetAtTime(1, t + dauer * .3, dauer * .3); }
+  let fuss = 0, fanfareBis = 0;
   const STERNTON = [84, 86, 88, 91], TONLEITER = [76, 79, 81, 84, 86, 88, 91, 93, 96, 98], LAUF = [0, 1, 2, 3, 2, 3, 4, 3, 4, 5];   // MIDI-Töne; LAUF: Melodie über zehn Törtchen
   const sfx = {
-    sprung() { k("sprung", .7, { tempo: etwa(.08) }); },
-    ducken() { k("ducken", .6, { tempo: etwa(.08) }); },
-    spur() { k("spur", .4, { tempo: etwa(.2) }); },
-    stern(n = 0, serie) { if (serie === undefined) k("stern" + (n % 4), .42); else sfx.leiter(LAUF[(serie + 9) % 10] + Math.min(4, Math.floor(serie / 10)), .42); },
-    // Tonleiter aus den vier eingespielten Sternklängen, Stufe 0 bis 9 (fünf Töne je Oktave)
-    leiter(stufe, laut = .42, wann = 0) { const m = TONLEITER[Math.max(0, Math.min(9, stufe))], i = m <= 84 ? 0 : m <= 86 ? 1 : m <= 89 ? 2 : 3; k("stern" + i, laut * (m > 93 ? .75 : 1), { tempo: 2 ** ((m - STERNTON[i]) / 12), wann: wann && ctx ? ctx.currentTime + wann : 0 }); },
-    serie(faktor) { for (let i = 0; i < 3; i++) sfx.leiter(faktor + i * 2 - 1, .4, .06 + i * .075); },     // neue Serienstufe: drei Töne aufwärts
+    sprung() { k("sprung", .72, { tempo: etwa(.08) }); },
+    ducken() { k("ducken", 1.1, { tempo: etwa(.08) }); },
+    spur() { k("spur", .5, { tempo: etwa(.2) }); },
+    stern(n = 0, serie) { if (serie === undefined) k("stern" + (n % 4), .5, { tempo: 2 ** (SP ? SP.tonart() / 12 : 0) }); else sfx.leiter(LAUF[(serie + 9) % 10] + Math.min(4, Math.floor(serie / 10)), .5); },
+    // Tonleiter aus den vier Sternklängen, in der Tonart des laufenden Liedes, Stufe 0 bis 9 (fünf Töne je Oktave)
+    leiter(stufe, laut = .5, wann = 0) { const m = TONLEITER[Math.max(0, Math.min(9, stufe))], i = m <= 84 ? 0 : m <= 86 ? 1 : m <= 89 ? 2 : 3; k("stern" + i, laut * (m > 93 ? .75 : 1), { tempo: 2 ** ((m - STERNTON[i] + (SP ? SP.tonart() : 0)) / 12), wann: wann && ctx ? ctx.currentTime + wann : 0 }); },
+    serie(faktor) { for (let i = 0; i < 3; i++) sfx.leiter(faktor + i * 2 - 1, .48, .06 + i * .075); },     // neue Serienstufe: drei Töne aufwärts
     serieWeg() { sfx.leiter(2, .28, .12); sfx.leiter(0, .28, .24); },
-    meile() { k("ring", .5); sfx.leiter(5, .34, .1); sfx.leiter(7, .34, .2); },
-    stufe() { k("rekord", .7); for (let i = 0; i < 5; i++) sfx.leiter(3 + i, .3, .25 + i * .08); },
-    booster() { k("booster", .6); },
-    stolpern() { k("stolpern", .9); },
-    anja() { k("anja", .6); },
+    meile() { k("ring", .6); sfx.leiter(5, .34, .1); sfx.leiter(7, .34, .2); },
+    stufe() { sfx.rekord(); for (let i = 0; i < 5; i++) sfx.leiter(3 + i, .3, .25 + i * .08); },
+    booster() { k("booster", .75); platz(.4, .6); },
+    stolpern() { k("stolpern", 1.1); platz(.55, .5); },
+    anja() { k("anja", .95); },
     schritt(laut) { fuss = (fuss + 1 + Math.floor(Math.random() * 2)) % 4; k("schritt" + fuss, .5 * laut, { tempo: etwa(.16) }); },
     folie() { k("folie", .6, { tempo: etwa(.4) }); },
-    schubs() { k("schubs", .7); },
-    ring() { k("ring", .5); },
-    abflug() { k("abflug", .7); },
-    welt() { k("welt", .6); },
-    ende() { k("ende", .7); },
-    rekord() { k("rekord", .7); },
+    schubs() { k("schubs", .75); platz(.4, .45); },
+    ring() { k("ring", .6); },
+    abflug() { k("abflug", .75); },
+    welt() { k("welt", .7); },
+    ende() { k("ende", .8); },
+    rekord() { if (ctx && ctx.currentTime < fanfareBis) return; k("rekord", .8); platz(.35, 1.4); },
+    fanfare() { if (!ctx || ctx.currentTime < fanfareBis) return; k("fanfare", .95); platz(.6, 3); fanfareBis = ctx.currentTime + 3.4; },     // nur für einen echten Rekord
     kichern(pan = 0) { k("kichern", .4, { pan }); },     // Fröbelinchen kichert im Versteck, von links oder rechts
     tuer() { k("tuer", .7); },
     knall() { k("knall", .9); },
   };
 
   // ---------- Musik ----------
-  const LIEDER = ["garten", "bauernhof", "see", "herbst", "laternen", "winter", "luft", "schlitten", "dschungel", "buero", "riff", "fw-lavendel", "fw-wiese", "fw-lagune", "fw-nacht", "endkampf"];   // 11 bis 14: Farbenwind, je zwei Schichten, 15: Abenteuer
+  const LIEDER = ["garten", "bauernhof", "see", "herbst", "laternen", "winter", "luft", "schlitten", "dschungel", "buero", "riff", "fw-lavendel", "fw-wiese", "fw-lagune", "fw-nacht", "endkampf"];   // 0 bis 5, 8 und 10: Laufbeat der Welten, der Rest schneller Partybeat (12 und 13 auch in Halle, Kita und Park), 15: Endkampf
   let festlich = false, spielt = null;
   // Weihnachtszeit: zwei gemeinfreie Weihnachtslieder, eigens arrangiert (Flug und Boot: Deck the Halls, sonst Jingle Bells)
   const liedZu = (welt) => festlich && !(welt >= 11) ? (welt === 6 || welt === 2 ? "deck" : "jingle") : LIEDER[welt % LIEDER.length];
-  function musik(welt) { spielt = welt; if (SP && an) { if (welt >= 11 && welt < 15) SP.lied(liedZu(welt), musikBus, ["-ruhig", "-bunt"], [1, .85]); else SP.lied(liedZu(welt), musikBus); } }
-  function musikStop() { spielt = null; if (SP) SP.stopp(); }
+  function musik(welt) { spielt = welt; if (SP && an) { SP.lied(liedZu(welt), musikBus); SP.umgebung(LIEDER[welt % LIEDER.length], effektBus, .55); } }
+  function musikStop() { spielt = null; if (SP) { SP.stopp(); SP.umgebung(null); } }
   function weihnachten(ja) {
     festlich = !!ja;
     if (an) { vorladen("klaenge-rennt").catch(() => {}); vorladen(liedZu(0)).catch(() => {}); }   // damit beim ersten Start gleich etwas klingt
@@ -144,5 +147,5 @@ export function ton() {
   function glocke(seite = 0) { k("boje", .5, { pan: seite * .75 }); }   // Bojenglocke im Vorbeifahren, links oder rechts
 
   return { weihnachten, fahrt, fahrtJetzt: () => (fahrtAktiv ? fahrtAktiv.art : null), glocke, start, umschalten, istAn: () => an, musik, musikStop, verloren, verlorenStop, ...sfx,
-    stand: () => ({ ctx, haupt, lied: SP && SP.ort(), bereit: !!SP && SP.bereit() }) };
+    stand: () => ({ ctx, haupt, lied: SP && SP.ort(), umgebung: SP && SP.umOrt(), bereit: !!SP && SP.bereit() }) };
 }

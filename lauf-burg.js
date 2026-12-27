@@ -128,7 +128,7 @@ export function burg(K) {
   }
 
   return {
-    id: "burg", name: "Burgen-Katapult", zeichen: "🏰", dauer: 35, lied: 1, licht: "halleBurg", gruppe, bauen,
+    id: "burg", name: "Burgen-Katapult", zeichen: "🏰", dauer: 35, lied: 12, licht: "halleBurg", gruppe, bauen,
     stimmung: { farbe: "#fff6ec", saett: 1.12, kontrast: 1.15, glanz: .35, licht: 1.6, himmel: .85 },
     ansage: "In der Turnhalle steht eine Klötzchenburg …", get ziele() { return [Z.alle, Z.alle + 1]; }, wert: () => Z.sterne + (Z.schluss >= 0 && Z.sterne >= Z.alle ? SCHUSS - Z.schuss : 0),   // übrige Kissen zählen erst am Schluss, dann fällt das zweite Ziel
     zielText: (stufe) => stufe < 2 ? "Alle Sterne unten!" : SCHUSS - Z.schuss > 1 ? `${SCHUSS - Z.schuss} Kissen übrig!` : "Ein Kissen übrig!", zielOrt: () => v.set(0, 3, 2),

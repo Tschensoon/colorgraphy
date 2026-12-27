@@ -136,7 +136,7 @@ export function knaeuel(K) {
   }
 
   return {
-    id: "knaeuel", name: "Riesen-Wollknäuel", zeichen: "🧶", dauer: 40, lied: 1, licht: "kita", gruppe, bauen,
+    id: "knaeuel", name: "Riesen-Wollknäuel", zeichen: "🧶", dauer: 40, lied: 12, licht: "kita", gruppe, bauen,
     stimmung: { farbe: "#fff6ea", saett: 1.1, kontrast: 1.12, glanz: .35, licht: 1.7, himmel: .85 },
     ansage: "Im Kita-Zimmer liegt ein Wollknäuel …", start: ["Riesen-Wollknäuel!", "Was leuchtet, klebt fest"],
     tipp: handy ? "Zieh dahin, wo es rollen soll" : "Pfeiltasten oder Maus ziehen", nurGedrueckt: true,

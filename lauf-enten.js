@@ -44,7 +44,7 @@ export function enten(K) {
   const spurOrt = (d) => { const n = d / .06, i = Math.min(Z.spur.length - 1, Math.floor(n)); return Z.spur[Math.max(0, i)]; };
 
   return {
-    id: "enten", name: "Entenparade", zeichen: "🐥", dauer: 40, lied: 2, licht: "park", gruppe, bauen,
+    id: "enten", name: "Entenparade", zeichen: "🐥", dauer: 40, lied: 13, licht: "park", gruppe, bauen,
     stimmung: { farbe: "#fffaf0", saett: 1.1, kontrast: 1.1, glanz: .35, licht: 1.9, himmel: .9 },
     ansage: "Im Park sind die Küken ausgebüxt …", start: ["Entenparade!", "Sammle Küken ein und bring sie zum Teich"],
     tipp: handy ? "Zieh dahin, wo du laufen willst" : "Pfeiltasten oder Maus ziehen", nurGedrueckt: true,

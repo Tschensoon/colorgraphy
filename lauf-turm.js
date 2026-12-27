@@ -163,7 +163,7 @@ export function turm(K) {
   }
 
   return {
-    id: "turm", name: "Tortenturm", zeichen: "🎂", dauer: 30, lied: 1, licht: "fest", gruppe, bauen, tippen,
+    id: "turm", name: "Tortenturm", zeichen: "🎂", dauer: 30, lied: 12, licht: "fest", gruppe, bauen, tippen,
     stimmung: { farbe: "#fff2e6", saett: 1.1, kontrast: 1.12, glanz: .45, licht: 1.8, himmel: .8 },
     ansage: "Das Gartenfest braucht eine Torte …", start: ["Tortenturm!", "Tipp, wenn der Boden genau über dem Turm ist"],
     tipp: handy ? "Tippen lässt den Boden fallen" : "Klick oder Leertaste lässt den Boden fallen",
