@@ -2,7 +2,7 @@
 // Alles steht an festen Stellen entlang z (kein Zustand), gezeichnet wird je Art ein Aufruf. Das Gelände dazu macht uPiste in kern.js.
 import { T, U, hoehe } from "./kern.js?v=1";
 import { Form } from "./welt-formen.js?v=1";
-import { mat, dingMat } from "./welt.js?v=2";
+import { mat, dingMat } from "./welt.js?v=3";
 
 const { sin, cos, abs, floor, max, min, PI } = Math, C = (h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 export const RAND = 8.8, LIFT = -12.6;                      // halbe Pistenbreite, Lage der Gondelbahn

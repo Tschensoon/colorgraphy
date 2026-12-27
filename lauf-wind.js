@@ -3,7 +3,7 @@
 // demselben Renderer gezeichnet. Den Rahmen (Zeit, Blende, Anzeige) stellt lauf.js, Abschnitt „Zusatzlevel“.
 import { T, U, bus, klemme, mitte, hoehe, setzeLandschaft, Farbmaske, LANDSCHAFTEN } from "./farbenwind/kern.js?v=1";
 import { Ablauf, Daumen, steigung } from "./farbenwind/ablauf.js?v=1";
-import { baueWelt } from "./farbenwind/welt.js?v=1";
+import { baueWelt } from "./farbenwind/welt.js?v=2";
 import { baueFigur } from "./farbenwind/figur.js?v=1";
 import { baueDinge } from "./farbenwind/dinge.js?v=1";
 import { baueEffekte } from "./farbenwind/effekte.js?v=1";

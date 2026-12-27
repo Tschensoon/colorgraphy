@@ -537,7 +537,7 @@ void main(){vec3 L=vec3(26.,11.,44.),C=cameraPosition+vec3(sin(uBlick)*20.,0.,-c
  float bl=schn?.92:bla?.95:bas?.7:glu?.15+.85*pow(.5+.5*sin(uUhr*1.7+saat*50.),2.):.7;
  vf=vec4(zeig(c,max(m,.15)),bl*(.25+.75*m)*smoothstep(1.5,4.,t)*(1.-smoothstep(28.,42.,t)));
  float dr=uUhr*2.+saat*30.;vd=vec3(bla?.35+.65*abs(sin(dr*1.3)):0.,glu?1.:0.,bas?1.:0.);vr=bla?dr*.7:0.;
- ${PV}gl_PointSize=clamp(gr*uBildH*.83/t,1.5,46.);}`, `varying vec4 vf;varying vec3 vd;varying float vr;void main(){vec2 p=gl_PointCoord*2.-1.;p=mat2(cos(vr),sin(vr),-sin(vr),cos(vr))*p;p.y*=1.+vd.x*1.6;float r=dot(p,p);
+ ${PV}gl_PointSize=clamp(gr*uBildH*.83/t,1.5,max(46.,uBildH*.036));}`, `varying vec4 vf;varying vec3 vd;varying float vr;void main(){vec2 p=gl_PointCoord*2.-1.;p=mat2(cos(vr),sin(vr),-sin(vr),cos(vr))*p;p.y*=1.+vd.x*1.6;float r=dot(p,p);
  float a=mix(smoothstep(1.,.45,r),exp(-r*5.)*.75+smoothstep(.1,.03,r),vd.y)*smoothstep(1.,.8,r);if(vd.z>.5)a=smoothstep(1.,.86,r)*(.16+.84*smoothstep(.55,.86,r))+.8*smoothstep(.09,.03,dot(p-vec2(-.35,-.35),p-vec2(-.35,-.35)));vec3 c=vf.rgb;if(vd.x>.01){float b=.95*(1.-p.x*p.x);a=smoothstep(b,b-.3,abs(p.y))*step(abs(p.x),1.);c*=.84+.26*step(0.,p.y)-.18*smoothstep(.16,.05,abs(p.y));}   // Blatt: spitz an beiden Enden, zwei Hälften, Mittelrippe
  gl_FragColor=vec4(c,vf.a*a);}`, {}, { transparent: true, depthWrite: false }));
   m.frustumCulled = false; m.renderOrder = 30; m.userData.voll = n; return m;

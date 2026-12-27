@@ -2,8 +2,8 @@
 // Alles wird hier aus Code erzeugt, es gibt keine fremden Bilder oder Modelle. Maße in Metern, Figuren schauen nach -z.
 import { stil } from "./stil-kern.js?v=4";
 import { dekoTag } from "./stil-deko-tag.js?v=1";
-import { sonder } from "./stil-sonder.js?v=10";
-import { luftwerk } from "./stil-luft.js?v=1";
+import { sonder } from "./stil-sonder.js?v=11";
+import { luftwerk } from "./stil-luft.js?v=2";
 import { figuren } from "./stil-figuren.js?v=7";
 import { farbregie } from "./stil-farben.js?v=5";
 import { landschaft } from "./stil-landschaft.js?v=2";

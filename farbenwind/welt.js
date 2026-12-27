@@ -540,7 +540,7 @@ void main(){vec3 L=vec3(26.,11.,44.),C=cameraPosition+vec3(sin(uBlick)*20.,0.,-c
  float bl=mix(.75,.15+.85*pow(.5+.5*sin(uUhr*1.7+saat*50.),2.),la.w);
  vf=vec4(zeig(c,max(m,.15)),bl*(.25+.75*m)*smoothstep(1.5,4.,t)*(1.-smoothstep(28.,42.,t)));
  float dr=uUhr*2.+saat*30.;vd=vec2(la.y*(.5+.5*sin(dr*1.3)),la.w);
- ${PV}gl_PointSize=clamp(gr*uBildH*.83/t,1.5,46.);}`, `varying vec4 vf;varying vec2 vd;void main(){vec2 p=gl_PointCoord*2.-1.;p.y*=1.+vd.x*1.6;float r=dot(p,p);
+ ${PV}gl_PointSize=clamp(gr*uBildH*.83/t,1.5,max(46.,uBildH*.036));}`, `varying vec4 vf;varying vec2 vd;void main(){vec2 p=gl_PointCoord*2.-1.;p.y*=1.+vd.x*1.6;float r=dot(p,p);
  float a=mix(smoothstep(1.,.45,r),exp(-r*5.)*.75+smoothstep(.1,.03,r),vd.y)*smoothstep(1.,.8,r);gl_FragColor=vec4(vf.rgb,vf.a*a);}`, {}, { transparent: true, depthWrite: false }));
   m.frustumCulled = false; m.renderOrder = 30; m.userData.voll = n; return m;
 }

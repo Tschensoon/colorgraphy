@@ -35,7 +35,7 @@ export function luftwerk(T, H) {
         gl_Position = projectionMatrix * mv;
         float s = uGr * (.5 + saat.z * saat.z * 1.1); vS = saat.y; vF = uFarben[int(floor(saat.x * 4.999))];
         vD = uForm < 1.5 ? uT * (1.2 + saat.y * 2.) * (saat.z > .5 ? 1. : -1.) + saat.x * 6.3 : uT * (12. + 5. * saat.y) + saat.x * 6.3;
-        gl_PointSize = clamp(s * projectionMatrix[1][1] * uHoch * .5 / max(-mv.z, .1), 1.5, 90.);
+        gl_PointSize = clamp(s * projectionMatrix[1][1] * uHoch * .5 / max(-mv.z, .1), 1.5, max(90., uHoch * .071));
         if (vA < .004) gl_Position = vec4(2., 2., 2., 1.);
       }`,
     fragmentShader: STIL.KOPF + `uniform float uForm, uT; varying vec3 vF; varying float vA, vD, vS, vWeit;

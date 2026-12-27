@@ -222,17 +222,19 @@ export function sonder(T, STIL) {
     const m = new T.Mesh(g, additiv("float s = sin(vUv.x * 3.1416); gl_FragColor = vec4(farbe * s * s * vUv.y * (.45 + .55 * vUv.y) * staerke * (.85 + .15 * sin(zeit * .5 + vUv.x * 4.)), 1.);", { farbe: f3(farbe), staerke: { value: staerke } }));
     m.renderOrder = 8; m.frustumCulled = false; return m;
   }
+  // Punktgröße im Verhältnis zur Bildhöhe (1266 Bildpunkte = Handy mit 1,5)
+  const FEIN = { value: 1 }, bildMass = new T.Vector2(), feinSetzen = (r) => { const z = r.getRenderTarget(); FEIN.value = (z ? z.height : r.getDrawingBufferSize(bildMass).y) / 1266; };
   // Schwebende Lichtpunkte (Staub im Sonnenlicht, Lichterglanz): Kasten b × h × t um (x, y, z)
   function schweben(n, b, h, t, farbe = "#ffe6b8", gross = .05, staerke = .7) {
     const p = [], s = []; for (let i = 0; i < n; i++) { p.push((Math.random() - .5) * b, Math.random() * h, (Math.random() - .5) * t); s.push(Math.random()); }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("saat", new T.Float32BufferAttribute(s, 1));
-    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, uniforms: { zeit: STIL.U.sZeit, farbe: f3(farbe), gross: { value: gross }, hoch: { value: h }, staerke: { value: staerke } },
-      vertexShader: "attribute float saat; varying float a; uniform float zeit, gross, hoch; void main() { vec3 p = position; p.y = mod(p.y + zeit * (.03 + .05 * saat), hoch); p.x += sin(zeit * .4 + saat * 40.) * .2; a = (.35 + .65 * pow(.5 + .5 * sin(zeit * (.6 + saat) + saat * 60.), 2.)) * smoothstep(0., .4, p.y) * smoothstep(hoch, hoch - .6, p.y); vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = gross * (.5 + saat) * projectionMatrix[1][1] * 700. / -q.z; }",
+    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, uniforms: { zeit: STIL.U.sZeit, farbe: f3(farbe), uFein: FEIN, gross: { value: gross }, hoch: { value: h }, staerke: { value: staerke } },
+      vertexShader: "attribute float saat; varying float a; uniform float zeit, gross, hoch, uFein; void main() { vec3 p = position; p.y = mod(p.y + zeit * (.03 + .05 * saat), hoch); p.x += sin(zeit * .4 + saat * 40.) * .2; a = (.35 + .65 * pow(.5 + .5 * sin(zeit * (.6 + saat) + saat * 60.), 2.)) * smoothstep(0., .4, p.y) * smoothstep(hoch, hoch - .6, p.y); vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = gross * (.5 + saat) * projectionMatrix[1][1] * 700. * uFein / -q.z; }",
       fragmentShader: `varying float a; uniform vec3 farbe; uniform float staerke; void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(farbe * a * staerke * (smoothstep(1., 0., r) * .5 + smoothstep(.35, .1, r) * .6), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-    m.renderOrder = 9; m.frustumCulled = false; return m;
+    m.onBeforeRender = feinSetzen; m.renderOrder = 9; m.frustumCulled = false; return m;
   }
 
   // ---------- Gemalte Flächen ----------
@@ -347,13 +349,13 @@ export function sonder(T, STIL) {
   function lichter(punkte, farben = ["#ffd27a", "#ff8f8a", "#8fd8ff", "#b8f08a", "#fff2d0"], gross = .055) {
     const p = [], c = [], s = [], f = new T.Color(); punkte.forEach((q, i) => { p.push(...q); f.set(farben[i % farben.length]); c.push(f.r, f.g, f.b); s.push(i * .37 % 1); });
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("farbe", new T.Float32BufferAttribute(c, 3)); g.setAttribute("saat", new T.Float32BufferAttribute(s, 1));
-    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, uniforms: { zeit: STIL.U.sZeit, gross: { value: gross } },
-      vertexShader: "attribute float saat; attribute vec3 farbe; varying vec3 f; uniform float zeit, gross; void main() { f = farbe * (.72 + .28 * sin(zeit * 1.7 + saat * 40.)); vec4 q = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * q; gl_PointSize = gross * 6. * projectionMatrix[1][1] * 740. / -q.z; }",
+    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, uniforms: { zeit: STIL.U.sZeit, uFein: FEIN, gross: { value: gross } },
+      vertexShader: "attribute float saat; attribute vec3 farbe; varying vec3 f; uniform float zeit, gross, uFein; void main() { f = farbe * (.72 + .28 * sin(zeit * 1.7 + saat * 40.)); vec4 q = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * q; gl_PointSize = gross * 6. * projectionMatrix[1][1] * 740. * uFein / -q.z; }",
       fragmentShader: `varying vec3 f; void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(f * (smoothstep(1., 0., r) * .3 * smoothstep(1., .2, r) + smoothstep(.34, .24, r)) + vec3(.55) * smoothstep(.2, .05, r), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
-    m.renderOrder = 7; m.frustumCulled = false; return m;
+    m.onBeforeRender = feinSetzen; m.renderOrder = 7; m.frustumCulled = false; return m;
   }
 
   // eine Lage Folie oder Geschenkpapier: weich gewölbtes Band mit sanften Falten, Radius 1 (lauf.js skaliert es auf die Figur)

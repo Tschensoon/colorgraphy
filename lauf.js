@@ -29,7 +29,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=78", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=10", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=1", "stil-figuren.js?v=7", "studio-bewegung.js?v=1", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=18", "klang/spieler.js?v=1", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=2", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=2", "rennt/ski.js?v=2", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=79", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=7", "studio-bewegung.js?v=1", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=18", "klang/spieler.js?v=1", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -72,7 +72,7 @@ if (rahmen) {
       UE.ladenAn();
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
       bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
-        import("./lauf-welt.js?v=78"),
+        import("./lauf-welt.js?v=79"),
         import("./lauf-ton.js?v=18"),
         import("./lauf-flug.js?v=23"),
         import("./lauf-effekte.js?v=6"),
@@ -82,11 +82,11 @@ if (rahmen) {
         import("./lauf-turm.js?v=5"),
         import("./lauf-wolken.js?v=4"),
         import("./rennt/kern.js?v=1"),
-        import("./rennt/welt.js?v=2"),
+        import("./rennt/welt.js?v=3"),
         import("./rennt/effekte.js?v=1"),
         import("./rennt/gabelung.js?v=1"),
         import("./rennt/spur.js?v=2"),
-        import("./rennt/flug.js?v=2"),
+        import("./rennt/flug.js?v=3"),
         import("./rennt/bilder.js?v=1").then(m => m.bilderLaden()),
         import("./studio-modell.js?v=1").then(m => m.vorladen("strecke")),
         import("./studio-funken.js?v=1").then(m => { FUM = m; }),
@@ -107,7 +107,10 @@ if (rahmen) {
   const konto = lies("froebelinchen-rennt-konto", { sterne: 0, besitz: [], an: [] });
   let erledigt = lies("froebelinchen-rennt-aufgaben", []);
   // Bei jedem Besuch wird eine Stufe besser probiert: ein einzelner schlechter Tag (heißes Handy) soll nicht für immer die Schatten kosten
-  let qualitaet = Math.max(0, (+lies("froebelinchen-rennt-qualitaet", 0) || 0) - 1);
+  // Schärfe: gemerkte Stufe, Obergrenze nach einem missglückten Versuch (gilt drei Tage). Ohne diesen Eintrag stammt die alte Qualitätsstufe aus der Zeit vor der Schärfeleiter und zählt nicht mehr
+  const SCHARF = lies("froebelinchen-rennt-schaerfe", null) || {};
+  if (SCHARF.p === undefined) schreib("froebelinchen-rennt-qualitaet", 0);
+  let qualitaet = SCHARF.p === undefined ? 0 : Math.max(0, (+lies("froebelinchen-rennt-qualitaet", 0) || 0) - 1);
   let tutorialFertig = lies("froebelinchen-rennt-tutorial", false);
   // Figuren: Fröbelinchen und Leo gibt es sofort, die anderen ab einer Fröbel-Stufe (eine Stufe je 5000 gesammelte Punkte)
   // Figuren: Fröbelinchen, Leo und Schnäuzchen gibt es sofort. Die anderen gibt es ab einer Fröbel-Stufe zu kaufen (Sterne).
@@ -260,14 +263,23 @@ if (rahmen) {
     kamera.fov = w / h < .8 ? 68 : 58; kamera.updateProjectionMatrix();
   }
 
-  // Automatische Qualität: ruckelt es, sinkt zuerst die Zahl der Bildpunkte (1,5 → 1,2), dann fallen Schatten, Leuchten und Wetter weg
-  let bildpunkte = Math.max(0, (+lies("froebelinchen-rennt-bildpunkte", 0) || 0) - (qualitaet || +lies("froebelinchen-rennt-qualitaet", 0) ? 0 : 1));   // 0 fein, 1 sparsam
+  // Automatische Qualität. Schärfeleiter: Bildpunkte je Punkt. Läuft es glatt, geht es im Spiel bis zur vollen Auflösung des Handys hinauf, ruckelt es, wieder hinunter. Erst ganz unten fallen Schatten, Leuchten und Wetter weg
+  const PUNKTE = (() => { if (!handy) return [1.25, 2]; const voll = Math.min(3, devicePixelRatio || 1); return [1.2, 1.5, 2, 2.5].filter((p) => p < voll - .2).concat(voll); })();
+  const OBEN = PUNKTE.length - 1, HEUTE = Date.now();
+  let deckel = OBEN;                                     // höher wird nicht probiert
+  if (SCHARF.bis > HEUTE) deckel = Math.max(0, Math.min(OBEN, SCHARF.deckel));
+  if (SCHARF.offen) { deckel = Math.max(0, Math.min(OBEN, SCHARF.p - 1)); SCHARF.deckel = deckel; SCHARF.bis = HEUTE + 2592e5; }   // die Seite ist beim Probieren abgestürzt
+  let feinheit = !handy ? OBEN : Math.min(deckel, SCHARF.p ?? Math.min(OBEN, /iPhone/.test(navigator.userAgent) ? 2 : 1));
+  let probe = 0, glatt = 0, vorProbe = 0;                // probe: Sekunden, die eine neu erreichte Stufe noch unter Beobachtung steht
+  const scharfMerken = () => { SCHARF.p = feinheit; SCHARF.offen = probe > 0 ? 1 : 0; schreib("froebelinchen-rennt-schaerfe", SCHARF); };
+  addEventListener("pagehide", () => { if (probe > 0) { probe = 0; scharfMerken(); } });
+  function schaerfe(p) { feinheit = Math.max(0, Math.min(OBEN, p)); scharfMerken(); qualitaetSetzen(qualitaet, true); }
   let sparProbe = 0;                                     // gleichmäßige 30 Bilder: 0 ungeprüft, 1 Probe läuft, 2 Stromsparmodus erkannt
   // im Menü deckt die Karte einen großen Teil des Bilds ab: dort reicht weniger Gras und Kleinkram
   const dekoSetzen = () => LS.welt.setDeko(Math.min([1, .7, .4, .3][Math.min(3, qualitaet)], LS.spar ? .5 : 1));
   function qualitaetSetzen(stufe, zurLaufzeit) {
     qualitaet = stufe;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, stufe >= 2 ? 1 : handy ? (stufe || bildpunkte ? 1.2 : 1.5) : (bildpunkte ? 1.25 : 2)));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, stufe >= 2 ? 1 : handy && stufe ? 1.2 : PUNKTE[feinheit]));
     if (!zurLaufzeit) sonne.castShadow = stufe < 1;
     else if (stufe >= 1 && sonne.castShadow && renderer.shadowMap.autoUpdate) {   // castShadow umzuschalten würde alle Shader neu übersetzen und das Spiel anhalten: stattdessen wird die Schattenkarte einmal leer gezeichnet
       const sk = sonne.shadow.camera; sk.far = sk.near + .001; sk.updateProjectionMatrix();
@@ -285,16 +297,26 @@ if (rahmen) {
     messZeit += echt; messBilder++; if (Math.abs(echt - 1 / 30) < .0035) messTakt++;
     if (messZeit < 1.5) return;
     const fps = messBilder / messZeit, takt30 = messTakt > messBilder * .9; messZeit = messBilder = messTakt = 0;
-    if (fps >= (handy ? 50 : 40)) { messLangsam = 0; sparProbe = 0; return; }
+    if (probe > 0) {                                     // frisch geschärft: hält das Handy die Stufe nicht, sofort zurück und drei Tage nicht wieder probieren
+      if (fps < 54) { probe = glatt = 0; deckel = SCHARF.deckel = Math.max(0, feinheit - 1); SCHARF.bis = Date.now() + 2592e5; messSperre = 1; schaerfe(deckel); return; }
+      if ((probe -= 1.5) <= 0) { probe = 0; scharfMerken(); }
+    }
+    if (fps >= (handy ? 50 : 40)) {
+      messLangsam = 0; sparProbe = 0; glatt = fps >= 57 ? glatt + 1 : 0;
+      if (handy && glatt >= 3 && !probe && !qualitaet && feinheit < deckel) { glatt = 0; probe = 7.5; messSperre = .6; schaerfe(feinheit + 1); }
+      return;
+    }
+    glatt = 0;
     if (takt30) {                                        // genau 30 Bilder: Stromsparmodus oder knapp zu langsam? Einmal mit weniger Bildpunkten probieren
       if (sparProbe === 2 || qualitaet) return;
-      if (sparProbe === 1) { sparProbe = 2; bildpunkte = 0; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 0); return; }   // hat nichts gebracht: der Takt ist gewollt
-      if (!bildpunkte) { sparProbe = 1; bildpunkte = 1; messSperre = 1; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 1); return; }
+      if (sparProbe === 1) { sparProbe = 2; deckel = vorProbe; schaerfe(vorProbe); return; }   // hat nichts gebracht: der Takt ist gewollt
+      if (feinheit) { sparProbe = 1; vorProbe = feinheit; deckel = Math.max(0, feinheit - 1); messSperre = 1; schaerfe(0); return; }   // hat es geholfen, geht es von unten wieder hinauf
     }
     if (++messLangsam < (fps < 38 && !takt30 ? 1 : 3)) return;      // knapp zu langsam: erst nach drei Messungen, deutlich zu langsam: sofort
     messLangsam = 0; messSperre = 1;
-    if (!bildpunkte && fps < 26) { bildpunkte = 1; schreib("froebelinchen-rennt-bildpunkte", 1); }   // sehr langsam: zwei Stufen auf einmal
-    else if (!bildpunkte) { bildpunkte = 1; qualitaetSetzen(qualitaet, true); schreib("froebelinchen-rennt-bildpunkte", 1); return; }
+    if (feinheit) {                                         // sehr langsam: zwei Stufen auf einmal
+      const tief = feinheit - (fps < 26 ? 2 : 1); deckel = Math.max(0, tief); schaerfe(tief); if (tief >= 0) return;
+    }
     qualitaetSetzen(qualitaet + 1, true); schreib("froebelinchen-rennt-qualitaet", qualitaet);
   }
 
@@ -3811,7 +3833,7 @@ if (rahmen) {
     const tat = (e) => { if (ZL.an && (e.type !== "pointermove" || e.buttons || (e.pointerType === "mouse" && !ZL.an.nurGedrueckt))) ZL.tat = true; };
     for (const n of ["pointerdown", "pointermove"]) huelle.addEventListener(n, tat); addEventListener("keydown", tat);
     // Farbenwind ist groß und kommt erst nach, wenn das Spiel steht; bis dahin lässt die Walze es aus
-    setTimeout(() => import("./lauf-wind.js?v=5").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
+    setTimeout(() => import("./lauf-wind.js?v=6").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
     setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=5"), import("./lauf-enten.js?v=5")])
       .then(async ([k, e]) => { await Promise.all([k.bereit, e.bereit]); ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
   }
@@ -3931,12 +3953,12 @@ if (rahmen) {
   }
   const PUNKT = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
   function dorfPuff(x, y, z) { F.stoss("rauch", PUNKT.set(x, y, z), { zahl: 2, kraft: .3, gross: .9, dauer: [.9, 1.3], farbe: "#ffffff", richtung: { x: 0, y: .8, z: .1 } }); }
-  // Im Dorf steht die Kamera nah an den Figuren und fast still: eigene Auflösung, fein anfangen und nur senken, wenn das Handy unter 25 Bilder fällt
-  const DORF_PR = [2, 1.6, 1.25, 1]; let dorfPR = 0, dorfZeit = -2, dorfBilder = 0;
-  function dorfScharf() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DORF_PR[dorfPR])); groesse(); dorfZeit = -1.5; dorfBilder = 0; }
+  // Im Dorf steht die Kamera nah an den Figuren und fast still: eigene Auflösung, fein anfangen und nur senken, wenn das Handy unter 25 Bilder fällt (über der Stufe 2 schon unter 50)
+  const DORF_PR = [3, 2.5, 2, 1.6, 1.25, 1]; let dorfPR = -1, dorfZeit = -2, dorfBilder = 0;
+  function dorfScharf() { if (dorfPR < 0) { const p = Math.max(2, PUNKTE[feinheit]); dorfPR = DORF_PR.findIndex((x) => x <= p); } renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DORF_PR[dorfPR])); groesse(); dorfZeit = -1.5; dorfBilder = 0; }
   function dorfMessen(dt) {
     if (dt > .3 || (dorfZeit += dt) < 0) return; dorfBilder++; if (dorfZeit < 2) return;
-    const fps = dorfBilder / dorfZeit; dorfZeit = dorfBilder = 0; if (fps < 25 && dorfPR < DORF_PR.length - 1) { dorfPR++; dorfScharf(); }
+    const fps = dorfBilder / dorfZeit; dorfZeit = dorfBilder = 0; if (fps < (DORF_PR[dorfPR] > 2 ? 50 : 25) && dorfPR < DORF_PR.length - 1) { dorfPR++; dorfScharf(); }
   }
   // Nebenbei vorgewärmte Dinge zeichnet probeBild im selben Bild zusätzlich mit: im vollen Dorf einzeln, die großen (bis 51.000 Dreiecke) erst nach dem Verlassen
   function dorfWarm() {
