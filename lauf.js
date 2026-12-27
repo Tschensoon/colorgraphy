@@ -25,10 +25,10 @@ if (rahmen) {
   await KONTO.bereit();
   let ZA = null;                                        // anonyme Zählung je Level (lauf-zaehlung.js), das Spiel läuft auch ohne sie
   import("./lauf-zaehlung.js?v=1").then(m => { ZA = m.zaehlung({ db: DB, handy }); }).catch(() => {});
-  // Weihnachtszeit (bis einschließlich 31.12.2026): leiser Schneefall über der Seite und ein Gruß im Startmenü
+  // Weihnachtszeit (bis einschließlich 26.12.2026): leiser Schneefall über der Seite und ein Gruß im Startmenü
   const weihnachtszeit = (() => {
     try { const q = new URLSearchParams(location.search).get("weihnachten"); if (q === "1" || q === "0") return q === "1"; } catch (e) {}
-    return Date.now() < new Date(2027, 0, 1).getTime();
+    return Date.now() < new Date(2026, 11, 27).getTime();
   })();
   if (weihnachtszeit) {
     const schnee = document.createElement("div"); schnee.className = "seiten-schnee"; schnee.setAttribute("aria-hidden", "true"); document.body.append(schnee);
@@ -49,7 +49,7 @@ if (rahmen) {
   function laden() {
     if (!bereit) {
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
-      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=76"), import("./lauf-ton.js?v=16"), import("./lauf-flug.js?v=22"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=4"), import("./lauf-pfeile.js?v=6"), import("./lauf-pulli.js?v=4"), import("./lauf-turm.js?v=3"), import("./lauf-wolken.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js?v=1"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js?v=1"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
+      bereit = Promise.all([import("./vendor/three/three.module.min.js"), import("./lauf-welt.js?v=77"), import("./lauf-ton.js?v=16"), import("./lauf-flug.js?v=22"), import("./lauf-effekte.js?v=5"), import("./lauf-buero.js?v=4"), import("./lauf-pfeile.js?v=6"), import("./lauf-pulli.js?v=4"), import("./lauf-turm.js?v=3"), import("./lauf-wolken.js?v=3"), import("./rennt/kern.js"), import("./rennt/welt.js?v=1"), import("./rennt/effekte.js"), import("./rennt/gabelung.js"), import("./rennt/spur.js?v=1"), import("./rennt/flug.js?v=1"), import("./rennt/bilder.js").then(m => m.bilderLaden())])
         .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; }); });
     }
     return bereit;

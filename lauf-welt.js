@@ -601,11 +601,11 @@ export function welt(T, handy) {
     { name: "Unterwasser-Riff", unter: "Blubb! Duck dich unter den Quallen durch", nebel: "#4aa6c6", himmel: "#5cb4d6", sonne: "#d8f6ff",
       deko: [koralle, koralle, koralle, seetang, seetang, seesterne, fischSchwarm, fischSchwarm, schatzkiste, riffBogen, lichtbahnen], wetter: "blasen", musik: 10, weg: "sand", rand: "riff", hecke: "riff" },
   ];
-  // ---------- Weihnachtslook: gilt bis einschließlich 31.12.2026 und schaltet sich danach von selbst ab ----------
+  // ---------- Weihnachtslook: galt bis einschließlich 26.12.2026 ----------
   // Zum Testen: ?weihnachten=1 (an) oder ?weihnachten=0 (aus) an die Adresse hängen.
   const weihnachten = (() => {
     try { const q = new URLSearchParams(location.search).get("weihnachten"); if (q === "1" || q === "0") return q === "1"; } catch (e) {}
-    return Date.now() < new Date(2027, 0, 1).getTime();
+    return Date.now() < new Date(2026, 11, 27).getTime();
   })();
   tagSchnee.value = weihnachten ? .8 : 0;
   const LAND = landschaft(T, { STIL, handy, geteilt, weihnachten, zonen: () => ZONEN, spar: () => spar, wolkenMat: mat.wolke });   // Himmel, Ferne, Boden, Weg, Hecken, Gras: stil-landschaft.js
