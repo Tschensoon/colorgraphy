@@ -110,6 +110,8 @@ if (rahmen) {
   // Schärfe: gemerkte Stufe, Obergrenze nach einem missglückten Versuch (gilt drei Tage). Ohne diesen Eintrag stammt die alte Qualitätsstufe aus der Zeit vor der Schärfeleiter und zählt nicht mehr
   const SCHARF = lies("froebelinchen-rennt-schaerfe", null) || {};
   if (SCHARF.p === undefined) schreib("froebelinchen-rennt-qualitaet", 0);
+  if (SCHARF.p !== undefined && SCHARF.v !== 2) { SCHARF.p = Math.min(2, SCHARF.p); SCHARF.bis = SCHARF.offen = 0; }   // Stufen aus der ersten Fassung (bis 3) waren zu hoch: noch einmal von der Mitte aus
+  SCHARF.v = 2;
   let qualitaet = SCHARF.p === undefined ? 0 : Math.max(0, (+lies("froebelinchen-rennt-qualitaet", 0) || 0) - 1);
   let tutorialFertig = lies("froebelinchen-rennt-tutorial", false);
   // Figuren: Fröbelinchen und Leo gibt es sofort, die anderen ab einer Fröbel-Stufe (eine Stufe je 5000 gesammelte Punkte)
@@ -263,17 +265,18 @@ if (rahmen) {
     kamera.fov = w / h < .8 ? 68 : 58; kamera.updateProjectionMatrix();
   }
 
-  // Automatische Qualität. Schärfeleiter: Bildpunkte je Punkt. Läuft es glatt, geht es im Spiel bis zur vollen Auflösung des Handys hinauf, ruckelt es, wieder hinunter. Erst ganz unten fallen Schatten, Leuchten und Wetter weg
-  const PUNKTE = (() => { if (!handy) return [1.25, 2]; const voll = Math.min(3, devicePixelRatio || 1); return [1.2, 1.5, 2, 2.5].filter((p) => p < voll - .2).concat(voll); })();
+  // Automatische Qualität. Schärfeleiter: Bildpunkte je Punkt. Läuft es glatt, geht es vor der nächsten Runde eine Stufe hinauf (nie mitten im Lauf, das Umschalten stockt), ruckelt es, sofort hinunter. Am Handy höchstens 2,5: 3 hing auf dem iPhone 15 Pro ganz leicht. Erst ganz unten fallen Schatten, Leuchten und Wetter weg
+  const PUNKTE = (() => { if (!handy) return [1.25, 2]; const voll = Math.min(2.5, devicePixelRatio || 1); return [1.2, 1.5, 2].filter((p) => p < voll - .2).concat(voll); })();
   const OBEN = PUNKTE.length - 1, HEUTE = Date.now();
   let deckel = OBEN;                                     // höher wird nicht probiert
   if (SCHARF.bis > HEUTE) deckel = Math.max(0, Math.min(OBEN, SCHARF.deckel));
   if (SCHARF.offen) { deckel = Math.max(0, Math.min(OBEN, SCHARF.p - 1)); SCHARF.deckel = deckel; SCHARF.bis = HEUTE + 2592e5; }   // die Seite ist beim Probieren abgestürzt
   let feinheit = !handy ? OBEN : Math.min(deckel, SCHARF.p ?? Math.min(OBEN, /iPhone/.test(navigator.userAgent) ? 2 : 1));
-  let probe = 0, glatt = 0, vorProbe = 0;                // probe: Sekunden, die eine neu erreichte Stufe noch unter Beobachtung steht
+  let probe = 0, glatt = 0, vorProbe = 0, knapp = 0, hoeher = false;                // probe: Sekunden, die eine neu erreichte Stufe noch unter Beobachtung steht
   const scharfMerken = () => { SCHARF.p = feinheit; SCHARF.offen = probe > 0 ? 1 : 0; schreib("froebelinchen-rennt-schaerfe", SCHARF); };
   addEventListener("pagehide", () => { if (probe > 0) { probe = 0; scharfMerken(); } });
   function schaerfe(p) { feinheit = Math.max(0, Math.min(OBEN, p)); scharfMerken(); qualitaetSetzen(qualitaet, true); }
+  const schaerfer = () => { knapp = 0; messSperre = 2; if (!hoeher) return; hoeher = false; if (feinheit < deckel && !qualitaet) { probe = 7.5; schaerfe(feinheit + 1); } };   // ruft neu() auf
   let sparProbe = 0;                                     // gleichmäßige 30 Bilder: 0 ungeprüft, 1 Probe läuft, 2 Stromsparmodus erkannt
   // im Menü deckt die Karte einen großen Teil des Bilds ab: dort reicht weniger Gras und Kleinkram
   const dekoSetzen = () => LS.welt.setDeko(Math.min([1, .7, .4, .3][Math.min(3, qualitaet)], LS.spar ? .5 : 1));
@@ -289,6 +292,13 @@ if (rahmen) {
     if (LS.welt) { dekoSetzen(); LS.fx.setBloom(!!NB && stufe < 2); }
     if (kamera) groesse();
   }
+  // ?messen=1 zeigt Bilder je Sekunde, längstes Bild, ausgelassene Bilder und Schärfe (für Rückmeldungen vom Handy)
+  const messAnzeige = /[?&]messen=1/.test(location.search) && (() => {
+    const k = document.createElement("div"); k.className = "lauf-messen"; k.style.cssText = "position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:99;padding:4px 8px;border-radius:8px;background:#000b;color:#fff;font:600 13px/1.35 monospace;pointer-events:none;white-space:pre"; huelle.append(k);
+    let z = 0, n = 0, lang = 0, aus = 0;
+    return (d) => { z += d; n++; lang = Math.max(lang, d); if (d > .025) aus++; if (z < 1) return;
+      k.textContent = `${Math.round(n / z)} Bilder/s, längstes ${Math.round(lang * 1000)} ms\n${aus} ausgelassen, Schärfe ${renderer.getPixelRatio()}, Stufe ${qualitaet}`; z = n = lang = aus = 0; };
+  })();
   let messZeit = 0, messBilder = 0, messTakt = 0, messLangsam = 0, messSperre = 2;
   function leistungMessen(echt) {
     if (zustand !== "laeuft" || qualitaet >= 3) return;
@@ -297,13 +307,16 @@ if (rahmen) {
     messZeit += echt; messBilder++; if (Math.abs(echt - 1 / 30) < .0035) messTakt++;
     if (messZeit < 1.5) return;
     const fps = messBilder / messZeit, takt30 = messTakt > messBilder * .9; messZeit = messBilder = messTakt = 0;
+    const zurueck = () => { probe = glatt = knapp = 0; hoeher = false; deckel = SCHARF.deckel = Math.max(0, feinheit - 1); SCHARF.bis = Date.now() + 2592e5; messSperre = 1; schaerfe(deckel); };
+    // einzelne ausgelassene Bilder sieht man schon: über der Stufe 1,5 genügen drei knappe Messungen für einen Schritt zurück
+    if (handy && fps >= 50 && PUNKTE[feinheit] > 1.5 && !qualitaet) { knapp = fps < 57.5 ? knapp + 1 : Math.max(0, knapp - .25); if (knapp >= 3) { zurueck(); return; } }
     if (probe > 0) {                                     // frisch geschärft: hält das Handy die Stufe nicht, sofort zurück und drei Tage nicht wieder probieren
-      if (fps < 54) { probe = glatt = 0; deckel = SCHARF.deckel = Math.max(0, feinheit - 1); SCHARF.bis = Date.now() + 2592e5; messSperre = 1; schaerfe(deckel); return; }
+      if (fps < 54) { zurueck(); return; }
       if ((probe -= 1.5) <= 0) { probe = 0; scharfMerken(); }
     }
     if (fps >= (handy ? 50 : 40)) {
       messLangsam = 0; sparProbe = 0; glatt = fps >= 57 ? glatt + 1 : 0;
-      if (handy && glatt >= 3 && !probe && !qualitaet && feinheit < deckel) { glatt = 0; probe = 7.5; messSperre = .6; schaerfe(feinheit + 1); }
+      if (handy && glatt >= 3 && !probe && !qualitaet && feinheit < deckel) hoeher = true;
       return;
     }
     glatt = 0;
@@ -482,6 +495,7 @@ if (rahmen) {
   }
 
   function neu() {
+    schaerfer();
     duellAus(); folieAus(); bueroAus(); pfeileAus(); pulliAus(); zusatzAus(); flugAus();
     for (const ab of abschnitte) { szene.remove(ab.gruppe); W.entsorgen(ab.gruppe); }
     for (const p of teilchen) { szene.remove(p.k); teilchenLager[p.k.userData.art].push(p.k); }
@@ -1838,6 +1852,7 @@ if (rahmen) {
     if (zustand === "laeuft") {                          // unter 20 Bildern je Sekunde in mehreren Schritten rechnen, sonst läuft das Spiel in Zeitlupe
       const e = echt > .3 ? dt : echt, n = Math.max(1, Math.ceil(e / .05)); for (let i = 0; i < n && zustand === "laeuft"; i++) schritt(e / n); leistungMessen(echt);
     }
+    if (messAnzeige) messAnzeige(echt);
     else if (zustand === "fang") schlussSchritt(dt);
     if (DO.an) { ruhelage(); dorfBild(dt); return; }
     if (AB.karte) { abenteuerBild(dt); return; }
@@ -3953,12 +3968,12 @@ if (rahmen) {
   }
   const PUNKT = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
   function dorfPuff(x, y, z) { F.stoss("rauch", PUNKT.set(x, y, z), { zahl: 2, kraft: .3, gross: .9, dauer: [.9, 1.3], farbe: "#ffffff", richtung: { x: 0, y: .8, z: .1 } }); }
-  // Im Dorf steht die Kamera nah an den Figuren und fast still: eigene Auflösung, fein anfangen und nur senken, wenn das Handy unter 25 Bilder fällt (über der Stufe 2 schon unter 50)
-  const DORF_PR = [3, 2.5, 2, 1.6, 1.25, 1]; let dorfPR = -1, dorfZeit = -2, dorfBilder = 0;
+  // Im Dorf steht die Kamera nah an den Figuren und fast still: eigene Auflösung, fein anfangen und nur senken, wenn das Handy unter 25 Bilder fällt (über der Stufe 2 schon unter 56)
+  const DORF_PR = [2.5, 2, 1.6, 1.25, 1]; let dorfPR = -1, dorfZeit = -2, dorfBilder = 0;
   function dorfScharf() { if (dorfPR < 0) { const p = Math.max(2, PUNKTE[feinheit]); dorfPR = DORF_PR.findIndex((x) => x <= p); } renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DORF_PR[dorfPR])); groesse(); dorfZeit = -1.5; dorfBilder = 0; }
   function dorfMessen(dt) {
     if (dt > .3 || (dorfZeit += dt) < 0) return; dorfBilder++; if (dorfZeit < 2) return;
-    const fps = dorfBilder / dorfZeit; dorfZeit = dorfBilder = 0; if (fps < (DORF_PR[dorfPR] > 2 ? 50 : 25) && dorfPR < DORF_PR.length - 1) { dorfPR++; dorfScharf(); }
+    const fps = dorfBilder / dorfZeit; dorfZeit = dorfBilder = 0; if (fps < (DORF_PR[dorfPR] > 2 ? 56 : 25) && dorfPR < DORF_PR.length - 1) { dorfPR++; dorfScharf(); }
   }
   // Nebenbei vorgewärmte Dinge zeichnet probeBild im selben Bild zusätzlich mit: im vollen Dorf einzeln, die großen (bis 51.000 Dreiecke) erst nach dem Verlassen
   function dorfWarm() {
