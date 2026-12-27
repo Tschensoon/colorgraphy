@@ -4,6 +4,7 @@
 //    kurve (fehlender Drehwinkel an der Ecke), blick -1…1 (Schulterblick), schubs (Sekunden), hebe 0…1, prall (Sekunden seit dem Aufprall), ende, steht, ruhig
 const { sin, cos, abs, min, max, exp, PI, random, acos } = Math, ZWEI = PI * 2;
 const klemme = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, misch = (a, b, t) => a + (b - a) * t, glatt = (a, b, x) => { x = klemme((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wuerfel = (a, b) => a + random() * (b - a);
+const weichMax = (a, b, w) => .5 * (a + b + Math.sqrt((a - b) ** 2 + w * w));   // größerer Wert ohne Knick beim Wechsel
 const puls = (x, a, b, c, d) => glatt(a, b, x) * (1 - glatt(c, d, x)), rund = (w) => ((w + PI) % ZWEI + ZWEI) % ZWEI - PI;
 
 // Haltung. k: Körper (x y z verschoben, r gedreht um die Hüfte), h: Kopf. Je Seite 0 (x < 0) und 1: b Oberschenkel vor, c Bein nach außen, k Knie,
@@ -28,13 +29,14 @@ function lauf(p, ph, v, angst) {
   leer(p); const t = klemme((v - 9) / 11), weit = 1 + .18 * t;
   for (let i = 0; i < 2; i++) {
     const q = ph + i * PI, s = cos(q + .5);
-    p["b" + i] = .14 + weit * s; p["k" + i] = .16 + 1.6 * max(0, cos(q - 4.05)) ** 1.35 + .3 * max(0, cos(q - 1.05)) ** 2; p["c" + i] = -.05;
-    p["a" + i] = .08 - (1.1 + .15 * t) * cos(q + .3); p["e" + i] = 1.25 - .4 * cos(q + .3); p["o" + i] = .3 + .12 * max(0, -cos(q + .3)); p["f" + i] = -.45;
+    p["b" + i] = .14 + weit * s; p["k" + i] = .16 + 1.6 * max(0, cos(q - 4.05)) ** 2 + .3 * max(0, cos(q - 1.05)) ** 2; p["c" + i] = -.05;
+    p["a" + i] = .08 - (1.1 + .15 * t) * cos(q + .3); p["e" + i] = 1.25 - .4 * cos(q + .3); p["o" + i] = .3 + .06 * (1 - cos(q + .3)); p["f" + i] = -.45;
   }
-  const huepf = cos(2 * ph - 1.9);
-  p.ky = -.01 - (.058 + .014 * t) * huepf; p.kx = -.035 * sin(ph + .2); p.rz = .1 * sin(ph + .2); p.ry = .27 * cos(ph + .4); p.rx = -.17 - .13 * t - .035 * cos(2 * ph - 1.2);
-  p.hx = -p.rx * .8 - .06 * cos(2 * ph - 2.7); p.hy = -p.ry * .95; p.hz = -p.rz * .7;
-  p.zurueck = .15 + .3 * t; p.schwanz = .3 + .15 * sin(ph * 2); p.wedel = .35 * sin(ph); p.boden = 1; p.mund = .12 + .1 * t; p.froh = .25;
+  // Auf und ab: eine einzige weiche Welle je Schritt, angepasst an die Höhe des Standbeins
+  const huepf = cos(2 * ph - 2.62 + .4 * t);
+  p.ky = .008 - .024 * t + (.042 + .015 * t) * huepf; p.kx = 0; p.rz = .018 * sin(ph + .2); p.ry = .075 * cos(ph + .4); p.rx = -.17 - .13 * t - .015 * cos(2 * ph - 1.2);
+  p.hx = (.17 + .13 * t) * .8 - .02 * cos(2 * ph - 2.7); p.hy = -p.ry * .95; p.hz = -p.rz * .7;
+  p.zurueck = .15 + .3 * t; p.schwanz = .3 + .15 * sin(ph * 2); p.wedel = .16 * sin(ph); p.boden = 1; p.mund = .12 + .1 * t; p.froh = .25;
   if (angst > 0) { p.mund += .3 * angst; p.froh -= .25 * angst; for (const i of [0, 1]) { p["a" + i] += .35 * angst; p["o" + i] += .3 * angst; } }
 }
 
@@ -71,13 +73,13 @@ function rutsch(p, t, H) {
 // ---------- Jubel im Laufen: nur Oberkörper und Hüpfer, t = Laufzeit der Uhr ----------
 const JUBEL = [
   (p, t) => { for (const i of [0, 1]) { p["a" + i] = .1; p["o" + i] = 2.35 + .3 * sin(t * 16); p["e" + i] = .2; p["f" + i] = .35; } p.rx = .02; p.hx = .22; },
-  (p, t) => { const s = sin(t * 11), a = klemme(.5 + s * .8); p.a0 = misch(1.5, 2.7, a); p.e0 = misch(1.7, .2, a); p.o0 = .2; p.a1 = misch(2.7, 1.5, a); p.e1 = misch(.2, 1.7, a); p.o1 = .2; p.rz += .14 * s; p.hz = -.12 * s; p.hx = .15; },
-  (p, t) => { for (const i of [0, 1]) { const w = t * 13 + i * PI; p["a" + i] = 1.2 + 1.1 * sin(w); p["o" + i] = .9 + .7 * cos(w); p["e" + i] = .25; } p.ry += .25 * sin(t * 6.5); p.hx = .2; },
+  (p, t) => { const s = sin(t * 11), a = klemme(.5 + s * .8); p.a0 = misch(1.5, 2.7, a); p.e0 = misch(1.7, .2, a); p.o0 = .2; p.a1 = misch(2.7, 1.5, a); p.e1 = misch(.2, 1.7, a); p.o1 = .2; p.rz += .04 * s; p.hz = -.05 * s; p.hx = .15; },
+  (p, t) => { for (const i of [0, 1]) { const w = t * 13 + i * PI; p["a" + i] = 1.2 + 1.1 * sin(w); p["o" + i] = .9 + .7 * cos(w); p["e" + i] = .25; } p.ry += .08 * sin(t * 6.5); p.hx = .2; },
 ];
 // ---------- Übermut und Verschnaufen, ab und zu im freien Lauf ----------
 const LAUNE = {
-  flieger: [1.7, (p, t) => { const s = sin(t * 4.2) * .24; setze(p, { o0: 1.25 - s, o1: 1.25 + s, a0: -.15, a1: -.15, e0: .1, e1: .1, f0: 0, f1: 0, rz: p.rz * .4 + s, hz: -s * .5, mund: .8, froh: 1 }); }],
-  huepfer: [1.5, (p, t) => { const s = sin(t * 8.4); setze(p, { a0: s * 1.1, a1: -s * 1.1, e0: .4, e1: .4, o0: .35, o1: .35, hz: s * .16, mund: .7, froh: 1 }); p.rz += s * .1; }],
+  flieger: [1.7, (p, t) => { const s = sin(t * 3.4) * .09; setze(p, { o0: 1.25 - s, o1: 1.25 + s, a0: -.15, a1: -.15, e0: .1, e1: .1, f0: 0, f1: 0, rz: p.rz * .4 + s, hz: -s * .5, mund: .8, froh: 1 }); }],
+  huepfer: [1.5, (p, t) => { const s = sin(t * 8.4); setze(p, { a0: s * 1.1, a1: -s * 1.1, e0: .4, e1: .4, o0: .35, o1: .35, hz: s * .05, mund: .7, froh: 1 }); p.rz += s * .025; }],
   stirn: [1.5, (p, t) => { setze(p, { a1: 2.05, o1: .15, e1: 1.65, f1: -.75 + .35 * sin(t * 7), mund: .55, froh: .2, lid: .35 }); p.hx -= .12; p.hz = -.1; }],
 };
 
@@ -118,7 +120,7 @@ export function bewegung(f) {
   const K = f.koerper || f.k, kopf = f.hals || (f.zopf && f.zopf.parent), B = f.beine, A = f.arme || [];
   const H = B[0].oben.position.y, L1 = -B[0].unten.position.y, L2 = max(.05, H - L1), mass = H / .4264;   // Maße aus den Gelenken, damit jede Größe aufsetzt
   const P = neu(), Q = neu(), V = neu(), g = { luft: 0, duck: 0, jubel: 0, leer: 0, hebe: 0, laune: 0 };
-  const quet = feder(270, 13), roll = feder(190, 17), gier = feder(210, 21), ohrF = [feder(240, 9), feder(210, 8)], ohrZ = [feder(170, 9), feder(150, 8)], nick = feder(230, 13), schw = feder(120, 7), schwH = feder(150, 8), mundF = feder(260, 22);
+  const quet = feder(270, 24), roll = feder(190, 27), gier = feder(210, 29), ohrF = [feder(240, 9), feder(210, 8)], ohrZ = [feder(170, 9), feder(150, 8)], nick = feder(230, 13), schw = feder(120, 7), schwH = feder(150, 8), mundF = feder(260, 22);
   let an = false, t = 0, xAlt = null, yAlt = 0, vyAlt = 0, kopfV = 0, kopfAlt = 0, oben = false, sprung = 0, seite = 0, duckT = 0, stolT = 0, stolVor = 0, jubelVor = 0, jubelNr = 0, laune = null, launeT = 0, launeIn = 6, flug = 1, letzteV = 9, xv = 0, geprallt = false;
   let geste = null, gesteT = 0, ruheIn = .5, reihe = 0, gestern = "", tipps = 0, tippVor = 9, leerVor = false, blinz = 1.5, blinzel = 0, doppelt = false, blickX = 0, blickY = 0, blickIn = 1, bxz = 0, byz = 0;
   const zu = (n, ziel, dt, rate) => { g[n] += (ziel - g[n]) * (1 - exp(-dt * rate)); if (g[n] < .002 && !ziel) g[n] = 0; return g[n]; };
@@ -153,8 +155,8 @@ export function bewegung(f) {
         if (laune) { launeT += dt; if (launeT > LAUNE[laune][0]) laune = null; } else if ((launeIn -= dt) <= 0) { launeIn = wuerfel(7, 13); launeT = 0; laune = letzteV > 14.5 ? (random() < .65 ? "flieger" : "huepfer") : random() < .5 ? "stirn" : "huepfer"; }
       } else laune = null;
       zu("laune", laune ? 1 : 0, dt, 8); if (laune) { Object.assign(Q, P); LAUNE[laune][1](Q, launeT); mische(P, Q, g.laune * (1 - glatt(LAUNE[laune][0] - .3, LAUNE[laune][0], launeT))); }
-      if (zu("jubel", Z.jubel > .15 ? 1 : 0, dt, 12) && !istLeer) { Object.assign(Q, P); JUBEL[jubelNr](Q, t); Q.ky += abs(sin(t * 11)) * .15; Q.mund = Q.froh = 1; Q.ohr = .8; mische(P, Q, g.jubel); }
-      if (wStol > 0) { Object.assign(Q, P); const s = t * 21; setze(Q, { rx: -.7, rz: .2 * sin(t * 15), ky: P.ky - .06, hx: .55, hz: .14 * sin(s * .8), a0: 1.3 + 1.2 * sin(s), a1: 1.3 - 1.2 * sin(s), o0: 1.15 + .4 * cos(s), o1: 1.15 - .4 * cos(s), e0: .35, e1: .35, mund: 1, froh: 0, ohr: -.4, lid: 0 }); Q.k0 *= .75; Q.k1 *= .75; mische(P, Q, wStol); }
+      if (zu("jubel", Z.jubel > .15 ? 1 : 0, dt, 12) && !istLeer) { Object.assign(Q, P); JUBEL[jubelNr](Q, t); Q.ky += sin(t * 9) ** 2 * .12; Q.mund = Q.froh = 1; Q.ohr = .8; mische(P, Q, g.jubel); }
+      if (wStol > 0) { Object.assign(Q, P); const s = t * 21; setze(Q, { boden: .25, rx: -.6, rz: .11 * sin(t * 12), ky: P.ky - .06, hx: .55, hz: .08 * sin(s * .6), a0: 1.3 + 1.2 * sin(s), a1: 1.3 - 1.2 * sin(s), o0: 1.15 + .4 * cos(s), o1: 1.15 - .4 * cos(s), e0: .35, e1: .35, mund: 1, froh: 0, ohr: -.4, lid: 0 }); Q.k0 *= .75; Q.k1 *= .75; mische(P, Q, wStol); }
       if (Z.greift) for (const i of [0, 1]) { P["a" + i] = misch(P["a" + i], 1.45 + .18 * sin(t * 15 + i * 2), Z.greift * .9); P["e" + i] = misch(P["e" + i], .3, Z.greift); P["f" + i] = misch(P["f" + i], 0, Z.greift); }   // Verfolgerin streckt die Hände aus
       if (Z.blick) { P.hy += Z.blick * 1.15; P.ry += Z.blick * .3; P.bx -= Z.blick * .36; P.hx += .06; P.mund += .35 * abs(Z.blick); }
       if (wLuft > 0) { flug = max(flug, min(flug + dt * 7, luft ? klemme((7.2 - vy) / 14.4) : 1)); leer(Q); SPRUNG[sprung](Q, flug); if (seite) spiegeln(Q); mische(P, Q, wLuft); if (sprung > 1 && flug < .9) { P.rx = Q.rx; P.ry = Q.ry; } }
@@ -191,13 +193,14 @@ export function bewegung(f) {
     // Neigen: Spurwechsel aus der Quergeschwindigkeit, Ecke aus dem fehlenden Drehwinkel
     const vq = xAlt === null || istLeer ? 0 : klemme((Z.x - xAlt) / dt, -14, 14); xAlt = Z.x ?? null; xv += (vq - xv) * min(1, dt * 30);
     const kv = klemme(Z.kurve || 0, -1.6, 1.6), frei = 1 - .55 * g.duck;
-    const rz = roll.schritt(dt, klemme(-xv * .04 + kv * .26, -.42, .42) * frei), ry = gier.schritt(dt, klemme(-xv * .042, -.42, .42) * frei), q = klemme(quet.schritt(dt), -.24, .16), nk = nick.schritt(dt);
+    const rz = roll.schritt(dt, klemme(-xv * .026 + kv * .2, -.28, .28) * frei), ry = gier.schritt(dt, klemme(-xv * .034, -.34, .34) * frei), q = klemme(quet.schritt(dt), -.24, .16), nk = nick.schritt(dt);
     const wild = klemme(abs(xv) / 9) * (1 - g.duck) * (1 - g.luft), links = xv > 0 ? .85 : .35;
     P.rz += rz; P.ry += ry; P.hz -= rz * .55; P.hy -= ry * .8; P.hx += nk * .5 + q * .5; P.o0 += links * wild - q * 1.2; P.o1 += (1.2 - links) * wild - q * 1.2;
-    // Boden: der tiefste Fuß bestimmt, wie weit der Körper sinken darf
+    // Boden: der tiefste Fuß begrenzt, wie weit der Körper sinken darf
     if (P.boden > .01 && g.luft < 1) {
-      let not = -9; for (const i of [0, 1]) { const w = P["b" + i] + P.rx, s = w - P["k" + i]; not = max(not, (L1 * cos(w) + L2 * cos(s)) * cos(P["c" + i]) + (s > 0 ? .06 * sin(s) : -.2 * sin(s)) * mass - H); }
-      P.ky += (max(P.ky, not + P.ky * .35) - P.ky) * P.boden * (1 - g.luft);
+      let n0 = 0, n1 = 0; for (const i of [0, 1]) { const w = P["b" + i] + P.rx, s = w - P["k" + i], n = (L1 * cos(w) + L2 * cos(s)) * cos(P["c" + i]) + (s > 0 ? .06 * sin(s) : -.2 * sin(s)) * mass - H; if (i) n1 = n; else n0 = n; }
+      const not = weichMax(n0, n1, .05 * mass);
+      P.ky += (weichMax(P.ky * mass, not - .045 * mass, .02 * mass) - P.ky) * P.boden * (1 - g.luft);   // greift nur, wenn eine Haltung die Füße sonst in den Boden drückt
     }
     let bx = 0, bz = 0, ex = 0; if (P.fest > .01) { const l = L1 + L2, a = acos(klemme(1 + min(0, P.ky) / l, .3, 1)); bx = (a - P.rx + P.kz / l) * P.fest; ex = 2 * a * P.fest; bz = (-P.rz - P.kx / l) * P.fest; }
     K.rotation.set(P.rx, P.ry, P.rz); const pv = K.position.set(0, H, 0).applyEuler(K.rotation); K.position.set(P.kx - pv.x, H - pv.y + P.ky, P.kz - pv.z);

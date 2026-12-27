@@ -29,7 +29,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=79", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=7", "studio-bewegung.js?v=1", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=18", "klang/spieler.js?v=1", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=80", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=8", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=18", "klang/spieler.js?v=1", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=2", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=1", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -72,7 +72,7 @@ if (rahmen) {
       UE.ladenAn();
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
       bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
-        import("./lauf-welt.js?v=79"),
+        import("./lauf-welt.js?v=80"),
         import("./lauf-ton.js?v=18"),
         import("./lauf-flug.js?v=23"),
         import("./lauf-effekte.js?v=6"),
@@ -92,7 +92,7 @@ if (rahmen) {
         import("./studio-funken.js?v=1").then(m => { FUM = m; }),
         import("./studio-strecke.js?v=1").then(m => { FSM = m; }),
         import("./studio-dramaturgie.js?v=1").then(m => { DRM = m; }),
-        import("./stil-figuren.js?v=7").then(m => m.figurenVorab(figur, figur === "anja" ? "marlena" : "anja")).catch(() => {})])   // Reihenfolge wie im nächsten then; Neues ans Ende, alles nebeneinander laden
+        import("./stil-figuren.js?v=8").then(m => m.figurenVorab(figur, figur === "anja" ? "marlena" : "anja")).catch(() => {})])   // Reihenfolge wie im nächsten then; Neues ans Ende, alles nebeneinander laden
         .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; dispatchEvent(new Event("spiel-bereit")); setTimeout(() => W.hindernisseSpaeter().then(l => WARM.start.unshift(...l, ...WARM.spaeter)), 600); }); });
       bereit.then(UE.ladenAus, UE.ladenAus).then(() => UE.walze.probe(() => zustand !== "laeuft"));
     }
@@ -1841,19 +1841,29 @@ if (rahmen) {
   let kamYaw = 0, kamPos = null;
   const bildVersatz = { x: 0, y: 0 };
   const winkel = (a, b, k) => a + (((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * k;
+  // Die Uhr misst im Skript, nicht am Bildschirm: die Abstände schwanken um einige Millisekunden, obwohl die Bilder gleichmäßig kommen, und Figur und Weg zittern gegeneinander.
+  // Darum gilt der mittlere Bildabstand, was dabei an Zeit übrig bleibt, wird in kleinen Schritten nachgeholt. Echte Aussetzer gehen unverändert durch.
+  const TAKT = { mittel: 0, rest: 0 };
+  function gleichTakt(d) {
+    if (!(d > .003 && d < .1)) { TAKT.rest = 0; return d; }
+    if (!TAKT.mittel) TAKT.mittel = d;
+    if (Math.abs(d - TAKT.mittel) > TAKT.mittel * .45) { TAKT.mittel += (d - TAKT.mittel) * .12; return d; }
+    TAKT.mittel += (d - TAKT.mittel) * .04; TAKT.rest += d - TAKT.mittel;
+    const nach = Math.max(-.0004, Math.min(.0004, TAKT.rest * .08)); TAKT.rest -= nach; return TAKT.mittel + nach;
+  }
   function bild() {
-    const echt = uhr.getDelta(), dt = Math.min(.05, echt);
-    nachwaermen(echt);
+    const roh = uhr.getDelta(), echt = gleichTakt(roh), dt = Math.min(.05, echt);
+    nachwaermen(roh);
     if (ZA) ZA.bild(echt, zustand === "laeuft" ? (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an || FL.an ? FL.art : AB.an ? null : "welt" + aktZone) : DO.an ? "dorf" : null);
     if (T) T.fahrt(zustand === "laeuft" && FL.an && !FL.landung ? FL.art : null, FL.v / 30);   // Pause, Verlieren und Landen blenden es von selbst aus
     if (zustand === "pause") { if (weiterIn > 0) pauseZaehlen(echt); zeichnen(); return; }
     if (zustand === "rettung") { weiterSchritt(echt); zeichnen(); return; }
     if (RE.schutz > 0) RE.schutz = Math.max(0, RE.schutz - dt);
     if (zustand === "laeuft") {                          // unter 20 Bildern je Sekunde in mehreren Schritten rechnen, sonst läuft das Spiel in Zeitlupe
-      const e = echt > .3 ? dt : echt, n = Math.max(1, Math.ceil(e / .05)); for (let i = 0; i < n && zustand === "laeuft"; i++) schritt(e / n); leistungMessen(echt);
+      const e = echt > .3 ? dt : echt, n = Math.max(1, Math.ceil(e / .05)); for (let i = 0; i < n && zustand === "laeuft"; i++) schritt(e / n); leistungMessen(roh);
     }
-    if (messAnzeige) messAnzeige(echt);
     else if (zustand === "fang") schlussSchritt(dt);
+    if (messAnzeige) messAnzeige(roh);
     if (DO.an) { ruhelage(); dorfBild(dt); return; }
     if (AB.karte) { abenteuerBild(dt); return; }
     if (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an) landschaftAn(false); else if (FL.an) landschaftAn(true);

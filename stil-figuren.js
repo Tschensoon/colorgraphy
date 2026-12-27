@@ -1,7 +1,7 @@
 // Alle Figuren von „Fröbelinchen rennt“ im Farbenwind-Look: Plüsch aus weichen Abstandsformen, je Gelenk ein Netz,
 // alle Figuren teilen sich ein einziges Material (Muster, Augen, Strick und Verschattung stecken in Attributen je Punkt).
 // Maße in Metern, Figuren schauen nach -z. Gelenke und Rückgabewerte wie bisher (siehe lauf.js).
-import { bewegung, falterBauen, falterSchritt } from "./studio-bewegung.js?v=1";
+import { bewegung, falterBauen, falterSchritt } from "./studio-bewegung.js?v=2";
 import { froebelinchen, netzVorab } from "./stil-froebelinchen.js?v=5";
 import { T } from "./rennt/kern.js?v=1";
 import { freund, formVorab, formHappen, STOFFE } from "./stil-freunde.js?v=5";
