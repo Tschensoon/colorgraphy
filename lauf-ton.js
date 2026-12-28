@@ -1,6 +1,6 @@
 // Töne für „Fröbelinchen rennt“: Lieder und Geräusche aus dem Ordner klang/ (gebaut in werkzeug/musik: party.py, klaenge-modern.py, umgebung.py).
 // Der Ton startet erst nach einer Berührung oder einem Klick (Vorgabe der Browser, vor allem auf dem iPhone).
-import { spieler, vorladen } from "./klang/spieler.js?v=2";
+import { spieler, vorladen } from "./klang/spieler.js?v=3";
 
 export function ton() {
   let ctx = null, haupt, musikBus, effektBus, SP = null;
@@ -34,7 +34,8 @@ export function ton() {
   const k = (name, laut, mehr) => { if (SP && an) SP.klang(name, effektBus, { laut, ...mehr }); };
   const etwa = (breite) => 1 + (Math.random() - .5) * breite;     // nie zweimal genau gleich
   // Wuchtige Geräusche drücken die Musik kurz weg, dann kommt sie zurück
-  function platz(tiefe, dauer) { if (!ctx || !an) return; const p = musikBus.gain, t = ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(1 - tiefe, t, .012); p.setTargetAtTime(1, t + dauer * .3, dauer * .3); }
+  function platz(tiefe, dauer, halten = dauer * .3) { if (!ctx || !an || ctx.currentTime < fanfareBis) return; const p = musikBus.gain, t = ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(1 - tiefe, t, .012); p.setTargetAtTime(1, t + halten, dauer * .3); }
+  const passend = () => ({ tempo: 2 ** ((SP ? SP.tonart() : 0) / 12) });     // Melodien stehen in C: in die Tonart des laufenden Lieds rücken, sonst klingen sie wie ein zweites Lied
   let fuss = 0, fanfareBis = 0;
   const STERNTON = [84, 86, 88, 91], TONLEITER = [76, 79, 81, 84, 86, 88, 91, 93, 96, 98], LAUF = [0, 1, 2, 3, 2, 3, 4, 3, 4, 5];   // MIDI-Töne; LAUF: Melodie über zehn Törtchen
   const sfx = {
@@ -55,11 +56,11 @@ export function ton() {
     folie() { k("folie", .6, { tempo: etwa(.4) }); },
     schubs() { k("schubs", .75); platz(.4, .45); },
     ring() { k("ring", .6); },
-    abflug() { k("abflug", .75); },
-    welt() { k("welt", .7); },
-    ende() { k("ende", .8); },
-    rekord() { if (ctx && ctx.currentTime < fanfareBis) return; k("rekord", .8); platz(.35, 1.4); },
-    fanfare() { if (!ctx || ctx.currentTime < fanfareBis) return; k("fanfare", .95); platz(.6, 3); fanfareBis = ctx.currentTime + 3.4; },     // nur für einen echten Rekord
+    abflug() { k("abflug", .75, passend()); },
+    welt() { queueMicrotask(() => k("welt", .7, passend())); },
+    ende() { if (!weckQuelle) k("ende", .8); },
+    rekord() { if (ctx && ctx.currentTime < fanfareBis) return; verlorenStop(); k("rekord", .8, passend()); platz(.65, 1, 1.1); },
+    fanfare() { if (!ctx || ctx.currentTime < fanfareBis) return; verlorenStop(); k("fanfare", .95, passend()); platz(.9, 1.2, 3.2); fanfareBis = ctx.currentTime + 3.4; },     // nur für einen echten Rekord
     kichern(pan = 0) { k("kichern", .4, { pan }); },     // Fröbelinchen kichert im Versteck, von links oder rechts
     tuer() { k("tuer", .7); },
     knall() { k("knall", .9); },

@@ -30,20 +30,22 @@ export function spieler(ctx, satz) {
   }
 
   // ---------- Lieder ----------
-  const stelle = {}; let lauf = null, auftrag = 0, wunsch = null;
+  const stelle = {}; let lauf = null, auftrag = 0, wunsch = null, stillAb = 0;   // stillAb: dann ist das vorige Lied ausgeblendet
   const jetzt = () => ctx.currentTime;
   function ort() { return lauf ? { name: lauf.name, s: Math.max(0, jetzt() - lauf.t0) % LAENGE[lauf.name] } : null; }
   function ausblenden(l, zeit) {
-    stelle[l.name] = Math.max(0, jetzt() - l.t0) % LAENGE[l.name];
+    stelle[l.name] = Math.max(0, jetzt() - l.t0) % LAENGE[l.name]; stillAb = jetzt() + zeit * .95;
     for (const [q, g] of l.schichten) { g.gain.cancelScheduledValues(jetzt()); g.gain.setTargetAtTime(0, jetzt(), zeit / 4); q.stop(jetzt() + zeit * 1.5); q.onended = () => { q.disconnect(); g.disconnect(); }; }
   }
-  // schichten: Endungen gleich langer Dateien, die zusammen laufen. Das alte Lied spielt weiter, bis das neue da ist.
+  // Nie zwei Lieder zugleich: Das alte spielt weiter, bis das neue geladen ist, wird dann in einer Viertelsekunde leise, erst danach setzt das neue ein.
+  // schichten: Endungen gleich langer Dateien, die zusammen laufen.
   async function lied(name, ziel, schichten = [""], pegel = [1]) {
     if (wunsch === name) return; wunsch = name; const nr = ++auftrag;
-    let p; try { p = await Promise.all(schichten.map(s => vorladen(name + s).then(b => entpacke(ctx, b)))); } catch (e) { if (nr === auftrag) wunsch = null; return; }
+    if (lauf && lauf.name === name) return;   // zurückgewechselt, bevor das andere Lied da war: es läuft noch, nicht ein zweites Mal starten
+    let p; try { p = await Promise.all(schichten.map(s => vorladen(name + s).then(b => entpacke(ctx, b)))); } catch (e) { if (nr === auftrag) wunsch = lauf ? lauf.name : null; return; }
     if (nr !== auftrag) return;
-    if (lauf) ausblenden(lauf, 1.2);
-    const L = LAENGE[name], ab = stelle[name] || 0, t = jetzt() + .06;
+    if (lauf) ausblenden(lauf, .3);
+    const L = LAENGE[name], ab = stelle[name] || 0, t = Math.max(jetzt() + .06, stillAb);
     lauf = { name, t0: t - ab, schichten: p.map((b, i) => {
       const q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = b; q.loop = true; q.loopStart = 4; q.loopEnd = Math.min(b.duration, 4 + L);
       g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(pegel[i], t, ab ? .3 : .04); q.connect(g); g.connect(ziel); q.start(t, ab); return [q, g];
@@ -52,13 +54,13 @@ export function spieler(ctx, satz) {
   function schicht(i, wert, zeit = .6) { if (lauf && lauf.schichten[i]) lauf.schichten[i][1].gain.setTargetAtTime(wert, jetzt(), zeit); }
   function stopp(zeit = .35) { auftrag++; wunsch = null; if (lauf) { ausblenden(lauf, zeit); lauf = null; } }
   // ---------- Umgebung: leise Naturaufnahme zur Welt, als Schleife von 24 s ----------
-  let um = null, umWunsch = null;
+  let um = null, umWunsch = null, umNr = 0;
   function umgebungAus(zeit) { if (!um) return; const { q, g } = um; um = null; g.gain.cancelScheduledValues(jetzt()); g.gain.setTargetAtTime(0, jetzt(), zeit / 4); q.stop(jetzt() + zeit * 1.5); q.onended = () => { q.disconnect(); g.disconnect(); }; }
   async function umgebung(name, ziel, laut) {
     if (name && !UMGEBUNG.includes(name)) name = null;
-    if (umWunsch === name) return; umWunsch = name; umgebungAus(1.6); if (!name) return;
-    let b; try { b = await entpacke(ctx, await vorladen("um-" + name)); } catch (e) { if (umWunsch === name) umWunsch = null; return; }
-    if (umWunsch !== name) return;
+    if (umWunsch === name) return; umWunsch = name; const nr = ++umNr; umgebungAus(1.6); if (!name) return;
+    let b; try { b = await entpacke(ctx, await vorladen("um-" + name)); } catch (e) { if (nr === umNr) umWunsch = null; return; }
+    if (nr !== umNr) return;
     const q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = b; q.loop = true; q.loopStart = .5; q.loopEnd = Math.min(b.duration, 24.5); g.gain.value = 0; g.gain.setTargetAtTime(laut, jetzt(), .8); q.connect(g); g.connect(ziel); q.start(0, .5 + Math.random() * 20); um = { q, g };
   }
   return { klang, dauer, lied, schicht, stopp, ort, umgebung, umOrt: () => um && umWunsch, tonart: () => TONART[wunsch] || 0, bereit: () => !!blatt };
