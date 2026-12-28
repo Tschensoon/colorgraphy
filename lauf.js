@@ -508,7 +508,7 @@ if (rahmen) {
     tagUhr = RN.an || AB.an ? 0 : TAG_START[tutorialFertig ? tagNr++ % TAG_START.length : 0]; W.tageszeit(...tagWerte()); Object.assign(GE, { jubel: 0, sternchen: 0, blick: 0, blickPause: 3 });
     aktZone = 0; W.zoneWechsel(0, true); stimmungSetzen(true);
     Object.assign(B, { schild: 0, ruhe: 0, magnet: 0, doppelt: 0, schubs: null, langsam: 0, halb: 0 });
-    FL.naechsteArt = "folie"; FL.schlittenBei = 0; FL.sonder = null;
+    FL.naechsteArt = "folie";
     SL.an = false; if (slotUI) slotUI.hidden = true;
     Object.assign(R, { boote: 0, fluege: 0, anjaPhase: false, tempoF: 1, booster: 0, schubs: 0, welt: 0, zeit: 0, laufZeit: 0, flug: 0, ringe: 0, tore: 0, schlitten: 0, frauBei: 20, kombo: 0, fahne: false, jubel: false, kopf: 0, turm: 0, wolken: 0, wind: 0, knaeuel: 0, enten: 0, burg: 0, regel: false, gemeldet: new Set() });
     RE.genutzt = false; RE.schutz = 0; RE.szene = null; weiterFeld.hidden = true;
@@ -1658,16 +1658,11 @@ if (rahmen) {
     S.s += v * dt; strecke += v * dt; punkte += v * dt * faktor;
     if (RN.an) angriffPruefen();
     S.stolper = Math.max(0, S.stolper - dt);
-    // im Winterland geht es nach ein paar Sekunden auf den Schlitten (einmal pro Besuch, nicht kurz vor einer anderen Sonderphase)
-    if (!FL.abflug && !SL.an && FL.schlittenBei && punkte >= FL.schlittenBei) {
-      FL.schlittenBei = 0;
-      if (FL.ab - punkte > 500) { FL.abflug = .001; FL.sonder = "schlitten"; T.abflug(); }   // Name und Ziel stehen auf der Titelkarte
-    }
     // 3000 Punkte: weiß überblenden, dann geht es im Flugzeug weiter (Level 2)
     if (!FL.abflug && !SL.an && punkte >= FL.ab) { slotStart(); return; }   // Slot wählt das nächste Sonderlevel
     if (FL.abflug) {
-      FL.abflug += dt; UE.karte(FL.sonder || FL.naechsteArt); blende.style.opacity = Math.min(1, FL.abflug / .9);
-      if (FL.abflug >= .9) { if (FL.sonder) { FL.sonder = null; flugStart("schlitten"); } else if (FL.naechsteArt === "folie") folieStart(); else if (FL.naechsteArt === "buero") bueroStart(); else if (FL.naechsteArt === "pfeile") pfeileStart(); else if (FL.naechsteArt === "pulli") pulliStart(); else if (ZL.alle[FL.naechsteArt]) zusatzStart(FL.naechsteArt); else if (FL.naechsteArt === "duell") duellStart(); else flugStart(); return; }
+      FL.abflug += dt; UE.karte(FL.naechsteArt); blende.style.opacity = Math.min(1, FL.abflug / .9);
+      if (FL.abflug >= .9) { if (FL.naechsteArt === "folie") folieStart(); else if (FL.naechsteArt === "buero") bueroStart(); else if (FL.naechsteArt === "pfeile") pfeileStart(); else if (FL.naechsteArt === "pulli") pulliStart(); else if (ZL.alle[FL.naechsteArt]) zusatzStart(FL.naechsteArt); else if (FL.naechsteArt === "duell") duellStart(); else flugStart(); return; }
     }
     if (FL.rueck) { FL.rueck += dt; blende.style.opacity = Math.max(0, 1 - FL.rueck / .8); if (FL.rueck > .8) FL.rueck = 0; }
 
@@ -2025,7 +2020,6 @@ if (rahmen) {
       aktZone = ab.zone; W.zoneWechsel(aktZone); stimmungSetzen(); R.welt = Math.max(R.welt, Math.floor(S.idx / 3));
       if (lauft) { const farben = ["a1", "a2", "a3"].map(n => "#" + LK.LANDSCHAFTEN[aktZone][n].getHexString(THREE.LinearSRGBColorSpace)); FS.welt(farben); DR.welt(farben); }
       if (lauft) { T.welt(); T.musik(zoneMusik()); if (!B.schubs) DR.melde(W.zonen[aktZone].name, W.zonen[aktZone].unter, "welt"); }
-      if (lauft && aktZone === WINTER() && !RN.an) FL.schlittenBei = punkte + 120;
     }
     const zeit = performance.now() / 1000;
     if (zustand === "laeuft") tagUhr += dt;
@@ -3108,7 +3102,7 @@ if (rahmen) {
   // ---------- Sonderlevel-Slot ----------
   // Ist die Punktzahl für das nächste Sonderlevel erreicht, hält das Spiel kurz an und eine Slot-Walze dreht sich.
   // Sie bleibt zufällig auf einem Sonderlevel stehen (keins der letzten sechs, auch über mehrere Runden hinweg).
-  const SLOT_LEVEL = [["folie", "🎁", "Einpacken"], ["luft", "✈️", "Luftwelt"], ["pfeile", "🎯", "Pfeil-Duell"], ["wasser", "🚤", "Bootsfahrt"], ["duell", "🛏️", "Kissenschlacht"], ["buero", "🗄️", "Ankes Büro"], ["pulli", "🧶", "Pulli-Werkstatt"], ["turm", "🎂", "Tortenturm"], ["wolken", "☁️", "Wolkenhüpfen"], ["wind", "🪂", "Farbenwind"], ["knaeuel", "🧶", "Riesen-Wollknäuel"], ["enten", "🐥", "Entenparade"], ["burg", "🏰", "Burgen-Katapult"]];
+  const SLOT_LEVEL = [["folie", "🎁", "Einpacken"], ["luft", "✈️", "Luftwelt"], ["pfeile", "🎯", "Pfeil-Duell"], ["wasser", "🚤", "Bootsfahrt"], ["schlitten", "🛷", "Schlittenfahrt"], ["duell", "🛏️", "Kissenschlacht"], ["buero", "🗄️", "Ankes Büro"], ["pulli", "🧶", "Pulli-Werkstatt"], ["turm", "🎂", "Tortenturm"], ["wolken", "☁️", "Wolkenhüpfen"], ["wind", "🪂", "Farbenwind"], ["knaeuel", "🧶", "Riesen-Wollknäuel"], ["enten", "🐥", "Entenparade"], ["burg", "🏰", "Burgen-Katapult"]];
   const SL = { an: false, schritte: [], k: 0, warte: 0, halten: 0, idx: 0, zuletzt: [] };
   let slotUI = null;
   function slotStart() {
@@ -4172,7 +4166,8 @@ if (rahmen) {
     ruhelage();
     FL.art = art || FL.naechsteArt; FL.an = true; R.flug = 1;
     const ski = FL.art === "schlitten", nass = FL.art === "wasser", unten = nass || ski;
-    if (ski) { R.schlitten++; FL.rest = FL.ab - punkte; } else if (nass) R.boote++; else R.fluege++;
+    if (ski) { R.schlitten++; if (aktZone !== WINTER()) { aktZone = WINTER(); W.zoneWechsel(aktZone, true); } }   // die Walze kann aus jeder Welt aufs Skigebiet führen, Landschaft und Wetter sind immer die vom Winterland
+    else if (nass) R.boote++; else R.fluege++;
     FL.dauer = ski ? (R.schlitten === 1 ? SCHLITTEN_ERSTE : SCHLITTEN_WEITERE) : FLUG_DAUER;
     for (const ab of abschnitte) ab.gruppe.visible = false;
     for (const o of ski ? [boden, ferneGruppe] : W.weihnachten ? [boden, ferneGruppe] : [boden, ferneGruppe, W.luft]) o.visible = false;   // Weihnachten: auch beim Fliegen schneit es   // auf dem Schlitten bleiben Schneeboden und Schneefall
@@ -4242,13 +4237,12 @@ if (rahmen) {
     aktZone = abschnitte[0].zone; W.zoneWechsel(aktZone, true); stimmungSetzen(); R.welt = Math.max(R.welt, Math.floor(startNr / 3));
     Object.assign(A, { nah: false, zeit: 0, abstand: 18, bis: 8 });
     kamYaw = 0; kamPos = null;
-    const warSki = FL.art === "schlitten", ergebnis = FLUG_WORT[FL.art] && flugErgebnis() + (FL.stufe ? "!" : "");
-    if (!warSki) FL.phaseNr++;
-    const bisNaechste = warSki ? Math.max(500, Math.round(FL.rest)) : PHASEN_ABSTAND[FL.phaseNr] ?? FLUG_AB;
+    const ergebnis = FLUG_WORT[FL.art] && flugErgebnis() + (FL.stufe ? "!" : "");
+    FL.phaseNr++;
+    const bisNaechste = PHASEN_ABSTAND[FL.phaseNr] ?? FLUG_AB;
     FL.ab = Math.floor(punkte) + bisNaechste;      // gezählt werden die zu Fuß gesammelten Punkte
     const FOLGE = ["folie", "luft", "pfeile", "wasser", "duell", "buero", "pulli", "turm", "wolken", "wind"];
-    if (!warSki) FL.naechsteArt = FOLGE[(FOLGE.indexOf(FL.art) + 1) % FOLGE.length];
-    FL.schlittenBei = 0;
+    FL.naechsteArt = FOLGE[(FOLGE.indexOf(FL.art) + 1) % FOLGE.length];
     FL.rueck = .001; if (ergebnis) FL.gelandet = R.zeit; blende.style.opacity = 1;
     T.welt(); T.musik(zoneMusik());
     meldung(ergebnis || "Weiter geht's!",   // nach Flug, Boot und Schlitten steht hier gleich das Ergebnis
