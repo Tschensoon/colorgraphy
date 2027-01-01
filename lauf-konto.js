@@ -290,5 +290,8 @@ export function kontoStarten({ db, rahmen }) {
     return rest("rpc/eintragen_konto", { method: "POST", body: JSON.stringify({ p_punkte: punkte, p_sekunden: sekunden }) });
   }
 
-  return { bereit: () => laeuft || (laeuft = bereit()), name: () => sitzung && sitzung.name, geaendert, abmelden, eintragen, nachsehen, beiNeuem(f, darf) { neuMelden = f; darfNeu = darf; }, TEILE };
+  // Chatnachricht: den Namen nimmt der Server aus dem Konto
+  const chatSenden = (b) => rest("rpc/chat_senden", { method: "POST", body: JSON.stringify(b) });
+
+  return { bereit: () => laeuft || (laeuft = bereit()), name: () => sitzung && sitzung.name, geaendert, abmelden, eintragen, chatSenden, nachsehen, beiNeuem(f, darf) { neuMelden = f; darfNeu = darf; }, TEILE };
 }

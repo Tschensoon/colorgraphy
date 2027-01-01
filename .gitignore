@@ -1,0 +1,8 @@
+*.vorher*
+*.bak
+*.zip
+*.sql
+*.ts
+.env*
+.schluessel
+_*.html

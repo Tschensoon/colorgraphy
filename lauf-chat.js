@@ -1,15 +1,16 @@
 // Live-Chat für „Fröbelinchen rennt“: alle, die gerade die Spielseite offen haben, sehen neue Nachrichten sofort.
-// Läuft über den Realtime-Kanal von Supabase (Broadcast für Nachrichten, Presence für „wer ist online“).
-// Nachrichten liegen außerdem 30 Tage in der Tabelle chat_nachrichten bei Supabase; beim Öffnen werden die letzten 100 geladen.
+// Nachrichten gehen mit der Anmeldung des Spielerkontos in die Tabelle chat_nachrichten bei Supabase (30 Tage), den Namen setzt der Server.
+// Über den Realtime-Kanal geht nur das Signal „neu“, danach laden alle aus der Tabelle. Was sonst im Kanal steht, wird nicht angezeigt: dort kann jeder alles hineinschreiben.
+// Presence zeigt, wer online ist. Der Testkanal (?chatkanal=…) speichert nichts und schickt die Nachrichten direkt.
 import { setze } from "./symbole/symbole.js?v=1";
-export function chatStarten({ db, feld, knopf, verboten = () => false }) {
+export function chatStarten({ db, feld, knopf, verboten = () => false, speichern }) {
   const test = new URLSearchParams(location.search).get("chatkanal");
   const kanal = "realtime:froebel-chat" + (test ? "-" + test.replace(/[^a-z0-9]/gi, "").slice(0, 12) : "");
   const ich = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const $ = (s) => feld.querySelector(s);
   const liste = $(".chat-liste"), form = $(".chat-form"), eingabe = $(".chat-text"), nameFeld = $(".chat-name"), online = $(".chat-online"), status = $(".chat-status");
   const senden = form.querySelector("button");
-  let ws = null, ref = 0, joinRef = null, verbunden = false, takt = null, warte = 1000, ungelesen = 0, zuletzt = 0, offen = false, warDa = false;
+  let ws = null, ref = 0, joinRef = null, verbunden = false, takt = null, warte = 1000, ungelesen = 0, zuletzt = 0, offen = false, warDa = false, sendet = false, ladeUhr = null, geladen = 0;
   const nachrichten = [], gesehen = new Set();
   let leute = {};
   try { nameFeld.value = localStorage.getItem("froebelinchen-name") || ""; } catch (e) {}
@@ -50,7 +51,8 @@ export function chatStarten({ db, feld, knopf, verboten = () => false }) {
     }
     if (m.event !== "broadcast" || !m.payload) return;
     const art = m.payload.event, p = m.payload.payload || {};
-    if (art === "nachricht") dazu(p, true);
+    if (test) { if (art === "nachricht") dazu(p, true); return; }
+    if (art === "neu" || art === "nachricht") nachladen();   // „nachricht“ schicken noch ältere Fassungen des Spiels
   }
 
   function dazu(n, neu) {
@@ -87,7 +89,7 @@ export function chatStarten({ db, feld, knopf, verboten = () => false }) {
     knopf.classList.toggle("neu", ungelesen > 0);
   }
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = eingabe.value.trim().slice(0, 500);
     status.textContent = "";
@@ -95,10 +97,19 @@ export function chatStarten({ db, feld, knopf, verboten = () => false }) {
     if (!name()) { status.textContent = "Bitte zuerst oben deinen Namen eintragen."; nameFeld.focus(); return; }
     if (verboten(text)) { status.textContent = "Bitte bleib freundlich."; return; }
     if (!verbunden) { status.textContent = "Gerade keine Verbindung, gleich nochmal versuchen."; return; }
-    if (Date.now() - zuletzt < 700) return;
+    if (sendet || Date.now() - zuletzt < 700) return;
     zuletzt = Date.now();
     const n = { id: ich + "-" + Date.now().toString(36), von: ich, name: name(), text, zeit: Date.now() };
-    dazu(n, false); rufen("nachricht", n); speichern(n); eingabe.value = "";
+    if (test) { dazu(n, false); rufen("nachricht", n); eingabe.value = ""; return; }
+    sendet = true; eingabe.value = "";
+    try {
+      const zeit = Date.parse(await speichern({ p_id: n.id, p_von: n.von, p_name: n.name, p_text: n.text }));
+      dazu({ ...n, zeit }, false); rufen("neu", {});
+    } catch (x) {
+      if (!eingabe.value) eingabe.value = text;
+      status.textContent = x && x.status === 401 ? "Nicht gesendet. Bitte melde dich neu an." : x && x.status && x.message ? "Nicht gesendet: " + x.message + "." : "Nicht gesendet, gerade keine Verbindung.";
+    }
+    sendet = false;
   });
   nameFeld.addEventListener("change", () => {
     try { localStorage.setItem("froebelinchen-name", name()); } catch (e) {}
@@ -107,21 +118,18 @@ export function chatStarten({ db, feld, knopf, verboten = () => false }) {
   for (const f of [eingabe, nameFeld]) f.addEventListener("keydown", (e) => e.stopPropagation());   // Tippen steuert nicht das Spiel
 
   // Gespeicherte Nachrichten der letzten 30 Tage holen (der Testkanal bleibt ungespeichert)
-  async function laden() {
+  async function laden(neu = false) {
     if (test) return;
     try {
       const r = await fetch(`${db.url}/rest/v1/chat_nachrichten?select=id,von,name,text,zeit&order=zeit.desc&limit=100`, { headers: { apikey: db.key }, cache: "no-store" });
       if (!r.ok) return;
-      for (const n of await r.json()) dazu({ ...n, zeit: Date.parse(n.zeit) }, false);
+      for (const n of await r.json()) dazu({ ...n, zeit: Date.parse(n.zeit) }, neu);
     } catch (e) {}
   }
-  async function speichern(n) {
-    if (test) return;
-    try {
-      const r = await fetch(`${db.url}/rest/v1/rpc/chat_senden`, { method: "POST", headers: { apikey: db.key, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_id: n.id, p_von: n.von, p_name: n.name, p_text: n.text }) });
-      if (!r.ok) { let m = ""; try { m = (await r.json()).message; } catch (x) {} status.textContent = "Nicht gespeichert" + (m ? ": " + m : "") + ". Wer gerade online ist, hat sie trotzdem gesehen."; }
-    } catch (e) { status.textContent = "Nicht gespeichert (keine Verbindung)."; }
+  // Auf ein Signal hin laden, höchstens alle 2 Sekunden, egal wie viele Signale kommen
+  function nachladen() {
+    if (ladeUhr) return;
+    ladeUhr = setTimeout(async () => { geladen = Date.now(); await laden(true); ladeUhr = null; }, Math.max(0, geladen + 2000 - Date.now()) + Math.random() * 300);
   }
 
   zeichnen(); zeigen(); laden(); verbinden();
