@@ -78,12 +78,18 @@ export function kontoStarten({ db, rahmen }) {
     if (!a && !b) return {}; const k = {}; for (const q of [a, b]) for (const [n, w] of Object.entries((q && q.k) || {})) k[n] = (k[n] || 0) | (+w || 0);
     return { abenteuer: { ...b, ...a, k, film: Math.max(+(a && a.film) || 0, +(b && b.film) || 0) } };
   }
+  // Talentbaum: je Talent die höhere Stufe, das Meistertalent vom ersten Stand
+  function talenteVereinen(a, b) {
+    const ta = a && a.talente, tb = b && b.talente; if (!ta && !tb) return {};
+    const t = {}; for (const q of [ta, tb]) for (const [k, n] of Object.entries(q || {})) t[k] = Math.max(t[k] || 0, +n || 0);
+    const m = (a && a.meister) || (b && b.meister); return m ? { talente: t, meister: m } : { talente: t };
+  }
   // alter Gerätestand ohne Konto + Kontostand: von allem das Bessere behalten
   function vereinen(a, b) {
     const ka = a.konto || {}, kb = b.konto || {};
     return { ...b, ...a,
       erfahrung: Math.max(+a.erfahrung || 0, +b.erfahrung || 0), rekord: Math.max(+a.rekord || 0, +b.rekord || 0),
-      konto: { ...kb, ...ka, sterne: Math.max(+ka.sterne || 0, +kb.sterne || 0), figuren: [...new Set([...(ka.figuren || []), ...(kb.figuren || [])])], ...dorfVereinen(ka.dorf, kb.dorf), ...abenteuerVereinen(ka.abenteuer, kb.abenteuer) },
+      konto: { ...kb, ...ka, sterne: Math.max(+ka.sterne || 0, +kb.sterne || 0), figuren: [...new Set([...(ka.figuren || []), ...(kb.figuren || [])])], ...dorfVereinen(ka.dorf, kb.dorf), ...abenteuerVereinen(ka.abenteuer, kb.abenteuer), ...talenteVereinen(ka, kb) },
       tutorial: !!(a.tutorial || b.tutorial), zeit: Date.now() };
   }
 
@@ -106,6 +112,7 @@ export function kontoStarten({ db, rahmen }) {
     const konto = { ...wahl(kl, ks, kb), sterne: plus(kl.sterne, ks.sterne, kb.sterne), figuren: beide(kl.figuren, ks.figuren), besitz: beide(kl.besitz, ks.besitz) };
     if (kl.dorf || ks.dorf) Object.assign(konto, gleich(kl.dorf, kb.dorf) ? dorfVereinen(ks.dorf, kl.dorf) : dorfVereinen(kl.dorf, ks.dorf));
     if (kl.abenteuer || ks.abenteuer) Object.assign(konto, abenteuerVereinen(kl.abenteuer, ks.abenteuer));
+    Object.assign(konto, kl.meister !== kb.meister ? talenteVereinen(kl, ks) : talenteVereinen(ks, kl));
     // Aufgaben fangen von vorn an, wenn alle geschafft sind: dann zählt die neue Liste
     const ab = liste(basis.aufgaben), al = liste(lokal.aufgaben), as = liste(server.aufgaben), vonVorn = ab.some((x) => !al.includes(x));
     return { ...wahl(lokal, server, basis), konto, aufgaben: vonVorn ? al : [...new Set([...as, ...al.filter((x) => !ab.includes(x))])],
@@ -136,7 +143,7 @@ export function kontoStarten({ db, rahmen }) {
       else if (server.zeit === lokal.zeit) { if (!basis) uebernehmen(server); }
       else if (!basis) {                                // Stand aus der Zeit vor diesem Abgleich: der jüngere gilt, Käufe von beiden
         const v = vereinen(lokal, server), j = lokal.zeit > server.zeit ? lokal : server;
-        const s = { ...v, ...j, konto: { ...v.konto, ...(j.konto || {}), figuren: v.konto.figuren, besitz: [...new Set([...((server.konto || {}).besitz || []), ...((lokal.konto || {}).besitz || [])])], ...dorfVereinen((j.konto || {}).dorf, v.konto.dorf), ...abenteuerVereinen((j.konto || {}).abenteuer, v.konto.abenteuer) }, erfahrung: v.erfahrung, rekord: v.rekord, zeit: Date.now() };
+        const s = { ...v, ...j, konto: { ...v.konto, ...(j.konto || {}), figuren: v.konto.figuren, besitz: [...new Set([...((server.konto || {}).besitz || []), ...((lokal.konto || {}).besitz || [])])], ...dorfVereinen((j.konto || {}).dorf, v.konto.dorf), ...abenteuerVereinen((j.konto || {}).abenteuer, v.konto.abenteuer), ...talenteVereinen(j.konto, v.konto) }, erfahrung: v.erfahrung, rekord: v.rekord, zeit: Date.now() };
         uebernehmen(s); hoch = mitAhnen(s, server, lokal);
       } else if (hierNeu && dortNeu) { const s = zusammen(lokal, server, basis); uebernehmen(s); hoch = mitAhnen(s, server, lokal); }
       else if (hierNeu) hoch = mitAhnen(lokal, server);

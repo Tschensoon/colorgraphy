@@ -4,6 +4,7 @@
 // Maße in Metern. Der Weg besteht aus geraden Abschnitten nach Norden, Osten oder Westen (nie zurück),
 // dadurch kreuzt er sich nie selbst.
 import { AUS as SYMBOL } from "./symbole/symbole.js?v=1";
+import { talente } from "./lauf-talente.js?v=1";
 const rahmen = document.getElementById("lauf-rahmen");
 if (rahmen) {
   const $ = (sel) => rahmen.querySelector(sel);
@@ -37,7 +38,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=11")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=12")).kontoStarten({ db: DB, rahmen });
   vorausHolen();
   await KONTO.bereit();
   const UE = await (await import("./studio-uebergang.js?v=1")).uebergang({ rahmen });   // Ladebild, Blende, Titelkarte, Walze
@@ -514,7 +515,7 @@ if (rahmen) {
     RE.genutzt = false; RE.schutz = 0; RE.szene = null; weiterFeld.hidden = true;
     tempo = START_TEMPO; punkte = 0; sternZahl = 0; strecke = 0; wackeln = 0; schlussSzene = null;
     Object.assign(S, { falsch: -1, idx: 0, s: 0, spur: 0, x: 0, y: 0, vy: 0, duck: 0, abbiegen: 0, stolper: 0, sprungPuffer: 0, eis: 0, lande: 0 });
-    Object.assign(A, { nah: false, zeit: 0, abstand: 16, bis: 5 });
+    Object.assign(A, { nah: false, zeit: 0, abstand: 16, bis: 5 }); Object.assign(TA, { kurven: 0, engel: false, sprung: false, kraft: 0, wind: 0, magnet: 0 });
     spieler.koerper.rotation.set(0, 0, 0);
     tipps.clear();
     RN.ab = null;
@@ -550,7 +551,7 @@ if (rahmen) {
       const neu = Math.max(-1, Math.min(1, S.spur + d));
       if (neu !== S.spur) { S.spur = neu; T.spur(); }
     } else if (art === "hoch") {
-      if (S.y <= 0) springen(); else S.sprungPuffer = PUFFER;   // kurz vor der Landung gedrückt: gleich nach der Landung springen
+      if (S.y <= 0) springen(); else if (!luftSprung()) S.sprungPuffer = PUFFER;   // kurz vor der Landung gedrückt: gleich nach der Landung springen
     } else if (art === "runter") {
       S.duck = DUCKEN; T.ducken(); if (S.y > 0) S.vy = Math.min(S.vy, -9);
     }
@@ -684,6 +685,7 @@ if (rahmen) {
   // Rundenende: zuerst eine kurze Szene (Anja fängt Fröbelinchen bzw. Fröbelinchen prallt ab), dann das Ergebnis
   function verlieren(grund, art) {
     if (zustand !== "laeuft") return;
+    if (engelHilft(art)) return;
     if (AB.an && AB.m.absturz(art)) return;               // im Abenteuer kostet das erst einen Luftballon
     zustand = "fang"; schlussSzene = { grund, art, t: 0 };
     T.musikStop(); if (art === "anja") T.anja(); else T.knall();
@@ -1054,6 +1056,35 @@ if (rahmen) {
   }
   $(".lauf-shop-knopf").addEventListener("click", async () => { await laden(); T.start(); buehneFrei(); shopZeigen(); shop.querySelector(".ls-liste").scrollTop = 0; shop.hidden = false; });
   $(".ls-x").addEventListener("click", ladenZu);
+
+  // ---------- Talentbaum (lauf-talente.js): TL.hat(id) = wirksame Stufe, TA = was die Talente in dieser Runde schon getan haben ----------
+  const TA = { kurven: 0, engel: false, sprung: false, kraft: 0, wind: 0, magnet: 0 };
+  const TL = talente({ konto, symbol, symbolText, tausend, feld: $(".lauf-talente"), knopf: $(".lauf-talente-knopf"), aus: () => RN.an, sichern: () => schreib("froebelinchen-rennt-konto", konto),
+    klang: { tipp: () => T.start(), kauf: () => { T.booster(); GE.freude = .6; } }, auf: async () => { await laden(); T.start(); buehneFrei(); }, veraendert: () => figurKnoepfeZeigen() });
+  // Sprung in der Luft: kurz vor der Landung wird der Wisch wie bisher vorgemerkt, sonst springt sie noch einmal
+  function luftSprung() {
+    if (TA.sprung || !TL.hat("doppel") || (S.vy + Math.sqrt(S.vy * S.vy + 2 * G * S.y)) / G < PUFFER) return false;
+    TA.sprung = true; springen();
+    if (TL.hat("kraft") && TA.kraft <= 0) { TA.kraft = 15; B.schild = Math.max(B.schild, 2); }
+    return true;
+  }
+  // Schutzengel: fängt einmal pro Runde das Ende ab
+  function engelHilft(art) {
+    if (TA.engel || AB.an || FL.an || !TL.hat("engel")) return false;
+    TA.engel = true; B.schild = Math.max(B.schild, 3); A.nah = false; A.zeit = 0; A.abstand = 18; A.bis = 12; S.stolper = 0;
+    if (art === "hecke") S.abbiegen = abschnitte.find(a => a.nr === S.idx).dreh;
+    T.booster(); wackeln = .25; meldung("Schutzengel!", "Weiter geht's, 3 Sekunden geschützt"); return true;
+  }
+  function talentSchritt(dt) {
+    TA.kraft = Math.max(0, TA.kraft - dt); TA.magnet = Math.max(0, TA.magnet - dt); if (S.y <= 0) TA.sprung = false;
+    if (TL.hat("wind") && (TA.wind += dt) >= 25) { TA.wind = 0; TA.magnet = Math.max(TA.magnet, 4); }
+  }
+  // Holt ein Talent diesen eben verpassten Stern noch? Wer ihn selbst erwischt, bekommt immer auch die Punkte
+  const talentHolt = (st, vor) => {
+    if (vor > -.85 || vor < -3) return false;
+    if (TA.magnet > 0 && B.magnet <= 0) return true;
+    const n = TL.hat("griff"), d = Math.abs(Math.round(S.x / SPUR) - st.spur); return n > 0 && d <= n - 1;
+  };
 
   // ---------- Bestenliste ----------
   const ERLAUBT = /^[A-Za-zÄÖÜäöüßÀ-ÿ0-9 ._-]+$/;
@@ -1500,7 +1531,7 @@ if (rahmen) {
     if (R.anjaPhase || (A.nah && A.abstand < 7)) { verlieren(`${JAGD()} hat dich erwischt!${h.art === "hoch" ? " Hier hilft Ducken." : h.art === "niedrig" ? " Hier hilft Springen." : ""}`, "anja"); return; }
     S.stolper = .5; tempo = Math.max(START_TEMPO, tempo * .85); GE.sternchen = 1.3; FS.stolpern();
     wackeln = .35; T.stolpern(); if (navigator.vibrate) navigator.vibrate(40);
-    anjaKommt(6);
+    anjaKommt(6 - TL.hat("ruhe"));
   }
   const BOOSTER_FUNKEN = { schild: "#6ec6ff", schubs: "#ff7aa2", magnet: "#ff6b6b", doppelt: "#c58cff", frost: "#7fd4ff" };
   // Booster in Luft und Wasser: Schild am häufigsten (Schubsen geht nur zu Fuß)
@@ -1508,8 +1539,8 @@ if (rahmen) {
   function boosterNehmen(typ) {
     R.booster++; T.booster();
     if (typ === "frost") { meldung("Glatteis-Booster!", `${RN.g ? RN.g.name : "Dein Gegner"} rutscht jetzt`); if (rennModul) rennModul.streich("frost"); }
-    else if (typ === "schild") { B.schild = 7; meldung("Schutzschild!", "7 Sekunden unverwundbar"); }
-    else if (typ === "magnet") { B.magnet = 8; meldung("Sterne-Magnet!", "Alle Sterne fliegen zu dir"); }
+    else if (typ === "schild") { B.schild = 7 + TL.hat("schild"); meldung("Schutzschild!", `${B.schild} Sekunden unverwundbar`); }
+    else if (typ === "magnet") { B.magnet = 8; if (!FL.an && TL.hat("magnet")) TA.magnet = 8 + 2 * TL.hat("magnet"); meldung("Sterne-Magnet!", "Alle Sterne fliegen zu dir"); }
     else if (typ === "doppelt") { B.doppelt = 10; meldung("Doppelte Punkte!", "10 Sekunden lang alles ×2"); }
     else if (!B.schubs) { B.schubs = { t: 0, umfallen: 0, getroffen: false }; A.nah = true; A.zeit = 99; meldung("Schubs-Booster!", `Hol sie dir, ${NAME()}!`); }
   }
@@ -1592,7 +1623,7 @@ if (rahmen) {
     hudChip("sterne", "stern", ab ? null : sternZahl.toLocaleString("de-DE"));
     hudChip("kombo", "feuer", !ab && komboFaktor() > 1 ? `×${komboFaktor()}` : null);
     hudChip("tempo", "schlitten", !ab && FL.an && FL.art === "schlitten" ? `${tempoKmh()} km/h` : null);   // die Zeit steht neben dem Zielbalken
-    hudZeit("magnet", "magnet", ab ? 0 : B.magnet); hudZeit("doppelt", "doppelt", ab ? 0 : B.doppelt); hudZeit("schild", "schild", ab ? 0 : B.schild);
+    hudZeit("magnet", "magnet", ab ? 0 : FL.an ? B.magnet : Math.max(B.magnet, TA.magnet)); hudZeit("doppelt", "doppelt", ab ? 0 : B.doppelt); hudZeit("schild", "schild", ab ? 0 : B.schild);
     const jagt = !ab && A.nah && !B.schubs && !FL.an;    // so lange ist ein Stolperer das Ende
     hudChip("jagd", "", jagt ? R.anjaPhase ? `${JAGD()}!` : `${JAGD()} ${Math.max(1, Math.ceil(A.zeit))}` : null);
     hudChip("ruhe", "", !ab && B.ruhe > 0 ? `Ruhe ${Math.ceil(B.ruhe)}` : null);
@@ -1653,6 +1684,7 @@ if (rahmen) {
     tempoPruefen();
     const v = tempo * tempoFaktor() * (S.stolper > 0 ? .6 : 1) * (B.langsam > 0 ? .5 : 1);
     for (const k of ["schild", "ruhe", "magnet", "doppelt", "langsam", "halb"]) B[k] = Math.max(0, B[k] - dt);
+    talentSchritt(dt);
     const faktor = (B.doppelt > 0 ? 2 : 1) * (B.halb > 0 ? .5 : 1);
     const unverwundbar = B.schild > 0 || !!B.schubs || FL.abflug > 0 || FL.rueck > 0;
     S.s += v * dt; strecke += v * dt; punkte += v * dt * faktor;
@@ -1670,6 +1702,7 @@ if (rahmen) {
     let ab = abschnitte.find(a => a.nr === S.idx);
     if (FL.abflug && !S.abbiegen && ab.L - S.s < ECKE) S.abbiegen = ab.dreh;   // während der Blende biegt sie von selbst ab
     if (B.schild > 0 && !S.abbiegen && S.s >= ab.L - .2) S.abbiegen = ab.dreh;   // mit Schutzschild biegt sie an der Ecke von selbst ab, statt ins Gebüsch zu laufen
+    else if (!S.abbiegen && S.s >= ab.L + .6 && TA.kurven < TL.hat("kurve")) { S.abbiegen = ab.dreh; TA.kurven++; meldung("Kurvenblick!", `Noch ${TL.hat("kurve") - TA.kurven}-mal in dieser Runde`); }
     if (S.abbiegen && S.s >= ab.L - .2) {             // an der Ecke: in den nächsten Abschnitt wechseln
       const weiter = abschnitte.find(a => a.nr === S.idx + 1);
       S.s = Math.max(0, S.s - ab.L); S.idx++; S.abbiegen = 0; ab = weiter;
@@ -1730,13 +1763,16 @@ if (rahmen) {
         h.getroffen = true; stolpern(h); if (zustand !== "laeuft") return;
         meldung("Huch, Zusammenstoß!", "„Hast du meine Schlüssel gesehen?“"); continue;
       }
+      if (h.art === "block" && S.y > 1.2 && TL.hat("flieger")) continue;   // mit dem Doppelsprung darüber hinweg
       if (h.art === "block") { h.getroffen = true; verlieren(h.typ === "heuballen" ? "Uff, ein Heuballen! Weich ihm aus." : "Bumm, Bauklötze! Wechsel die Spur.", "kloetze"); return; }
       const trifft = h.art === "hoch" ? S.duck <= 0 : S.y < h.hoehe;
       if (trifft) { h.getroffen = true; stolpern(h); if (zustand !== "laeuft") return; }
     }
     // Sterne: hohe Sterne gibt es nur im Sprung, mit Magnet fliegen alle Sterne vor einem heran
     const einsammeln = (st) => {
-      st.weg = true; sternZahl++; punkte += 10 * faktor * kombo(); FS.nimm(st);   // das Törtchen fliegt noch kurz zur Figur
+      st.weg = true; sternZahl++; if (!AB.an && Math.random() < .05 * TL.hat("glueck")) sternZahl++;
+      if (!st.talent) punkte += 10 * faktor * kombo();
+      FS.nimm(st);   // das Törtchen fliegt noch kurz zur Figur
       T.stern(sternZahl, R.kombo); GE.freude = .35; hud.classList.remove("hupf"); void hud.offsetWidth; hud.classList.add("hupf");
     };
     const kopfPunkt = spieler.gruppe.position;
@@ -1749,6 +1785,7 @@ if (rahmen) {
       if (st.nr !== S.idx) continue;
       const vor = st.s - S.s;
       if (B.magnet > 0 && vor > -.5 && vor < 9) { if (vor < 1.2) einsammeln(st); else st.zieht = true; continue; }
+      if (talentHolt(st, vor)) { st.zieht = st.talent = true; continue; }
       if (Math.abs(vor) > .8 || Math.round(S.x / SPUR) !== st.spur) continue;
       if (Math.abs(S.y + .9 - (st.h || .9)) > 1) continue;
       einsammeln(st);
@@ -4034,7 +4071,7 @@ if (rahmen) {
     rekord = Math.max(rekord, +s.rekord || 0); erfahrung = +s.erfahrung || 0; if (Array.isArray(s.aufgaben)) erledigt = [...s.aufgaben]; tutorialFertig = tutorialFertig || !!s.tutorial;
     if (AB.karte) AB.m.zeigen();
     if (zustand === "laeuft" || zustand === "pause") return;   // die Anzeigen im Menü kommen am Rundenende von selbst
-    aufgabenZeigen(); stufeZeigen(erfahrung); figurKnoepfeZeigen(); dorfMarke();
+    aufgabenZeigen(); stufeZeigen(erfahrung); figurKnoepfeZeigen(); dorfMarke(); TL.zeigen();
   }, () => !DO.an);                                     // im Dorf nicht, dort wird gerade gebaut
   if (dorfKnopf) { dorfKnopf.hidden = false; dorfMarke(); dorfKnopf.addEventListener("click", dorfAuf); }
 
@@ -4243,6 +4280,7 @@ if (rahmen) {
     FL.ab = Math.floor(punkte) + bisNaechste;      // gezählt werden die zu Fuß gesammelten Punkte
     const FOLGE = ["folie", "luft", "pfeile", "wasser", "duell", "buero", "pulli", "turm", "wolken", "wind"];
     FL.naechsteArt = FOLGE[(FOLGE.indexOf(FL.art) + 1) % FOLGE.length];
+    if (TL.hat("landung")) B.schild = Math.max(B.schild, 1 + 2 * TL.hat("landung"));
     FL.rueck = .001; if (ergebnis) FL.gelandet = R.zeit; blende.style.opacity = 1;
     T.welt(); T.musik(zoneMusik());
     meldung(ergebnis || "Weiter geht's!",   // nach Flug, Boot und Schlitten steht hier gleich das Ergebnis

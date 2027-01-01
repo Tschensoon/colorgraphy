@@ -356,7 +356,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lauf-knoepfe:has(.lauf-dorf-knopf[hidden]) .lauf-abenteuer-knopf { grid-column: 1 / -1; }
 .lauf-leiste { position: absolute; bottom: calc(100% + 8px); left: 7px; display: flex; flex-direction: column; gap: 8px; }
 .lauf-leiste.rechts { left: auto; right: 7px; }
-.lauf-rahmen .lauf-chat-knopf.neu::after { content: ""; position: absolute; top: -5px; right: 5px; width: 18px; height: 18px; border: 2.5px solid var(--tinte); border-radius: 50%; background: #ff4a66; }
+.lauf-rahmen :is(.lauf-chat-knopf, .lauf-talente-knopf).neu::after { content: ""; position: absolute; top: -5px; right: 5px; width: 18px; height: 18px; border: 2.5px solid var(--tinte); border-radius: 50%; background: #ff4a66; }
 @media (prefers-reduced-motion: no-preference) {
   .lauf-overlay:not(.ergebnis) .lauf-leiste { animation: leiste-rein .5s .35s cubic-bezier(.3, 1.4, .5, 1) backwards; }
   .lauf-overlay:not(.ergebnis) .lauf-leiste.rechts { --her: 90px; }
@@ -443,7 +443,9 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* ---------- Anpassung an die Bildgröße: nichts wird gescrollt, was keinen Platz hat, entfällt ---------- */
 .lauf-overlay:not(.neuling) :is(.lauf-anleitung, .lauf-tipp), .lauf-overlay.neuling .lauf-aufgaben { display: none; }
-@container (max-width: 350px) { .lauf-overlay.ergebnis .lauf-knoepfe { margin-inline: -7px; } .lauf-overlay.ergebnis .lauf-knoepfe > .pill { flex-basis: calc(100% - 14px); margin-inline: 7px; } .fs-ep { display: none; } .lauf-overlay.ergebnis .fs-zeile b { font-size: .74rem; } }
+@container (max-width: 391px) { .lauf-overlay.ergebnis .lauf-knoepfe { margin-inline: -7px; } .lauf-overlay.ergebnis .lauf-knoepfe > .pill { flex-basis: calc(100% - 14px); margin-inline: 7px; } }
+@container (max-width: 366px) { .lauf-overlay.ergebnis .lauf-talente-knopf { display: none; } }   /* acht Kacheln brauchen 352 px */
+@container (max-width: 350px) { .fs-ep { display: none; } .lauf-overlay.ergebnis .fs-zeile b { font-size: .74rem; } }
 @container (max-aspect-ratio: 5 / 4) and (max-height: 720px) {
   .lauf-aufgaben li + li, .lauf-tipp { display: none; }   /* wenig Höhe: nur die erste Aufgabe */
   .lauf-info { padding: .5rem 1rem .8rem; }
@@ -553,6 +555,44 @@ body.spiel-offen .seiten-schnee { display: none; }
 .wahl-karte[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px #f5507f, 0 5px 8px rgb(var(--tinte-rgb) / .45); }
 .wahl-karte[aria-pressed="true"] .wk-text { background: linear-gradient(#f7667a, #cf2f59); color: #fff; }
 .lauf-shop .pill:disabled .sy { filter: grayscale(.6); }
+
+/* ---------- Talentbaum: drei Äste, unten das gewählte Talent ---------- */
+.lauf-talente .ta-bank { display: flex; align-items: center; gap: .2rem; margin: 0; padding: .05rem .7rem .05rem .3rem; border: 2.5px solid var(--tinte); border-radius: 99px; background: rgb(var(--tinte-rgb) / .82); color: #ffe07a; font-weight: 800; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.ta-bank .sy { font-size: 1.5rem; }
+.ta-baum { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+.ta-ast { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+.ta-ast > b { margin-bottom: -8px; font-size: .95rem; font-weight: 800; }
+.ta-knoten { position: relative; display: grid; place-items: center; width: 62px; height: 62px; padding: 0 0 7px; border: 3px solid var(--tinte); border-radius: 20px; background: linear-gradient(#bfe9f7, #8cc7ee); box-shadow: inset 0 2px 0 rgb(255 255 255 / .75), 0 3px 0 var(--tinte); cursor: pointer; touch-action: manipulation; }
+.ta-knoten > .sy { font-size: 42px; }
+.ta-knoten + .ta-knoten::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: calc(100% + 3px); width: 8px; height: 15px; margin-left: -4px; box-sizing: border-box; border: solid var(--tinte); border-width: 0 2px; background: #b9b3cc; }
+.ta-knoten.hat + .ta-knoten::before { background: #83cf62; }
+.ta-knoten.hat { background: linear-gradient(#ffeeb4, #ffc969); }
+.ta-knoten.voll { background: linear-gradient(#cdf394, #83cf62); }
+.ta-knoten.zu { background: linear-gradient(#d9d5e4, #b9b3cc); } .ta-knoten.zu > .sy { filter: grayscale(.85); opacity: .55; }
+.ta-knoten.meister { border-radius: 50%; }
+.ta-knoten.meister.voll:not(.aktiv) { background: linear-gradient(#ffeeb4, #ffc969); }
+.ta-stufen { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px 4px; border-radius: 99px; background: var(--tinte); }
+.ta-stufen i { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .28); } .ta-stufen i.an { background: #ffd45c; }
+.ta-knoten[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px #f5507f, 0 5px 8px rgb(var(--tinte-rgb) / .45); }
+.ta-knoten:active { transform: translateY(2px); }
+.ta-info { position: relative; display: flex; flex-direction: column; justify-content: center; gap: .15rem; width: 100%; min-height: 5.6rem; }
+.ta-info p { margin: 0; font-size: .92rem; font-weight: 600; line-height: 1.25; text-wrap: balance; } .ta-info .ta-hinweis { font-size: .8rem; color: var(--leise); } .ta-info p:empty { display: none; }
+.ta-name { font-size: 1.1rem; font-weight: 800; }
+.lauf-rahmen .ta-haupt { width: 100%; min-height: 54px; font-size: 1.15rem; } .ta-haupt .sy { font-size: 1.4em; margin: -.3em 0; }
+@media (prefers-reduced-motion: no-preference) { .ta-knoten.frisch { animation: ta-frisch .5s cubic-bezier(.3, 1.5, .5, 1); } }
+@keyframes ta-frisch { 30% { transform: scale(1.28); } }
+@container (max-height: 640px) {
+  .lauf-talente .blatt { gap: .4rem; padding: .9rem .8rem 1rem; }
+  .ta-knoten { width: 50px; height: 50px; border-radius: 16px; } .ta-knoten > .sy { font-size: 33px; } .ta-ast { gap: 13px; } .ta-knoten + .ta-knoten::before { height: 13px; }
+  .ta-info { min-height: 4.9rem; } .ta-info p { font-size: .84rem; } .ta-info .ta-hinweis { font-size: .75rem; } .lauf-rahmen .ta-haupt { min-height: 46px; }
+}
+/* Handy quer: Baum links, Erklärung rechts */
+@container (min-aspect-ratio: 5 / 4) and (max-height: 560px) {
+  .lauf-talente .blatt { width: min(100%, 42rem); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 1rem; justify-items: center; }
+  .lauf-talente .blatt > .band { grid-column: 1 / -1; } .ta-baum { grid-row: 2 / 5; } .lauf-talente .ta-bank { grid-column: 2; grid-row: 2; align-self: start; } .ta-info { grid-column: 2; grid-row: 3; } .lauf-rahmen .ta-haupt { grid-column: 2; grid-row: 4; }
+  .lauf-talente .blatt { grid-template-rows: auto auto 1fr auto; }
+  .ta-knoten { width: 46px; height: 46px; } .ta-knoten > .sy { font-size: 30px; } .ta-ast { gap: 12px; } .ta-knoten + .ta-knoten::before { height: 12px; }
+}
 
 /* ---------- Bestenliste, Wettrennen, Chat: eine Tafel in der Mitte ---------- */
 .blatt { box-sizing: border-box; width: min(100%, 27rem); max-height: calc(100% - 1.4rem); margin-top: 1.2rem; display: flex; flex-direction: column; align-items: center; gap: .65rem; padding: 1.1rem 1.1rem 1.4rem; text-align: center; }
