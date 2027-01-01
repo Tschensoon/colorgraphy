@@ -28,7 +28,7 @@ const setzen = (k, v) => { try { if (v === undefined) localStorage.removeItem(k)
 
 // Schutz gegen automatische Anmeldeversuche: Cloudflare Turnstile. Der Websiteschlüssel ist öffentlich, leer = abgeschaltet.
 // Reihenfolge: erst diese Fassung mit Schlüssel online, dann in Supabase „Enable CAPTCHA protection“ einschalten, sonst kommt niemand mehr herein.
-const CAPTCHA = "";
+const CAPTCHA = "0x4AAAAAAHM_rcUPbLO7ZbJb";
 let pruefung = null;
 const pruefungLaden = () => pruefung || (pruefung = new Promise((ok, nein) => {
   const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
