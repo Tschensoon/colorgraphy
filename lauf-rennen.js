@@ -11,7 +11,8 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
   const chatListe = $(".lr-chat"), chatText = $(".lr-chat-text"), bereitKnopf = $(".lr-bereit");
   const nameFeld = $(".lr-name"), codeFeld = $(".lr-code"), status = $(".lr-status");
   let ws = null, ref = 0, joinRef = null, verbunden = false, herz = null, takt = null, wache = null, hallo = null, zaehler = null;
-  let kanal = "", code = "", rolle = "", er = null, laeuft = false, zuletzt = 0, bereitFn = null, neuTimer = null, versuche = 0;
+  const fremdName = (v) => { const n = String(v || "Gast").slice(0, 16); return verboten(n) ? "Gast" : n; };
+  let kanal = "", code = "", rolle = "", er = null, laeuft = false, zuletzt = 0, bereitFn = null, neuTimer = null, versuche = 0, erIdx = 0, erIdxZeit = 0;
   let imRaum = false, ichBereit = false, erBereit = false, raumTakt = null, erZuletzt = 0, erWill = false, erFort = false;
   const siege = { ich: 0, er: 0, runden: 0 };
   const standZeile = document.createElement("p"); standZeile.className = "lr-info lr-raum-stand"; standZeile.hidden = true;
@@ -81,12 +82,12 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
     if (art === "hallo" && rolle === "gastgeber") {
       if (er && er.id !== p.id) return rufen("voll", { an: p.id });
       if (zaehler || laeuft) return;
-      if (!er) er = { id: p.id, name: String(p.name || "Gast").slice(0, 16) };
+      if (!er) er = { id: p.id, name: fremdName(p.name) };
       rufen("drin", { an: er.id, name: name() || "Gast" });     // bei wiederholtem „hallo“ noch einmal, falls die Antwort verloren ging
       if (!imRaum) raumAuf();
     } else if (art === "drin" && rolle === "gast" && p.an === ich && !imRaum && !zaehler && !laeuft) {
       clearInterval(hallo); hallo = null;
-      er = { id: "", name: String(p.name || "Gast").slice(0, 16) };
+      er = { id: "", name: fremdName(p.name) };
       raumAuf();
     } else if (art === "status" && imRaum && er && p.id !== ich && (rolle === "gast" || p.id === er.id)) {
       erZuletzt = Date.now(); erBereit = !!p.bereit; if (p.name) er.name = String(p.name).slice(0, 16);
@@ -103,8 +104,11 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
     else if (art === "emoji" && (laeuft || imRaum) && er) emoji(p.e | 0);
     else if (art === "streich" && laeuft && er) streich(String(p.art || ""));
     else if (art === "pos" && laeuft && er) {
-      zuletzt = Date.now();
-      gegner({ name: er.name, m: +p.m || 0, p: +p.p || 0, z: p.z === "aus" ? "aus" : "laeuft", f: String(p.f || "").slice(0, 16), idx: p.idx | 0, s: +p.s || 0, x: +p.x || 0, y: +p.y || 0 });
+      // Werte kommen vom fremden Gerät: ein riesiger Abschnitt ließe beim Zuschauen die Strecke bis dorthin bauen und das Spiel einfrieren
+      const jetzt = Date.now(), zahl = (v, hoch, tief = 0) => Number.isFinite(+v) ? Math.min(hoch, Math.max(tief, +v)) : 0, idx = Math.floor(zahl(p.idx, 1e5));
+      if (idx > erIdx + 20 + (jetzt - erIdxZeit) / 500) return;
+      erIdx = idx; erIdxZeit = zuletzt = jetzt;
+      gegner({ name: er.name, m: zahl(p.m, 1e6), p: zahl(p.p, 1e7), z: p.z === "aus" ? "aus" : "laeuft", f: String(p.f || "").slice(0, 16), idx, s: zahl(p.s, 200, -50), x: zahl(p.x, 50, -50), y: zahl(p.y, 50, -50) });
     }
   }
 
@@ -180,7 +184,7 @@ export function rennenStarten({ db, feld, knopf, nameFehler, verboten, vorbereit
       if (n > 0) { zahl.textContent = n; return; }
       clearInterval(zaehler); zaehler = null;
       feld.hidden = true; zeigen(teilStart); vergessen();
-      laeuft = true; zuletzt = Date.now();
+      laeuft = true; zuletzt = erIdxZeit = Date.now(); erIdx = 0;
       chatListe.replaceChildren();
       los(seed, er.name);
       takt = setInterval(() => { rufen("pos", stand()); revanchePruefen(); }, 250);

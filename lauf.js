@@ -37,7 +37,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=8")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=9")).kontoStarten({ db: DB, rahmen });
   vorausHolen();
   await KONTO.bereit();
   const UE = await (await import("./studio-uebergang.js?v=1")).uebergang({ rahmen });   // Ladebild, Blende, Titelkarte, Walze
@@ -1423,7 +1423,7 @@ if (rahmen) {
         : `Du: ${RN.m} m · ${g.name} läuft noch: ${g.m} m`);
     }
   }
-  import("./lauf-rennen.js?v=8").then(m => {
+  import("./lauf-rennen.js?v=9").then(m => {
     rennModul = m.rennenStarten({ db: DB, feld: rennFeld, knopf: rennKnopf, verboten: (t) => SPERRE.some(w => t.toLowerCase().replace(/[ ._-]/g, "").includes(w)), vorbereiten: () => { if (kannWebGL) laden(); }, los: rennenLos, stand: rennenStand, gegner: rennenGegner, emoji: () => {}, streich: rennenStreich, weg: rennenGegnerWeg,
       nameFehler: (n) => n.length > 16 || !ERLAUBT.test(n) ? "Bitte nur Buchstaben, Zahlen, Leerzeichen, Punkt und Bindestrich." : SPERRE.some(w => n.toLowerCase().replace(/[ ._-]/g, "").includes(w)) ? "Bitte einen anderen Namen wählen." : "" });
     const code = new URLSearchParams(location.search).get("rennen");     // Einladungslink: Lobby gleich mit dem Code öffnen
@@ -1433,7 +1433,7 @@ if (rahmen) {
   // Chat: verbindet sich gleich beim Öffnen der Seite, damit man sieht, wer online ist und ob es Neues gibt
   const chatFeld = $(".lauf-chat"), chatKnopf = $(".lauf-chat-knopf");
   let chat = null;
-  import("./lauf-chat.js?v=6").then(m => { chat = m.chatStarten({ db: DB, feld: chatFeld, knopf: chatKnopf }); }).catch(() => { chatKnopf.hidden = true; });
+  import("./lauf-chat.js?v=7").then(m => { chat = m.chatStarten({ db: DB, feld: chatFeld, knopf: chatKnopf, verboten: (t) => t.toLowerCase().split(/\s+/).some(x => { x = x.replace(/[._-]/g, ""); return SPERRE.some(w => x.includes(w)); }) }); }).catch(() => { chatKnopf.hidden = true; });
   chatKnopf.addEventListener("click", () => { if (chat) chat.oeffnen(); });
   $(".lc-x").addEventListener("click", () => { if (chat) chat.schliessen(); else chatFeld.hidden = true; });
   // Freier Platz für die Figur: KH = Höhe der Karte unten, logoTief = Unterkante von Schriftzug oder Schild (beides in % des Bilds), im Ergebnis gibt es keinen Schriftzug

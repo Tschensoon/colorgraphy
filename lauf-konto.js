@@ -26,6 +26,16 @@ function nameFehler(n) {
 const lesen = (k) => { try { const x = localStorage.getItem(k); return x === null ? undefined : JSON.parse(x); } catch (e) { return undefined; } };
 const setzen = (k, v) => { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
+// Schutz gegen automatische Anmeldeversuche: Cloudflare Turnstile. Der Websiteschlüssel ist öffentlich, leer = abgeschaltet.
+// Reihenfolge: erst diese Fassung mit Schlüssel online, dann in Supabase „Enable CAPTCHA protection“ einschalten, sonst kommt niemand mehr herein.
+const CAPTCHA = "";
+let pruefung = null;
+const pruefungLaden = () => pruefung || (pruefung = new Promise((ok, nein) => {
+  const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true;
+  s.onload = () => ok(window.turnstile); s.onerror = () => { pruefung = null; s.remove(); nein(new Error("Prüfung lädt nicht")); };
+  document.head.append(s);
+}));
+
 export function kontoStarten({ db, rahmen }) {
   let sitzung = lesen(SITZUNG) || null, offen = false, timer = null, laeuft = null, geprueft = 0, reihe = Promise.resolve(), neuMelden = null, darfNeu = () => true;
 
@@ -144,7 +154,7 @@ export function kontoStarten({ db, rahmen }) {
   function hochladen() { if (!sitzung) return Promise.resolve(); const p = reihe.then(() => sitzung && abgleichen()); reihe = p.catch(() => {}); return p; }
   // Beim Verlassen der Seite bleibt keine Zeit zum Nachsehen. Ist das letzte Nachsehen lange her, wartet der Stand auf dem Gerät bis zum nächsten Besuch, statt etwas zu überschreiben.
   function nochSchnell() {
-    if (!offen || !sitzung || Date.now() - geprueft > 900000) return;
+    if (!offen || !sitzung || !meins() || Date.now() - geprueft > 900000) return;
     const s = mitAhnen(lokalerStand()); setzen(GESENDET, [s, ...gesendete().filter((g) => g.zeit !== s.zeit)].slice(0, 4));
     try { fetch(`${db.url}/rest/v1/rpc/stand_speichern`, { method: "POST", keepalive: true, headers: { apikey: db.key, Authorization: `Bearer ${sitzung.at}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_stand: s }) }).catch(() => {}); } catch (e) {}
   }
@@ -153,6 +163,9 @@ export function kontoStarten({ db, rahmen }) {
     clearTimeout(timer); timer = setTimeout(() => hochladen().catch(() => {}), 2500);
   }
   const nachsehen = () => { hochladen().catch(() => {}); };
+  // In einem anderen Tab hat sich jemand anderes an- oder abgemeldet: Dieser Tab darf dessen Stand weder überschreiben noch an das alte Konto schicken.
+  const meins = () => { const g = lesen(GEHOERT); return !sitzung || g === sitzung.id || (!g && !geprueft); };
+  addEventListener("storage", (e) => { if (e.key === GEHOERT && sitzung && !meins()) { clearTimeout(timer); offen = false; sitzung = null; location.reload(); } });
   addEventListener("pagehide", nochSchnell);
   addEventListener("pageshow", (e) => { if (e.persisted) nachsehen(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) nochSchnell(); else if (geprueft) nachsehen(); });
@@ -169,6 +182,7 @@ export function kontoStarten({ db, rahmen }) {
         <label>Benutzername<input name="name" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next" required></label>
         <div class="lk-pw"><label>Passwort<input name="pw" type="password" minlength="6" autocomplete="new-password" enterkeyhint="next" required></label><button type="button" class="lk-zeigen" aria-pressed="false">zeigen</button></div>
         <label class="lk-nur-neu">Passwort wiederholen<input name="pw2" type="password" autocomplete="new-password" enterkeyhint="go"></label>
+        <div class="lk-pruefung"></div>
         <p class="lk-meldung" role="status"></p>
         <button type="submit" class="pill lk-los">Konto anlegen</button>
         <p class="lk-klein lk-nur-neu">Der Name gilt für immer und steht auch in der Bestenliste. Passwort gut merken: Zurücksetzen geht nur über den Betreiber (<a href="impressum.html">Impressum</a>). <a href="datenschutz.html#konten">Datenschutz</a></p>
@@ -196,6 +210,25 @@ export function kontoStarten({ db, rahmen }) {
       }
       for (const b of tor.querySelectorAll(".lk-reiter button")) b.addEventListener("click", () => { hinweis = ""; artSetzen(b.dataset.art); });
       artSetzen(art);
+      // Die Prüfung läuft unsichtbar mit und zeigt sich nur, wenn Cloudflare unsicher ist. Jede Marke gilt für einen Versuch.
+      let marke = "", wid = null, marken = [], amZug = false, baut = null;
+      const neueMarke = (m) => { marke = m; for (const w of marken.splice(0)) w(); };
+      const pruefungBauen = () => baut || (baut = pruefungLaden().then((T) => { if (tor.isConnected && wid === null) wid = T.render(tor.querySelector(".lk-pruefung"), { sitekey: CAPTCHA, appearance: "interaction-only", size: tor.querySelector(".lk-karte").clientWidth < 340 ? "compact" : "flexible", theme: "light", language: "de",
+        callback: (m) => { amZug = false; neueMarke(m); }, "expired-callback": () => { marke = ""; },
+        "error-callback": (c) => { amZug = false; marke = ""; if (/^[14]/.test(c)) neueMarke(""); return true; },   // 1…/4…: falsch eingerichtet, alles andere versucht Turnstile selbst nochmal
+        "timeout-callback": () => { amZug = false; }, "unsupported-callback": () => neueMarke(""),
+        "before-interactive-callback": () => { amZug = true; if (los.disabled) meldung.textContent = BITTE; } }); })
+        .catch(() => { neueMarke(""); }).finally(() => { baut = null; }));
+      const BITTE = "Bitte bestätige kurz, dass du ein Mensch bist.";
+      if (CAPTCHA) pruefungBauen();
+      const markeHolen = async () => {
+        if (!CAPTCHA) return {};
+        if (!marke) {
+          const da = new Promise((r) => marken.push(r)); if (wid === null) pruefungBauen(); if (amZug) meldung.textContent = BITTE;
+          await Promise.race([da, (async () => { let n = 0; while (n < 20) { await new Promise((r) => setTimeout(r, 1000)); if (!amZug) n++; } })()]);
+        }
+        const m = marke; marke = ""; return m ? { gotrue_meta_security: { captcha_token: m } } : {};
+      };
       if (lesen(KNAME)) f.name.value = lesen(KNAME);
       f.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -205,20 +238,22 @@ export function kontoStarten({ db, rahmen }) {
         if (art === "neu" && pw !== f.pw2.value) { fehler("Die beiden Passwörter sind nicht gleich."); f.pw2.focus(); return; }
         los.disabled = true; fehler(""); meldung.textContent = art === "neu" ? "Konto wird angelegt …" : "Anmelden …";
         try {
-          const email = kennung(name) + DOMAIN;
-          const j = art === "neu" ? await auth("signup", { email, password: pw, data: { name } }) : await auth("token?grant_type=password", { email, password: pw });
+          const email = kennung(name) + DOMAIN, neu = art === "neu", schutz = await markeHolen();
+          const j = neu ? await auth("signup", { email, password: pw, data: { name }, ...schutz }) : await auth("token?grant_type=password", { email, password: pw, ...schutz });
           sitzungMerken(j, name);
           await hochladen();
+          if (wid !== null) { window.turnstile.remove(wid); wid = null; }
           tor.remove(); fertig();
         } catch (err) {
           const c = String(err.code || ""), m = String(err.message || "");
           fehler(c === "user_already_exists" || /already registered/i.test(m) ? "Diesen Namen gibt es schon. Bitte einen anderen wählen oder anmelden."
             : c === "invalid_credentials" || /invalid login/i.test(m) ? "Name oder Passwort stimmt nicht."
+            : c === "captcha_failed" ? "Die Sicherheitsprüfung hat nicht geklappt. Bitte nochmal versuchen, notfalls ohne Werbeblocker."
             : c === "weak_password" ? "Das Passwort ist zu schwach. Bitte ein längeres wählen."
             : err.status === 429 ? "Zu viele Versuche. Bitte in ein paar Minuten nochmal."
             : /database error/i.test(m) ? "Dieser Name ist nicht erlaubt. Bitte einen anderen wählen."
             : err instanceof TypeError ? "Keine Verbindung. Bist du online?" : "Hat nicht geklappt: " + m);
-        } finally { los.disabled = false; }
+        } finally { los.disabled = false; amZug = false; if (wid !== null) { marke = ""; window.turnstile.reset(wid); } }
       });
     });
   }

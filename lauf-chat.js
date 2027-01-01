@@ -2,15 +2,15 @@
 // Läuft über den Realtime-Kanal von Supabase (Broadcast für Nachrichten, Presence für „wer ist online“).
 // Nachrichten liegen außerdem 30 Tage in der Tabelle chat_nachrichten bei Supabase; beim Öffnen werden die letzten 100 geladen.
 import { setze } from "./symbole/symbole.js?v=1";
-export function chatStarten({ db, feld, knopf }) {
+export function chatStarten({ db, feld, knopf, verboten = () => false }) {
   const test = new URLSearchParams(location.search).get("chatkanal");
   const kanal = "realtime:froebel-chat" + (test ? "-" + test.replace(/[^a-z0-9]/gi, "").slice(0, 12) : "");
   const ich = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const $ = (s) => feld.querySelector(s);
   const liste = $(".chat-liste"), form = $(".chat-form"), eingabe = $(".chat-text"), nameFeld = $(".chat-name"), online = $(".chat-online"), status = $(".chat-status");
   const senden = form.querySelector("button");
-  let ws = null, ref = 0, joinRef = null, verbunden = false, takt = null, warte = 1000, ungelesen = 0, zuletzt = 0, offen = false;
-  const nachrichten = [], gesehen = new Set(), verlaufTimer = new Map();
+  let ws = null, ref = 0, joinRef = null, verbunden = false, takt = null, warte = 1000, ungelesen = 0, zuletzt = 0, offen = false, warDa = false;
+  const nachrichten = [], gesehen = new Set();
   let leute = {};
   try { nameFeld.value = localStorage.getItem("froebelinchen-name") || ""; } catch (e) {}
   try { const k = localStorage.getItem("froebelinchen-konto-name"); if (k) { nameFeld.value = JSON.parse(k); nameFeld.readOnly = true; nameFeld.closest("label").hidden = true; } } catch (e) {}
@@ -40,7 +40,7 @@ export function chatStarten({ db, feld, knopf }) {
   function empfangen(m) {
     if (m.topic !== kanal) return;
     if (m.event === "phx_reply" && m.ref === joinRef) {
-      if (m.payload && m.payload.status === "ok") { verbunden = true; warte = 1000; anmelden(); rufen("verlauf-bitte", { von: ich }); }
+      if (m.payload && m.payload.status === "ok") { verbunden = true; warte = 1000; anmelden(); if (warDa) laden(); warDa = true; }
       zeigen(); return;
     }
     if (m.event === "presence_state") { leute = { ...m.payload }; zeigen(); return; }
@@ -51,19 +51,14 @@ export function chatStarten({ db, feld, knopf }) {
     if (m.event !== "broadcast" || !m.payload) return;
     const art = m.payload.event, p = m.payload.payload || {};
     if (art === "nachricht") dazu(p, true);
-    else if (art === "verlauf-bitte" && p.von && p.von !== ich && nachrichten.length) {
-      // Wer zuerst antwortet, schickt den Verlauf; die anderen lassen es dann
-      clearTimeout(verlaufTimer.get(p.von));
-      verlaufTimer.set(p.von, setTimeout(() => { verlaufTimer.delete(p.von); rufen("verlauf", { an: p.von, liste: nachrichten.slice(-40) }); }, 150 + Math.random() * 900));
-    } else if (art === "verlauf") {
-      if (p.an === ich && Array.isArray(p.liste)) p.liste.forEach(n => dazu(n, false));
-      else { clearTimeout(verlaufTimer.get(p.an)); verlaufTimer.delete(p.an); }
-    }
   }
 
   function dazu(n, neu) {
-    if (!n || typeof n.text !== "string" || typeof n.id !== "string" || gesehen.has(n.id)) return;
-    const eintrag = { id: n.id.slice(0, 40), von: String(n.von || "").slice(0, 20), name: String(n.name || "Gast").slice(0, 16), text: n.text.slice(0, 500), zeit: +n.zeit || Date.now() };
+    if (!n || typeof n.text !== "string" || typeof n.id !== "string" || gesehen.has(n.id.slice(0, 40))) return;
+    const jetzt = Date.now(), z = +n.zeit, zeit = z > jetzt - 31 * 864e5 && z < jetzt + 6e4 ? z : jetzt;   // Nachrichten kommen von fremden Geräten: unsinnige Zeiten brachten die Liste zum Absturz
+    const eintrag = { id: n.id.slice(0, 40), von: String(n.von || "").slice(0, 20), name: String(n.name || "Gast").slice(0, 16), text: n.text.slice(0, 500), zeit };
+    if (verboten(eintrag.text)) return;
+    if (verboten(eintrag.name)) eintrag.name = "Gast";
     gesehen.add(eintrag.id); nachrichten.push(eintrag); nachrichten.sort((a, b) => a.zeit - b.zeit);
     if (nachrichten.length > 200) nachrichten.splice(0, nachrichten.length - 200);
     if (neu && eintrag.von !== ich && !offen) ungelesen++;
@@ -85,7 +80,7 @@ export function chatStarten({ db, feld, knopf }) {
   }
 
   function zeigen() {
-    const namen = Object.values(leute).map(l => (l.metas && l.metas[0] && l.metas[0].name) || "Gast");
+    const namen = Object.values(leute).map(l => String((l && l.metas && l.metas[0] && l.metas[0].name) || "Gast").slice(0, 16)).map(n => verboten(n) ? "Gast" : n);
     setze(online, verbunden ? `👥 ${namen.length} online${namen.length ? ": " + namen.slice(0, 8).join(", ") + (namen.length > 8 ? " …" : "") : ""}` : "Verbinde …");
     senden.disabled = !verbunden;
     knopf.querySelector("span").textContent = "Chat" + (ungelesen ? ` (${ungelesen})` : "");
@@ -98,6 +93,7 @@ export function chatStarten({ db, feld, knopf }) {
     status.textContent = "";
     if (!text) return;
     if (!name()) { status.textContent = "Bitte zuerst oben deinen Namen eintragen."; nameFeld.focus(); return; }
+    if (verboten(text)) { status.textContent = "Bitte bleib freundlich."; return; }
     if (!verbunden) { status.textContent = "Gerade keine Verbindung, gleich nochmal versuchen."; return; }
     if (Date.now() - zuletzt < 700) return;
     zuletzt = Date.now();

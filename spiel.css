@@ -793,6 +793,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 .lk-pw { position: relative; }
 .lk-zeigen { position: absolute; top: -.8rem; right: 0; min-height: 44px; padding: 0 .2rem .4rem 1.5rem; border: 0; background: none; font: inherit; font-size: .88rem; font-weight: 600; color: var(--leise); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .lauf-rahmen .lk-los { width: 100%; min-height: 62px; font-size: 1.3rem; }
+.lk-pruefung:empty { display: none; }
 .lk-meldung { margin: 0; font-size: .92rem; font-weight: 700; }
 .lk-meldung.fehler { color: var(--schlecht); }
 .lk-meldung:empty { display: none; }
@@ -808,7 +809,7 @@ body.spiel-offen .seiten-schnee { display: none; }
 }
 @container (min-aspect-ratio: 5 / 4) and (max-height: 560px) {   /* Handy quer: zwei Spalten */
   .lk-karte { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: .45rem 1rem; width: min(100%, 38rem); }
-  .lk-karte > :is(.lauf-titel, .lk-reiter, .lk-text, .lk-meldung, .lk-klein) { grid-column: 1 / -1; } .lk-karte > .lauf-titel { justify-self: center; }
+  .lk-karte > :is(.lauf-titel, .lk-reiter, .lk-text, .lk-pruefung, .lk-meldung, .lk-klein) { grid-column: 1 / -1; } .lk-karte > .lauf-titel { justify-self: center; }
   .lk-klein { font-size: .72rem; }
 }
 .lauf-konto-tor .lk-zu { display: none; position: absolute; z-index: 1; top: calc(var(--so) + 2px); right: 2px; }
