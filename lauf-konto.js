@@ -75,8 +75,10 @@ export function kontoStarten({ db, rahmen }) {
   }
   // Abenteuer: je Strecke gilt das bessere Ergebnis (Bits der Kerzen), Gesehenes bleibt gesehen
   function abenteuerVereinen(a, b) {
-    if (!a && !b) return {}; const k = {}; for (const q of [a, b]) for (const [n, w] of Object.entries((q && q.k) || {})) k[n] = (k[n] || 0) | (+w || 0);
-    return { abenteuer: { ...b, ...a, k, film: Math.max(+(a && a.film) || 0, +(b && b.film) || 0) } };
+    const ding = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : null), zahl = (w, m) => (+w > 0 ? +w & m : 0); a = ding(a); b = ding(b); if (!a && !b) return {};
+    const sammeln = (feld, art, tun) => { const aus = {}; for (const q of [a, b]) for (const [n, w] of Object.entries((q && ding(q[feld])) || {})) if (art.test(n)) aus[n] = tun(aus[n] || 0, w); return aus; };   // nur echte Kennungen, kaputte Werte zählen als 0
+    const k = sammeln("k", /^w\d{1,2}-[a-z0-9]{1,12}$/, (x, w) => x | zahl(w, 7)), filme = sammeln("filme", /^w\d{1,2}$/, (x, w) => Math.max(x, zahl(w, 3)));
+    const aus = { ...b, ...a, k, film: Math.max(zahl(a && a.film, 3), zahl(b && b.film, 3)) }; delete aus.filme; if (Object.keys(filme).length) aus.filme = filme; return { abenteuer: aus };
   }
   // Talentbaum: je Talent die höhere Stufe, das Meistertalent vom ersten Stand
   function talenteVereinen(a, b) {
@@ -119,6 +121,8 @@ export function kontoStarten({ db, rahmen }) {
       erfahrung: Math.max(zahl(server.erfahrung), plus(lokal.erfahrung, server.erfahrung, basis.erfahrung)), rekord: Math.max(zahl(lokal.rekord), zahl(server.rekord)),
       tutorial: !!(lokal.tutorial || server.tutorial), zeit: Date.now() };
   }
+  // Der Stand vom Server gilt, im Abenteuer bleibt aber Geschafftes und Gesehenes: ein Gerät mit alter Fassung kennt „filme“ nicht und kann dort Älteres hochladen
+  function geholt(server, lokal) { const a = (lokal.konto || {}).abenteuer; return a ? { ...server, konto: { ...server.konto, ...abenteuerVereinen((server.konto || {}).abenteuer, a) } } : server; }
   const uebernehmen = (s) => { standSchreiben(s); if (neuMelden) neuMelden(lokalerStand()); };
   const ungespeichert = () => { const b = lesen(BASIS); return !b || (+lesen(ZEIT) || 0) !== b.zeit; };
 
@@ -147,7 +151,7 @@ export function kontoStarten({ db, rahmen }) {
         uebernehmen(s); hoch = mitAhnen(s, server, lokal);
       } else if (hierNeu && dortNeu) { const s = zusammen(lokal, server, basis); uebernehmen(s); hoch = mitAhnen(s, server, lokal); }
       else if (hierNeu) hoch = mitAhnen(lokal, server);
-      else if (dortNeu) uebernehmen(server);
+      else if (dortNeu) uebernehmen(geholt(server, lokal));
     } else if (!gehoert) {             // Gerät hat noch Spielstand aus der Zeit vor den Konten
       const s = vereinen(lokalerStand(), server); uebernehmen(s); hoch = mitAhnen(s, server);
     } else { setzen(GESENDET, undefined); uebernehmen(server); }     // vorher war hier jemand anderes angemeldet

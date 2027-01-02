@@ -1,5 +1,5 @@
 // Spielt die Lieder und Geräusche. Eigene Stücke; Instrumente: VSCO 2 Community Edition (CC0), Natur: BigSoundBank (CC0), Trommeln und Bass selbst gestaltet.
-import { LAENGE, KLAENGE, TONART, UMGEBUNG } from "./plan.js?v=1";
+import { LAENGE, KLAENGE, TONART, UMGEBUNG } from "./plan.js?v=2";
 
 const WEIHNACHT = ["jingle", "deck"];       // die beiden Weihnachtslieder liegen noch in ton/, dort nichts ändern: Fröbelinchens World spielt daraus
 const bytes = new Map();                    // schon geladene, noch nicht entpackte Dateien

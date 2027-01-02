@@ -1,8 +1,8 @@
 // Sonderphase „Tortenturm“: Gartenfest am Abend. Kuchenböden schwingen über dem Tisch hin und her, ein Tipp lässt sie fallen.
 // Was übersteht, wird abgeschnitten. Genau getroffene Böden bleiben ganz, und der nächste wird wieder etwas breiter.
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
-import { sofort, modelle } from "./studio-modell.js?v=1";
-import { torte } from "./studio-torte.js?v=1";
+import { sofort, modelle } from "./studio-modell.js?v=2";
+import { torte } from "./studio-torte.js?v=2";
 
 export function turm(K) {
   const { THREE: T, W, handy, kamera, F } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel } = SO;

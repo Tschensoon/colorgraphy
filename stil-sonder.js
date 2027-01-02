@@ -2,7 +2,7 @@
 // werden, gemalte Aussicht (Himmel, Sonne, Wolken, Bergketten), Sonnenflecken, Gras und Blumen. Dazu das Licht je Sonderlevel.
 import { U as LU } from "./rennt/kern.js?v=1";
 import { gebacken } from "./stil-licht.js?v=2";
-import { hallen } from "./stil-halle.js?v=1";
+import { hallen } from "./stil-halle.js?v=2";
 let S = null;
 export function sonder(T, STIL) {
   if (S) return S;

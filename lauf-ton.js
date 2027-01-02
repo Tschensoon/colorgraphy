@@ -1,6 +1,6 @@
-// Töne für „Fröbelinchen rennt“: Lieder und Geräusche aus dem Ordner klang/ (gebaut in werkzeug/musik: party.py, klaenge-modern.py, umgebung.py).
+// Töne für „Fröbelinchen rennt“: Lieder und Geräusche aus dem Ordner klang/ (gebaut in werkzeug/musik: party.py, endkampf-welten.py, klaenge-modern.py, umgebung.py).
 // Der Ton startet erst nach einer Berührung oder einem Klick (Vorgabe der Browser, vor allem auf dem iPhone).
-import { spieler, vorladen } from "./klang/spieler.js?v=3";
+import { spieler, vorladen } from "./klang/spieler.js?v=4";
 
 export function ton() {
   let ctx = null, haupt, musikBus, effektBus, SP = null;
@@ -67,7 +67,7 @@ export function ton() {
   };
 
   // ---------- Musik ----------
-  const LIEDER = ["garten", "bauernhof", "see", "herbst", "laternen", "winter", "luft", "schlitten", "dschungel", "buero", "riff", "fw-lavendel", "fw-wiese", "fw-lagune", "fw-nacht", "endkampf"];   // 0 bis 5, 8 und 10: Laufbeat der Welten, der Rest schneller Partybeat (12 und 13 auch in Halle, Kita und Park), 15: Endkampf
+  const LIEDER = ["garten", "bauernhof", "see", "herbst", "laternen", "winter", "luft", "schlitten", "dschungel", "buero", "riff", "fw-lavendel", "fw-wiese", "fw-lagune", "fw-nacht", "endkampf", "kampf-land", "kampf-nacht", "kampf-finale"];   // 0 bis 5, 8 und 10: Laufbeat der Welten, der Rest schneller Partybeat (12 und 13 auch in Halle, Kita und Park), 15: Endkampf im Garten, 16 bis 18: Endkämpfe der Abenteuerwelten 2 bis 4, 5 und 6, 7 und 8
   let festlich = false, spielt = null;
   // Weihnachtszeit: zwei gemeinfreie Weihnachtslieder, eigens arrangiert (Flug und Boot: Deck the Halls, sonst Jingle Bells)
   const liedZu = (welt) => festlich && !(welt >= 11) ? (welt === 6 || welt === 2 ? "deck" : "jingle") : LIEDER[welt % LIEDER.length];
@@ -114,6 +114,9 @@ export function ton() {
       return { art, bus, teile: [motor, wellen], schritt(s, t) {
         setze(motor.quelle.playbackRate, .85 + s * .6); setze(motor.gain.gain, .22 + s * .1); setze(wellen.gain.gain, .3 + s * .12 + Math.sin(t * 1.3) * .08);
       } };
+    }
+    if (art === "brunnen") {                             // Plätschern am Regenbogenbrunnen im Dorf
+      const wellen = D("wellen"); return { art, bus, teile: [wellen], schritt(s, t) { setze(wellen.quelle.playbackRate, 1.5 + Math.sin(t * 2.3) * .12); setze(wellen.gain.gain, s * .34); } };
     }
     if (art === "schlitten") {
       const kufen = D("kufen"); let schelle = 0, schlag = 0;

@@ -5,7 +5,7 @@ import { ARTEN, BESATZ, festlich } from "./welt-formen.js?v=1";
 import { FORMEN_A, BESATZ_A } from "./welt-a.js?v=1";
 import { FORMEN_B, BESATZ_B, bauB } from "./welt-b.js?v=1";
 import { bauAus } from "./blender-form.js?v=1";
-import { vorladen, sofort } from "../studio-modell.js?v=1";
+import { vorladen, sofort } from "../studio-modell.js?v=2";
 
 const M = {}, NEU = { ...BESATZ_A, ...BESATZ_B }, da = new Set();
 export const paket = (z) => vorladen("welt" + z);

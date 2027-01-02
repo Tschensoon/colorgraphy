@@ -1,9 +1,9 @@
 // Sonderphase „Riesen-Wollknäuel“: Fröbelinchen balanciert auf einem Wollknäuel durchs Kita-Zimmer. Was klein genug ist, bleibt kleben,
 // und das Knäuel wächst: erst Knöpfe und Stifte, dann Bücher und Teddys, am Ende Tische und Anke samt Kaffee.
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
-import { vorladen, sofort } from "./studio-modell.js?v=1";
+import { vorladen, sofort } from "./studio-modell.js?v=2";
 import { sonderForm } from "./studio-baukasten.js?v=1";
-import { zimmer, garnKugel, faden, schein } from "./lauf-knaeuel-zimmer.js?v=1";
+import { zimmer, garnKugel, faden, schein } from "./lauf-knaeuel-zimmer.js?v=2";
 export const bereit = vorladen("spielzimmer");   // lauf.js wartet darauf, bevor die Walze das Level anbietet
 export function knaeuel(K) {
   const { THREE: T, W, handy, kamera, F } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel } = SO;

@@ -30,7 +30,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=81", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=11", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=1", "studio-modell.js?v=1", "stil-luft.js?v=2", "stil-figuren.js?v=9", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=7", "lauf-ton.js?v=20", "klang/spieler.js?v=3", "klang/plan.js?v=1", "lauf-flug.js?v=23", "stil-flug.js?v=4", "studio-fahrt.js?v=1", "lauf-effekte.js?v=6", "lauf-buero.js?v=5", "stil-raeume.js?v=1", "lauf-pfeile.js?v=7", "lauf-pulli.js?v=5", "lauf-turm.js?v=5", "studio-torte.js?v=1", "lauf-wolken.js?v=4", "studio-wolken.js?v=1", "rennt/welt.js?v=3", "rennt/malen.js?v=1", "rennt/bilder.js?v=1", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=1", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=1", "rennt/spur.js?v=3", "rennt/flug.js?v=3", "rennt/ski.js?v=3", "studio-funken.js?v=2", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1", "laden-extras.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=82", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=12", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=2", "studio-modell.js?v=2", "stil-luft.js?v=2", "stil-figuren.js?v=9", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=8", "lauf-ton.js?v=21", "klang/spieler.js?v=4", "klang/plan.js?v=2", "lauf-flug.js?v=24", "stil-flug.js?v=4", "studio-fahrt.js?v=2", "lauf-effekte.js?v=6", "lauf-buero.js?v=6", "stil-raeume.js?v=2", "lauf-pfeile.js?v=8", "lauf-pulli.js?v=6", "lauf-turm.js?v=6", "studio-torte.js?v=2", "lauf-wolken.js?v=5", "studio-wolken.js?v=1", "rennt/welt.js?v=4", "rennt/malen.js?v=1", "rennt/bilder.js?v=2", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=2", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=2", "rennt/spur.js?v=3", "rennt/flug.js?v=4", "rennt/ski.js?v=4", "studio-funken.js?v=2", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1", "laden-extras.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -38,7 +38,7 @@ if (rahmen) {
   // „Jetzt spielen“ am Handy muss schon vor der Anmeldung den Rahmen (mit dem Anmeldefenster) im Vollbild zeigen
   let fruehOffen = false;
   window.froebelRennen = { oeffnen() { if (handy) { fruehOffen = true; rahmen.classList.add("vollbild"); document.body.classList.add("spiel-offen"); } else rahmen.scrollIntoView({ behavior: "smooth", block: "center" }); } };
-  const KONTO = (await import("./lauf-konto.js?v=12")).kontoStarten({ db: DB, rahmen });
+  const KONTO = (await import("./lauf-konto.js?v=13")).kontoStarten({ db: DB, rahmen });
   vorausHolen();
   await KONTO.bereit();
   const UE = await (await import("./studio-uebergang.js?v=1")).uebergang({ rahmen });   // Ladebild, Blende, Titelkarte, Walze
@@ -73,23 +73,23 @@ if (rahmen) {
       UE.ladenAn();
       const text = losKnopf.textContent; losKnopf.disabled = true; losKnopf.textContent = "Lädt die 3D-Welt …";
       bereit = Promise.all([import("./vendor/three/three.module.min.js").then(m => { THREE = m; setTimeout(rendererAnlegen, 0); return m; }),
-        import("./lauf-welt.js?v=81"),
-        import("./lauf-ton.js?v=20"),
-        import("./lauf-flug.js?v=23"),
+        import("./lauf-welt.js?v=82"),
+        import("./lauf-ton.js?v=21"),
+        import("./lauf-flug.js?v=24"),
         import("./lauf-effekte.js?v=6"),
-        import("./lauf-buero.js?v=5"),
-        import("./lauf-pfeile.js?v=7"),
-        import("./lauf-pulli.js?v=5"),
-        import("./lauf-turm.js?v=5"),
-        import("./lauf-wolken.js?v=4"),
+        import("./lauf-buero.js?v=6"),
+        import("./lauf-pfeile.js?v=8"),
+        import("./lauf-pulli.js?v=6"),
+        import("./lauf-turm.js?v=6"),
+        import("./lauf-wolken.js?v=5"),
         import("./rennt/kern.js?v=1"),
-        import("./rennt/welt.js?v=3"),
+        import("./rennt/welt.js?v=4"),
         import("./rennt/effekte.js?v=1"),
-        import("./rennt/gabelung.js?v=1"),
+        import("./rennt/gabelung.js?v=2"),
         import("./rennt/spur.js?v=3"),
-        import("./rennt/flug.js?v=3"),
-        import("./rennt/bilder.js?v=1").then(m => m.bilderLaden()),
-        import("./studio-modell.js?v=1").then(m => m.vorladen("strecke")),
+        import("./rennt/flug.js?v=4"),
+        import("./rennt/bilder.js?v=2").then(m => m.bilderLaden()),
+        import("./studio-modell.js?v=2").then(m => m.vorladen("strecke")),
         import("./studio-funken.js?v=2").then(m => { FUM = m; }),
         import("./studio-strecke.js?v=1").then(m => { FSM = m; }),
         import("./studio-dramaturgie.js?v=1").then(m => { DRM = m; }),
@@ -1522,7 +1522,7 @@ if (rahmen) {
     const jetzt = komboFaktor();
     if (jetzt > vorher && !FL.an) FS.stufe(jetzt);
     if (jetzt > vorher) { DR.serie(jetzt); hud.classList.remove("kombo"); void hud.offsetWidth; hud.classList.add("kombo"); }
-    if (jetzt === 2 && vorher === 1 && !FL.an && kombotipps < 3 && meldungFrei()) { schreib("froebelinchen-rennt-kombotipp", ++kombotipps); meldung("Kombo ×2!", "Sterne geben mehr Punkte, bis du stolperst"); }   // erklärt sich in den ersten Runden selbst
+    if (jetzt === 2 && vorher === 1 && !FL.an && !AB.an && kombotipps < 3 && meldungFrei()) { schreib("froebelinchen-rennt-kombotipp", ++kombotipps); meldung("Kombo ×2!", "Sterne geben mehr Punkte, bis du stolperst"); }   // erklärt sich in den ersten Runden selbst
     return jetzt;
   }
   function komboWeg() { if (LS.an && !FL.an) FS.serieWeg(R.kombo); DR.serieWeg(R.kombo); R.kombo = 0; }
@@ -1618,7 +1618,7 @@ if (rahmen) {
   function hudZeigen() {
     if (!HUD.zahl) hudBauen();
     const ab = AB.an ? AB.m.anzeige() : null, z = ab ? ab[0] : Math.floor(punkte).toLocaleString("de-DE");
-    if (HUD.stand !== z) { HUD.stand = z; symbolText(HUD.zahl, z); hud.classList.toggle("lang", z.length > 6); }
+    if (HUD.stand !== z) { HUD.stand = z; symbolText(HUD.zahl, z); hud.classList.toggle("lang", z.length > 6); hud.classList.toggle("mio", z.length > 8); }
     hudChip("text", "", ab ? ab[1] : null);
     hudChip("sterne", "stern", ab ? null : sternZahl.toLocaleString("de-DE"));
     hudChip("kombo", "feuer", !ab && komboFaktor() > 1 ? `×${komboFaktor()}` : null);
@@ -1645,9 +1645,9 @@ if (rahmen) {
     : { hoch: "Pfeil nach oben zum Springen!", runter: "Pfeil nach unten zum Ducken!", seite: "Pfeil zur Seite und weich aus!", ecke: (d) => `Gleich abbiegen: Pfeil nach ${d < 0 ? "links" : "rechts"}!` };
   function tutorialSchritt(ab) {
     if (tutorialFertig || R.zeit - FL.gelandet < 1.8 || (AB.an && R.zeit < 2)) return;   // erst das Ergebnis der Fahrt lesen lassen
-    const vor = hindernisse.find(o => o.nr === S.idx && o.s > S.s && o.s - S.s < (o.art === "block" || o.art === "frau" ? 16 : 11));   // ausweichen darf man früh, springen und ducken nicht
+    const vor = hindernisse.find(o => o.nr === S.idx && o.s > S.s && o.s - S.s < (o.art === "niedrig" || o.art === "hoch" || o.art === "eis" ? 11 : 16));   // ausweichen darf man früh, springen und ducken nicht
     if (vor) {
-      const art = vor.art === "hoch" ? "runter" : vor.art === "block" || vor.art === "frau" ? "seite" : vor.art === "eis" ? null : "hoch";
+      const art = vor.art === "hoch" ? "runter" : vor.art === "niedrig" ? "hoch" : vor.art === "eis" ? null : "seite";
       if (art)
       if (!tipps.has(art)) { tipps.add(art); meldung("Tipp", T_TEXT[art]); }
     }
@@ -1764,7 +1764,7 @@ if (rahmen) {
         meldung("Huch, Zusammenstoß!", "„Hast du meine Schlüssel gesehen?“"); continue;
       }
       if (h.art === "block" && S.y > 1.2 && TL.hat("flieger")) continue;   // mit dem Doppelsprung darüber hinweg
-      if (h.art === "block") { h.getroffen = true; verlieren(h.typ === "heuballen" ? "Uff, ein Heuballen! Weich ihm aus." : "Bumm, Bauklötze! Wechsel die Spur.", "kloetze"); return; }
+      if (h.art === "block") { h.getroffen = true; verlieren(h.grund || (h.typ === "heuballen" ? "Uff, ein Heuballen! Weich ihm aus." : "Bumm, Bauklötze! Wechsel die Spur."), "kloetze"); return; }
       const trifft = h.art === "hoch" ? S.duck <= 0 : S.y < h.hoehe;
       if (trifft) { h.getroffen = true; stolpern(h); if (zustand !== "laeuft") return; }
     }
@@ -1913,7 +1913,7 @@ if (rahmen) {
     const roh = uhr.getDelta(), echt = gleichTakt(roh), dt = Math.min(.05, echt);
     nachwaermen(roh);
     if (ZA) ZA.bild(echt, zustand === "laeuft" ? (DU.an || FO.an || BU.an || PF.an || PU.an || ZL.an || FL.an ? FL.art : AB.an ? null : "welt" + aktZone) : DO.an ? "dorf" : null);
-    if (T) T.fahrt(zustand === "laeuft" && FL.an && !FL.landung ? FL.art : null, FL.v / 30);   // Pause, Verlieren und Landen blenden es von selbst aus
+    if (T) { const nass = DO.an && DO.m ? DO.m.wasser() : 0; T.fahrt(zustand === "laeuft" && FL.an && !FL.landung ? FL.art : nass > .05 ? "brunnen" : null, DO.an ? nass : FL.v / 30); }   // Pause, Verlieren und Landen blenden es von selbst aus
     if (zustand === "pause") { if (weiterIn > 0) pauseZaehlen(echt); zeichnen(); return; }
     if (zustand === "rettung") { weiterSchritt(echt); zeichnen(); return; }
     if (RE.schutz > 0) RE.schutz = Math.max(0, RE.schutz - dt);
@@ -2099,7 +2099,7 @@ if (rahmen) {
     if (Math.abs(S.s - LS.stufe) > 1.5 || neuKam) { LS.stufe = S.s; for (const a of abschnitte) W.stufen(a.gruppe, px, pz); W.schattenSparen(spieler.gruppe); W.schattenSparen(anja.gruppe); }   // ferne Dinge mit weniger Dreiecken
     W.dingeFolgen(px, pz);
     LS.spur.schritt(dt, g.position.x, g.position.y + .1, g.position.z, g.rotation.y - umdrehen * Math.PI, lauft && !leerlauf, B.doppelt > 0 || B.magnet > 0 ? 1 : Math.max(tempoRun, DR.glanz()));
-    if (!RN.zuschauen) { const steht = !lauft; LXZ.x = g.position.x; LXZ.y = steht ? g.position.y : py + S.y; LXZ.z = g.position.z; LXZ.yaw = g.rotation.y - umdrehen * Math.PI - rueckenAn; LXZ.quer = S.x; LXZ.hoch = S.y; LXZ.lauft = lauft; LXZ.v = vLauf; LXZ.rechts = LS.seite < 0; LXZ.schild = B.schild > 0; LXZ.ruhe = steht; LXZ.probe = leerlauf && !shop.hidden; LX.schritt(dt, LXZ); }
+    if (!RN.zuschauen) { const steht = !lauft; LXZ.x = g.position.x; LXZ.y = steht ? g.position.y : py + S.y; LXZ.z = g.position.z; LXZ.yaw = g.rotation.y - umdrehen * Math.PI - rueckenAn; LXZ.quer = S.x; LXZ.hoch = S.y; LXZ.lauft = lauft; LXZ.v = vLauf; LXZ.rechts = LS.seite < 0 && !AB.an; LXZ.schild = B.schild > 0; LXZ.ruhe = steht; LXZ.probe = leerlauf && !shop.hidden; LX.schritt(dt, LXZ); }
     LS.sp.t = ab.t0 - S.s; LS.sp.h = ab.h; LS.sp.yaw = kamYaw;
     landschaftSchritt(dt, px, S.y + py, pz, neuKam);
     himmelKugel.position.copy(kamera.position); wolkenGruppe.position.set(kamera.position.x, 0, kamera.position.z);
@@ -2227,10 +2227,10 @@ if (rahmen) {
   function nachwaermen(dt) {
     if ((WARM.takt -= dt) > 0 || document.hidden) return;
     const lauft = zustand === "laeuft" && !SL.an; if (lauft && !HL.holt) halleHolen(); WARM.takt = lauft ? .1 : 0;
-    if (WARM.start.length && !(SL.an && (WARM.liste.length || WARM.offen.length)) && (lauft || WARM.liste.length < 6)) { let nochmal; try { nochmal = warmStart(); } catch (x) { console.error("warmStart", x); } if (lauft) WARM.takt = nochmal ? .05 : .2; return; }
+    if (WARM.start.length && !AB.karte && !(SL.an && (WARM.liste.length || WARM.offen.length)) && (lauft || WARM.liste.length < 6)) { let nochmal; try { nochmal = warmStart(); } catch (x) { console.error("warmStart", x); } if (lauft) WARM.takt = nochmal ? .05 : .2; return; }
     if (WARM.spaet.length && zustand !== "laeuft") WARM.start.push(...WARM.spaet.splice(0));
     if (WARM.weg.length && !WARM.liste.length && !WARM.offen.length) for (const g of WARM.weg.splice(0)) W.entsorgen(g);
-    if (!WARM.liste.length && !WARM.offen.length) { if (zustand !== "laeuft" && zustand !== "fang" && zustand !== "rettung") WARM.takt = leuteBauen(null, true) ? .1 : 1; return; }
+    if (!WARM.liste.length && !WARM.offen.length) { if (!AB.karte && zustand !== "laeuft" && zustand !== "fang" && zustand !== "rettung") WARM.takt = leuteBauen(null, true) ? .1 : 1; return; }
     try {
       const e = WARM.offen[0];
       if (e && performance.now() - e.t > 400 && [...e.m].every(istBereit)) { WARM.offen.shift(); probeBild(e.o, (zustand !== "laeuft" || SL.an) && renderer.shadowMap.autoUpdate); }
@@ -2257,7 +2257,7 @@ if (rahmen) {
   const HALLE_STIMMUNG = { farbe: "#fff6ec", saett: 1.12, kontrast: 1.17, glanz: .32, licht: 1.5, himmel: .8 };   // Kissenschlacht und Einpacken
   const lichtZiel = { sonne: 2.8, himmel: .85, laterne: 0, scheibe: null };
   function stimmungSetzen(sofort) {
-    const st = AB.karte ? AB_STIMMUNG : BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : ZL.an ? ZL.an.stimmung : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? W.zonen[FL.art === "schlitten" ? WINTER() : flugHimmel()].stimmung : W.zonen[aktZone].stimmung;
+    const st = AB.karte ? AB.m.stimmung || AB_STIMMUNG : BU.an ? BUERO_STIMMUNG : PF.an ? PFEIL_STIMMUNG : PU.an ? PULLI_STIMMUNG : ZL.an ? ZL.an.stimmung : DU.an || FO.an ? HALLE_STIMMUNG : FL.an ? W.zonen[FL.art === "schlitten" ? WINTER() : flugHimmel()].stimmung : W.zonen[aktZone].stimmung;
     W.regie.level(BU.an ? "buero" : PF.an ? "pfeile" : PU.an ? "pulli" : ZL.an ? ZL.an.id : DU.an || FO.an ? "halle" : FL.an ? (FL.art === "schlitten" ? FL.art : aktZone === 7 ? "wasser" : null) : null, sofort);   // Farben des Sonderlevels, null = Welt
     lichtZiel.st = st; lichtZiel.sonne = st.licht; lichtZiel.himmel = st.himmel; lichtZiel.laterne = st.laterne || 0; (lichtZiel.scheibe = lichtZiel.scheibe || new THREE.Color()).set(st.scheibe || "#ffffff");
     if (NB) { NB.stimmung(st); if (sofort) NB.schritt(0, true); }
@@ -2362,7 +2362,7 @@ if (rahmen) {
   const HL = { da: false, holt: false };
   function halleHolen() {
     HL.holt = true;
-    Promise.all([import("./studio-modell.js?v=1").then(m => m.vorladen("halle")), import("./lauf-burg.js?v=6")]).then(([d, b]) => { if (d) { HL.da = true; ZL.alle.burg = b.burg(zusatzK); } }).catch(e => console.error("Turnhalle", e));
+    Promise.all([import("./studio-modell.js?v=2").then(m => m.vorladen("halle")), import("./lauf-burg.js?v=6")]).then(([d, b]) => { if (d) { HL.da = true; ZL.alle.burg = b.burg(zusatzK); } }).catch(e => console.error("Turnhalle", e));
   }
   function duellHalle() {
     const g = W.duellBuehne(), HA = W.sonder.HA(); buehne.add(g); buehne.userData.halle = g.userData.halle;
@@ -3919,7 +3919,7 @@ if (rahmen) {
     for (const n of ["pointerdown", "pointermove"]) huelle.addEventListener(n, tat); addEventListener("keydown", tat);
     // Farbenwind ist groß und kommt erst nach, wenn das Spiel steht; bis dahin lässt die Walze es aus
     setTimeout(() => import("./lauf-wind.js?v=6").then(m => { ZL.alle.wind = m.wind(zusatzK); }).catch(e => console.error("Farbenwind", e)), 4000);
-    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=5"), import("./lauf-enten.js?v=5")])
+    setTimeout(() => Promise.all([import("./lauf-knaeuel.js?v=6"), import("./lauf-enten.js?v=6")])
       .then(async ([k, e]) => { await Promise.all([k.bereit, e.bereit]); ZL.alle.knaeuel = k.knaeuel(zusatzK); ZL.alle.enten = e.enten(zusatzK); }).catch(e => console.error("Zusatzlevel", e)), 2500);
   }
   function zusatzBauen(id) { const L = ZL.alle[id]; ZL.fertig[id] = true; L.gruppe.visible = false; L.bauen(); szene.add(L.gruppe); return L; }
@@ -4011,7 +4011,7 @@ if (rahmen) {
     try {
       await laden(); T.start(); T.verlorenStop();
       if (!DO.m) {
-        const m = await import("./lauf-dorf.js?v=12");
+        const m = await import("./lauf-dorf.js?v=13");
         DO.m = m.dorf({ THREE, W, LK, F, szene, rahmen, huelle, konto, handy, ton: T, kamera: () => kamera, figur: () => figur, name: (id) => (FIGUR_LISTE.find(f => f.id === id) || {}).name || "Hier", bewohner: () => FIGUR_LISTE.filter(f => frei(f.id) && gekauft(f.id)).map(f => f.id), gaeste: () => FIGUR_LISTE.filter(f => !(frei(f.id) && gekauft(f.id))).map(f => f.id), puff: dorfPuff,
           speichern: () => schreib("froebelinchen-rennt-konto", konto), verlassen: dorfAus, funken: dorfFunken, bodenEcken: LS.welt.ecken, wuensche: DORF_WUENSCHE, laufen: () => { dorfAus(); losKnopf.click(); } });
       }
@@ -4069,7 +4069,7 @@ if (rahmen) {
     if (dorf && typeof dorf === "object") konto.dorf = Object.assign(dorf, neu.dorf || {});
     for (const k of ["figuren", "besitz", "an"]) if (!Array.isArray(konto[k])) konto[k] = []; konto.sterne = +konto.sterne || 0;
     rekord = Math.max(rekord, +s.rekord || 0); erfahrung = +s.erfahrung || 0; if (Array.isArray(s.aufgaben)) erledigt = [...s.aufgaben]; tutorialFertig = tutorialFertig || !!s.tutorial;
-    if (AB.karte) AB.m.zeigen();
+    if (AB.karte) AB.m.standNeu();
     if (zustand === "laeuft" || zustand === "pause") return;   // die Anzeigen im Menü kommen am Rundenende von selbst
     aufgabenZeigen(); stufeZeigen(erfahrung); figurKnoepfeZeigen(); dorfMarke(); TL.zeigen();
   }, () => !DO.an);                                     // im Dorf nicht, dort wird gerade gebaut
@@ -4088,7 +4088,8 @@ if (rahmen) {
       setze(ab, obj, s, x, y = 0, extra = 0) { const [px, pz] = punkt(ab, s, x); obj.position.set(px, y + wegY(pz), pz); obj.rotation.y = wegYaw(ab) + extra; ab.gruppe.add(obj); return obj; },
       stern(ab, s, sp, h = .9) { const m = this.setze(ab, W.toertchen(), s, sp * SPUR, h); sterne.push({ nr: ab.nr, s, spur: sp, h, mesh: m, weg: false }); },
       blende(w) { blende.style.opacity = w; }, waermen(g) { g.traverse(o => { if (o.material && o.geometry) WARM.liste.unshift(o); }); },
-      speichern: () => schreib("froebelinchen-rennt-konto", konto), deko(f) { if (LS.welt) LS.welt.setDeko(f * [1, .7, .4, .3][Math.min(3, qualitaet)]); }, los: abenteuerLos, schluss: abenteuerSchluss, zu: abenteuerZu, dorf() { abenteuerZu(); dorfAuf(); } };
+      kalt(g) { const weg = new Set(); g.traverse(o => weg.add(o)); WARM.liste = WARM.liste.filter(o => !weg.has(o)); WARM.offen = WARM.offen.filter(q => (q.o = q.o.filter(o => !weg.has(o))).length); },   // Abgeräumtes nicht mehr nebenbei zeichnen, das lüde es neu in den Grafikspeicher
+      speichern: () => schreib("froebelinchen-rennt-konto", konto), deko(f) { if (LS.welt) LS.welt.setDeko(f * [1, .7, .4, .3][Math.min(3, qualitaet)]); }, musik: (n) => T.musik(n), stimmung() { if (AB.karte && AB.m) stimmungSetzen(true); }, los: abenteuerLos, schluss: abenteuerSchluss, zu: abenteuerZu, dorf() { abenteuerZu(); dorfAuf(); } };
   }
   function abenteuerBuehne(an) {                         // Landschaft und alles vom Lauf aus dem Bild nehmen
     for (const ab of abschnitte) ab.gruppe.visible = !an;
@@ -4105,13 +4106,13 @@ if (rahmen) {
     try {
       if (handy && !vollbild) vollbildAn();
       await laden(); T.start(); T.verlorenStop();
-      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=4"); await m.vorbereiten(THREE); AB.m = m.abenteuer(abenteuerVorrat()); }
+      if (!AB.m) { const m = await import("./lauf-abenteuer.js?v=5"); await m.vorbereiten(THREE); AB.m = m.abenteuer(abenteuerVorrat()); }
       if (zustand !== "start" && zustand !== "aus") return;
       if (RN.an) rennenAus();
       zustand = "aus"; AB.an = null; neu(); abenteuerKarte(null);
     } finally { AB.laedt = false; }
   }
-  function abenteuerKarte(erg) { ruhelage(); AB.karte = true; abenteuerBuehne(true); ueber.hidden = true; topFeld.hidden = true; eintragForm.hidden = true; rahmen.classList.add("im-abenteuer"); stimmungSetzen(true); T.musik(12); AB.m.auf(erg); }
+  function abenteuerKarte(erg) { ruhelage(); AB.karte = true; abenteuerBuehne(true); ueber.hidden = true; topFeld.hidden = true; eintragForm.hidden = true; rahmen.classList.add("im-abenteuer"); stimmungSetzen(true); AB.m.auf(erg); T.musik(AB.m.lied); }
   function abenteuerLos(strecke) {
     rahmen.classList.remove("im-abenteuer");
     AB.karte = false; abenteuerBuehne(false); AB.an = strecke; neu(); zustand = "laeuft"; window.froebelAktiv = "lauf"; uhr.getDelta(); zurKarte.hidden = false; T.musik(aktuelleMusik());

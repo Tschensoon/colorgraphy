@@ -1,7 +1,7 @@
 // Turnhalle in drei Fassungen: „folie“ (Einpacken, heller Morgen), „duell“ (Kissenschlacht, Abendsonne), „burg“ (Burgen-Katapult, Mittag).
 // Geräte, Zuschauer, Kissen und Klötze kommen aus modelle/halle.bin (studio/quellen/12/halle.py), alles Feste wird je Fassung zu zwei Netzen verschmolzen.
 // Licht und Schatten des Raums sind gemalt: Boden und Rückwand bekommen je eine Karte (S.dielenBoden, S.LB.male), kein Backen nötig.
-import { sofort } from "./studio-modell.js?v=1";
+import { sofort } from "./studio-modell.js?v=2";
 let H = null;
 export function hallen(T, S, STIL) {
   if (H) return H;

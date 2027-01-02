@@ -1,7 +1,7 @@
 // Fahrzeuge und Dinge der Luftwelt, Bootsfahrt und Schlittenfahrt aus Blender (modelle/fahrten.bin, Quelle: studio/quellen/11/fahrten.py).
 // Ein Fahrzeug ist ein Netz: Propeller, Ruder, Motor und Fahnenrute dreht der Shader (Attribut gelenk), Bänder flattern (Attribut flatter).
 // Die Daten kommen nebenbei an. Bis dahin (und wenn sie ganz fehlen) gelten die alten Formen.
-import { modelle } from "./studio-modell.js?v=1";
+import { modelle } from "./studio-modell.js?v=2";
 
 // Gelenke: [Drehpunkt x, y, z, Achse x, y, z], Nummer = Stelle in der Liste
 const GELENKE = {

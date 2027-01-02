@@ -4,6 +4,7 @@
 // Gespeichert wird in konto.dorf = { h: { garten: 1, … }, tag: "JJJJ-MM-TT" } (Stufen je Gebäude, Tag des letzten Geschenks).
 
 import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=2";
+import { brunnenStand, regenbogenbrunnen } from "./lauf-regenbogenbrunnen.js?v=1";
 import { bauwerke } from "./lauf-dorf-bau.js?v=1";      // Gebäude, Bauplätze, Dorfbrunnen
 import { setze, syHtml } from "./symbole/symbole.js?v=1";
 import { mehr, SPIELE } from "./lauf-dorf-mehr.js?v=4";   // Aufgaben, kleine Spiele, eigenes Haus
@@ -696,7 +697,7 @@ export function dorf(K) {
       const a = B + R - abs(x), b = z - h + R, d = v + R - z; if (d <= a && d <= b) z = v + R; else if (a <= b) x = (x < 0 ? -1 : 1) * (B + R); else z = h - R; w.x = p.g.x + x * c + z * s; w.z = p.g.z - x * s + z * c;
     }
     const n = gewachsen(), A = w.faehrt ? .6 : 0; if (n) for (const z of [4.6, -8.8, -21.8, -34.8, -47.8]) for (const u of [-1, 1]) { weg(w, u * 4.1, z, .85 + A); if (n > 1 && z < 4) weg(w, u * 3.9, z + 1.5, .5 + A); } if (n > 3) weg(w, 0, ENDE - 5, 1.65 + A); if (n > 4) weg(w, -5.2, ENDE - 3, 1.35 + A);
-    if (bahn && !erst()) for (const g of bahn.wagen) weg(w, g.position.x, g.position.z, .75 + A); if (auto && !w.faehrt) weg(w, auto.x, auto.z, 1.1);
+    if (bahn && !erst()) for (const g of bahn.wagen) weg(w, g.position.x, g.position.z, .75 + A); if (auto && !w.faehrt) weg(w, auto.x, auto.z, 1.1); if (bogenB) bogenB.anstossen(w, weg, A);
     for (const q of leute) if (q !== w && (q.tun === "stehen" || q.tun === "gehen" || q.tun === "tun" || q.tun === "reden")) weg(w, q.x, q.z, .72 + A * .7);
     if (abs(w.x) < .06 && hypot(w.x, w.z - PLATZ.z) < PLATZ.r + .4 + A) w.x += w.x < 0 ? -.05 : .05; weg(w, 0, PLATZ.z, PLATZ.r + .35 + A);
     X.anstossen(w); w.x = max(-9.5, min(9.5, w.x)); w.z = max(ENDE - 7.5, min(11, w.z));
@@ -719,6 +720,12 @@ export function dorf(K) {
   const autoZeigen = () => { auto.g.position.set(auto.x, max(boden(auto.z), LK.hoehe(auto.x, auto.z)) + .02, auto.z); auto.g.rotation.y = auto.yaw; };
   function einsteigen() { if (!ich || !auto || ich.faehrt) return; ich.tut = null; ich.faehrt = true; ich.x = auto.x; ich.z = auto.z; ich.yaw = auto.yaw; ich.ziele = []; ich.dann = null; naheAlt = "-"; ton.booster(); anzeigen(); }
   function aussteigen() { if (!ich || !ich.faehrt) return; ich.faehrt = false; ich.v = ich.vx = ich.vz = 0; ich.ziele = []; ich.dann = null; auto.eben = true; ich.x += cos(ich.yaw) * 1.3; ich.z -= sin(ich.yaw) * 1.3; anstossen(ich); naheAlt = "-"; anzeigen(); }
+  // Regenbogenbrunnen aus dem Abenteuer: rechts am Dorfplatz zwischen Spielplatz und Café, nur zum Ansehen
+  let bogenB = null;
+  function bogenStellen() {
+    const s = brunnenStand(konto); if (!s) return; if (!bogenB) { bogenB = regenbogenbrunnen({ T, W, SO: F, F: F_, ton }); wurzel.add(bogenB.g); }
+    bogenB.setzen(s); bogenB.g.position.set(5.3, max(boden(-10), LK.hoehe(5.3, -10)) - .02, -10); bogenB.g.rotation.y = -.35;
+  }
   // Die Bimmelbahn schiebt ein Auto beiseite, das auf den Schienen steht
   function autoSchieben() { if (!bahn || erst()) return; for (const g of bahn.wagen) { const dx = auto.x - g.position.x, dz = auto.z - g.position.z, d = hypot(dx, dz); if (d > 1.5) continue; const x = auto.x; weg(auto, g.position.x, g.position.z, 1.5); auto.x += (abs(x) > 2.75 ? Math.sign(x) : -Math.sign(x || 1)) * .03; } }
   function autoSchritt(w, dt) { if (!auto) return; if (w.faehrt) { const d = w.v * dt; auto.x = w.x; auto.z = w.z; auto.yaw = w.yaw; auto.rollen(d / AUTO_GR, 0); auto.k.position.y = w.v > .5 ? abs(sin(performance.now() / 90)) * .02 : 0; if (w.v > 4 && (auto.rauch = (auto.rauch || 0) - dt) < 0) { auto.rauch = .25; K.puff(w.x + sin(w.yaw) * 1.5, w.g.position.y + .2, w.z + cos(w.yaw) * 1.5); } } else { autoSchieben(); if (auto.eben && hypot(auto.x - w.x, auto.z - w.z) > 2.6) auto.eben = false; } autoZeigen(); }
@@ -791,7 +798,7 @@ export function dorf(K) {
   return {
     strecke, sperre, mitte, dreh: () => blick.yaw, frei: () => ich && !ich.faehrt && !offen && !buch && !X.eng() && !X.spielt() && ich.g.visible ? ich : null,   // die eigene Figur, solange sie frei herumläuft (für den Begleiter)
     auf() {
-      an = frisch = true; wurzel.visible = true; ui.hidden = false; schmuecken(); platzBauen(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = gesehen = null; hausEben = false; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
+      an = frisch = true; wurzel.visible = true; ui.hidden = false; schmuecken(); platzBauen(); X.auf(); folge = 0; blick.neu = true; blick.nah = blick.dreh = blick.auto = blick.gier = blick.neig = blick.heb = blick.schau = 0; ich = nahe = gesehen = null; hausEben = false; naheAlt = ""; tasten.clear(); loslassen(); ziel(); startZ = max(ENDE + 3, min(4, (zielP ? zielP.g.z : 0) + 7)); autoStellen(); bogenStellen(); blick.fx = 0; blick.fz = startZ; blick.z = blick.zz = min(BLICK0, startZ + 7); blick.weit = blick.zweit = 1; blick.flug = 2.3; schliessen();   // erst das ganze Dorf, dann zum nächsten Ziel
       for (const p of plaetze) { p.o.position.y = boden(p.g.z) - .02; if (p.gebaut !== stufe(p.g)) bauen(p); p.oben = null; } if (karteAlt) fussKarte(); K.bodenEcken?.(eckenKarte, FX, FZ, FB * Z, FH * Z);
       const alle = K.bewohner(), selbst = K.figur(), rest = alle.filter((x) => x !== selbst).sort(() => random() - .5), voll = min(HOECHSTENS, 5 + Math.floor(stufen(konto) / 4)), gaeste = K.gaeste().sort(() => random() - .5).slice(0, max(0, voll - 1 - rest.length)); warteschlange = [...gaeste, ...rest.slice(0, HOECHSTENS - 1 - gaeste.length), selbst].reverse();   // Besuch von Figuren, die man noch nicht hat, damit es nie leer ist
     },
@@ -808,11 +815,12 @@ export function dorf(K) {
       festSchritt(dt); feuerwerk(dt); if (drehBaum) drehBaum.rotation.y = t * .5;
       for (const p of plaetze) { p.uhr = (p.uhr ?? t) + dt * (fest && fest.p === p ? 3.2 : 1); for (const [i, q] of p.teile.entries()) q.schritt(p.uhr, p.sitze[i] && p.sitze[i].wer && p.sitze[i].wer.sitz === p.sitze[i]); if (p.pop < 1) popSchritt(p, dt); }
       for (const p of plaetze) p.o.visible = !offen || fest && fest.dauer > 10 || p === offen || p.g.z < offen.g.z + 6;   // in der Nahsicht steht sonst der vordere Nachbar im Bild
-      const frei = !offen || fest && fest.dauer > 10; if (!X.eng() && !X.rutscht()) X.hausZeigen(frei || offen.g.z > -2 && offen.g.x < 0 || offen.g.z < -8); for (const k of schmuck.children) k.visible = frei || k === himmel; if (platz) platz.visible = frei && !X.eng() && (!X.spielt() || X.rutscht()); if (bahn && !erst()) for (const g of bahn.wagen) g.visible = frei;   // Laternen und Kübel stehen sonst vor dem Gebäude
+      const frei = !offen || fest && fest.dauer > 10; if (!X.eng() && !X.rutscht()) X.hausZeigen(frei || offen.g.z > -2 && offen.g.x < 0 || offen.g.z < -8); for (const k of schmuck.children) k.visible = frei || k === himmel; if (platz) platz.visible = frei && !X.eng() && (!X.spielt() || X.rutscht()); if (bogenB) bogenB.g.visible = !!frei && !X.eng(); if (bahn && !erst()) for (const g of bahn.wagen) g.visible = frei;   // Laternen und Kübel stehen sonst vor dem Gebäude
       if (fest && !fest.zu && fest.dauer < 10) { const u = Math.abs(sin(fest.t * 5.6)) * .05 * min(1, fest.dauer - fest.t); fest.p.o.scale.set(1 - u * .4, 1 + u, 1 - u * .4); }
       const eng = X.eng(); for (const k of schmuck.children) k.visible &&= !eng; if (bahn && eng) for (const g of bahn.wagen) g.visible = false; if (auto) auto.g.visible = !eng; kameraSchritt(dt, kam); for (const w of leute) if (w !== ich) w.g.visible = kam.position.distanceTo(w.g.getWorldPosition(vS)) > 3.4;   // wer der Kamera vor die Nase läuft, verdeckt sonst alles
-      X.schritt(dt, t); atmen(dt, kam); sparen(kam); frisch = false; mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
+      X.schritt(dt, t); atmen(dt, kam); if (bogenB) bogenB.schritt(dt, kam, ich); sparen(kam); frisch = false; mitte.set(blick.ziel.x, boden(blick.ziel.z), blick.ziel.z);
     },
+    wasser: () => an && bogenB ? bogenB.laut : 0,         // wie nah die eigene Figur am Regenbogenbrunnen steht (Plätschern)
     nachBild(dt, kam) {                                  // Schilder erst setzen, wenn die Kamera feststeht
       const belegt = []; if (geschenkBei) { geschenkBei.g.getWorldPosition(zz); zp.set(zz.x, zz.y + 1.8, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, geschenkPin.offsetWidth / 2, geschenkPin.offsetHeight]); }
       const herzOk = wunschBei && D.w && !D.w.alt, still = !!offen || buch; if (herzOk) { const w = wunschBei; w.g.getWorldPosition(zz); const y = zz.y + 1.85; wunschPin.className = "ld-pin ld-herz" + (D.w.ok ? " da" : ""); if (wunschPin.dataset.a !== String(D.w.ok)) { wunschPin.dataset.a = String(D.w.ok); wunschPin.innerHTML = `<i>${syHtml("♥\uFE0E")}</i>`; wunschPin.setAttribute("aria-label", D.w.ok ? "Herz abholen" : "Wunsch ansehen"); } setzePin(wunschPin, zz.x, y, zz.z, kam, !still && w !== redner); zp.set(zz.x, y, zz.z).project(kam); if (zp.z < 1) belegt.push([(zp.x * .5 + .5) * huelle.clientWidth, (.5 - zp.y * .5) * huelle.clientHeight, 24, 48]); } else wunschPin.style.visibility = "hidden";

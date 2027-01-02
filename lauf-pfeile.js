@@ -1,7 +1,7 @@
 // Sonderphase „Pfeil-Duell“: Anja steht im Kita-Garten mit einem Spielzeug-Blaster und versucht, Aylin mit weichen
 // orangen Schaumpfeilen am Kopf zu treffen. Aylin versteckt sich hinter Kartons, guckt hervor und rennt hin und her.
 // Hier stehen nur die Bausteine (Garten, Kartons, Blaster, Pfeil, Spur); den Ablauf steuert lauf.js.
-import { raeume } from "./stil-raeume.js?v=1";
+import { raeume } from "./stil-raeume.js?v=2";
 export function pfeilWelt(T, W, handy) {
   const SO = W.sonder, R = raeume(T, SO), { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
   const zufall = (a, b) => a + Math.random() * (b - a);

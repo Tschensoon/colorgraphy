@@ -1,7 +1,7 @@
 // Level 2 von „Fröbelinchen rennt“: die Luftwelt. Hier stehen die Bausteine (Flugzeuge, Wolkenmeer, Inseln,
 // Ringe, Heißluftballons, Gewitterwolken, Vogelschwärme). Geflogen wird entlang -z, die Spiellogik steht in lauf.js.
 import { flugStil } from "./stil-flug.js?v=4";
-import { fahrten, welle, SCHILD } from "./studio-fahrt.js?v=1";
+import { fahrten, welle, SCHILD } from "./studio-fahrt.js?v=2";
 export function flugWelt(T, W) {
   const zufall = (a, b) => a + Math.random() * (b - a);
   const wahl = (l) => l[Math.floor(Math.random() * l.length)];

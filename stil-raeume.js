@@ -1,6 +1,6 @@
 // Ausstattung für Ankes Büro, Pfeil-Duell und Pulli-Werkstatt: Modelle aus modelle/raeume.bin (Quelle: studio/quellen/13/raeume.py),
 // die in den Baukasten von stil-sonder.js gemischt werden, dazu Federn, schwankende Stapel und Kram, der aus Schränken purzelt.
-import { vorladen, sofort } from "./studio-modell.js?v=1";
+import { vorladen, sofort } from "./studio-modell.js?v=2";
 let S = null;
 export function raeume(T, SO) {
   if (S) return S;

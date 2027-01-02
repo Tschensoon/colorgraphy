@@ -4,7 +4,7 @@
 .ab-ui .ab-karte .band { width: fit-content; margin: -2.15rem auto .1rem; font-size: 1.35rem; letter-spacing: 0; }
 .ab-ui .ab-grund { font-weight: 800; font-size: 1.02rem; color: var(--stern); }
 .ab-ui .ab-kerzen { gap: .32rem; }
-.ab-ui .ab-kerzen li { gap: .5rem; min-height: 1.72rem; font-size: 1rem; font-weight: 600; line-height: 1.15; }
+.ab-ui .ab-kerzen li { gap: .5rem; min-height: 1.72rem; font-size: 1rem; font-weight: 600; line-height: 1.15; text-align: left; }
 /* Jede Aufgabe hat eine runde Plakette mit Kerze: golden und brennend, wenn geschafft */
 .ab-ui .ab-licht { flex: none; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border: 2.5px solid var(--tinte); border-radius: 50%; background: radial-gradient(circle at 45% 30%, #fff, #d9cdf6 80%); box-shadow: inset 0 -3px 0 rgb(74 58 134 / .22), 0 2px 0 var(--tinte); }
 .ab-ui li.an > .ab-licht { background: radial-gradient(circle at 45% 30%, #fff6b8, #ffbf33 85%); box-shadow: inset 0 -3px 0 rgb(214 110 40 / .35), 0 2px 0 var(--tinte), 0 0 10px 2px rgb(255 200 60 / .65); }
@@ -14,25 +14,56 @@
 .ab-ui .ab-kerzen li.neu { animation: ab-neu .5s cubic-bezier(.3, 1.6, .5, 1) backwards; } .ab-ui .ab-kerzen li.neu:nth-child(2) { animation-delay: .3s; } .ab-ui .ab-kerzen li.neu:nth-child(3) { animation-delay: .6s; }
 .ab-ui .ab-tun { padding-top: .3rem; gap: .55rem; align-items: stretch; }
 .ab-ui .ab-tun .ab-los { min-height: 54px; font-size: 1.35rem; font-weight: 900; }
-.ab-ui .ab-stand { top: calc(var(--so) + 8px); color: #fff; font-size: 1.6rem; font-weight: 900; text-shadow: var(--umriss, var(--hof)); gap: .25rem; } .ab-ui .ab-stand .sy { font-size: 1.9rem; }
-.ab-ui .ab-stand small { font-size: .85rem; font-weight: 800; }
 /* Schilder an den Stationen */
 .ab-ui .ab-pin { min-width: 56px; min-height: 52px; place-items: center; }
 .ab-ui .ab-pin b { width: 38px; height: 38px; border: 3px solid var(--tinte); background: var(--creme, #fff6e6); color: var(--tinte); font-size: 1.2rem; font-weight: 900; box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 rgb(214 160 116 / .4), 0 3px 0 var(--tinte), 0 7px 10px rgb(42 36 72 / .3); opacity: 1; }
 .ab-ui .ab-pin.fertig b { background: linear-gradient(#fff0a0, #ffc23a 60%, #ff9a2a); }
-.ab-ui .ab-pin.da b { width: 46px; height: 46px; font-size: 1.5rem; color: #fff; text-shadow: var(--umriss, none); background: var(--glut, linear-gradient(#ffd057, #ff5c82)); transform: none; }
+.ab-ui .ab-pin.da b { width: 46px; height: 46px; font-size: 1.5rem; color: #fff; text-shadow: var(--umriss, none); -webkit-text-stroke: var(--kontur, 0) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; background: var(--glut, linear-gradient(#ffd057, #ff5c82)); transform: none; }
 .ab-ui .ab-pin.zu b { width: 40px; height: 40px; border-color: rgb(74 58 134 / .75); background: radial-gradient(circle at 40% 28%, #f6eeff, #bda9ec 75%); box-shadow: inset 0 2px 0 rgb(255 255 255 / .7), 0 3px 0 rgb(74 58 134 / .75), 0 0 18px 6px rgb(255 246 214 / .55); opacity: 1; }
 .ab-ui .ab-pin b .sy { font-size: 1.55rem; } .ab-ui .ab-pin.zu b .sy { font-size: 1.35rem; }
+.ab-ui .ab-pin { transition: opacity .4s; } .ab-ui.gruss .ab-pin.zu { opacity: 0; }   /* solange „Neue Welt entdeckt“ dort steht */
 .ab-ui .ab-pin:active b { translate: 0 3px; }
 /* Film: Balken wie im Kino, Rand dunkler, damit das Auge bei den Figuren bleibt */
 .ab-ui::before, .ab-ui::after { content: ""; position: absolute; left: 0; right: 0; height: 8.5%; background: #1d1636; pointer-events: none; transform: scaleY(0); transition: transform .5s cubic-bezier(.3, 0, .2, 1); }
 .ab-ui::before { top: 0; transform-origin: top; } .ab-ui::after { bottom: 0; transform-origin: bottom; } .ab-ui.film::before, .ab-ui.film::after { transform: none; }
 .ab-blick { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(ellipse 85% 48% at var(--bx, 50%) var(--by, 50%), rgb(38 22 78 / 0) 45%, rgb(38 22 78 / .5) 130%); } .ab-ui.film .ab-blick { opacity: var(--bs, .6); }
-.lauf-rahmen .ab-ui .ab-weiter { z-index: 1; bottom: calc(var(--su) + 8px); min-height: 44px; padding: .35rem 1.1rem; background: rgb(255 246 230 / .16); border: 2px solid rgb(255 246 230 / .5); font-weight: 700; }
-@container (min-aspect-ratio: 5 / 4) { .ab-ui .ab-karte { left: auto; right: calc(var(--sr) + 14px); top: auto; bottom: 50%; transform: translateY(50%); width: min(40cqw, 24rem); margin: 0; padding: .95rem 1.05rem 1.1rem; background: var(--creme, #fff6e6); } .ab-ui .ab-stand { right: 42cqw; } }
+.lauf-rahmen .ab-ui .ab-weiter { z-index: 1; bottom: calc(var(--su) + 8px); min-height: 44px; padding: .35rem 1.1rem; background: rgb(42 32 78 / .72); border: 2px solid rgb(255 246 230 / .6); font-weight: 700; }
+@container (min-aspect-ratio: 5 / 4) { .ab-ui .ab-karte { left: auto; right: calc(var(--sr) + 14px); top: auto; bottom: 50%; transform: translateY(50%); width: min(40cqw, 24rem); margin: 0; padding: .95rem 1.05rem 1.1rem; background: var(--creme, #fff6e6); } .ab-ui .ab-kopf { right: 42cqw; } }
 @container (max-height: 620px) { .ab-ui .ab-karte { padding: .7rem .8rem .85rem; gap: .2rem; } .ab-ui .ab-karte .band { font-size: 1.12rem; } .ab-ui .ab-kerzen li { min-height: 1.4rem; font-size: .9rem; } .ab-ui .ab-licht { width: 1.65rem; height: 1.65rem; border-width: 2px; } .ab-ui .ab-licht .sy { font-size: 2.2rem; } .ab-ui .ab-kerzen > li > .sy { font-size: 1.7rem; } .ab-ui .ab-kerzen { gap: .15rem; } .ab-ui .ab-tun .ab-los { min-height: 46px; font-size: 1.02rem; padding-inline: .5rem; } .ab-ui .ab-pin b { width: 32px; height: 32px; font-size: 1rem; } .ab-ui .ab-pin.da b { width: 38px; height: 38px; font-size: 1.2rem; } }
 @keyframes ab-neu { from { transform: scale(.7); opacity: 0; } }
 @keyframes ab-schwebt { 50% { transform: translateY(-4px); } }
 @keyframes ab-frei { 0% { transform: scale(.4) rotate(-25deg); } 55% { transform: scale(1.35) rotate(8deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: no-preference) { .ab-ui .ab-pin.da b { animation: ab-schwebt 1.5s ease-in-out infinite; } .ab-ui .ab-pin.auf b { animation: ab-frei .6s ease-out; } .ab-ui:not(.film) .ab-karte { animation: tafel-rein .4s cubic-bezier(.3, 1.5, .5, 1) backwards; } }
 @media (prefers-reduced-motion: reduce) { .ab-ui .ab-kerzen li.neu { animation: none; } .ab-ui::before, .ab-ui::after { transition: none; } }
+/* Kopf der Karte: zwischen Schließen und Ton der Name der Welt mit Regenbogen, der sich Welt für Welt füllt, darunter die Kerzen */
+.ab-kopf { position: absolute; top: calc(var(--so) + 5px); left: 0; right: 0; display: grid; justify-items: center; gap: 2px; pointer-events: none; }
+.ab-welt { display: flex; justify-content: center; align-items: center; color: #fff; max-width: calc(100% - 112px); }
+.ab-welt p { margin: 0; width: 8.9rem; text-align: center; } .ab-welt p b { display: block; font-size: 1.28rem; font-weight: 900; line-height: 1.2; white-space: nowrap; text-shadow: var(--umriss, var(--hof)); -webkit-text-stroke: var(--kontur, 0) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
+.ab-welt button { flex: none; width: 44px; height: 46px; padding: 0; border: 0; background: none; color: var(--tinte); display: grid; place-items: center; cursor: pointer; }
+.ab-welt button > i { display: grid; place-items: center; width: 34px; height: 34px; box-sizing: border-box; border: 3px solid var(--tinte); border-radius: 50%; background: var(--creme, #fff6e6); box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 rgb(214 160 116 / .4), 0 3px 0 var(--tinte); }
+.ab-welt button > i::before { content: ""; width: 9px; height: 9px; border: solid var(--tinte); border-width: 3.5px 3.5px 0 0; border-radius: 2px; transform: translateX(-2px) rotate(45deg); } .ab-welt .ab-vor > i::before { transform: translateX(2px) rotate(-135deg); }
+.ab-welt button:active > i { translate: 0 2px; } .ab-welt button:disabled { visibility: hidden; } .ab-welt button .sy { display: none; }
+.ab-welt button.zu > i { border-color: rgb(74 58 134 / .85); background: radial-gradient(circle at 40% 28%, #f6eeff, #bda9ec 75%); box-shadow: inset 0 2px 0 rgb(255 255 255 / .7), 0 3px 0 rgb(74 58 134 / .85); } .ab-welt button.zu > i::before { display: none; } .ab-welt button.zu .sy { display: block; font-size: 1.25rem; }
+.ab-welt button.neu > i { background: linear-gradient(#fff0a0, #ffc23a 60%, #ff9a2a); } .ab-welt button.nein > i { animation: ab-nein .35s; }
+.ab-bogen { display: flex; width: 7.4rem; height: 11px; margin: 1px auto 0; box-sizing: border-box; border: 2.5px solid var(--tinte); border-radius: 8px; overflow: hidden; background: var(--creme, #fff6e6); }
+.ab-bogen i { flex: 1; position: relative; background: var(--f); opacity: .26; } .ab-bogen i.an { opacity: 1; box-shadow: inset 0 2px 0 rgb(255 255 255 / .45); } .ab-bogen i.voll::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .95) 50%, transparent 70%) 0 0 / 300% 100%; }
+.ab-ui .ab-stand, .ab-hinweis { position: static; box-sizing: border-box; display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: .3rem; height: 28px; margin: 0; padding: 0 .7rem; border: 2.5px solid var(--tinte); border-radius: 15px; background: var(--creme, #fff6e6); color: var(--tinte); text-shadow: none; white-space: nowrap; font-size: 1.05rem; font-weight: 900; line-height: 1; }
+.ab-ui .ab-stand .sy { font-size: 1.5rem; margin: -.3rem -.1rem -.3rem -.3rem; } .ab-ui .ab-stand small { flex-basis: auto; font-size: .82rem; font-weight: 700; line-height: 1; }
+.ab-ui .ab-hinweis { display: none; max-width: calc(100vw - 12px); font-size: .86rem; font-weight: 800; background: #fff3b8; } .ab-kopf.sagt .ab-hinweis { display: flex; } .ab-ui .ab-kopf.sagt .ab-stand { display: none; }
+@container (max-width: 345px) { .ab-welt p { width: 7.3rem; } .ab-welt p b { font-size: 1.08rem; } .ab-bogen { width: 6.6rem; } .ab-ui .ab-hinweis { font-size: .78rem; padding-inline: .5rem; } }
+@container (max-height: 620px) { .ab-ui .ab-stand, .ab-hinweis { height: 24px; font-size: .95rem; } .ab-ui .ab-stand small { font-size: .76rem; } .ab-ui .ab-stand .sy { font-size: 1.3rem; } }
+.ab-farbe { flex: none; width: 1.5rem; height: 1.5rem; margin: 0 .42rem; border: 2.5px solid var(--tinte); border-radius: 50%; background: var(--f); } @container (max-height: 620px) { .ab-farbe { width: 1.3rem; height: 1.3rem; margin: 0 .17rem; } }
+/* Weltwechsel: Vorhang mit dem Namen der nächsten Welt */
+.ab-laden { position: absolute; z-index: 1; inset: 0; display: none; place-items: center; color: #fff; font-size: 1.9rem; font-weight: 900; pointer-events: none; } .ab-ui.laedt .ab-laden { display: grid; }
+.ab-ui.film .ab-kopf { display: none; } .ab-ui.laedt :is(.ab-karte, .ab-pins, .ab-kopf) { visibility: hidden; } .ab-ui.laedt::before, .ab-ui.laedt::after { transform: none; height: 50.2%; transition-duration: .16s; }
+@keyframes ab-lockt { 50% { transform: scale(1.16); } }
+@keyframes ab-farbe-neu { 0%, 30% { opacity: .26; filter: none; } 55% { opacity: 1; filter: brightness(1.9); } 100% { opacity: 1; filter: none; } }
+@keyframes ab-glitzert { 0%, 60% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: no-preference) { .ab-welt button.neu > i { animation: ab-lockt 1.1s ease-in-out infinite; } .ab-welt button.neu.nein > i { animation: ab-nein .35s; } .ab-bogen i.neu { animation: ab-farbe-neu 1.6s ease-out; } .ab-bogen i.voll::after { animation: ab-glitzert 3.2s linear infinite; } .ab-laden b { animation: ab-neu .35s cubic-bezier(.3, 1.6, .5, 1) backwards; } }
+/* Nach dem Endgegner stehen drei Knöpfe da: der wichtigste bekommt eine eigene Zeile */
+.ab-tun:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) { flex-wrap: wrap; } .ab-tun:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) .ab-los { order: -1; flex: 1 0 100%; } .ab-tun:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) .ghost { flex: 1; min-height: 46px; }
+@container (max-height: 620px) { .ab-ui .ab-karte:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) { padding-block: .55rem .7rem; gap: .1rem; } .ab-karte:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) .ab-kerzen :is(em, .ab-preis) { display: none; } .ab-ui .ab-tun:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) { gap: .6rem .5rem; padding-top: .1rem; } .ab-ui .ab-tun:has(.ab-dorf:not([hidden])):has(.ab-wieder:not([hidden])) .pill { min-height: 44px; } }
+/* Schild unter der Zahl beim Laufen: auf schmalen Handys unter die runden Knöpfe rücken */
+@container (max-width: 400px) and (max-aspect-ratio: 5 / 4) { .lauf-hud .hud-chip.text { margin-top: clamp(0px, 28px - 6cqw, 10px); } }
+/* Querformat: Meldungen unter dem Schild, nicht darüber */
+@container (min-aspect-ratio: 5 / 4) { .lauf-rahmen:has(.hud-chip.text:not([hidden])) .lauf-warnung { top: calc(var(--so) + 4.7rem); } }

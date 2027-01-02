@@ -1,6 +1,6 @@
 // Kinderzimmer aus Mäuseperspektive für das Riesen-Wollknäuel: Wände, Fenster mit gemaltem Garten, riesige Möbel, Teppiche, Lichtstreifen,
 // Holzeisenbahn rund um die Spielfläche. Dazu das Knäuel aus gewickelten Garnsträngen und sein Faden. Spielregeln stehen in lauf-knaeuel.js.
-import { sofort } from "./studio-modell.js?v=1";
+import { sofort } from "./studio-modell.js?v=2";
 import { sonderForm } from "./studio-baukasten.js?v=1";
 const HW = -12.5, SW = 12.5, BX = 9.45, BZ0 = -9.75, BZ1 = 10.6, ECKE = 2.4;     // Rückwand, Seitenwände, Schienenoval
 

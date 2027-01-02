@@ -1,13 +1,17 @@
 // „Fröbelinchen rennt“ – Abenteuer: Karte mit festen Strecken, Endgegner und Filmszenen. Erste Welt: Kita-Garten.
 // lauf.js ruft abenteuer(K) einmal auf (Abschnitt „Abenteuer“) und meldet Aufbau, Spielschritt, Bild und Zusammenstöße.
-// Gespeichert wird in konto.abenteuer: k { Kennung der Strecke: Bits 1 im Ziel, 2 Aufgabe, 4 alle Ballons }, film (1 = Anfang gesehen, 2 = Schluss gesehen). Kennungen nie ändern.
+// Gespeichert wird in konto.abenteuer: k { Kennung der Strecke: Bits 1 im Ziel, 2 Aufgabe, 4 alle Ballons }, film (1 = Anfang gesehen, 2 = Schluss gesehen), filme { w2: 1|2, … } für die Welten 2 bis 8. Kennungen nie ändern.
+// Welt 1 steht hier. Jede weitere Welt besteht aus abenteuer-w<N>.js (Strecken, Spielregeln, Endkampf) und abenteuer-w<N>-bild.js (Karteninsel, Filme, Endgegner), dazu modelle/abenteuer-w<N>.bin. Sie wird erst geladen, wenn man sie betritt.
 
 import { rutschauto, wagenStand } from "./lauf-rutschauto.js?v=2";
-import { modelle } from "./studio-modell.js?v=1";
+import { modelle, vorladen } from "./studio-modell.js?v=2";
 import { sy, setze as symbolText } from "./symbole/symbole.js?v=1";
-import { insel, ORTE, START, BAD } from "./abenteuer-insel.js?v=1";
+import { insel, ORTE as ORTE1, BAD } from "./abenteuer-insel.js?v=2";
 let MO = {}; export async function vorbereiten(T) {
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = new URL("./abenteuer.css?v=1", import.meta.url); const da = new Promise((ok) => { css.onload = css.onerror = ok; }); document.head.append(css);
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = new URL("./abenteuer.css?v=2", import.meta.url); const da = new Promise((ok) => { css.onload = css.onerror = ok; }); document.head.append(css);
+  try {                                                   // die weiteste offene Welt gleich mitladen, ihre Karte geht als Erstes auf. Der Stand wird hier nur geschätzt, stimmt er nicht, lädt auf() die richtige
+    const k = (JSON.parse(localStorage.getItem("froebelinchen-rennt-konto")) || {}).abenteuer.k; let i = 0; while (i + 1 < WELTEN.length && k[WELTEN[i].ende] & 1) i++; vorab(i);
+  } catch { /* noch kein Stand */ }
   [MO] = await Promise.all([modelle(T, "abenteuer"), da]);
 }   // vor abenteuer(K) abwarten
 
@@ -21,14 +25,41 @@ export const STRECKEN = [
   { id: "w1-anja", name: "Die Festtorte", aufgabe: "Triff das Rutschauto dreimal", ziel: 3, laenge: 1e6, zone: 0, seed: 31337, typen: [], lang: 70, wagen: 14, kampf: true, lied: 15 },
 ];
 const LOHN = 20, BITS = [1, 2, 4];
+// Jede Welt gibt dem Regenbogen eine Farbe zurück. ende = Kennung der Strecke, die die nächste Welt öffnet
+export const WELTEN = [
+  { nr: 1, name: "Kita-Garten", ende: "w1-anja" },
+  { nr: 2, name: "Bauernhof", ende: "w2-boss", farbe: "#f2483f", wort: "Rot", spiel: () => import("./abenteuer-w2.js?v=1"), bild: () => import("./abenteuer-w2-bild.js?v=1") },
+  { nr: 3, name: "Am See", ende: "w3-boss", farbe: "#ff9a2e", wort: "Orange", spiel: () => import("./abenteuer-w3.js?v=1"), bild: () => import("./abenteuer-w3-bild.js?v=1") },
+  { nr: 4, name: "Herbstwald", ende: "w4-boss", farbe: "#ffd836", wort: "Gelb", spiel: () => import("./abenteuer-w4.js?v=1"), bild: () => import("./abenteuer-w4-bild.js?v=1") },
+  { nr: 5, name: "Laternenfest", ende: "w5-boss", farbe: "#58c94a", wort: "Grün", spiel: () => import("./abenteuer-w5.js?v=1"), bild: () => import("./abenteuer-w5-bild.js?v=1") },
+  { nr: 6, name: "Winterland", ende: "w6-boss", farbe: "#3fc8e8", wort: "Türkis", spiel: () => import("./abenteuer-w6.js?v=1"), bild: () => import("./abenteuer-w6-bild.js?v=1") },
+  { nr: 7, name: "Dschungel", ende: "w7-boss", farbe: "#4a6cf0", wort: "Blau", spiel: () => import("./abenteuer-w7.js?v=1"), bild: () => import("./abenteuer-w7-bild.js?v=1") },
+  { nr: 8, name: "Riff", ende: "w8-boss", farbe: "#a45be8", wort: "Violett", spiel: () => import("./abenteuer-w8.js?v=1"), bild: () => import("./abenteuer-w8-bild.js?v=1") },
+];
+// Ein Modul, das einmal ohne Netz nicht kam, gilt in Safari bis zum Neuladen als kaputt: beim nächsten Versuch eine andere Adresse nehmen
+const fehlt = {}, wegVon = (w, art) => (/import\(\s*["'`](.+?)["'`]/.exec(String(w[art])) || [])[1]; async function datei(w, art) {
+  const q = art + w.nr, n = fehlt[q] | 0, weg = n && wegVon(w, art);
+  try { return await (weg ? import(new URL(`${weg}&neu=${n}`, import.meta.url)) : w[art]()); } catch (f) { fehlt[q] = n + 1; throw f; }
+}
+// Darum erst nachsehen, ob alle drei Dateien der Welt wirklich kommen (kurz nach dem Hochladen fehlen neue noch ein paar Sekunden), dann erst importieren. Je Welt einmal, nur ein Fehlschlag wird vergessen
+const dreimal = async (f) => { for (let n = 1; ; n++) try { return await f(); } catch (x) { if (n > 2 || navigator.onLine === false) throw x; await new Promise((ok) => setTimeout(ok, 900 * n)); } };
+const kommt = (w, url) => dreimal(async () => { const a = await fetch(url); if (!a.ok) throw new Error(`Welt ${w.nr}: ${a.status}`); await a.arrayBuffer(); });
+const geprueft = {}, daWelt = (w) => geprueft[w.nr] ||= Promise.all([dreimal(async () => { if (!await vorladen("abenteuer-w" + w.nr)) throw new Error(`Modelle ${w.nr}`); }), ...["spiel", "bild"].map((art) => kommt(w, new URL(wegVon(w, art), import.meta.url)))]).catch((f) => { delete geprueft[w.nr]; throw f; });
+// Dateien einer Welt im Hintergrund holen, damit sie beim Antippen schon da sind
+function vorab(i) { const w = WELTEN[i]; if (w && w.spiel) daWelt(w).then(() => Promise.all([datei(w, "spiel"), datei(w, "bild")])).catch(() => {}); }
 
 export function abenteuer(K) {
+  K.kalt ||= () => {}; K.musik ||= () => {};              // ein Tab, der vor einer Veröffentlichung offen war, hat noch die lauf.js ohne diese beiden
   const { THREE: T, W, LK, S, SPUR, H, handy, konto, T: ton } = K, SO = W.sonder, { M, Bau, rbox, rzyl, kugel, kapsel, matrix } = SO;
   const { sin, cos, PI, min, max, hypot, abs, floor, sign } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), v1 = V(), v2 = V(), v3 = V(), C = new T.Color();
   const e = (dt, q) => 1 - Math.exp(-dt * q), weich = (t) => { t = max(0, min(1, t)); return t * t * (3 - 2 * t); }, teil = (t, a, b) => max(0, min(1, (t - a) / (b - a)));
-  const stand = () => { const a = konto.abenteuer ||= {}; a.k ||= {}; return a; };
-  const kerzen = (i) => stand().k[STRECKEN[i].id] | 0, zahlVon = (b) => BITS.reduce((n, q) => n + (b & q ? 1 : 0), 0), offen = (i) => i === 0 || (kerzen(i - 1) & 1) > 0, BOSS = STRECKEN.length - 1;
-  const alleKerzen = () => STRECKEN.reduce((n, s, i) => n + (i < BOSS ? zahlVon(kerzen(i)) : 0), 0);
+  const ding0 = (o) => !!o && typeof o === "object" && !Array.isArray(o), stand = () => { if (!ding0(konto.abenteuer)) konto.abenteuer = {}; const a = konto.abenteuer; if (!ding0(a.k)) a.k = {}; if (a.filme !== undefined && !ding0(a.filme)) delete a.filme; return a; };   // kaputte Stände dürfen die Karte nicht anhalten
+  // Laufzeit der Welten: ST Strecken, ORTE Stationen, WM Spielregeln (null in Welt 1), BM Bilder (null in Welt 1)
+  const WR = [{ ST: STRECKEN, WM: null, BM: null, PLAN: null, MW: null }]; let wi = 0, ST = STRECKEN, ORTE = ORTE1, WM = null, BM = null;
+  const weltOffen = (i) => i === 0 || i > 0 && i < WELTEN.length && ((stand().k[WELTEN[i - 1].ende] | 0) & 1) > 0 && weltOffen(i - 1);
+  const filmStand = () => wi ? ((stand().filme || {})["w" + WELTEN[wi].nr] | 0) : stand().film | 0, filmMerken = (n) => { const a = stand(); if (wi) { a.filme ||= {}; const q = "w" + WELTEN[wi].nr; a.filme[q] = max(a.filme[q] | 0, n); } else a.film = max(a.film | 0, n); };
+  const kerzen = (i) => stand().k[ST[i].id] & 7, zahlVon = (b) => BITS.reduce((n, q) => n + (b & q ? 1 : 0), 0), offen = (i) => i === 0 || (kerzen(i - 1) & 1) > 0, BOSS = 5;
+  const alleKerzen = () => ST.reduce((n, s, i) => n + (i < BOSS ? zahlVon(kerzen(i)) : 0), 0);
   const jagd = () => K.jagd(), sammelgut = W.weihnachten ? "Sterne" : "Törtchen"; STRECKEN[0].aufgabe = `Sammle ${STRECKEN[0].ziel} ${sammelgut}`;   // im Weihnachtslook liegen Sterne auf dem Weg
 
   // ---------- Bauteile ----------
@@ -61,6 +92,11 @@ export function abenteuer(K) {
     else if (art === "hebt") { A.forEach((a, i) => { a.oben.rotation.set(2.55, 0, (i ? 1 : -1) * .1); a.unten.rotation.x = .25; }); B.forEach((b, i) => { b.oben.rotation.x = i ? -.12 : .12; }); k.rotation.z = sin(t * 5) * .04; }
     else if (art === "fliegt") { A.forEach((a, i) => { a.oben.rotation.set(sin(t * 20 + i * 2) * .5, 0, (i ? 1 : -1) * 2); }); B.forEach((b, i) => { b.oben.rotation.x = .8 + (i ? s : -s) * .4; b.unten.rotation.x = -.5; }); }
     else { k.rotation.z = sin(t * 1.8) * .025; }
+  }
+  // Höhe des Scheitels samt Hut über den Füßen: was über der Figur schwebt, muss auch über Zauberhut und Hasenohren bleiben
+  let hutFuer = null, hutHoch = 0; const hutBox = new T.Box3(); function scheitel() {
+    const s = K.spieler, hut = s.kopf ? s.kopf.children.find((k) => k.userData.ausstattung) : null, fuer = s.kopf && (hut || s.kopf); if (fuer === hutFuer) return hutHoch; hutFuer = fuer; hutHoch = 2.15; if (!s.kopf) return hutHoch;
+    let y = 0; for (let o = s.kopf; o && o !== s.gruppe; o = o.parent) if (o !== s.koerper) y += o.position.y; for (const k of s.kopf.children) if (k.userData.ausstattung) k.traverse((m) => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); hutBox.copy(m.geometry.boundingBox); hutHoch = max(hutHoch, y + k.position.y + hutBox.max.y * k.scale.y); }); return hutHoch;
   }
   const drehen = (g, ziel, k) => { g.rotation.y = K.winkel(g.rotation.y, ziel, k); };
 
@@ -102,17 +138,18 @@ export function abenteuer(K) {
   }
 
   function beginnen(strecke) {
-    an = strecke; dinge = []; fluege = []; herden = []; spur = []; fertigZeit = 0; Object.assign(Z, { ballons: 3, wert: 0, nass: 0, stolper: 0, zuletzt: "", takt: 0, erfuellt: false, zielNr: strecke.laenge }); L.visible = true;
+    an = strecke; dinge = []; fluege = []; herden = []; spur = []; fertigZeit = 0; Object.assign(Z, { ballons: 3, wert: 0, fehler: 0, nass: 0, stolper: 0, zuletzt: "", takt: 0, tipp: 0, erfuellt: false, zielNr: strecke.laenge }); L.visible = true;
     for (const b of ballons) b.visible = true;
     if (an.typen.includes("wasser") && !wasserNetz) { wasserNetz = new T.InstancedMesh(kugel(1, 7, 5), new T.MeshBasicMaterial({ color: "#c8f0ff", transparent: true, opacity: .85, fog: false }), TROPFEN); wasserNetz.frustumCulled = false; L.add(wasserNetz); }
     if (wasserNetz) wasserNetz.count = 0;
     if (an.wagen) { if (!wagen || wagen.wer !== jagd()) { if (wagen) L.remove(wagen.g); wagen = gespann(true); L.add(wagen.g); K.waermen(wagen.g); } Object.assign(G, { abst: an.wagen - 9, soll: an.wagen, quer: 0, zq: 0, neu: true, warte: 2.4, runde: 0, welle: 0, ball: null, luecke: 0, treffer: 0, kreisel: 0, sieg: 0, hupe: 0, fehl: false }); wagen.torte.visible = true; wagen.k.rotation.set(0, 0, 0); wagen.k.position.set(0, 0, 0); }
-    if (wagen) wagen.g.visible = !!an.wagen; if (an.wagen) { klotzBauen(); G.wackel = 0; } if (an.kampf) K.deko(.55);   // Bühne statt Dickicht: die Tribünen brauchen die Dreiecke
+    if (wagen) wagen.g.visible = !!an.wagen; if (an.wagen) { klotzBauen(); G.wackel = 0; } if (an.kampf) K.deko(.55); if (WM) { G.sieg = 0; WM.beginnen && WM.beginnen(an); }   // Bühne statt Dickicht: die Tribünen brauchen die Dreiecke
   }
   const HUEPF = ["balken", "pfuetze", "ball"];
   function verteilen(ab, setze) {
     if (!an || ab.nr > an.laenge) return;
     if (ab.nr === an.laenge) { const m = new T.Mesh(torBauen(), M.matt); m.castShadow = true; setze(m, 22, 0); dinge.push({ art: "ziel", nr: ab.nr, s: 22, mesh: m }); for (let i = 0; i < 6; i++) K.stern(ab, 10 + i * 1.6, 0); return; }
+    if (an.kampf && WM) { WM.buehne && WM.buehne(ab, setze); return; }
     if (an.kampf) {                                       // Festbogen und Strohbanden mit Wimpeln an beiden Seiten
       if (MO.bogen) { const g = new T.Group(), m = new T.Mesh(MO.bogen, W.dingFarbe); m.scale.set(1.12, 1.18, 1.12); g.add(m); setze(g, 27, 0); }
       if (MO.bande) for (let s = 14; s < ab.L - 14; s += 9.5) for (const q of [-1, 1]) { const g = new T.Group(), m = new T.Mesh(MO.bande, W.dingFarbe), [, z0] = K.punkt(ab, s - 2, 0), [, z1] = K.punkt(ab, s + 2, 0); m.rotation.x = Math.atan((LK.wegHoehe(z1) - LK.wegHoehe(z0)) / 4); g.add(m); setze(g, s + (q > 0 ? 3 : 0), q * (H + 1.05)); }
@@ -122,12 +159,14 @@ export function abenteuer(K) {
     if (ab.erster && an.id === "w1-tor") for (let i = 0; i < 6; i++) K.stern(ab, 12 + i * 1.5 + (i > 2 ? 2 : 0), i > 2 ? 1 : 0);
     while (s < ab.L - 12) {
       let typ = an.typen[floor(K.zufall() * an.typen.length)]; if (typ === Z.zuletzt && typ !== "wasser") typ = an.typen[(an.typen.indexOf(typ) + 1) % an.typen.length]; if (an.id === "w1-wasser" && erst) typ = "wasser"; Z.zuletzt = typ;   // jeder Abschnitt beginnt mit einem Sprenger
-      if (typ === "wasser") sprenger(ab, s, setze, ab.nr > 2 && K.zufall() < .55);
+      if (WM && WM.bauen && WM.bauen(typ, ab, s, setze)) ;   // eigenes Hindernis oder Fundstück der Welt
+      else if (typ === "wasser") sprenger(ab, s, setze, ab.nr > 2 && K.zufall() < .55);
       else {
         const wimpel = an.id === "w1-wimpel" && HUEPF.includes(typ), hier = s, h = K.hindernis(ab, s, (m, bei, x, hoch, ...rest) => { if (bei === hier && hoch === undefined) dinge.push({ art: "modell", nr: ab.nr, s: hier, mesh: m }); return setze(m, bei, x, hoch, ...rest); }, typ, wimpel);
         if (wimpel) { const sp = h.spuren.length === 3 ? floor(K.zufall() * 3) - 1 : h.spuren[0], m = wimpelNetz(); setze(m, s, sp * SPUR, 2.15); dinge.push({ art: "wimpel", nr: ab.nr, s, spur: sp, mesh: m }); for (let i = 0; i < 3; i++) K.stern(ab, s + 4 + i * 1.4, sp); }
       }
       if (an.id === "w1-kueken" && s + 6 < ab.L - 12.5) { const sp = floor(K.zufall() * 3) - 1, m = kuekenNetz(); setze(m, s + 6, sp * SPUR, 0, PI * .8); dinge.push({ art: "kueken", nr: ab.nr, s: s + 6, spur: sp, mesh: m }); }
+      if (WM && WM.dazu) WM.dazu(typ, ab, s, setze);
       erst = false; s += mindest + K.zufall() * 4;
     }
   }
@@ -146,13 +185,16 @@ export function abenteuer(K) {
   function landeplatz(abst) { const o = wo(abst, 0); return o.ab && o.s > (an.kampf ? 14 : 9) && o.s < o.ab.L - 13 && !K.hindernisse.some(h => h.nr === o.ab.nr && abs(h.s - o.s) < 7.5) && !(o.ab.nr >= an.laenge) ? o : null; }
   // Warnstreifen auf der Spur, in die geworfen wird: Pfeile laufen auf die Figur zu, solange der Turm fliegt und kurz danach
   let streifenBild = null, streifen = [], klotz = null;
-  function streifenLegen(o, sp) {
+  function streifenStoff() {
     if (!streifenBild) {
       const c = document.createElement("canvas"); c.width = 64; c.height = 128; const g = c.getContext("2d"); g.fillStyle = "rgba(255,70,60,.42)"; g.fillRect(3, 0, 58, 128); g.fillStyle = "#fff2c8"; for (const y of [0, 64]) { g.beginPath(); g.moveTo(10, y + 14); g.lineTo(32, y + 38); g.lineTo(54, y + 14); g.lineTo(54, y + 30); g.lineTo(32, y + 54); g.lineTo(10, y + 30); g.fill(); }
       const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapT = T.RepeatWrapping; t.repeat.set(1, 2.6);
       streifenBild = { t, g: new T.PlaneGeometry(1.35, 8, 1, 1).rotateX(-PI / 2), m: new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, opacity: .9 }) };
     }
-    const g = new T.Group(), m = new T.Mesh(streifenBild.g, streifenBild.m), [, z0] = K.punkt(o.ab, o.s - 8, 0), [, z1] = K.punkt(o.ab, o.s, 0); m.renderOrder = 2; m.rotation.x = Math.atan((LK.wegHoehe(z1) - LK.wegHoehe(z0)) / 8); g.add(m); K.setze(o.ab, g, o.s - 4.3, sp * SPUR, .1); streifen.push({ g, m, t: 1.7 });
+    return streifenBild;
+  }
+  function streifenLegen(o, sp) {
+    streifenStoff(); const g = new T.Group(), m = new T.Mesh(streifenBild.g, streifenBild.m), [, z0] = K.punkt(o.ab, o.s - 8, 0), [, z1] = K.punkt(o.ab, o.s, 0); m.renderOrder = 2; m.rotation.x = Math.atan((LK.wegHoehe(z1) - LK.wegHoehe(z0)) / 8); g.add(m); K.setze(o.ab, g, o.s - 4.3, sp * SPUR, .1); streifen.push({ g, m, t: 1.7 });
   }
   function klotzBauen() { if (klotz && klotz.parent === wagen.k) return; klotz = W.hindernis("kloetze"); klotz.scale.setScalar(.5); klotz.visible = false; klotz.traverse((o) => { o.castShadow = false; }); wagen.k.add(klotz); }
   function werfen(spuren, o) {
@@ -211,16 +253,19 @@ export function abenteuer(K) {
   // ---------- Spielschritt ----------
   function schritt(dt) {
     if (!an) return; const t = performance.now() / 1000, spurX = Math.round(S.x / SPUR);
+    if (an.tipp && !an.kampf && Z.tipp < 2 && (Z.tipp += dt) >= 2) K.meldung("Tipp", an.tipp);   // nach der Aufgabe kurz der Kniff, noch vor dem ersten Hindernis bei rund 3 s (im Endkampf steht er gleich am Anfang)
     if (fertigZeit) { const hier = K.abschnitte.find(a => a.nr === S.idx); if (hier && hier.L - S.s < 10) S.abbiegen = hier.dreh; fertigZeit += dt; if (fertigZeit > 1.5) K.blende(min(1, (fertigZeit - 1.5) / .5)); if (fertigZeit > 2.05) { const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: Z.ergebnis, gewonnen: true }); } return; }
     for (const d of dinge) {
       if (d.weg || d.nr !== S.idx) continue; const vor = d.s - S.s;
-      if (d.art === "wimpel") { if (abs(vor) < .9 && spurX === d.spur && S.y > .35) { d.weg = true; d.mesh.visible = false; Z.wert++; K.funkeln(d.mesh.position, "#ffb93e", 12); ton.ring(); K.freude(.5); } }
-      else if (d.art === "kueken") { if (abs(vor) < .9 && spurX === d.spur && S.y < .8) { d.weg = true; L.attach(d.mesh); herden.push({ m: d.mesh, da: 0 }); Z.wert = herden.length; K.funkeln(d.mesh.position, "#ffe05a", 10); ton.stern(herden.length); K.freude(.5); } }
+      if (d.art === "gut") { if (abs(vor) < (d.weite || .9) && (d.spur === undefined || spurX === d.spur) && S.y >= (d.von ?? 0) && S.y < (d.bis ?? .8)) { d.weg = true; if (!(d.nimm && d.nimm(d)) && d.mesh) d.mesh.visible = false; if (d.zaehlt) Z.wert++; } else if (vor < -1.4 && !d.vorbei) { d.vorbei = true; d.verpasst && d.verpasst(d); } }
+      else if (d.art === "wimpel") { if (abs(vor) < .9 && spurX === d.spur && S.y > .35) { d.weg = true; d.mesh.visible = false; Z.wert++; K.funkeln(d.mesh.position, "#ffb93e", 12); ton.ring(); K.freude(.5); } }
+      else if (d.art === "kueken") { if (abs(vor) < .9 && spurX === d.spur && S.y < .8) { d.weg = true; einreihen(d.mesh); herden.push({ m: d.mesh, da: 0 }); Z.wert = herden.length; K.funkeln(d.mesh.position, "#ffe05a", 10); ton.stern(herden.length); K.freude(.5); } }
       else if (d.art === "wasser") { if (abs(vor) < .55 && !d.getroffen && d.nass.includes(spurX)) { d.getroffen = true; if (K.geschuetzt()) continue; if (!Z.nass++) K.meldung("Nass geworden!", `Trocken bleibst du bei den ${sammelgut === "Sterne" ? "Sternen" : sammelgut}`); v1.copy(K.spieler.gruppe.position); v1.y += 1; for (const f of ["#8fdcff", "#ffffff", "#5fb8f0"]) K.funkeln(v1, f, 10); K.stolpern(); } }
       else if (d.art === "ball") { if (abs(vor) < 1 && spurX === d.spur && S.y < 1) schuss(d); else if (vor < -1.5) verpasst(d); }
       else if (d.art === "ziel" && vor < .4) { d.weg = true; geschafft(); }
     }
-    if (an && SAMMELN.includes(an.id) && !Z.erfuellt && !fertigZeit && (an.id === "w1-tor" ? K.sterne : Z.wert) >= an.ziel) erfuellt();
+    if (an && WM && WM.schritt) WM.schritt(dt, t, spurX);
+    if (an && (SAMMELN.includes(an.id) || an.mass === "sammeln") && !Z.erfuellt && !fertigZeit && (an.id === "w1-tor" || an.sterne ? K.sterne : Z.wert) >= an.ziel) erfuellt();
     if (an.wagen) gegner(dt);
     if (G.sieg && an && an.kampf) { const hier = K.abschnitte.find(a => a.nr === S.idx); if (hier && hier.L - S.s < 10) S.abbiegen = hier.dreh; G.sieg += dt;   // nach dem letzten Treffer biegt sie selbst ab, sonst bliebe sie an der Ecke hängen
       if (G.sieg > 2.7) K.blende(min(1, (G.sieg - 2.7) / .45)); if (G.sieg > 3.2) { G.sieg = 0; Z.ergebnis = 1; const s = an; aufraeumen(); K.schluss({ strecke: s, kerzen: 1, gewonnen: true }); } }
@@ -235,30 +280,34 @@ export function abenteuer(K) {
     const m = new T.Mesh(torBauen(), M.matt); m.castShadow = true; K.setze(ab, m, 22, 0); dinge.push({ art: "ziel", nr, s: 22, mesh: m });
   }
   function geschafft() {
-    fertigZeit = .001; const w = an.id === "w1-tor" ? K.sterne : Z.wert, ok = an.id === "w1-wasser" ? Z.nass === 0 : an.id === "w1-gas" ? Z.stolper <= 2 : Z.erfuellt || w >= an.ziel;
+    fertigZeit = .001; const w = an.id === "w1-tor" || an.sterne ? K.sterne : Z.wert, ok = an.mass === "hoechstens" ? Z.fehler <= an.ziel : an.id === "w1-wasser" ? Z.nass === 0 : an.id === "w1-gas" ? Z.stolper <= 2 : Z.erfuellt || w >= an.ziel;
     Z.ergebnis = 1 | (ok ? 2 : 0) | (Z.ballons === 3 ? 4 : 0); K.schutz(5); K.jubel(1.5); ton.rekord(); const p = K.spieler.gruppe.position; K.konfetti(p.x, p.y + 1.8, p.z, BUNT, 30, 1.1);
-    K.meldung("Im Ziel!", ok ? "Aufgabe geschafft" : an.id === "w1-wasser" ? "Leider nass geworden" : an.id === "w1-gas" ? `${Z.stolper}-mal gestolpert` : `${w} von ${an.ziel} ${{ Sterne: "Sternen", Wimpel: "Wimpeln" }[sachen()] || sachen()}`);
+    K.meldung("Im Ziel!", ok ? "Aufgabe geschafft" : an.mass === "hoechstens" ? `${Z.fehler}-mal ${an.wort}` : an.id === "w1-wasser" ? "Leider nass geworden" : an.id === "w1-gas" ? `${Z.stolper}-mal gestolpert` : `${w} von ${an.ziel} ${an.wem || { Sterne: "Sternen", Wimpel: "Wimpeln" }[sachen()] || sachen()}`);
   }
   const fertig = () => fertigZeit > 0 || G.sieg > 0;
-  function aufraeumen() { if (an && an.kampf) K.deko(1); for (const q of streifen) if (q.g.parent) q.g.parent.remove(q.g); streifen = []; if (klotz) klotz.visible = false; an = null; L.visible = false; for (const f of fluege) if (f.m.parent) f.m.parent.remove(f.m); for (const h of herden) L.remove(h.m); fluege = []; herden = []; dinge = []; G.sieg = 0; G.ball = null; fertigZeit = 0; }
+  function aufraeumen() { if (an && an.kampf) K.deko(1); if (an && WM && WM.aufraeumen) WM.aufraeumen(); for (const q of streifen) if (q.g.parent) q.g.parent.remove(q.g); streifen = []; if (klotz) klotz.visible = false; an = null; L.visible = false; for (const f of fluege) if (f.m.parent) f.m.parent.remove(f.m); for (const h of herden) L.remove(h.m); for (const d of dinge) if (d.mesh && d.mesh.parent === L) L.remove(d.mesh); fluege = []; herden = []; dinge = []; G.sieg = 0; G.ball = null; fertigZeit = 0; }
 
   // Bauklötze oder Gebüsch: ein Ballon platzt, sie läuft weiter. Ohne Ballon ist die Strecke vorbei.
   function absturz(art) {
     if (!an || fertig()) return true;
     const b = ballons[Z.ballons - 1]; Z.ballons--; if (b) { b.visible = false; b.getWorldPosition(v1); v1.y += .5; K.funkeln(v1, ["#ff5a5a", "#ffd23f", "#4fb0e8"][b.userData.i], 12); }
     if (Z.ballons <= 0) return false;
-    Z.stolper++; ton.knall(); K.wackeln(.4); if (navigator.vibrate) navigator.vibrate(60); K.bremsen(.75); S.stolper = .5; K.schutz(2.2); K.komboWeg(); kuekenWeg();
+    Z.stolper++; if (an.mass === "hoechstens" && !an.eigen) Z.fehler++; if (WM && WM.absturz) WM.absturz(art); ton.knall(); K.wackeln(.4); if (navigator.vibrate) navigator.vibrate(60); K.bremsen(.75); S.stolper = .5; K.schutz(2.2); K.komboWeg(); kuekenWeg();
     if (art === "hecke") { const ab = K.abschnitte.find(a => a.nr === S.idx); S.s = ab.L - .2; S.abbiegen = ab.dreh; }
     if (Z.ballons === 2) K.meldung("Ein Ballon ist weg!", "Beim dritten geht es von vorn los"); else K.meldung("Nur noch ein Ballon!", "Ist der weg, geht es von vorn los");
     return true;
   }
-  function kuekenWeg() { if (Z.erfuellt) return; const h = herden.find(q => q === herden[herden.length - 1] && !q.flucht); if (!h) return; herden.pop(); Z.wert = herden.length; K.meldung("Ein Küken ist weg!", "Sammle ein anderes ein"); const m = h.m, seite = Math.random() < .5 ? -1 : 1, yaw = K.wegYaw(K.abschnitte.find(a => a.nr === S.idx), S.s); fluege.push({ m, von: m.position.clone(), nach: m.position.clone().add(v1.set(cos(yaw) * seite * 5, 0, -sin(yaw) * seite * 5)), t: 0, dauer: 1.2, hoch: .5, huepft: true, ende: true }); }
-  function gestolpert() { if (!an) return; Z.stolper++; if (an.id === "w1-kueken") kuekenWeg(); else if (an.id === "w1-gas" && Z.stolper === an.ziel + 1) K.meldung("Das war einmal zu viel", "Lauf trotzdem weiter ins Ziel"); }
-  const sachen = () => an.kampf ? "Treffer" : an.id === "w1-tor" ? sammelgut : an.id === "w1-kueken" ? "Küken" : "Wimpel";
+  function einreihen(m) { L.attach(m); m.updateMatrixWorld(true); const q = m.matrixWorld.elements; m.rotation.set(0, Math.atan2(q[8], q[10]), 0); }   // attach zerlegt die Drehung manchmal so, dass die Figur beim Drehen kopfüber steht
+  function kuekenWeg() { if (Z.erfuellt) return; const h = herden.find(q => q === herden[herden.length - 1] && !q.flucht); if (!h) return; herden.pop(); Z.wert = herden.length; K.meldung(an.fort || "Ein Küken ist weg!", an.fort ? "Sammle schnell weiter" : "Sammle ein anderes ein"); const m = h.m, seite = Math.random() < .5 ? -1 : 1, yaw = K.wegYaw(K.abschnitte.find(a => a.nr === S.idx), S.s); fluege.push({ m, von: m.position.clone(), nach: m.position.clone().add(v1.set(cos(yaw) * seite * 5, 0, -sin(yaw) * seite * 5)), t: 0, dauer: 1.2, hoch: .5, huepft: true, ende: true }); }
+  function gestolpert() { if (!an) return; Z.stolper++; if (an.mass === "hoechstens" && !an.eigen) Z.fehler++; if (WM && WM.gestolpert) WM.gestolpert(); if (an.id === "w1-kueken" || an.fort) kuekenWeg(); else if ((an.id === "w1-gas" ? Z.stolper : an.mass === "hoechstens" && !an.eigen ? Z.fehler : 0) === an.ziel + 1) K.meldung("Das war einmal zu viel", "Lauf trotzdem weiter ins Ziel"); }
+  const sachen = () => an.wort ? an.wort : an.kampf ? "Treffer" : an.id === "w1-tor" ? sammelgut : an.id === "w1-kueken" ? "Küken" : "Wimpel";
 
   function anzeige() {
     if (!an) return ["", ""]; const n = Z.zielNr - S.idx, weit = n > 1 ? `noch ${n} Ecken` : n === 1 ? "noch 1 Ecke" : "gleich im Ziel";
+    if (WM && WM.anzeige) { const q = WM.anzeige(weit); if (q) return q; }
     if (Z.erfuellt) return ["✓", weit];
+    if (an.sterne) return [`${min(K.sterne, an.ziel)}/${an.ziel}`, `${sachen()} · ${weit}`];
+    if (an.mass === "hoechstens") return [Z.fehler > an.ziel ? `${Z.fehler}×` : `${Z.fehler}/${an.ziel}`, `${an.wort} · ${weit}`];
     if (an.id === "w1-tor") return [`${min(K.sterne, an.ziel)}/${an.ziel}`, `${sammelgut} · ${weit}`];
     if (an.id === "w1-wasser") return [Z.nass ? `${Z.nass}×` : "💧", Z.nass ? `nass · ${weit}` : `trocken · ${weit}`];
     if (an.id === "w1-gas") return [Z.stolper > an.ziel ? `${Z.stolper}×` : `${Z.stolper}/${an.ziel}`, `gestolpert · ${weit}`];
@@ -274,7 +323,8 @@ export function abenteuer(K) {
     tropfenNr = 0;
     for (const d of dinge) {
       if (d.weg || d.nr < S.idx || d.nr > S.idx + 1) continue;
-      if (d.art === "wimpel") { d.mesh.rotation.y = K.wegYaw(K.abschnitte.find(a => a.nr === d.nr) || { h: 0 }) + sin(t * 2.4 + d.s) * .35; d.mesh.children[0].position.y = sin(t * 3 + d.s) * .08; }
+      if (d.bild) d.bild(d, dt, t);
+      else if (d.art === "wimpel") { d.mesh.rotation.y = K.wegYaw(K.abschnitte.find(a => a.nr === d.nr) || { h: 0 }) + sin(t * 2.4 + d.s) * .35; d.mesh.children[0].position.y = sin(t * 3 + d.s) * .08; }
       else if (d.art === "kueken") { d.mesh.children.length; d.mesh.position.y = LK.wegHoehe(d.mesh.position.z) + abs(sin(t * 7 + d.s)) * .14; }
       else if (d.art === "ball") { d.ring.scale.setScalar(1.45 + sin(t * 9) * .16); K.F.spur("ball", "glitzer", { x: d.ring.position.x, y: d.ring.position.y + .4 + Math.random() * 1.6, z: d.ring.position.z }, dt, 22, { farbe: ["#fff0a0", "#ffd23c"], gross: 1.5, weite: .7, richtung: { x: 0, y: 1.4, z: 0 } }); if (!fluege.some(f => f.m === d.mesh)) d.mesh.rotation.y += dt * 2; }
       else if (d.art === "wasser") {
@@ -292,73 +342,135 @@ export function abenteuer(K) {
       herden.forEach((h, i) => { const n = spur[min(spur.length - 1, 7 + i * 5)]; if (!n) return; h.da = min(1, h.da + dt * 3); const k = h.da < 1 ? e(dt, 9) : e(dt, 20); h.m.position.x += (n.x - h.m.position.x) * k; h.m.position.z += (n.z - h.m.position.z) * k; h.m.position.y = LK.wegHoehe(h.m.position.z) + abs(sin(t * 14 + i * 1.3)) * .13; drehen(h.m, n.yaw, e(dt, 10)); h.m.rotation.z = sin(t * 14 + i) * .1; });
     }
     fluege = fluege.filter((f) => {
-      f.t = min(1, f.t + dt / f.dauer); const n = f.nachWagen ? wagen.g.getWorldPosition(v2).setY(wagen.g.position.y + 1) : f.nach; f.m.position.lerpVectors(f.von, n, f.t); f.m.position.y += (f.huepft ? abs(sin(f.t * PI * 4)) * .4 : 4 * f.hoch * f.t * (1 - f.t)); if (f.rollt) { f.m.rotation.x -= dt * 12; } else if (!f.huepft) f.m.rotation.y += dt * 6 * (1 - f.t);
-      if (f.t < 1) return true; if (f.ring) f.ring.visible = false; if (f.nachWagen || f.ende) L.remove(f.m); else if (!f.rollt) { K.dampf(n.x, n.y + .2, n.z); K.F.stoss("krume", { x: n.x, y: n.y + .15, z: n.z }, { farbe: ["#e8c890", "#c89a6a"], zahl: 7, kraft: 1.1 }); K.F.ring({ x: n.x, y: n.y + .08, z: n.z }, { farbe: "#ffd0a0", von: .5, bis: 1.7, dauer: .35 }); if (!K.F.ruhig()) K.F.ruck(.14); if (n.distanceTo(p) < 22) ton.schritt(.8); } if (f.dann) f.dann(); return false;
+      f.t = min(1, f.t + dt / f.dauer); const n = f.ziel ? f.ziel(v2) : f.nachWagen ? wagen.g.getWorldPosition(v2).setY(wagen.g.position.y + 1) : f.nach; f.m.position.lerpVectors(f.von, n, f.t); f.m.position.y += (f.huepft ? abs(sin(f.t * PI * 4)) * .4 : 4 * f.hoch * f.t * (1 - f.t)); if (f.rollt) { f.m.rotation.x -= dt * 12; } else if (!f.huepft) f.m.rotation.y += dt * 6 * (1 - f.t);
+      if (f.t < 1) return true; if (f.ring) f.ring.visible = false; if (f.nachWagen || f.ende) { if (f.m.parent) f.m.parent.remove(f.m); } else if (!f.rollt && !f.still) { K.dampf(n.x, n.y + .2, n.z); K.F.stoss("krume", { x: n.x, y: n.y + .15, z: n.z }, { farbe: ["#e8c890", "#c89a6a"], zahl: 7, kraft: 1.1 }); K.F.ring({ x: n.x, y: n.y + .08, z: n.z }, { farbe: "#ffd0a0", von: .5, bis: 1.7, dauer: .35 }); if (!K.F.ruhig()) K.F.ruck(.14); if (n.distanceTo(p) < 22) ton.schritt(.8); } if (f.dann) f.dann(); return false;
     });
     if (an.wagen && wagen) wagenBild(dt, t);
+    if (WM && WM.bild) WM.bild(dt, t, laeuft);
   }
 
   // ---------- Bühne: der Garten von oben, zugleich Schauplatz der Filmszenen ----------
   const B = new T.Group(); B.visible = false; K.szene.add(B); let gebaut = false, himmel = null, festplatz = null, gaeste = [], buehneAuto = null, buehneTorte = null, tischTorte = null;
-  let I = null, WEG = null;
+  let I = null, WEG = null, himmel1 = null, himmelW = null, laedt = 0, ladeNr = 0; const B1 = new T.Group(); B.add(B1);   // B1: was nur zu Welt 1 gehört
   function bauen() {
-    gebaut = true; I = insel(T, W, MO, { handy, F: K.F }); WEG = I.WEG; B.add(I.gruppe);
-    himmel = SO.aussicht(new T.CylinderGeometry(80, 80, 170, 40, 1, true).translate(0, 40, 0), { ...SO.AUSSICHT.tag, nah: "#9fb2ea", fern: "#e8dcea", ort: [.2, .24] }); himmel.material.fragmentShader = himmel.material.fragmentShader.replace("float a = atan(d.x, -d.z), e", "float a = atan(d.x, -d.z); a += step(a, -2.356) * 6.28319; float e"); B.add(himmel);   // Naht im Südwesten statt genau bei +z, dorthin schaut keine Einstellung
+    gebaut = true;
+    himmel = himmel1 = SO.aussicht(new T.CylinderGeometry(80, 80, 170, 40, 1, true).translate(0, 40, 0), { ...SO.AUSSICHT.tag, nah: "#9fb2ea", fern: "#e8dcea", ort: [.2, .24] }); himmel.material.fragmentShader = himmel.material.fragmentShader.replace("float a = atan(d.x, -d.z), e", "float a = atan(d.x, -d.z); a += step(a, -2.356) * 6.28319; float e"); B1.add(himmel);   // Naht im Südwesten statt genau bei +z, dorthin schaut keine Einstellung
     const zw = new Bau(), b = new Bau();                  // Festplatz: Wimpelketten zwischen vier Pfosten
     for (const [x, z] of [[-3.3, 12.2], [3.3, 12.2], [-3.5, 16.2], [3.5, 16.2]]) b.add(rzyl(.09, .07, 2.7, .03, 10), "#f0d4b0", { x, y: 1.35, z, oben: "#fff4e0", art: 2 }).add(kugel(.14, 10, 8), "#ffb93e", { x, y: 2.76, z, oben: "#fff0a8", ao: 0 });
-    kette(zw, [-3.3, 2.6, 12.2], [3.3, 2.6, 12.2], .45, 15, 1.1); kette(zw, [-3.5, 2.6, 16.2], [-3.3, 2.6, 12.2], .35, 9, 1.1); kette(zw, [3.5, 2.6, 16.2], [3.3, 2.6, 12.2], .35, 9, 1.1); festplatz = new T.Group(); festplatz.add(b.netz(M.matt), zw.netz(M.zwei, false)); B.add(festplatz);
-    tischTorte = torteNetz(.86); tischTorte.position.set(0, .87, 14.2); B.add(tischTorte);
-    buehneTorte = torteNetz(.86); buehneTorte.visible = false; B.add(buehneTorte);
-    B.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.matrixAutoUpdate = true; }); for (const g of [himmel, festplatz, buehneTorte, I.gras]) if (g) K.waermen(g);   // nur was erst im Film erscheint: das Aufwärmen zeichnet jedes Ding ein zweites Mal
+    kette(zw, [-3.3, 2.6, 12.2], [3.3, 2.6, 12.2], .45, 15, 1.1); kette(zw, [-3.5, 2.6, 16.2], [-3.3, 2.6, 12.2], .35, 9, 1.1); kette(zw, [3.5, 2.6, 16.2], [3.3, 2.6, 12.2], .35, 9, 1.1); festplatz = new T.Group(); festplatz.add(b.netz(M.matt), zw.netz(M.zwei, false)); B1.add(festplatz);
+    tischTorte = torteNetz(.86); tischTorte.position.set(0, .87, 14.2); B1.add(tischTorte);
+    buehneTorte = torteNetz(.86); buehneTorte.visible = false; B1.add(buehneTorte);
+    B1.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) o.matrixAutoUpdate = true; }); for (const g of [himmel, festplatz, buehneTorte]) if (g) K.waermen(g);   // nur was erst im Film erscheint: das Aufwärmen zeichnet jedes Ding ein zweites Mal
   }
   // Weicher Bodenfleck unter den Gästen, am Handy statt eines gerechneten Schattens
   let fleckBild = null; function fleck() {
     if (!fleckBild) { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), v = g.createRadialGradient(32, 32, 4, 32, 32, 32); v.addColorStop(0, "rgba(74,44,96,.62)"); v.addColorStop(.55, "rgba(74,44,96,.4)"); v.addColorStop(1, "rgba(74,44,96,0)"); g.fillStyle = v; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; fleckBild = [new T.PlaneGeometry(1.7, 1.3).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })]; }
     const m = new T.Mesh(...fleckBild); m.visible = false; m.renderOrder = 1; return m;
   }
+  // Die Netze der Gäste entstehen vorher in Häppchen (ms je Aufruf, true = alle fertig), am Stück hielten sie den Filmanfang sekundenlang an
+  const GAESTE = ["hase", "igel", "leo", "giraffe"], gastBau = {}, gastWahl = () => GAESTE.filter((id) => id !== K.figur()).slice(0, 3), gaesteNetze = (ms) => gastWahl().every((id) => gastBau[id] || W.formHappen(id, ms));
   function leute() {                                      // Gäste und Anja mit Auto erst bauen, wenn ein Film läuft
-    if (!gaeste.length) for (const id of ["hase", "igel", "leo", "giraffe"]) if (id !== K.figur() && gaeste.length < 3) { const f = W.figurBauen(id); f.gruppe.visible = false; if (handy) { f.gruppe.traverse((o) => { o.castShadow = false; }); f.fleck = fleck(); B.add(f.fleck); } B.add(f.gruppe); gaeste.push(f); }
-    if (!buehneAuto || buehneAuto.wer !== jagd()) { if (buehneAuto) B.remove(buehneAuto.g); buehneAuto = gespann(); buehneAuto.g.visible = false; B.add(buehneAuto.g); }
+    for (const q of gaeste) { q.gruppe.visible = false; if (q.fleck) q.fleck.visible = false; } gaeste.length = 0;   // die gewählte Figur kann seit dem letzten Film gewechselt haben: sie darf nicht zugleich Gast sein
+    for (const id of gastWahl()) { const f = gastBau[id] ||= (() => { const f = W.figurBauen(id); if (handy) { f.gruppe.traverse((o) => { o.castShadow = false; }); f.fleck = fleck(); B.add(f.fleck); } B.add(f.gruppe); return f; })(); f.gruppe.visible = false; f.gruppe.rotation.set(0, 0, 0); f.gruppe.scale.setScalar(1); gaeste.push(f); }
+    if (!wi && (!buehneAuto || buehneAuto.wer !== jagd())) { if (buehneAuto) B1.remove(buehneAuto.g); buehneAuto = gespann(); buehneAuto.g.visible = false; B1.add(buehneAuto.g); }
   }
+
+  // ---------- Shader vorab ----------
+  // Übersetzen lassen, während der Vorhang zu ist: die Grafikkarte arbeitet nebenher, erst danach wird gezeichnet. Sonst wartet das erste Bild auf jeden Shader einzeln.
+  let GL = null, ZIEL = null; { const alt = K.szene.onBeforeRender; K.szene.onBeforeRender = function (r, s, kam, ...x) { if (kam === K.kamera) { GL = r; ZIEL = r.getRenderTarget(); } return alt.call(this, r, s, kam, ...x); }; }
+  async function uebersetzen(gruppen, frist) {
+    if (!GL) return; const t0 = performance.now(), z = GL.getRenderTarget(); let m;
+    try { GL.setRenderTarget(ZIEL); m = GL.compile({ traverse(f) { for (const g of gruppen) g.traverse((o) => { if (o.material && o.geometry) f(o); }); }, traverseVisible() {} }, K.kamera, K.szene); } catch (f) { console.warn("Abenteuer", f); return; } finally { GL.setRenderTarget(z); }
+    const offen = () => [...m].some((q) => { const p = GL.properties.get(q).programs; return p && [...p.values()].some((o) => !o.isReady()); });
+    while (offen() && performance.now() - t0 < frist) await new Promise((ok) => setTimeout(ok, 16));
+  }
+  // Was auf jeder Strecke vorkommt, aber erst beim ersten Wurf auftaucht
+  let vorrat = false; function streckeWaermen() { if (vorrat) return; vorrat = true; const g = new T.Group(), bunt = new T.InstancedMesh(ballForm(), M.licht, 1); bunt.setColorAt(0, C.set("#ffffff")); g.add(bunt, marke(RING_ROT, FL_ROT), new T.Mesh(streifenStoff().g, streifenBild.m), new T.Mesh(ballForm(), M.licht), new T.InstancedMesh(ballForm(), M.licht, 1)); K.waermen(g); }
+
+  // ---------- Welten ----------
+  // Ein Fehler im Code einer Welt darf die Bildschleife nicht anhalten: einmal melden, dann geht es ohne diesen Schritt weiter. statt = Rückgabe im Fehlerfall, null beendet den Film
+  const gemeldet = new Set(); function sicher(o, wo, statt) { for (const n in o) { const f = o[n]; if (typeof f === "function") o[n] = (...a) => { try { return f.apply(o, a); } catch (x) { const q = `${wo} ${n}`; if (!gemeldet.has(q)) { gemeldet.add(q); console.error("Abenteuer", q, x); } if (statt[n] === null && film) film.t = film.dauer; return statt[n]; } }; } return o; }
+  async function weltHolen(i) {
+    if (WR[i]) return WR[i]; const w = WELTEN[i]; modelle(T, "abenteuer-w" + w.nr); await daWelt(w);   // modelle() zuerst: packt zügig aus, weil jemand wartet
+    const [s, b, m] = await Promise.all([datei(w, "spiel"), datei(w, "bild"), modelle(T, "abenteuer-w" + w.nr)]);
+    if (WR[i]) return WR[i]; const alt = [X.MW, X.bauBoss], q = { ST: s.STRECKEN, PLAN: b.PLAN, MW: m };
+    try { X.MW = m; q.BM = b.bild(X); X.bauBoss = q.BM.boss; q.WM = sicher(s.spiel(X), "Spiel " + w.nr, { bauen: true }); for (const f of Object.values(q.BM.filme)) sicher(f, "Film " + w.nr, { bild: null }); } finally { [X.MW, X.bauBoss] = alt; }   // bis zum Aufstellen gilt der Werkzeugkasten der alten Welt
+    return WR[i] = q;
+  }
+  // Insel der Welt i aufstellen, die vorige gibt ihren Platz im Grafikspeicher frei
+  function weltStellen(i) {
+    if (I && wi === i) { I.gruppe.visible = true; return; } const q = WR[i]; if (!gebaut) bauen(); for (const g of gaeste) g.gruppe.visible = false;
+    if (I) { B.remove(I.gruppe); K.kalt(I.gruppe); I.gruppe.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) if (m.map && m.map.isCanvasTexture) m.map.dispose(); }); } if (himmelW) { B.remove(himmelW); K.kalt(himmelW); himmelW.geometry.dispose(); himmelW = null; } if (BM && BM.weg) BM.weg();
+    wi = i; ST = q.ST; WM = q.WM; BM = q.BM; X.MW = q.MW; X.bauBoss = BM && BM.boss; gewaehlt = 0; held = 0; ergebnis = null; feier = null; schnittNr = -1;
+    I = insel(T, W, q.MW ? { ...MO, ...q.MW } : MO, { handy, F: K.F, plan: q.PLAN }); ORTE = I.ORTE; WEG = I.WEG; B.add(I.gruppe); B1.visible = !i;
+    if (i) { const h = { ...SO.AUSSICHT.tag, nah: "#9fb2ea", fern: "#e8dcea", ort: [.2, .24], ...q.PLAN.himmel }; himmel = himmelW = SO.aussicht(new T.CylinderGeometry(80, 80, 170, 40, 1, true).translate(0, 40, 0), h); himmel.material.fragmentShader = himmel1.material.fragmentShader; himmel.visible = false; B.add(himmel); } else himmel = himmel1;
+    for (const g of [himmel, I.gras]) if (g) K.waermen(g); if (BM && BM.stellen) BM.stellen(); if (K.stimmung) K.stimmung();   // Licht und Farben der neuen Welt
+  }
+  const merkWelt = () => { let n = 0; for (let i = 0; i < WELTEN.length; i++) if (weltOffen(i)) n = i; return n; };   // die weiteste offene Welt
+  async function weltWechsel(i) {
+    if (film || laedt || i < 0 || i >= WELTEN.length || i === wi && I) return;
+    if (!weltOffen(i)) { const p = $(i > wi ? ".ab-nach" : ".ab-vor"); p.classList.remove("nein"); void p.offsetWidth; p.classList.add("nein"); hinweis(`${WELTEN[i].name}: erst „${ST[BOSS].name}“ schaffen`); return; }
+    ton.spur(); await weltAuf(i);
+  }
+  // Vorhang zu (0,16 s), Welt holen und aufstellen, Vorhang auf
+  async function weltAuf(i) {
+    const nr = ++ladeNr; laedt = .001; hell = 0; hinweis(""); $(".ab-laden b").textContent = WELTEN[i].name; ui.classList.remove("gruss"); ui.classList.add("laedt"); let fort = true;
+    try { await Promise.all([weltHolen(i), new Promise((ok) => setTimeout(ok, I ? 240 : 30))]); } catch (f) { console.warn("Abenteuer", f); fort = false; }
+    if (nr !== ladeNr) return;                            // inzwischen geschlossen
+    if (fort) try { weltStellen(i); const g = I.gruppe; g.visible = false; try { await uebersetzen([g, himmel], 2500); while (!filmStand() && nr === ladeNr && !gaesteNetze(20)) await new Promise((ok) => setTimeout(ok, 8)); } finally { g.visible = true; } if (nr !== ladeNr) return; } catch (f) { console.warn("Abenteuer", f); fort = false; WR[i] = i ? undefined : WR[0]; }
+    if (!fort) { if (!I || wi === i) weltStellen(0); }
+    streckeWaermen(); laedt = 0; ui.classList.remove("laedt"); K.musik(musik()); gruss = fort && i && !filmStand() ? .001 : 0; aufJetzt(null); if (!fort) hinweis("Diese Welt lädt gerade nicht. Hast du Internet?");
+  }
+  // Steht die Karte, kommen die Dateien der nächsten Welt nebenbei, sobald ihr Tor offen ist oder nur noch der Endgegner davor steht
+  let holUhr = 0; const geholt = new Set(); function naechsteHolen() { clearTimeout(holUhr); const i = wi + 1; if (i >= WELTEN.length || WR[i] || geholt.has(i) || navigator.onLine === false || navigator.connection && navigator.connection.saveData || !(weltOffen(i) || offen(BOSS))) return; holUhr = setTimeout(() => { if (!WR[i] && !geholt.has(i)) { geholt.add(i); vorab(i); } }, 2500); }
+  const musik = () => wi ? wi : 12;   // Karten der Welten 2 bis 8 klingen wie ihre Laufwelt
 
   // ---------- Karte ----------
   const ui = document.createElement("div"); ui.className = "ab-ui"; ui.hidden = true;
-  ui.innerHTML = `<div class="ab-blick"></div><button type="button" class="panel-x ab-x" aria-label="Karte schließen"><i class="sy sy-zu" aria-hidden="true"></i></button><p class="ab-stand">${sy("kerze")}<b></b><small></small></p><div class="ab-pins"></div>
+  ui.innerHTML = `<div class="ab-blick"></div><button type="button" class="panel-x ab-x" aria-label="Karte schließen"><i class="sy sy-zu" aria-hidden="true"></i></button><div class="ab-kopf"><div class="ab-welt"><button type="button" class="ab-vor" aria-label="Vorige Welt"><i aria-hidden="true"></i></button><p><b></b><span class="ab-bogen" aria-hidden="true">${WELTEN.slice(1).map((w) => `<i style="--f:${w.farbe}"></i>`).join("")}</span></p><button type="button" class="ab-nach" aria-label="Nächste Welt"><i aria-hidden="true">${sy("schloss")}</i></button></div><p class="ab-stand">${sy("kerze")}<b></b><small></small></p><p class="ab-hinweis" role="status"></p></div><div class="ab-laden" aria-hidden="true"><b></b></div><div class="ab-pins"></div>
     <div class="ab-karte tafel"><h3 class="ab-name band"></h3><p class="ab-grund" role="status"></p><ul class="ab-kerzen"></ul><div class="ab-tun"><button type="button" class="pill ghost ab-film">Film</button><button type="button" class="pill ghost ab-dorf">Ins Dorf</button><button type="button" class="pill ghost ab-wieder">Nochmal</button><button type="button" class="pill ab-los">Los</button></div></div>
     <button type="button" class="ab-weiter" hidden>Überspringen</button>`;
-  K.rahmen.append(ui); const $ = (s) => ui.querySelector(s), pins = ORTE.map((_, i) => { const p = document.createElement("button"); p.type = "button"; p.className = "ab-pin"; p.addEventListener("click", () => waehle(i)); $(".ab-pins").append(p); return p; });
+  K.rahmen.append(ui); const $ = (s) => ui.querySelector(s), pins = ORTE1.map((_, i) => { const p = document.createElement("button"); p.type = "button"; p.className = "ab-pin"; p.addEventListener("click", () => waehle(i)); $(".ab-pins").append(p); return p; });
+  let hinweisUhr = 0; function hinweis(text) { clearTimeout(hinweisUhr); $(".ab-hinweis").textContent = text; $(".ab-kopf").classList.toggle("sagt", !!text); if (text) hinweisUhr = setTimeout(() => hinweis(""), 3600); }   // steht kurz an der Stelle des Kerzenzählers, verdeckt also nichts
   const KAM = { fov: 44, y: 25, z: -2, d: 28 }, feder = K.F.feder(230, 13); let basis = .35, letzterSatz = -1, blickX = 0;
   let gewaehlt = 0, held = 0, film = null, ergebnis = null, hell = 0, neuKamera = true; const kPos = V(), kZiel = V(), licht = { weit: 16, ort: [0, -1] };
-  const naechste = () => { for (let i = 0; i < STRECKEN.length; i++) if (offen(i) && !(kerzen(i) & 1)) return i; for (let i = 0; i < BOSS; i++) if (zahlVon(kerzen(i)) < 3) return i; return BOSS; };
+  const naechste = () => { for (let i = 0; i < ST.length; i++) if (offen(i) && !(kerzen(i) & 1)) return i; for (let i = 0; i < BOSS; i++) if (zahlVon(kerzen(i)) < 3) return i; return BOSS; };
   const wegStelle = (i) => { let b = 0, d = 1e9; WEG.forEach((p, k) => { const q = hypot(p.x - ORTE[i][0], p.z - ORTE[i][1]); if (q < d) { d = q; b = k; } }); return b; };
-  function waehle(i) { if (!offen(i)) { const p = pins[i]; p.classList.remove("nein"); void p.offsetWidth; p.classList.add("nein"); $(".ab-grund").textContent = `Erst Strecke ${1 + STRECKEN.findIndex((_, k) => !(kerzen(k) & 1))} schaffen`; $(".ab-grund").hidden = false; return; } if (gewaehlt !== i) { ergebnis = null; ton.spur(); } gewaehlt = i; zeigen(); }
+  function waehle(i) { if (!offen(i)) { const p = pins[i]; p.classList.remove("nein"); void p.offsetWidth; p.classList.add("nein"); hinweis(`Erst Strecke ${1 + ST.findIndex((_, k) => !(kerzen(k) & 1))} schaffen`); return; } hinweis(""); if (gewaehlt !== i) { ergebnis = null; ton.spur(); } gewaehlt = i; zeigen(); }
   // nach einem Sieg führt der große Knopf sofort zur nächsten Strecke, „Nochmal“ steht klein daneben
+  const weltNeu = () => ergebnis && ergebnis.gewonnen && ergebnis.strecke.kampf && weltOffen(wi + 1);   // nach dem Endgegner geht es in die nächste Welt
   const danach = () => { const i = ergebnis && ergebnis.gewonnen && !ergebnis.strecke.kampf ? naechste() : gewaehlt; return i === BOSS && kerzen(BOSS) & 1 ? gewaehlt : i; };
   function zeigen() {
-    const s = STRECKEN[gewaehlt], k = kerzen(gewaehlt), nochmal = ergebnis && !ergebnis.gewonnen && ergebnis.grund;
-    $(".ab-stand b").textContent = `${alleKerzen()}/${BOSS * 3}`; $(".ab-name").textContent = s.name; const auto = wagenStand(konto), weiter = danach() !== gewaehlt; $(".ab-stand small").textContent = auto && auto.gold ? "" : alleKerzen() < BOSS * 3 ? `Alle ${BOSS * 3}: goldenes Rutschauto` : "Jetzt noch die Festtorte";
+    const s = ST[gewaehlt], k = kerzen(gewaehlt), nochmal = ergebnis && !ergebnis.gewonnen && ergebnis.grund;
+    $(".ab-stand b").textContent = `${alleKerzen()}/${BOSS * 3}`; $(".ab-name").textContent = s.name; const auto = wi ? null : wagenStand(konto), welt = WELTEN[wi], weiter = weltNeu() || danach() !== gewaehlt; messen = true; $(".ab-welt b").textContent = welt.name; $(".ab-vor").disabled = !wi; $(".ab-nach").disabled = wi === WELTEN.length - 1; const frei = weltOffen(wi + 1), da = WELTEN[wi + 1]; $(".ab-nach").classList.toggle("zu", !frei); $(".ab-nach").classList.toggle("neu", frei && !(ding0(stand().filme) && stand().filme["w" + da.nr] | 0)); $(".ab-nach").setAttribute("aria-label", frei || !da ? "Nächste Welt" : `${da.name}, noch zu`);
+    ui.querySelectorAll(".ab-bogen i").forEach((o, i) => { const { nr, ende } = WELTEN[i + 1]; o.classList.toggle("an", (stand().k[ende] & 1) > 0); o.classList.toggle("voll", (stand().k[ende] & 1) > 0 && [1, 2, 3, 4, 5].every((j) => (stand().k[`w${nr}-${j}`] & 7) === 7)); o.classList.toggle("neu", bogenNeu === i + 1); });
+    $(".ab-stand small").textContent = wi ? alleKerzen() < BOSS * 3 ? `Alle ${BOSS * 3}: ${welt.wort} glitzert` : `${welt.wort} glitzert` : auto && auto.gold ? "" : alleKerzen() < BOSS * 3 ? `Alle ${BOSS * 3}: goldenes Rutschauto` : "Jetzt noch die Festtorte";
     symbolText($(".ab-grund"), ergebnis ? (ergebnis.gewonnen ? `${ergebnis.frisch && auto && auto.gold ? "Dein Rutschauto ist jetzt golden!" : "Geschafft!"} +${ergebnis.sterne + ergebnis.lohn} ★` : ergebnis.grund) : ""); $(".ab-grund").hidden = !$(".ab-grund").textContent;
     const zeilen = s.kampf ? [[1, s.aufgabe]] : [[1, "Komm ins Ziel"], [2, s.aufgabe], [4, "Behalte alle drei Ballons"]];
     $(".ab-kerzen").innerHTML = zeilen.map(([b, t]) => `<li class="${k & b ? "an" : "aus"}${ergebnis && ergebnis.frisch & b ? " neu" : ""}"><i class="ab-licht">${sy(k & b ? "kerze" : "kerzeaus")}</i><span>${t}</span>${!(k & b) || ergebnis && ergebnis.frisch & b ? `<em>+${s.kampf ? LOHN * 5 : LOHN} ${sy("stern")}</em>` : ""}</li>`).join("")
-      + (s.kampf ? `<li class="ab-preis">${sy("geschenk")}<span>${!auto ? "Rutschauto für dein Dorf" : auto.gold ? "Goldenes Rutschauto im Dorf" : "Rutschauto steht im Dorf"}</span></li>` : "");
-    $(".ab-wieder").hidden = !weiter; $(".ab-dorf").hidden = !(s.kampf && auto); $(".ab-los").textContent = weiter ? "Weiter" : nochmal || k & 1 ? "Nochmal" : "Los"; $(".ab-film").hidden = weiter || !((gewaehlt === 0 && stand().film) || (s.kampf && stand().film > 1));
-    pins.forEach((p, i) => { const z = kerzen(i), frei = offen(i) && !(feier && feier.neu === i); p.className = `ab-pin${frei ? "" : " zu"}${i === gewaehlt ? " da" : ""}${z & 1 ? " fertig" : ""}`; p.setAttribute("aria-label", `${STRECKEN[i].name}${frei ? "" : ", noch zu"}`); p.innerHTML = `<b>${i === BOSS ? sy("turm") : frei ? i + 1 : sy("schloss")}</b>`; });
+      + (s.kampf && wi ? `<li class="ab-preis"><i class="ab-farbe" style="--f:${welt.farbe}"></i><span>${k & 1 ? `${welt.wort} ist zurück im Regenbogen` : `${welt.wort} für den Regenbogen`}</span></li>` : s.kampf ? `<li class="ab-preis">${sy("geschenk")}<span>${!auto ? "Rutschauto für dein Dorf" : auto.gold ? "Goldenes Rutschauto im Dorf" : "Rutschauto steht im Dorf"}</span></li>` : "");
+    $(".ab-wieder").hidden = !weiter; $(".ab-dorf").hidden = !(s.kampf && (auto || wi && k & 1)); $(".ab-los").textContent = weltNeu() ? "Nächste Welt" : weiter ? "Weiter" : nochmal || k & 1 ? "Nochmal" : "Los"; $(".ab-film").hidden = weiter || !((gewaehlt === 0 && filmStand()) || (s.kampf && filmStand() > 1));
+    pins.forEach((p, i) => { const z = kerzen(i), frei = offen(i) && !(feier && feier.neu && feier.neu === i); p.className = `ab-pin${frei ? "" : " zu"}${i === gewaehlt ? " da" : ""}${z & 1 ? " fertig" : ""}`; p.setAttribute("aria-label", `${ST[i].name}${frei ? "" : ", noch zu"}`); p.innerHTML = `<b>${i === BOSS ? sy("turm") : frei ? i + 1 : sy("schloss")}</b>`; });
   }
-  $(".ab-los").addEventListener("click", () => { if (!film) losGehts(danach()); }); $(".ab-wieder").addEventListener("click", () => { if (!film) losGehts(gewaehlt); }); $(".ab-dorf").addEventListener("click", () => { if (!film) K.dorf(); }); $(".ab-x").addEventListener("click", () => K.zu()); $(".ab-film").addEventListener("click", () => filmAn(gewaehlt === BOSS ? "schluss" : "anfang")); $(".ab-weiter").addEventListener("click", () => film && filmAus());
-  function losGehts(i) { zu(); K.blende(1); hell = 1; const s = STRECKEN[i]; K.los(s); K.meldung(s.name, s.kampf ? "Weich aus und warte auf den gelben Ball" : s.aufgabe); aufhellen(); }
-  function aufhellen() { const t0 = performance.now(), f = () => { const w = 1 - (performance.now() - t0) / 450; if (an && fertig()) return; K.blende(max(0, w)); if (w > 0) requestAnimationFrame(f); else hell = 0; }; f(); }
+  $(".ab-los").addEventListener("click", () => { if (film || laedt) return; if (weltNeu()) weltWechsel(wi + 1); else losGehts(danach()); }); $(".ab-vor").addEventListener("click", () => weltWechsel(wi - 1)); $(".ab-nach").addEventListener("click", () => weltWechsel(wi + 1)); $(".ab-wieder").addEventListener("click", () => { if (!film && !laedt) losGehts(gewaehlt); }); $(".ab-dorf").addEventListener("click", () => { if (!film) K.dorf(); }); $(".ab-x").addEventListener("click", () => K.zu()); $(".ab-film").addEventListener("click", () => filmAn(gewaehlt === BOSS ? "schluss" : "anfang")); $(".ab-weiter").addEventListener("click", () => film && filmAus());
+  function losGehts(i) { zu(); K.blende(1); hell = 1; const s = ST[i]; if (WM && WM.vorher) WM.vorher(s); K.los(s); K.meldung(s.name, s.kampf ? s.tipp || "Weich aus und warte auf den gelben Ball" : s.aufgabe); aufhellen(); }
+  function aufhellen() { let t0 = 0, n = 0; const f = () => { if (n++ < 2) { K.blende(1); requestAnimationFrame(f); return; } t0 ||= performance.now(); const w = 1 - (performance.now() - t0) / 450; if (an && fertig()) return; K.blende(max(0, w)); if (w > 0) requestAnimationFrame(f); else hell = 0; }; f(); }
   function werten(erg) {                                  // vor dem Zurückkehren auf die Karte: Kerzen eintragen
-    const a = stand(), i = STRECKEN.indexOf(erg.strecke), alt = a.k[erg.strecke.id] | 0; erg.frisch = erg.kerzen & ~alt; erg.lohn = zahlVon(erg.frisch) * (erg.strecke.kampf ? LOHN * 5 : LOHN); a.k[erg.strecke.id] = alt | erg.kerzen; konto.sterne += erg.lohn; erg.i = i; if (an) aufraeumen();
+    const a = stand(), i = ST.indexOf(erg.strecke), alt = a.k[erg.strecke.id] | 0; erg.frisch = erg.kerzen & ~alt; erg.lohn = zahlVon(erg.frisch) * (erg.strecke.kampf ? LOHN * 5 : LOHN); a.k[erg.strecke.id] = alt | erg.kerzen; konto.sterne += erg.lohn; erg.i = i; if (an) aufraeumen();
   }
   function auf(erg) {
-    if (!gebaut) bauen(); B.visible = true; ui.hidden = false; neuKamera = true; ergebnis = erg && (erg.gewonnen || erg.grund) ? erg : null; hell = 1; K.blende(1);
+    B.visible = true; ui.hidden = false; if (erg && I) { aufJetzt(erg); return; }
+    const i = I ? (weltOffen(wi) ? wi : 0) : merkWelt(); if (WR[i] && I) { weltStellen(i); aufJetzt(null); } else weltAuf(i);   // beim ersten Öffnen immer hinter dem Vorhang, auch Welt 1
+  }
+  function aufJetzt(erg) {
+    neuKamera = true; ergebnis = erg && (erg.gewonnen || erg.grund) ? erg : null; hell = 1; K.blende(1);
     if (erg) { held = wegStelle(erg.i); gewaehlt = erg.gewonnen && !erg.strecke.kampf && erg.frisch & 1 ? erg.i : erg.i; } else { gewaehlt = naechste(); held = wegStelle(gewaehlt); }
-    auftritt = 0; inselStand(erg && erg.frisch ? erg : null); zeigen();
-    if (erg && erg.gewonnen && erg.strecke.kampf && !(stand().film > 1)) filmAn("schluss"); else if (!stand().film) filmAn("anfang");
+    auftritt = 0; inselStand(erg && erg.frisch ? erg : null); zeigen(); naechsteHolen();
+    if (erg && erg.gewonnen && erg.strecke.kampf && !(filmStand() > 1)) filmAn("schluss"); else if (!filmStand()) filmAn("anfang");
     else if (erg && erg.gewonnen) { if (erg.frisch) ton.rekord(); else ton.ende(); weiterTakt = .001; } else if (ergebnis) ton.ende();
   }
   // Was die Insel zeigt: erst der Stand von vorher, dann gehen die neuen Kerzen einzeln an, das Fähnchen steigt und die Wolken über der nächsten Station lösen sich auf
-  let feier = null, auftritt = 1; const bitsVon = () => STRECKEN.map((_, i) => kerzen(i)), offenVon = (b) => STRECKEN.map((_, i) => i === 0 || (b[i - 1] & 1) > 0);
+  let feier = null, auftritt = 1; const bitsVon = () => ST.map((_, i) => kerzen(i)), offenVon = (b) => ST.map((_, i) => i === 0 || (b[i - 1] & 1) > 0);
   function inselStand(erg) {
     const b = bitsVon(); feier = null; if (!erg) { I.stand(b, offenVon(b), true); return; }
     const alt = [...b], i = erg.i; alt[i] &= ~erg.frisch; I.stand(alt, offenVon(alt), true); if (!erg.strecke.kampf) feier = { t: 0, i, bits: alt, offen: offenVon(alt), rest: BITS.filter((q) => erg.frisch & q), neu: erg.frisch & 1 ? i + 1 : 0, n: 0 };
@@ -366,20 +478,39 @@ export function abenteuer(K) {
   function feiern(dt) {
     const f = feier; f.t += dt; if (film) return;
     if (f.rest.length) { if (f.t < 1.15 + f.n * .38) return; const q = f.rest.shift(); f.bits[f.i] |= q; f.n++; I.stand(f.bits, f.offen, false); const o = I.kerze(f.i, BITS.indexOf(q)); o.y += .85; K.F.stoss("stern", o, { farbe: ["#ffd23c", "#fff0a8"], zahl: 7, gross: 1.5 }); K.F.stoss("schein", o, { farbe: "#ffc24a", zahl: 1, gross: 1.6 }); ton.stern(f.n * 2); f.t2 = f.t; if (!f.rest.length) { const [x, z] = ORTE[f.i]; K.F.konfetti({ x, y: 1.4, z }, { zahl: 34, kraft: 1.1 }); K.F.ring({ x, y: .4, z }, { farbe: "#ffe08a", von: .6, bis: 2.6, dauer: .7 }); ton.ring(); } return; }
-    if (f.neu && f.neu < STRECKEN.length && f.t > f.t2 + .75) { f.offen = offenVon(f.bits); I.stand(f.bits, f.offen, false); const [x, z] = ORTE[f.neu]; K.F.stoss("rauch", { x, y: .9, z }, { farbe: ["#ffffff", "#e6dcff"], zahl: 14, gross: 2.6, weite: 1.6 }); K.F.stoss("glitzer", { x, y: 1.4, z }, { farbe: ["#fff4b0", "#ffffff"], zahl: 18, gross: 1.8, weite: 1.5 }); ton.spur(); const p = pins[f.neu]; p.classList.remove("auf"); void p.offsetWidth; p.classList.add("auf"); f.neu = 0; zeigen(); p.classList.add("auf"); }
+    if (f.neu && f.neu < ST.length && f.t > f.t2 + .75) { f.offen = offenVon(f.bits); I.stand(f.bits, f.offen, false); const [x, z] = ORTE[f.neu]; K.F.stoss("rauch", { x, y: .9, z }, { farbe: ["#ffffff", "#e6dcff"], zahl: 14, gross: 2.6, weite: 1.6 }); K.F.stoss("glitzer", { x, y: 1.4, z }, { farbe: ["#fff4b0", "#ffffff"], zahl: 18, gross: 1.8, weite: 1.5 }); ton.spur(); const p = pins[f.neu]; p.classList.remove("auf"); void p.offsetWidth; p.classList.add("auf"); f.neu = 0; zeigen(); p.classList.add("auf"); }
     if (!f.neu && f.t > (f.t2 || 0) + 3) feier = null;
   }
+  // Neue Welt: nach dem ersten Film jubelt die Figur, Konfetti über den Stationen
+  let gruss = 0, bogenNeu = 0; function begruessen(dt) {
+    const alt = gruss; gruss += dt; if (alt < .01) { ui.classList.add("gruss"); K.meldung(WELTEN[wi].name, "Neue Welt entdeckt"); ton.rekord(); }
+    [.25, .6, .95].forEach((z, i) => { if (alt < z && gruss >= z) { const [x, y] = ORTE[i]; K.F.konfetti({ x, y: 1.6, z: y }, { zahl: 30, kraft: 1.1 }); K.F.ring({ x, y: .4, z: y }, { farbe: WELTEN[wi].farbe, von: .6, bis: 2.8, dauer: .8 }); } }); if (gruss > 3) { gruss = 0; ui.classList.remove("gruss"); }
+  }
+  // Wischen blättert durch die Welten, die Insel folgt dabei dem Finger ein Stück
+  let finger = null, zug = 0, gewischt = -1e9; const aktiv = () => !ui.hidden && !film && !laedt;
+  K.rahmen.addEventListener("pointerdown", (o) => { finger = aktiv() && o.isPrimary && o.button === 0 ? { id: o.pointerId, x: o.clientX, y: o.clientY, dx: 0, quer: false } : null; });
+  addEventListener("pointermove", (o) => { const f = finger; if (!f || o.pointerId !== f.id) return; f.dx = o.clientX - f.x; if (!f.quer && hypot(f.dx, o.clientY - f.y) > 12) { if (abs(f.dx) > 1.2 * abs(o.clientY - f.y)) f.quer = true; else finger = null; } });
+  addEventListener("pointerup", (o) => { const f = finger; finger = null; if (!f || o.pointerId !== f.id || !f.quer) return; gewischt = performance.now(); if (abs(f.dx) > 44 && aktiv()) weltWechsel(wi - sign(f.dx)); });
+  addEventListener("pointercancel", () => { finger = null; });
+  K.rahmen.addEventListener("click", (o) => { if (performance.now() - gewischt < 250) { gewischt = -1e9; o.stopPropagation(); o.preventDefault(); } }, true);   // ein Wisch über einen Knopf drückt ihn nicht
+  addEventListener("keydown", (o) => { if (aktiv() && !o.repeat && (o.key === "ArrowLeft" || o.key === "ArrowRight")) weltWechsel(wi + (o.key === "ArrowLeft" ? -1 : 1)); });
   let weiterTakt = 0;                                     // sind alle Kerzen einer Strecke an, wandert die Figur von selbst zur nächsten
-  function zu() { B.visible = false; ui.hidden = true; if (film) { film = null; ui.classList.remove("film"); } for (const g of gaeste) g.gruppe.visible = false; if (buehneAuto) buehneAuto.g.visible = false; weiterTakt = 0; ergebnis = null; }
+  function zu() { hutSchatten(true); B.visible = false; ui.hidden = true; laedt = 0; ladeNr++; ui.classList.remove("laedt"); if (film) { alleZeigen(); if (film.los && BM && BM.filme[film.art].ende) BM.filme[film.art].ende(); film = null; ui.classList.remove("film"); } for (const g of gaeste) g.gruppe.visible = false; if (buehneAuto) buehneAuto.g.visible = false; weiterTakt = 0; ergebnis = null; gruss = bogenNeu = 0; ui.classList.remove("gruss"); finger = null; hinweis(""); }
 
   // ---------- Filmszenen ----------
   function filmAn(art) {
-    leute(); film = { art, t: 0, dauer: art === "anfang" ? 14.8 : 12, da: new Set() }; ui.classList.add("film"); $(".ab-weiter").hidden = false; neuKamera = true; hell = 1; ergebnis = art === "schluss" ? ergebnis : null;
-    gaeste.forEach((g) => { g.gruppe.visible = true; }); buehneAuto.g.visible = true; K.spieler.gruppe.scale.setScalar(1); K.F.leeren(); buehneTorte.visible = false; buehneTorte.rotation.set(0, 0, 0); tischTorte.visible = true;
+    film = { art, t: 0, dauer: BM ? BM.filme[art].dauer : art === "anfang" ? 14.8 : 12, da: new Set() }; ui.classList.add("film"); $(".ab-weiter").hidden = false; neuKamera = true; hell = 1; ergebnis = art === "schluss" ? ergebnis : null; const f = film; f.warte = true; B.visible = false;
+    if (gaesteNetze(0)) filmStellen(f); else (async () => { while (film === f && !gaesteNetze(20)) await new Promise((ok) => setTimeout(ok, 8)); if (film === f) filmStellen(f); })();
+  }
+  function filmStellen(f) {                               // Darsteller aufstellen. f.los: start() lief, also muss auch ende() laufen
+    const { art } = f; leute(); f.los = true;
+    gaeste.forEach((g) => { g.gruppe.visible = true; }); K.spieler.gruppe.scale.setScalar(1); K.F.leeren(); filmWarten(f); if (BM) { if (BM.filme[art].start) BM.filme[art].start(); return; } buehneAuto.g.visible = true; buehneTorte.visible = false; buehneTorte.rotation.set(0, 0, 0); tischTorte.visible = true;
     buehneAuto.fahrer.gruppe.position.set(0, .1, .18); buehneAuto.fahrer.gruppe.rotation.y = 0; buehneAuto.k.rotation.set(0, 0, 0); buehneAuto.k.position.set(0, 0, 0);
   }
+  // Ein Film beginnt erst, wenn alles, was start() aufgestellt hat, übersetzt ist: so lange bleibt das Bild dunkel (höchstens 1,5 s)
+  function filmWarten(f) { Promise.resolve().then(() => uebersetzen([B, K.spieler.gruppe], 1500)).catch(() => {}).then(() => { f.warte = false; if (film === f) B.visible = true; }); }
   function filmAus() {
-    const a = stand(), n = film.art === "anfang" ? 1 : 2, erst = !((a.film | 0) >= n); a.film = max(a.film | 0, n); if (erst) K.speichern(); film = null; ui.classList.remove("film"); $(".ab-weiter").hidden = true; gaeste.forEach((g) => { g.gruppe.visible = false; }); buehneAuto.g.visible = false; buehneTorte.visible = false; tischTorte.visible = true; neuKamera = true; hell = 1; auftritt = 0; const s = K.spieler; haltung(s, "steht", 0); s.gruppe.scale.setScalar(1); inselStand(null); zeigen();
+    B.visible = true; const n = film.art === "anfang" ? 1 : 2, erst = filmStand() < n; bogenNeu = n === 2 && erst ? wi : 0; filmMerken(n); if (erst) K.speichern(); alleZeigen(); if (film.los && BM && BM.filme[film.art].ende) BM.filme[film.art].ende(); film = null; ui.classList.remove("film"); $(".ab-weiter").hidden = true; gaeste.forEach((g) => { g.gruppe.visible = false; }); if (buehneAuto) buehneAuto.g.visible = false; buehneTorte.visible = false; tischTorte.visible = true; neuKamera = true; hell = 1; auftritt = 0; const s = K.spieler; haltung(s, "steht", 0); s.gruppe.scale.setScalar(1); inselStand(null); zeigen();
   }
   const einmal = (n, t, f) => { if (film.t >= t && !film.da.has(n)) { film.da.add(n); f(); } };
   const schau = (g, x, z, k = 1) => drehen(g, Math.atan2(g.position.x - x, g.position.z - z), k);
@@ -453,42 +584,81 @@ export function abenteuer(K) {
   // Im Film zeichnen nur Darsteller, die in der Einstellung zu sehen sind. Der Rand ist großzügig, damit Schatten nicht aufspringen.
   const sicht = new T.Frustum(), sichtM = new T.Matrix4(), huelle = new T.Sphere(); let versteckt = [];
   // Am Handy je Einstellung sparen, nur beim Schnitt umschalten: hintere Inselstreifen grob, Gäste mit weniger Fell
+  const hutSchatten = (ja) => { if (handy) K.spieler.gruppe.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh) return; if (!ja && m.castShadow) { m.userData.wirft = true; m.castShadow = false; } else if (ja && m.userData.wirft) { m.userData.wirft = false; m.castShadow = true; } }); };   // im Film werfen nur die Figuren selbst Schatten, nicht Hut und Rucksack
   let schnittNr = -1; function sparsam(kam) {
-    const nr = film ? film.nr || 0 : -1; if (nr === schnittNr) return; schnittNr = nr; const c = new T.Vector3();
+    const nr = film ? film.nr || 0 : -1; if (nr === schnittNr) return; schnittNr = nr; hutSchatten(!film); const c = new T.Vector3();
     const [, oz] = licht.ort; for (const m of I.streifen) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); m.castShadow = !film || !handy || oz + 6 > m.userData.von && oz - 6 < m.userData.bis; m.userData.fern = !!film && handy && c.copy(m.geometry.boundingSphere.center).distanceTo(kam.position) > 16.5; }
-    for (const q of [...gaeste, buehneAuto.fahrer, K.spieler]) q.gruppe.traverse((m) => { if (!m.isSkinnedMesh || m.userData.film || !handy) return; m.userData.film = true; const vor = m.onBeforeRender, nach = m.onAfterRender; m.onBeforeRender = (a, b, k, ...x) => { vor.call(m, a, b, k, ...x); const U = m.geometry.userData, r = m.geometry.drawRange; if (film && U.halb && r.start === 0) m.geometry.setDrawRange(0, Math.min(r.count, c.setFromMatrixPosition(m.matrixWorld).distanceTo(k.position) > 4.5 ? U.haut : U.halb)); }; m.onAfterRender = (...x) => nach.apply(m, x); });
+    for (const q of [...gaeste, ...(wi || !buehneAuto ? [] : [buehneAuto.fahrer]), K.spieler]) q.gruppe.traverse((m) => { if (!m.isSkinnedMesh || m.userData.film || !handy) return; m.userData.film = true; const vor = m.onBeforeRender, nach = m.onAfterRender; m.onBeforeRender = (a, b, k, ...x) => { vor.call(m, a, b, k, ...x); const U = m.geometry.userData, r = m.geometry.drawRange; if (film && U.halb && r.start === 0) { const d = c.setFromMatrixPosition(m.matrixWorld).distanceTo(k.position); if (U.duenn && d > (q === K.spieler ? 9 : 6.5)) m.geometry.setDrawRange(U.duenn[0], U.duenn[1]); else m.geometry.setDrawRange(0, Math.min(r.count, d > 3.3 ? U.haut : U.halb)); } }; m.onAfterRender = (...x) => nach.apply(m, x); });
   }
   function alleZeigen() { for (const m of versteckt) m.visible = true; versteckt = []; }
   function nurImBild(kam) {
     alleZeigen(); if (!film) return; sicht.setFromProjectionMatrix(sichtM.multiplyMatrices(kam.projectionMatrix, sichtM.copy(kam.matrixWorld).invert()));
-    for (const [o, r, h] of [[K.spieler.gruppe, 1.05, 1], ...gaeste.map((q) => [q.gruppe, 1, .9]), [buehneAuto.fahrer.gruppe, 1.3, 1], [buehneAuto.g, 2.1, .7], [tischTorte, .9, .5], [buehneTorte, .9, .5]]) {
+    for (const [o, r, h] of [[K.spieler.gruppe, 1.05, 1], ...gaeste.map((q) => [q.gruppe, 1, .9]), ...(BM ? BM.darsteller ? BM.darsteller() : [] : [[buehneAuto.fahrer.gruppe, 1.3, 1], [buehneAuto.g, 2.1, .7], [tischTorte, .9, .5], [buehneTorte, .9, .5]])]) {
       if (!o || !o.visible) continue; o.updateWorldMatrix(true, false); huelle.center.setFromMatrixPosition(o.matrixWorld); huelle.center.y += h; huelle.radius = r; if (sicht.intersectsSphere(huelle)) continue;
-      const fahrer = buehneAuto.fahrer.gruppe; (function rein(k) { if (o !== fahrer && k === fahrer) return; if (k.isMesh && k.visible) { versteckt.push(k); k.visible = false; return; } k.children.forEach(rein); })(o);
+      const fahrer = wi || !buehneAuto ? null : buehneAuto.fahrer.gruppe; (function rein(k) { if (o !== fahrer && k === fahrer) return; if (k.isMesh && k.visible) { versteckt.push(k); k.visible = false; return; } k.children.forEach(rein); })(o);
     }
   }
   // ---------- Bild der Bühne ----------
+  // Alle sechs Schilder müssen zwischen Kopf und Tafel passen: wird es eng (kleines Handy, Rand oben, hohe Tafel), rückt die Kamera den Ausschnitt zurecht. Über dem obersten Schild bleibt Platz für die Figur
+  let messen = true, passFuer = "", tafelOben = 1e9; const blick = { fov: KAM.fov, vy: .175, zf: KAM.fov, zv: .175 }, probe = new T.PerspectiveCamera();
+  function einpassen(b, h, dt) {
+    const fuer = b + "x" + h + "/" + wi; if (messen || fuer !== passFuer) {
+      if (fuer !== passFuer) { passFuer = fuer; tafelOben = 1e9; } messen = false; const kopf = $(".ab-kopf"), tafel = $(".ab-karte"); tafelOben = min(tafelOben, tafel.offsetTop + $(".ab-name").offsetTop);
+      const klein = h < 620, vy = klein ? .225 : .175, oben = kopf.offsetTop + kopf.offsetHeight + 56, unten = tafelOben - (klein ? 32 : 38);
+      probe.fov = KAM.fov; probe.aspect = b / h; probe.updateProjectionMatrix(); probe.position.set(0, KAM.y, KAM.z + KAM.d); probe.lookAt(0, 0, KAM.z); probe.updateMatrixWorld();
+      const y = ORTE.map((o) => v1.set(o[0], .2, o[1] + 1.05).project(probe).y), yo = max(...y), yu = min(...y), s = max(.64, min(1, (unten - oben) / (h * .5 * (yo - yu))));
+      blick.zf = 2 * Math.atan(Math.tan(KAM.fov * PI / 360) / s) * 180 / PI; blick.zv = min(.5 - .5 * yo * s - oben / h, max(.5 - .5 * yu * s - unten / h, vy));
+    }
+    const u = neuKamera ? 1 : e(dt, 6); blick.fov += (blick.zf - blick.fov) * u; blick.vy += (blick.zv - blick.vy) * u;
+  }
   function bild(dt, t, kam) {
+    if (!I || laedt && (laedt += dt / .16) > 1) { K.spieler.gruppe.visible = false; K.blende(1); return; } if (film && film.warte) { K.spieler.gruppe.visible = false; K.blende(1); return; } K.spieler.gruppe.visible = true;
     const s = K.spieler, g = s.gruppe, hoch = kam.aspect < .8, b = K.huelle.clientWidth || 1, h = K.huelle.clientHeight || 1; let fov = 46, vx = 0, vy = 0;
-    if (hell > 0) { hell = max(0, hell - dt / .45); K.blende(hell); }
+    if (laedt) K.blende(laedt); else if (hell > 0) { hell = max(0, hell - dt / .45); K.blende(hell); }
     if (film) {
-      film.t += min(dt, .05); (film.art === "anfang" ? anfang : schluss)(dt, t); fov = film.fov * (hoch ? 1 : .8); const ort = film.art === "schluss" && film.t < 5.4 ? [BAD[0] - 1, BAD[1] + 3] : [kZiel.x, kZiel.z]; licht.weit = 9; licht.ort = ort;
+      film.t += min(dt, .05); if (BM) BM.filme[film.art].bild(film.t, dt, t, hoch); else (film.art === "anfang" ? anfang : schluss)(dt, t); fov = (film.fov || 46) * (hoch ? 1 : .8); const ort = film.licht || !BM && film.art === "schluss" && film.t < 5.4 ? [BAD[0] - 1, BAD[1] + 3] : [kZiel.x, kZiel.z]; licht.weit = 9; licht.ort = ort;
       if (film.t > film.dauer - .4) K.blende(min(1, (film.t - film.dauer + .4) / .4)); if (film.t >= film.dauer) filmAus();
     } else {
+      if (!laedt && hell <= 0 && auftritt >= 1) gaesteNetze(6);
       // Die Figur hüpft in drei Sätzen von Station zu Station
       const ziel = wegStelle(gewaehlt), d = ziel - held, geht = abs(d) > .01, SATZ = 7.6; if (geht) held += sign(d) * min(abs(d), dt * 19); const k = max(0, min(WEG.length - 2, floor(held))), p = WEG[k], n = WEG[k + 1], fr = held - k, x = p.x + (n.x - p.x) * fr, z = p.z + (n.z - p.z) * fr;
       const rest = abs(ziel - held) / SATZ, u = geht ? 1 - (rest % 1) : 1, boden = ORTE.some((o) => hypot(o[0] - x, o[1] - z) < .8) ? .35 : I.gehen(x, z), satz = Math.ceil(rest); basis += (boden - basis) * e(dt, 16); g.position.set(x, basis + (geht ? 4 * .85 * u * (1 - u) : 0), z);
       if (satz !== letzterSatz) { if (letzterSatz >= 0 && satz < letzterSatz) { feder.v -= 4.6; ton.schritt(.9); K.F.stoss("rauch", { x, y: basis + .1, z }, { farbe: "#fff0d8", zahl: 5, gross: .9 }); } letzterSatz = satz; } feder.schritt(dt); const q = feder.x + (geht ? .07 * sin(u * PI) : 0); g.scale.set(1.3 * (1 - q * .5), 1.3 * (1 + q), 1.3 * (1 - q * .5));
-      if (geht) { const v = d > 0 ? 1 : -1; drehen(g, Math.atan2((p.x - n.x) * v, (p.z - n.z) * v), e(dt, 10)); haltung(s, "hoppt", t, sin(u * PI)); } else { drehen(g, PI + .25 * sin(t * .5), e(dt, 6)); const w = t % 7; haltung(s, feier || ergebnis && ergebnis.gewonnen ? "jubel" : w < 1.7 ? "winkt" : "steht", t, .8); }
+      if (geht) { const v = d > 0 ? 1 : -1; drehen(g, Math.atan2((p.x - n.x) * v, (p.z - n.z) * v), e(dt, 10)); haltung(s, "hoppt", t, sin(u * PI)); } else { drehen(g, PI + .25 * sin(t * .5), e(dt, 6)); const w = t % 7; haltung(s, feier || gruss || ergebnis && ergebnis.gewonnen ? "jubel" : w < 1.7 ? "winkt" : "steht", t, .8); }
       if (weiterTakt && (weiterTakt += dt) > 4.2) { weiterTakt = 0; const i = naechste(); if (ergebnis && ergebnis.frisch & 1 && zahlVon(kerzen(gewaehlt)) === 3 && i !== gewaehlt) { gewaehlt = i; ergebnis = null; zeigen(); ton.spur(); } }
       auftritt = min(1, auftritt + dt / 1.5); const a = 1 - (1 - auftritt) ** 3, nah = .62 + .38 * a, mx = ORTE[gewaehlt][0] * .1; blickX += (mx - blickX) * e(dt, 2.5);   // beim Öffnen fährt die Kamera von der Figur zurück
-      licht.weit = 17; licht.ort = [0, -1]; if (hoch) { fov = KAM.fov; kZiel.set(blickX, 0, KAM.z); kPos.set(blickX * 2 + sin(t * .17) * .7, KAM.y, KAM.z + KAM.d); vy = h < 620 ? .225 : .175; } else { fov = 38; kPos.set(blickX + sin(t * .17) * .7, 22, 26); kZiel.set(blickX, 0, -1.6); vx = .2; }
+      licht.weit = 17; licht.ort = [0, -1]; if (hoch) { einpassen(b, h, dt); fov = blick.fov; kZiel.set(blickX, 0, KAM.z); kPos.set(blickX * 2 + sin(t * .17) * .7, KAM.y, KAM.z + KAM.d); vy = blick.vy; } else { fov = 38; kPos.set(blickX + sin(t * .17) * .7, 22, 26); kZiel.set(blickX, 0, -1.6); vx = .2; }
+      zug += ((finger && finger.quer ? max(-.5, min(.5, finger.dx / b)) * (weltOffen(wi - sign(finger.dx)) ? 9 : 3) : 0) - zug) * e(dt, 14); kPos.x -= zug; kZiel.x -= zug; if (gruss && !laedt && hell <= 0) begruessen(min(dt, .05));
       if (a < 1) { v1.set(x, .6, z + 1); kZiel.lerp(v1, (1 - a) * .8); kPos.sub(kZiel).multiplyScalar(nah).add(kZiel); }
     }
-    if (gebaut) { I.schritt(dt, t, !!film); if (feier) feiern(dt); himmel.visible = festplatz.visible = !!film; if (!film) tischTorte.visible = false; }
+    if (gebaut) { I.schritt(dt, t, !!film); if (feier) feiern(dt); himmel.visible = !!film; if (!wi) { festplatz.visible = !!film; if (!film) tischTorte.visible = false; } }
     if (film) g.scale.setScalar(1);
     kam.position.copy(kPos); kam.fov = fov; if (vx || vy) kam.setViewOffset(b, h, vx * b, vy * h, b, h); else if (kam.view && kam.view.enabled) kam.clearViewOffset(); kam.updateProjectionMatrix(); kam.lookAt(kZiel); kam.updateMatrixWorld(); neuKamera = false; sparsam(kam); for (const q of gaeste) if (q.fleck) { q.fleck.visible = !!film && q.gruppe.visible; q.fleck.position.set(q.gruppe.position.x, .03, q.gruppe.position.z); } if (film) nurImBild(kam); else if (versteckt.length) alleZeigen();
     if (!film) pins.forEach((p, i) => { v1.set(ORTE[i][0], .2, ORTE[i][1] + 1.05).project(kam); p.style.transform = `translate(${((v1.x * .5 + .5) * b).toFixed(1)}px, ${((.5 - v1.y * .5) * h).toFixed(1)}px) translate(-50%, -30%)`; });
   }
 
-  return { STRECKEN, beginnen, verteilen, schritt, laufBild, absturz, gestolpert, anzeige, fertig, werten, auf, zu, zeigen, bild, licht, stand: () => ({ Z, G, gewaehlt, film, dinge, an, fertigZeit, B, L, I, KAM, licht }) };
+  // ---------- Werkzeugkasten für die Welten 2 bis 8 (beschrieben in studio/ab-AUFTRAG.md) ----------
+  const stueckForm = {}; function regenstueck(nr = 2) {   // ein Stück Regenbogen in der Farbe der Welt: 1 m breit, Mitte im Ursprung, leuchtet leicht
+    const f = WELTEN[nr - 1].farbe, g = stueckForm[nr] ||= (() => {
+      const P = [], N = [], C = [], A = [], I = [], n = 22, q = [[-.5, -.14], [-.42, -.2], [.42, -.2], [.5, -.14], [.5, .14], [.42, .2], [-.42, .2], [-.5, .14]], rein = new T.Color(f), hell = rein.clone().lerp(new T.Color("#ffffff"), .28), dunkel = rein.clone().lerp(new T.Color("#4a1f6c"), .2), c = new T.Color();
+      for (let i = 0; i <= n; i++) { const u = i / n, w = (u - .5) * 2.15, br = .3 * (.72 + .28 * Math.sin(u * Math.PI)), R = .52; q.forEach(([a, b], j) => { const r = R + a * br, nx = abs(a) > .45 ? Math.sign(a) : 0, nz = abs(b) > .17 ? Math.sign(b) : 0, l = Math.hypot(nx, nz) || 1; P.push(Math.sin(w) * r, Math.cos(w) * r - R * .78, b * .34); N.push(Math.sin(w) * nx / l, Math.cos(w) * nx / l, nz / l); c.copy(rein).lerp(a > 0 ? hell : dunkel, abs(a) * 1.5); C.push(c.r, c.g, c.b); A.push(.3, .1, 0, -1); if (i) { const k = i * 8 + j, l2 = i * 8 + (j + 1) % 8; I.push(k - 8, l2 - 8, k, l2 - 8, l2, k); } }); }
+      for (const s of [0, n * 8]) for (let j = 1; j < 7; j++) s ? I.push(s, s + j, s + j + 1) : I.push(s, s + j + 1, s + j);
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); g.setAttribute("art", new T.Float32BufferAttribute(A, 4)); g.setIndex(I); g.userData.geteilt = true; return g; })();
+    return new T.Mesh(g, W.dingFarbe);
+  }
+  const MARKEN = { rot: [RING_ROT, FL_ROT], blau: [RING_BLAU, FL_BLAU], gold: [RING_GOLD, null] };
+  const X = {
+    K, T, W, LK, S, SO, M, Bau, SPUR, H, handy, ton, Z, G, BUNT, gut: sammelgut === "Sterne" ? "Sternen" : sammelgut, V, e, weich, teil, mix3, MO, MW: null, bauBoss: null, gruppe: L, buehne: B, gaeste, kPos, kZiel, kette, wimpelForm, form, haltung, drehen, wo, ortVon, landeplatz, tropfen: null,
+    get an() { return an; }, get film() { return film; }, get insel() { return I; }, get dinge() { return dinge; }, get herden() { return herden; }, get fertig() { return fertig(); }, get held() { return K.spieler; }, get scheitel() { return scheitel(); },
+    abschnitt: (nr = S.idx) => K.abschnitte.find((a) => a.nr === nr), spur: () => max(-1, min(1, Math.round(S.x / SPUR))),
+    marke(art) { const [a, b] = MARKEN[art], m = marke(a, b || a); if (!b) m.children[1].visible = false; return m; },
+    ding(d) { dinge.push({ art: "gut", ...d }); return dinge[dinge.length - 1]; }, flug(f) { f.t = 0; f.von ||= f.m.position.clone(); f.dauer ||= .6; f.hoch ??= 1.5; fluege.push(f); return f; },
+    folgt(mesh) { einreihen(mesh); herden.push({ m: mesh, da: 0 }); Z.wert = herden.length; }, warnstreifen: streifenLegen, regenstueck,
+    sperre(o, spuren, { art = "block", hoehe = 0, tiefe = .55, typ = "kloetze", mesh = null, grund = "" } = {}) { const h = { grund, nr: o.ab.nr, ab: o.ab, s: o.s, typ, art, hoehe, tiefe, spuren, mesh, bew: null, getroffen: false }; K.hindernisse.push(h); return h; },
+    vorn(g, abst, quer, dt, hoch = 0) { const o = wo(abst, quer); if (!o.ab) return null; ortVon(o, hoch, v1); const yaw = K.wegYaw(o.ab, o.s); if (g.userData.neu !== an) { g.userData.neu = an; g.position.copy(v1); g.rotation.y = yaw; } else { g.position.lerp(v1, e(dt, 11)); drehen(g, yaw, e(dt, 6)); } return o; },
+    fehler() { Z.fehler++; }, sieg(titel, unter = "") { if (G.sieg) return; G.sieg = .001; K.schutz(20); K.jubel(1.5); ton.rekord(); K.meldung(titel, unter, "ziel"); },
+    einstellung, einmal, schau, staub, feuerwerk, schnitt() { hell = 1; film.nr = (film.nr || 0) + 100; }, blitz(s = 1) { hell = s; },
+  };
+
+  return { STRECKEN, WELTEN, get wi() { return wi; }, get ST() { return ST; }, get lied() { return musik(); }, get stimmung() { return WR[wi].PLAN && WR[wi].PLAN.stimmung; }, weltWechsel, X, hilfe: () => WM && WM.hilfe ? WM.hilfe() : null, beginnen, verteilen, schritt, laufBild, absturz, gestolpert, anzeige, fertig, werten, auf, zu, zeigen, standNeu() { zeigen(); if (I && !film && !feier && !laedt) inselStand(null); }, bild, licht, stand: () => ({ Z, G, gewaehlt, film, dinge, an, fertigZeit, B, L, I, KAM, licht }) };
 }

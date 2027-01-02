@@ -1,6 +1,6 @@
 // Park für die Entenparade: Wiese mit Wegen, Teich mit Tiefe, Bach und Brücke, Trauerweide, Seerosen, die nach und nach aufblühen, Entenmama mit Strohhut.
 // Dazu das Kükenmaterial (Füße, Flügel und Bürzel bewegen sich im Shader). Spielregeln stehen in lauf-enten.js.
-import { sofort } from "./studio-modell.js?v=1";
+import { sofort } from "./studio-modell.js?v=2";
 import { sonderForm, insBau } from "./studio-baukasten.js?v=1";
 
 export function park(K, gruppe, { TEICH, UFER, FEST }) {

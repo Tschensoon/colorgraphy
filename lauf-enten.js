@@ -1,7 +1,7 @@
 // Sonderphase „Entenparade“: im Park laufen Küken herum. Wer sie einsammelt, hat sie als Schlange hinter sich, am Teich hüpfen alle ins Wasser.
 // Läuft die Figur in die eigene Schlange, büxen die Küken dahinter aus. Den Rahmen stellt lauf.js, Abschnitt „Zusatzlevel“.
-import { vorladen } from "./studio-modell.js?v=1";
-import { park, kuekenNetz } from "./lauf-enten-park.js?v=1";
+import { vorladen } from "./studio-modell.js?v=2";
+import { park, kuekenNetz } from "./lauf-enten-park.js?v=2";
 export const bereit = vorladen("ententeich");   // lauf.js wartet darauf, bevor die Walze das Level anbietet
 export function enten(K) {
   const { THREE: T, W, handy, kamera, F } = K, SO = W.sonder, { M, Bau, kugel } = SO;

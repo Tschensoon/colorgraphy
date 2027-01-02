@@ -5,7 +5,7 @@
 // gipfel: Bergkette, waagerecht nahtlos, R Licht, G Deckung, B Schneekappe (gipfel.py)
 // ferne: acht Wahrzeichen (4×2), R Licht, G Deckung, B Körper / Akzent / Leuchten (Quellen: studio/quellen/01)
 import { T, U } from "./kern.js?v=1";
-import { vorladen } from "../studio-modell.js?v=1";
+import { vorladen } from "../studio-modell.js?v=2";
 
 const LISTE = { uBlatt: ["laub", 4, false], uGrund: ["grund", 2, true], uWolken: ["wolken", 1, true], uFerne: ["ferne", 1, false], uGipfel: ["gipfel", 1, true], uBau: ["bau", 4, true] };
 // AVIF ist gut ein Drittel kleiner (gebaut mit studio/quellen/20/bilder.py), das JPG ist der Ausweg für ältere Geräte. Ausgepackt wird vorab, nicht erst beim Hochladen

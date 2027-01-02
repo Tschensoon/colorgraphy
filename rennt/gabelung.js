@@ -1,7 +1,7 @@
 // „Fröbelinchen rennt“ – T-Kreuzung an jeder Ecke: Wegweiser und Gebüsch geradeaus, Teich, Felsen oder Dickicht am falschen Ast,
 // gemalte Pfeile auf dem Weg. Alles liegt in wenigen gemeinsamen Vorräten (InstancedMesh): kein neuer Speicher, kein Ruckeln im Lauf.
 import { T, material, hoehe, yawVon } from "./kern.js?v=1";
-import { sofort } from "../studio-modell.js?v=1";
+import { sofort } from "../studio-modell.js?v=2";
 
 const PI = Math.PI, s = Math.sin, c = Math.cos, ECKEN = 4;
 const eigen = { uUhr: { value: 0 }, uRuettel: { value: new T.Vector4(0, 0, 0, 0) } };   // Stelle x/z, Stärke

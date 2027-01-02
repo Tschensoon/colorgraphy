@@ -2,9 +2,9 @@
 // Hang: das echte Tal (Zone 8, Weg ohne Ecken) als Skigebiet, siehe ski.js. Luft und Wasser: ebene Fläche bei y = 0 mit Inseln (Zonen 9 und 10), der Talboden ist dann aus.
 import { T, U, LANDSCHAFTEN, farbe, hoehe, wegHoehe, streckeSetzen } from "./kern.js?v=1";
 import { ARTEN, BESATZ, Form } from "./welt-formen.js?v=1";
-import { mat, dingMat, WELT } from "./welt.js?v=3";
-import { baueSki, sperre } from "./ski.js?v=3";
-import { modelle } from "../studio-modell.js?v=1";
+import { mat, dingMat, WELT } from "./welt.js?v=4";
+import { baueSki, sperre } from "./ski.js?v=4";
+import { modelle } from "../studio-modell.js?v=2";
 
 const PI = Math.PI, { sin, cos } = Math, rnd = Math.random, C = (h) => [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 export const HANG = 8, LUFT = 9, MEER = 10;

@@ -1,7 +1,7 @@
 // Sonderphase „Pulli-Werkstatt“: Weihnachtsfeier in der Kita. Aylin trägt einen weißen Pulli und läuft über einen kleinen
 // Laufsteg, vor der Festtafel. Ein Fließband bringt Bastelkram (und allerlei Unsinn), den man auf den Pulli wirft.
 // Hier stehen nur die Bausteine (Saal, Laufsteg, Fließband, Bastelteile, Glitzer); den Ablauf steuert lauf.js.
-import { raeume } from "./stil-raeume.js?v=1";
+import { raeume } from "./stil-raeume.js?v=2";
 export function pulliWelt(T, W, handy) {
   const SO = W.sonder, R = raeume(T, SO), { M, Bau, rbox, rzyl, kugel, kapsel, leinwand } = SO;
   const std = (o) => new T.MeshStandardMaterial(o);

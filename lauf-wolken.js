@@ -1,7 +1,7 @@
 // Sonderphase „Wolkenhüpfen“: Die Figur federt von selbst von Wolke zu Wolke nach oben, der Daumen lenkt sie nach links und rechts.
 // Rosa Wolken schleudern weit hoch, graue lösen sich nach einem Hüpfer auf. Wer danebenspringt, wird von einer Wolke aufgefangen.
 // Den Rahmen (Zeit, Blende, Anzeige, Licht) stellt lauf.js, Abschnitt „Zusatzlevel“.
-import { sofort, modelle, vorladen } from "./studio-modell.js?v=1";
+import { sofort, modelle, vorladen } from "./studio-modell.js?v=2";
 import { wolkenbild, KACHEL } from "./studio-wolken.js?v=1";
 
 export function wolken(K) {

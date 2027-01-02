@@ -2,7 +2,7 @@
 // Jedes Ding ist ein einziges Netz mit Farben je Punkt (ein Zeichenaufruf), jede Form wird einmal gebaut und geteilt.
 // Törtchen aller Wegabschnitte zeichnet ein gemeinsamer Vorrat: drei Zeichenaufrufe für alle zusammen.
 import { U as LU } from "./rennt/kern.js?v=1";
-import { sofort, vorladen } from "./studio-modell.js?v=1";
+import { sofort, vorladen } from "./studio-modell.js?v=2";
 export function stilHindernisse(T, H) {
   const { STIL, F, formNetz, weihnachten, handy } = H;
   const PI = Math.PI, { sin, cos, abs, min, max, hypot, pow, sqrt } = Math;

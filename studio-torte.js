@@ -1,6 +1,6 @@
 // Torte aus dem Schaufenster für den Tortenturm: Böden mit Teig, Füllung und tropfendem Zuckerguss, Schmuck aus modelle/hoehe.bin.
 // Jede Etage ein anderer Entwurf. Alles landet in einem Bau, ein Boden ist also ein Aufruf.
-import { sofort, vorladen } from "./studio-modell.js?v=1";
+import { sofort, vorladen } from "./studio-modell.js?v=2";
 
 export function torte(T, SO) {
   vorladen("hoehe");

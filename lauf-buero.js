@@ -1,6 +1,6 @@
 // Sonderphase „Ankes Büro“: Anke hat Fröbelinchen in einem Schrank versteckt. Hier stehen nur die Bausteine
 // (Büro, Schränke mit Fächern und Türen, Inhalt der Fächer); den Ablauf (suchen, Hinweise, Anke kommt zurück) steuert lauf.js.
-import { raeume } from "./stil-raeume.js?v=1";
+import { raeume } from "./stil-raeume.js?v=2";
 export function bueroWelt(T, W) {
   const SO = W.sonder, R = raeume(T, SO), { M, Bau, rbox, rzyl, kugel, kapsel } = SO;
   const zufall = (a, b) => a + Math.random() * (b - a), wahl = (l) => l[Math.floor(Math.random() * l.length)];

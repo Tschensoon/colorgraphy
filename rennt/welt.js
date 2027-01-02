@@ -2,9 +2,9 @@
 // Alles läuft endlos mit: Gras und Blumen wickeln sich im Vertexshader um die Kamera, Bäume werden vorn neu gesetzt.
 import { laub } from "./malen.js?v=1";
 import { T, U, GLSL, farbe, LANDSCHAFTEN, hoehe, ort, yawVon, gabelNah, wegAbstand, klemme, wasserHoehe, winterlich } from "./kern.js?v=1";
-import { wegBild, wegRaeumen, wegVorrat } from "./bilder.js?v=1";
+import { wegBild, wegRaeumen, wegVorrat } from "./bilder.js?v=2";
 import { ARTEN, BESATZ, festlich } from "./welt-formen.js?v=1";
-import { paket, artenIn, einziehen, steht } from "./kulisse.js?v=1";
+import { paket, artenIn, einziehen, steht } from "./kulisse.js?v=2";
 
 const PI = Math.PI, rnd = Math.random;
 let samen = 7; // fester Zufall für die Formen, damit sie bei jedem Start gleich gut aussehen
