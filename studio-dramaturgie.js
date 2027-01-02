@@ -133,7 +133,7 @@ export function dramaturgie(T, F, X) {
     naechster(x) {
       const l = [], dazu = (art, titel, ist, soll, rest) => { const anteil = Math.max(0, Math.min(.99, ist / soll)); l.push({ art, titel, rest, anteil }); };
       for (const a of x.aufgaben) { const z = ZAEHLBAR[a.id] && ZAEHLBAR[a.id]({ sterne: x.sterne, meter: x.meter, R }); if (z && z[0] < z[1]) dazu("aufgabe", a.text, z[0], z[1], `${Math.floor(z[0]).toLocaleString("de-DE")} von ${z[1].toLocaleString("de-DE")} ${z[2]}`); }
-      const ep = x.erfahrung % X.JE_STUFE; dazu("stufe", `Fröbel-Stufe ${X.stufeVon(x.erfahrung) + 1}`, ep, X.JE_STUFE, `Noch ${punkteText(X.JE_STUFE - ep)} Punkte`);
+      const ep = x.erfahrung % X.JE_STUFE; dazu("stufe", `Bis Stufe ${X.stufeVon(x.erfahrung) + 1}`, ep, X.JE_STUFE, `Noch ${punkteText(X.JE_STUFE - ep)} Punkte`);
       if (!x.neuerRekord && x.rekord >= x.punkte && x.punkte > 0 && x.punkte >= x.rekord * .6) dazu("rekord", "Dein Rekord", x.punkte, x.rekord, `Es fehlten ${punkteText(x.rekord - x.punkte + 1)} Punkte`);
       const d = x.konto.dorf && x.konto.dorf.ziel; if (d && d.p > 0 && x.konto.sterne < d.p) dazu("dorf", `${d.n} im Dorf`, x.konto.sterne, d.p, `${x.konto.sterne.toLocaleString("de-DE")} von ${d.p.toLocaleString("de-DE")} ★`);
       return l.sort((a, b) => b.anteil - a.anteil)[0] || null;

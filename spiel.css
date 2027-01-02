@@ -417,16 +417,10 @@ body.spiel-offen .seiten-schnee { display: none; }
 .le-meldung { margin: .35rem 0 0; font-size: .88rem; font-weight: 700; }
 .le-meldung.fehler { color: var(--schlecht); }
 .le-meldung:empty { display: none; }
-/* unter „Nochmal“ nur noch die Symbole in einer Reihe */
-.lauf-overlay.ergebnis .lauf-knoepfe { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 0; }
-.lauf-overlay.ergebnis .lauf-knoepfe > .pill { flex: 1 0 100%; width: auto; }
-.lauf-overlay.ergebnis .lauf-leiste { display: contents; }
-.lauf-overlay.ergebnis .lauf-kachel { flex: none; width: 44px; min-height: 48px; padding: 0; border: 0; background: none; box-shadow: none; }
-.lauf-overlay.ergebnis .lauf-kachel::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: auto; inset: 0 0 auto; width: 44px; height: 44px; margin: 0; box-sizing: border-box; border: 3px solid var(--tinte); border-radius: 16px; background: var(--creme); box-shadow: var(--kante-leise); }
-.lauf-overlay.ergebnis .lauf-kachel > .sy { position: absolute; top: 2px; left: 2px; bottom: auto; margin: 0; font-size: 40px; }
-.lauf-overlay.ergebnis .lauf-kachel > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-.lauf-overlay.ergebnis .lauf-dorf-knopf.wartet::after { top: -5px; right: -5px; width: 21px; height: 21px; box-sizing: border-box; border: 2px solid var(--tinte); font-size: .7rem; }
+/* unter „Nochmal“ nur noch „Hauptmenü“, nach einem Wettrennen stattdessen „Wettrennen verlassen“ */
+.lauf-overlay.ergebnis .lauf-knoepfe { display: flex; flex-direction: column; gap: .7rem; }
+.lauf-overlay.ergebnis :is(.lauf-leiste, .lauf-kachel), .lauf-overlay:not(.ergebnis) .lauf-hauptmenue, .lauf-knoepfe:has(.lauf-verlassen:not([hidden])) .lauf-hauptmenue { display: none; }
+.lauf-rahmen .lauf-knoepfe .lauf-hauptmenue { min-height: 56px; border-radius: 22px; background: linear-gradient(#7fdcf5, #3f9fe0 55%, #3a78d0); box-shadow: inset 0 2px 0 rgb(255 255 255 / .6), inset 0 -6px 0 rgb(30 50 120 / .35), 0 5px 0 var(--tinte), 0 10px 16px rgb(var(--tinte-rgb) / .3); color: #fff; font-size: 1.3rem; font-weight: 900; text-shadow: var(--umriss); -webkit-text-stroke: var(--kontur) var(--tinte); paint-order: stroke fill; stroke-linejoin: round; }
 .fs-neu > span { display: block; }
 /* Passt die Ergebnisseite nicht auf den Bildschirm, wird sie stufenweise enger (ergebnisPassen in lauf.js) */
 .ergebnis.eng1 .lauf-ergebnis { gap: .35rem; }
@@ -446,8 +440,6 @@ body.spiel-offen .seiten-schnee { display: none; }
 
 /* ---------- Anpassung an die Bildgröße: nichts wird gescrollt, was keinen Platz hat, entfällt ---------- */
 .lauf-overlay:not(.neuling) :is(.lauf-anleitung, .lauf-tipp), .lauf-overlay.neuling .lauf-aufgaben { display: none; }
-@container (max-width: 391px) { .lauf-overlay.ergebnis .lauf-knoepfe { margin-inline: -7px; } .lauf-overlay.ergebnis .lauf-knoepfe > .pill { flex-basis: calc(100% - 14px); margin-inline: 7px; } }
-@container (max-width: 366px) { .lauf-overlay.ergebnis .lauf-talente-knopf { display: none; } }   /* acht Kacheln brauchen 352 px */
 @container (max-width: 350px) { .fs-ep { display: none; } .lauf-overlay.ergebnis .fs-zeile b { font-size: .74rem; } }
 @container (max-aspect-ratio: 5 / 4) and (max-height: 720px) {
   .lauf-aufgaben li + li, .lauf-tipp { display: none; }   /* wenig Höhe: nur die erste Aufgabe */
@@ -457,6 +449,7 @@ body.spiel-offen .seiten-schnee { display: none; }
   .lauf-knoepfe { gap: .5rem; }
   .lauf-rahmen .lauf-knoepfe :is(.lauf-los, .lauf-revanche) { min-height: 58px; }
   .lauf-rahmen .lauf-knoepfe .lauf-los { font-size: 1.5rem; }
+  .lauf-rahmen .lauf-knoepfe .lauf-hauptmenue { min-height: 48px; font-size: 1.15rem; }
   .lauf-kachel.gross { min-height: 52px; } .lauf-kachel.gross > .sy { font-size: 52px; }
   .le-lohn li:nth-child(n+2):not(.naechst), .lauf-eintragen label, .lauf-karte:has(.lauf-verlassen:not([hidden])) .le-lohn { display: none; }
   .le-punkte b { font-size: 3rem; }

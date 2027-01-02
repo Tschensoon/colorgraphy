@@ -30,7 +30,7 @@ if (rahmen) {
   // Gemeinsame Bestenliste (Supabase, Region Frankfurt). Der Schlüssel ist öffentlich und erlaubt nur Lesen
   // und das geprüfte Eintragen über die Funktion „eintragen“ (Prüfung von Name und Punkten in der Datenbank).
   // Module und große Dateien des Ladens gleich anfordern, nicht erst Kette für Kette (VORAUS schreibt studio/pruef/20-liste.mjs --schreiben)
-  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=82", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=12", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=2", "studio-modell.js?v=2", "stil-luft.js?v=2", "stil-figuren.js?v=9", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=8", "lauf-ton.js?v=21", "klang/spieler.js?v=4", "klang/plan.js?v=2", "lauf-flug.js?v=24", "stil-flug.js?v=4", "studio-fahrt.js?v=2", "lauf-effekte.js?v=6", "lauf-buero.js?v=6", "stil-raeume.js?v=2", "lauf-pfeile.js?v=8", "lauf-pulli.js?v=6", "lauf-turm.js?v=6", "studio-torte.js?v=2", "lauf-wolken.js?v=5", "studio-wolken.js?v=1", "rennt/welt.js?v=4", "rennt/malen.js?v=1", "rennt/bilder.js?v=2", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=2", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=2", "rennt/spur.js?v=3", "rennt/flug.js?v=4", "rennt/ski.js?v=4", "studio-funken.js?v=2", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=1", "laden-extras.js?v=1"];
+  const VORAUS = ["vendor/three/three.module.min.js", "lauf-welt.js?v=82", "stil-kern.js?v=4", "stil-deko-tag.js?v=1", "stil-sonder.js?v=12", "rennt/kern.js?v=1", "stil-licht.js?v=2", "stil-halle.js?v=2", "studio-modell.js?v=2", "stil-luft.js?v=2", "stil-figuren.js?v=9", "studio-bewegung.js?v=2", "stil-froebelinchen.js?v=5", "stil-pelz.js?v=1", "stil-freunde.js?v=5", "stil-haare.js?v=1", "stil-farben.js?v=5", "stil-landschaft.js?v=2", "stil-saison.js?v=2", "stil-hindernisse.js?v=8", "lauf-ton.js?v=21", "klang/spieler.js?v=4", "klang/plan.js?v=2", "lauf-flug.js?v=24", "stil-flug.js?v=4", "studio-fahrt.js?v=2", "lauf-effekte.js?v=6", "lauf-buero.js?v=6", "stil-raeume.js?v=2", "lauf-pfeile.js?v=8", "lauf-pulli.js?v=6", "lauf-turm.js?v=6", "studio-torte.js?v=2", "lauf-wolken.js?v=5", "studio-wolken.js?v=1", "rennt/welt.js?v=4", "rennt/malen.js?v=1", "rennt/bilder.js?v=2", "rennt/welt-formen.js?v=1", "rennt/kulisse.js?v=2", "rennt/welt-a.js?v=1", "rennt/welt-b.js?v=1", "rennt/blender-form.js?v=1", "rennt/effekte.js?v=1", "rennt/gabelung.js?v=2", "rennt/spur.js?v=3", "rennt/flug.js?v=4", "rennt/ski.js?v=4", "studio-funken.js?v=2", "studio-strecke.js?v=1", "studio-schild.js?v=1", "studio-dramaturgie.js?v=2", "laden-extras.js?v=1"];
   const vorausHolen = () => { for (const n of VORAUS) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = new URL("./" + n, import.meta.url).href; document.head.append(l); } };
   const DB = { url: "https://gnzasrjjmyrbufdiuatw.supabase.co", key: "sb_publishable_c3NCrNIU-JtHB-9LJEBGFw_vjYDPQ_c" };
   const handy = matchMedia("(pointer: coarse)").matches;
@@ -92,7 +92,7 @@ if (rahmen) {
         import("./studio-modell.js?v=2").then(m => m.vorladen("strecke")),
         import("./studio-funken.js?v=2").then(m => { FUM = m; }),
         import("./studio-strecke.js?v=1").then(m => { FSM = m; }),
-        import("./studio-dramaturgie.js?v=1").then(m => { DRM = m; }),
+        import("./studio-dramaturgie.js?v=2").then(m => { DRM = m; }),
         import("./laden-extras.js?v=1").then(m => { LXM = m; }),
         import("./stil-figuren.js?v=9").then(m => m.figurenVorab(figur, figur === "anja" ? "marlena" : "anja")).catch(() => {})])   // Reihenfolge wie im nächsten then; Neues ans Ende, alles nebeneinander laden
         .then(([m, w, t, f, e, bm, pm, um, tm, wm, rk, rw, re, rg, rs, rf]) => { LFM = rf; THREE = m; LK = rk; LWM = rw; LEM = re; LGM = rg; LSM = rs; T = t.ton(); return aufbauen(w, f, e, bm, pm, um, tm, wm).then(() => { T.weihnachten(W.weihnachten); losKnopf.disabled = false; losKnopf.textContent = text; dispatchEvent(new Event("spiel-bereit")); setTimeout(() => W.hindernisseSpaeter().then(l => WARM.start.unshift(...l, ...WARM.spaeter)), 600); }); });
@@ -682,6 +682,20 @@ if (rahmen) {
     T.musik(zoneMusik());
   });
 
+  // „Hauptmenü“ unter „Nochmal“: von der Ergebnisseite zurück ins Startmenü, dort liegen Abenteuer, Dorf, Shop und der Rest
+  const menueKnopf = document.createElement("button");
+  menueKnopf.type = "button"; menueKnopf.className = "pill lauf-hauptmenue"; menueKnopf.textContent = "Hauptmenü"; losKnopf.after(menueKnopf);
+  function hauptmenue() {
+    if (zustand !== "aus" || ergebnis.hidden) return;
+    T.verlorenStop(); auftrittNr++;                      // ein laufendes Hochzählen der Punkte bricht ab
+    if (RN.an) rennenAus();
+    neu(); zustand = "start";
+    ergebnis.hidden = true; eintragForm.hidden = true; stufeNeu.hidden = true; delete ueber.dataset.stand;
+    ueber.classList.remove("ergebnis", "eng1", "eng2", "eng3"); losKnopf.textContent = "Los geht’s"; symbolText(ueberTitel, "Fröbelinchen rennt");
+    stufeZeigen(erfahrung); figurKnoepfeZeigen(); aufgabenZeigen(); dorfMarke(); KONTO.nachsehen();
+  }
+  menueKnopf.addEventListener("click", hauptmenue);
+
   // Rundenende: zuerst eine kurze Szene (Anja fängt Fröbelinchen bzw. Fröbelinchen prallt ab), dann das Ergebnis
   function verlieren(grund, art) {
     if (zustand !== "laeuft") return;
@@ -1197,7 +1211,7 @@ if (rahmen) {
   const verlassenKnopf = document.createElement("button");
   verlassenKnopf.type = "button"; verlassenKnopf.className = "pill ghost lauf-verlassen"; verlassenKnopf.textContent = "Wettrennen verlassen"; verlassenKnopf.hidden = true;
   losKnopf.after(verlassenKnopf);
-  verlassenKnopf.addEventListener("click", () => { rennenAus(); rennFeld.hidden = true; symbolText(ueberTitel, "Fröbelinchen rennt"); });
+  verlassenKnopf.addEventListener("click", () => { rennenAus(); rennFeld.hidden = true; hauptmenue(); });
   function rennenGegnerWeg() { if (!RN.an) return; RN.gWeg = true; rennenAnzeige(); }
   // Revanche: ein Knopf auf dem Ergebnisbild bringt beide zurück in denselben Lobby-Raum
   const revancheKnopf = document.createElement("button");
