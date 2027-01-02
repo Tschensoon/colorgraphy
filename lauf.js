@@ -843,6 +843,7 @@ if (rahmen) {
       const li = document.createElement("li"); li.append(Object.assign(document.createElement("span"), { textContent: a.text })); if (a.glueck) li.prepend(symbol(a.id));   // Symbol wie auf der Walze: kommt im Sonderlevel dran
       const em = document.createElement("em"); symbolText(em, `+${a.lohn} ★`); li.append(em); ul.append(li);
     }
+    if (liste[0]) losKnopf.dataset.ziel = liste[0].text; else delete losKnopf.dataset.ziel;   // im Startmenü steht nur das nächste Ziel, im Startknopf
   }
   aufgabenZeigen();
 
@@ -910,7 +911,7 @@ if (rahmen) {
     const st = stufeVon(ep), rest = ep - (st - 1) * EP_JE_STUFE;
     stufeFeld.querySelector(".fs-nr").textContent = st;
     stufeFeld.querySelector(".fs-ep").textContent = `noch ${tausend(EP_JE_STUFE - rest)} Punkte`;
-    stufeBalken.style.transform = `scaleX(${(rest / EP_JE_STUFE).toFixed(4)})`;
+    stufeBalken.style.transform = `scaleX(${(rest / EP_JE_STUFE).toFixed(4)})`; stufeFeld.style.setProperty("--ep", (rest / EP_JE_STUFE).toFixed(4));
   }
   stufeZeigen(erfahrung);
   { const wer = document.createElement("p"); wer.className = "lauf-wer"; wer.append(symbol("konto"), Object.assign(document.createElement("b"), { textContent: KONTO.name() }), " ");
@@ -919,7 +920,10 @@ if (rahmen) {
       if (frage) { clearTimeout(frage); frage = null; ab.textContent = "Abmelden"; KONTO.abmelden(); return; }   // fragt nach, wenn noch etwas nicht gespeichert ist
       ab.textContent = "Wirklich abmelden?"; frage = setTimeout(() => { frage = null; ab.textContent = "Abmelden"; }, 4000);
     });
-    wer.append(ab); ueber.append(wer); }
+    wer.append(ab); ueber.append(wer);
+    const ich = Object.assign(document.createElement("button"), { type: "button", className: "lauf-ich" }); ich.setAttribute("aria-label", "Konto"); ich.setAttribute("aria-expanded", "false"); ich.append(symbol("konto"));   // Name und Abmelden klappen darunter auf
+    const klapp = (an) => { wer.classList.toggle("offen", an); ich.setAttribute("aria-expanded", String(an)); };
+    ich.addEventListener("click", () => klapp(!wer.classList.contains("offen"))); ueber.addEventListener("click", (e) => { if (!wer.contains(e.target) && !ich.contains(e.target)) klapp(false); }); ueber.append(ich); }
   function stufeNachRunde(p) {                             // rechnet sofort ab, die Rückgabe füllt den Balken
     const alt = erfahrung, altStufe = stufeVon(alt);
     erfahrung += p; schreib("froebelinchen-rennt-erfahrung", erfahrung);
